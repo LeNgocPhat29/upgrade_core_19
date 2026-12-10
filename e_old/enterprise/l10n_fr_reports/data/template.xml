@@ -90,7 +90,7 @@
 
     <template id="aspone_address">
         <AdresseNumero t-out="vals.get('number')"/>
-        <AdresseType t-out="vals.get('type')"/>
+        <AdresseRepetabilite t-out="vals.get('repeatability')"/>
         <AdresseVoie t-out="vals['street']"/>
         <AdresseComplement t-out="vals.get('complement')"/>
         <AdresseHameau t-out="vals.get('hamlet')"/>
@@ -99,6 +99,7 @@
         <AdresseCodePays t-out="vals['country_code']"/>
     </template>
 
+    <!-- Not used -->
     <template id="aspone_zone_simple">
         <Zone t-att-id="vals['id']">
             <Valeur t-out="vals['value']"/>
@@ -137,6 +138,7 @@
             <Etablissement t-out="vals.get('bank_code')"/>
             <Agence t-out="vals.get('office_code')"/>
             <TitulaireDesignation t-out="vals.get('holder_name')"/>
+            <TitulaireDesignationSuite t-out="vals.get('holder_name_2')"/>
         </Zone>
     </template>
 </odoo>

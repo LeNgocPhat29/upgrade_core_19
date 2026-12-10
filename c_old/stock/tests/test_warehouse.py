@@ -2,7 +2,7 @@
 
 from odoo import Command
 from odoo.addons.stock.tests.common import TestStockCommon
-from odoo.tests import Form
+from odoo.tests import tagged, Form
 from odoo.tests.common import new_test_user
 
 
@@ -446,6 +446,32 @@ class TestWarehouse(TestStockCommon):
         self.assertEqual(self.env['stock.quant']._gather(product, customer_location).quantity, 2)
         # Ensure there still no quants in distribution warehouse
         self.assertEqual(sum(self.env['stock.quant']._gather(product, warehouse_distribution_wavre.lot_stock_id).mapped('quantity')), 0)
+
+    def test_replenish_resupplied_warehouses_with_different_partner_addresses(self):
+        """
+        Replenishing several orderpoints at once should keep their transfers separate when they have different partners.
+        """
+        warehouse_2, warehouse_3 = self.env['stock.warehouse'].create([{
+            'name': f'Warehouse {i}',
+            'code': f'WH{i}',
+            'resupply_wh_ids': [Command.set(self.warehouse_1.ids)],
+        } for i in (2, 3)])
+        warehouse_2.resupply_route_ids.rule_ids.filtered(lambda r: r.location_src_id == self.stock_location).partner_address_id = self.partner
+        warehouse_3.resupply_route_ids.rule_ids.filtered(lambda r: r.location_src_id == self.stock_location).partner_address_id = self.partner_1
+        orderpoints = self.env['stock.warehouse.orderpoint'].create([{
+            'product_id': self.productA.id,
+            'location_id': warehouse.lot_stock_id.id,
+            'route_id': warehouse.resupply_route_ids.id,
+            'trigger': 'manual',
+            'qty_to_order': 1,
+        } for warehouse in (warehouse_2, warehouse_3)])
+        orderpoints.action_replenish()
+
+        delivery_moves = self.env['stock.move'].search([('picking_type_id', '=', self.picking_type_out.id), ('product_id', '=', self.productA.id)])
+        delivery_wh2 = delivery_moves.filtered(lambda m: m.move_dest_ids.location_dest_id == warehouse_2.lot_stock_id).picking_id
+        delivery_wh3 = delivery_moves.filtered(lambda m: m.move_dest_ids.location_dest_id == warehouse_3.lot_stock_id).picking_id
+        self.assertEqual(delivery_wh2.partner_id, self.partner)
+        self.assertEqual(delivery_wh3.partner_id, self.partner_1)
 
     def test_add_resupply_warehouse_one_by_one(self):
         """ Checks that selecting a warehouse as a resupply warehouse one after another correctly sets the routes as well.
@@ -950,3 +976,38 @@ class TestWarehouse(TestStockCommon):
         ]:
             res = self.env['stock.warehouse.orderpoint'].search([('qty_to_order', op, 0)])
             self.assertEqual(res, expected, "Error with operator %s" % op)
+
+
+@tagged('-at_install', 'post_install')
+class TestWarehousePostInstall(TestStockCommon):
+    def test_manual_resupply_from_wh_partner_propagation(self):
+        """
+        Check that the warehouse destination is set as delivery address
+        when a product is manually resupplied from an other warehouse.
+        """
+        warehouse_2 = self.env['stock.warehouse'].create({
+            'name': 'Warehouse 2',
+            'company_id': self.env.company.id,
+            'code': 'WHC2',
+            'resupply_wh_ids': [Command.set(self.warehouse_1.ids)],
+            'partner_id': self.partner.id,
+        })
+        self.product.route_ids = warehouse_2.resupply_route_ids
+        product_replenish = Form(self.env['product.replenish'].with_context(default_product_id=self.product.id))
+        product_replenish.warehouse_id = warehouse_2
+        product_replenish.save().launch_replenishment()
+        replenishment_pickings = self.env['stock.picking'].search([('origin', '=', 'Manual Replenishment'), ('product_id', '=', self.product.ids)]).sorted('id')
+        self.assertRecordValues(replenishment_pickings, [
+            {
+                'picking_type_id': self.warehouse_1.out_type_id.id,
+                'location_id': self.warehouse_1.lot_stock_id.id,
+                'location_dest_id': self.env.company.internal_transit_location_id.id,
+                'partner_id': warehouse_2.partner_id.id,
+            },
+            {
+                'picking_type_id': warehouse_2.in_type_id.id,
+                'location_id': self.env.company.internal_transit_location_id.id,
+                'location_dest_id': warehouse_2.lot_stock_id.id,
+                'partner_id': self.warehouse_1.partner_id.id,
+            },
+        ])

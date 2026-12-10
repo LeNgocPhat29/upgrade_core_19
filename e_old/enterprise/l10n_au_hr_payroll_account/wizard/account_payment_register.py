@@ -34,12 +34,12 @@ class AccountPaymentRegister(models.TransientModel):
                 'journal_id': payments[0].journal_id.id,
                 'payment_ids': [(4, payment.id, None) for payment in payments],
                 'payment_method_id': payments[0].payment_method_id.id,
-                'batch_type': payments[0].payment_type,
+                'batch_type': payments[0].payment_method_id.payment_type,
                 'name': f"Payroll Payments ({payslip_batch.name})",
                 'l10n_au_is_payroll_payment': True,
             })
-            payment_batch.validate_batch()
             payslip_batch.l10n_au_payment_batch_id = payment_batch
+            payment_batch.validate_batch()
             payslip_batch.message_post(body=_("Batch payment for %(amount)s done at %(batch)s", amount=payment_batch.currency_id.format(
                 abs(payment_batch.amount)), batch=payment_batch._get_html_link()))
             payslip_batch.write({'state': '03_paid'})

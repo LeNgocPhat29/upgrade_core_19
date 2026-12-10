@@ -170,7 +170,8 @@ describe("Selection collapsed", () => {
                 },
                 contentAfterEdit:
                     '<p>ab<span class="style" data-oe-zws-empty-inline="">[]\u200B</span>ef</p>',
-                contentAfter: '<p>ab<span class="style">[]\u200B</span>ef</p>',
+                contentAfter:
+                    '<p>ab<span class="style" data-oe-zws-empty-inline="">[]</span>ef</p>',
             });
         });
 
@@ -189,7 +190,7 @@ describe("Selection collapsed", () => {
         test("should ignore ZWS and merge (1)", async () => {
             await testEditor({
                 contentBefore:
-                    '<p><span class="removeme" data-oe-zws-empty-inline="">[]\u200B</span><b>ab</b></p>',
+                    '<p><span class="removeme" data-oe-zws-empty-inline="">[]</span><b>ab</b></p>',
                 contentBeforeEdit:
                     '<p><span class="removeme" data-oe-zws-empty-inline="">[]\u200B</span><b>ab</b></p>',
                 stepFunction: async (editor) => {
@@ -203,6 +204,8 @@ describe("Selection collapsed", () => {
         test("should ignore ZWS and merge (2)", async () => {
             await testEditor({
                 contentBefore:
+                    '<p><span class="removeme" data-oe-zws-empty-inline="">[]</span><span class="a">cd</span></p>',
+                contentBeforeEdit:
                     '<p><span class="removeme" data-oe-zws-empty-inline="">[]\u200B</span><span class="a">cd</span></p>',
                 stepFunction: async (editor) => {
                     deleteForward(editor);
@@ -215,6 +218,8 @@ describe("Selection collapsed", () => {
         test("should ignore ZWS and merge (3)", async () => {
             await testEditor({
                 contentBefore:
+                    '<p><span class="removeme" data-oe-zws-empty-inline="">[]</span><br><b>ef</b></p>',
+                contentBeforeEdit:
                     '<p><span class="removeme" data-oe-zws-empty-inline="">[]\u200B</span><br><b>ef</b></p>',
                 stepFunction: async (editor) => {
                     deleteForward(editor);
@@ -358,7 +363,7 @@ describe("Selection collapsed", () => {
 
         test("should remove a link to uploaded document", async () => {
             await testEditor({
-                contentBefore: `<p>[]<a href="#" title="document" data-mimetype="application/pdf" class="o_image" contenteditable="false"></a>abc</p>`,
+                contentBefore: `<p>[]<span class="o_file_box" contenteditable="false"><a href="#" title="document" data-mimetype="application/pdf"></a></span>abc</p>`,
                 stepFunction: deleteForward,
                 contentAfter: `<p>[]abc</p>`,
             });
@@ -366,7 +371,7 @@ describe("Selection collapsed", () => {
 
         test("should remove a link to uploaded document at the end of the editable", async () => {
             await testEditor({
-                contentBefore: `<p>[]<a href="#" title="document" data-mimetype="application/pdf" class="o_image" contenteditable="false"></a></p>`,
+                contentBefore: `<p>[]<span class="o_file_box" contenteditable="false"><a href="#" title="document" data-mimetype="application/pdf"></a></span></p>`,
                 stepFunction: deleteForward,
                 contentAfter: `<p>[]<br></p>`,
             });
@@ -1360,7 +1365,10 @@ describe("Selection not collapsed", () => {
         await testEditor({
             contentBefore: '<p>a<span class="style-class">[bcde]</span>f</p>',
             stepFunction: deleteForward,
-            contentAfter: '<p>a<span class="style-class">[]\u200B</span>f</p>',
+            contentAfterEdit:
+                '<p>a<span class="style-class" data-oe-zws-empty-inline="">[]\u200B</span>f</p>',
+            contentAfter:
+                '<p>a<span class="style-class" data-oe-zws-empty-inline="">[]</span>f</p>',
         });
     });
 
@@ -1821,7 +1829,9 @@ describe("Selection not collapsed", () => {
         await testEditor({
             contentBefore: '<p>ab<b class="oe_unremovable">[cd]</b>ef</p>',
             stepFunction: deleteForward,
-            contentAfter: '<p>ab<b class="oe_unremovable">[]\u200B</b>ef</p>',
+            contentAfterEdit:
+                '<p>ab<b class="oe_unremovable" data-oe-zws-empty-inline="">[]\u200B</b>ef</p>',
+            contentAfter: '<p>ab<b class="oe_unremovable" data-oe-zws-empty-inline="">[]</b>ef</p>',
         });
     });
 
@@ -1879,5 +1889,13 @@ describe("Selection not collapsed", () => {
             stepFunction: deleteForward,
             contentAfter: "<p>ab</p><p>[]ef</p>",
         });
+    });
+});
+
+test("should remove character after unremovable", async () => {
+    await testEditor({
+        contentBefore: `<p>a<span class="oe_unremovable">x[]</span>b</p>`,
+        stepFunction: deleteForward,
+        contentAfter: `<p>a<span class="oe_unremovable">x[]</span></p>`,
     });
 });

@@ -13,7 +13,7 @@ import { DocumentsDropZone } from "@documents/views/helper/documents_drop_zone";
 import { DocumentsFileViewer } from "@documents/views/helper/documents_file_viewer";
 import { DocumentsKanbanRecord } from "@documents/views/kanban/documents_kanban_record";
 
-import { useExternalListener, useRef } from "@odoo/owl";
+import { onMounted, useExternalListener, useRef } from "@odoo/owl";
 
 export class DocumentsKanbanRenderer extends DocumentsRendererMixin(KanbanRenderer) {
     static props = [...KanbanRenderer.props, "previewStore"];
@@ -49,6 +49,7 @@ export class DocumentsKanbanRenderer extends DocumentsRendererMixin(KanbanRender
             {
                 category: "smart_action",
                 hotkey: "control+a",
+                isAvailable: () => Boolean(this.props.list.records.length),
             }
         );
         useCommand(
@@ -72,7 +73,10 @@ export class DocumentsKanbanRenderer extends DocumentsRendererMixin(KanbanRender
             model: this.env.model,
             targetSelector: ".o_kanban_record.o_folder_record",
             elements: ".o_kanban_record",
-            preventDrag: () => this.env.searchModel.getSelectedFolderId() === "TRASH",
+            preventDrag: () =>
+                this.isMobile ||
+                this.env.searchModel.getSelectedFolderId() === "TRASH" ||
+                this.getIsDomainSelected(),
             onTargetPointerEnter: ({ addClass, target, isInvalid }) => {
                 addClass(target, isInvalid ? "o_drag_invalid" : "o_drag_hover");
             },
@@ -90,6 +94,11 @@ export class DocumentsKanbanRenderer extends DocumentsRendererMixin(KanbanRender
                 this.props.list.selection[0].data.id == detail.recordId
             ) {
                 this.render(true); // Re-render this Component and its children on activity add/edit/unlink
+            }
+        });
+        onMounted(() => {
+            if (this.isMobile && this.isRecentFolder) {
+                this.root.el.classList.add('o_documents_recent');
             }
         });
     }

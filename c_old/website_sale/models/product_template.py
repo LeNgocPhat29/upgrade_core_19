@@ -8,9 +8,11 @@ from werkzeug import urls
 from odoo import _, api, fields, models
 from odoo.fields import Domain
 from odoo.http import request
+from odoo.modules.db import FunctionStatus
 from odoo.tools import float_is_zero, is_html_empty
 from odoo.tools.sql import SQL, column_exists, create_column
 from odoo.tools.translate import html_translate
+from odoo.tools.urls import urljoin as url_join
 
 from odoo.addons.website.models import ir_http
 from odoo.addons.website.tools import text_from_html
@@ -25,7 +27,7 @@ _logger = logging.getLogger(__name__)
 def get_translated_field_gist_index(registry, column_name):
     if not registry.has_trigram:
         return ""
-    if registry.has_unaccent:
+    if registry.has_unaccent == FunctionStatus.INDEXABLE:
         return f"USING GIST(unaccent((JSONB_PATH_QUERY_ARRAY({column_name}, '$.*'::jsonpath))::text) gist_trgm_ops)"
     return f"USING GIST((JSONB_PATH_QUERY_ARRAY({column_name}, '$.*'::jsonpath)::text) gist_trgm_ops)"
 
@@ -74,6 +76,7 @@ class ProductTemplate(models.Model):
         sanitize_overridable=True,
         sanitize_attributes=False,
         sanitize_form=False,
+        index="trigram",
     )
 
     alternative_product_ids = fields.Many2many(
@@ -134,6 +137,9 @@ class ProductTemplate(models.Model):
         compute='_compute_base_unit_count',
         inverse='_set_base_unit_count',
         store=True,
+        # Force NUMERIC with unlimited precision, as for `uom.uom.relative_factor`,
+        # to support very small ratios, e.g. one unit in a box of 10000.
+        digits=0,
         required=True,
         default=0,
     )
@@ -173,9 +179,10 @@ class ProductTemplate(models.Model):
     _name_gist_idx = models.Index(lambda registry: get_translated_field_gist_index(registry, "name"))
     _description_gist_idx = models.Index(lambda registry: get_translated_field_gist_index(registry, "description"))
     _description_sale_gist_idx = models.Index(lambda registry: get_translated_field_gist_index(registry, "description_sale"))
+    _description_ecommerce_gist_idx = models.Index(lambda registry: get_translated_field_gist_index(registry, "description_ecommerce"))
     _default_code_gist_idx = models.Index(
         lambda registry: 'USING GIST(unaccent(default_code) gist_trgm_ops)'
-        if registry.has_trigram and registry.has_unaccent
+        if registry.has_trigram and registry.has_unaccent == FunctionStatus.INDEXABLE
         else ('USING GIST(default_code gist_trgm_ops)' if registry.has_trigram else '')
     )
 
@@ -599,7 +606,7 @@ class ProductTemplate(models.Model):
             product=product_or_template,
             quantity=quantity,
             uom=uom,
-            target_currency=currency,
+            currency=currency,
         )
 
         price_before_discount = pricelist_price
@@ -620,6 +627,7 @@ class ProductTemplate(models.Model):
             'has_discounted_price': has_discounted_price,
             'discount_start_date': pricelist_item.date_start,
             'discount_end_date': pricelist_item.date_end,
+            'show_extra_price': pricelist_item.compute_price != 'fixed',
         }
 
         if (
@@ -680,8 +688,12 @@ class ProductTemplate(models.Model):
 
         if combination_info['prevent_zero_price_sale']:
             # If price is zero and prevent_zero_price_sale is enabled we don't want to send any
-            # price information regarding the product
-            combination_info['compare_list_price'] = 0
+            # price information regarding the product, including the price before discount
+            combination_info.update({
+                'compare_list_price': 0,
+                'has_discounted_price': False,
+                'list_price': combination_info['price'],
+            })
 
         return combination_info
 
@@ -856,6 +868,13 @@ class ProductTemplate(models.Model):
         ]
 
     @api.model
+    def _get_website_sale_search_fields(self, search_in_description=True):
+        search_fields = ['name', 'variants_default_code']
+        if search_in_description:
+            search_fields += ['description_sale', 'description_ecommerce']
+        return search_fields
+
+    @api.model
     def _search_get_detail(self, website, order, options):
         with_image = options['displayImage']
         with_description = options['displayDescription']
@@ -883,7 +902,7 @@ class ProductTemplate(models.Model):
             domains.append([('list_price', '<=', max_price)])
         if attribute_value_dict:
             domains.extend(self._get_attribute_value_domain(attribute_value_dict))
-        search_fields = ['name', 'default_code', 'variants_default_code']
+        search_fields = self._get_website_sale_search_fields(with_description)
         fetch_fields = ['id', 'name', 'website_url']
         mapping = {
             'name': {'name': 'name', 'type': 'text', 'match': True},
@@ -894,11 +913,8 @@ class ProductTemplate(models.Model):
         if with_image:
             mapping['image_url'] = {'name': 'image_url', 'type': 'html'}
         if with_description:
-            # Internal note is not part of the rendering.
-            search_fields.append('description')
-            fetch_fields.append('description')
-            search_fields.append('description_sale')
             fetch_fields.append('description_sale')
+            fetch_fields.append('description_ecommerce')
             mapping['description'] = {'name': 'description_sale', 'type': 'text', 'match': True}
         if with_price:
             mapping['detail'] = {'name': 'price', 'type': 'html', 'display_currency': options['display_currency']}
@@ -956,7 +972,10 @@ class ProductTemplate(models.Model):
             list_price = self.env['ir.qweb.field.monetary'].value_to_html(
                 combination_info['list_price'], monetary_options
             )
-        if combination_info.get('compare_list_price'):
+        if (
+            combination_info.get('compare_list_price')
+            and combination_info.get('compare_list_price') > combination_info.get('price')
+        ):
             list_price = self.env['ir.qweb.field.monetary'].value_to_html(
                 combination_info['compare_list_price'], monetary_options
             )
@@ -965,10 +984,13 @@ class ProductTemplate(models.Model):
 
     def _get_google_analytics_data(self, product, combination_info):
         self.ensure_one()
-        return {
-            'item_id': product.barcode or product.id,
+        item = product._get_google_analytics_item() if product else {
+            'item_id': False,
             'item_name': combination_info['display_name'],
             'item_category': self.categ_id.name,
+        }
+        return {
+            **item,
             'currency': combination_info['currency'].name,
             'price': combination_info['list_price'],
         }
@@ -1046,7 +1068,7 @@ class ProductTemplate(models.Model):
             '@type': 'ProductGroup',
             'name': self.name,
             'image': f'{base_url}{website.image_url(self, "image_1920")}',
-            'url': f'{base_url}{self.website_url}',
+            'url': url_join(base_url, self.env['ir.http']._url_for(self.website_url)),
             'hasVariant': [product._to_markup_data(website) for product in product_variant_ids]
         }
         if self.description_ecommerce:
@@ -1120,4 +1142,17 @@ class ProductTemplate(models.Model):
         if query_params:
             url = f'{url}?{urls.url_encode(query_params)}'
 
-        return url
+        return self.env['ir.http']._url_for(url) if request else url
+
+    def _mail_get_operation_for_mail_message_operation(self, message_operation):
+        if (
+            message_operation == 'create'
+            and not self.env.user._is_internal()
+        ):
+            website = self.env['website'].get_current_website()
+            if (
+                self.env.user._is_public()
+                or not website.with_context(website_id=website.id).is_view_active('website_sale.product_comment')
+            ):
+                return dict.fromkeys(self, 'write')
+        return super()._mail_get_operation_for_mail_message_operation(message_operation)

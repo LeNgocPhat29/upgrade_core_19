@@ -3,13 +3,14 @@
 # * sale_subscription_stock
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
-# "Kira Petersen François (peti)" <peti@odoo.com>, 2025.
+# "Kira Petersen François (peti)" <peti@odoo.com>, 2025, 2026.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:49+0000\n"
-"PO-Revision-Date: 2025-09-25 13:53+0000\n"
+"POT-Creation-Date: 2026-12-04 18:00+0000\n"
+"PO-Revision-Date: 2026-06-23 15:59+0000\n"
 "Last-Translator: \"Kira Petersen François (peti)\" <peti@odoo.com>\n"
 "Language-Team: Danish <https://translate.odoo.com/projects/odoo-19/"
 "sale_subscription_stock/da/>\n"
@@ -18,7 +19,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: sale_subscription_stock
 #. odoo-python
@@ -53,9 +54,11 @@ msgstr "Vaskemiddel (erstatning)"
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_sale_order__display_name
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_sale_order_line__display_name
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_forecasted_product_product__display_name
+#: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_move__display_name
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_picking__display_name
+#: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_return_picking_line__display_name
 msgid "Display Name"
-msgstr "Vis navn"
+msgstr "Visningsnavn"
 
 #. module: sale_subscription_stock
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_sale_order__display_recurring_stock_delivery_warning
@@ -66,7 +69,9 @@ msgstr "Vis advarsel om gentagen lagerlevering"
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_sale_order__id
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_sale_order_line__id
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_forecasted_product_product__id
+#: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_move__id
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_picking__id
+#: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_return_picking_line__id
 msgid "ID"
 msgstr "ID"
 
@@ -79,8 +84,21 @@ msgstr ""
 #. module: sale_subscription_stock
 #: model_terms:ir.ui.view,arch_db:sale_subscription_stock.product_template_form_view
 msgid ""
+"Recurring order with this product will be invoiced at the beginning of the "
+"period."
+msgstr "Gentagne ordrer på dette produkt faktureres i begyndelsen af perioden."
+
+#. module: sale_subscription_stock
+#: model_terms:ir.ui.view,arch_db:sale_subscription_stock.product_template_form_view
+msgid ""
 "Recurring order with this product will be invoiced at the end of the period."
 msgstr ""
+"Gentagne ordrer med dette produkt faktureres først ved periodens afslutning."
+
+#. module: sale_subscription_stock
+#: model:ir.model,name:sale_subscription_stock.model_stock_return_picking_line
+msgid "Return Picking Line"
+msgstr "Returplukningslinje"
 
 #. module: sale_subscription_stock
 #: model:ir.model,name:sale_subscription_stock.model_sale_order
@@ -91,6 +109,11 @@ msgstr "Salgsordre"
 #: model:ir.model,name:sale_subscription_stock.model_sale_order_line
 msgid "Sales Order Line"
 msgstr "Salgsordrelinje"
+
+#. module: sale_subscription_stock
+#: model:ir.model,name:sale_subscription_stock.model_stock_move
+msgid "Stock Move"
+msgstr ""
 
 #. module: sale_subscription_stock
 #: model:ir.model,name:sale_subscription_stock.model_stock_forecasted_product_product

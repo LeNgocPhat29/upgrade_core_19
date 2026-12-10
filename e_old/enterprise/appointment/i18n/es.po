@@ -3,13 +3,15 @@
 # * appointment
 #
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
+# "Noemi Pla Garcia (nopl)" <nopl@odoo.com>, 2025, 2026.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:44+0000\n"
-"PO-Revision-Date: 2025-09-18 02:46+0000\n"
-"Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
+"POT-Creation-Date: 2026-08-28 17:44+0000\n"
+"PO-Revision-Date: 2026-12-04 23:27+0000\n"
+"Last-Translator: \"Noemi Pla Garcia (nopl)\" <nopl@odoo.com>\n"
 "Language-Team: Spanish <https://translate.odoo.com/projects/odoo-19/"
 "appointment/es/>\n"
 "Language: es\n"
@@ -17,12 +19,12 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_invite_view_form
 msgid "\" is already in use. Please pick another one."
-msgstr ""
+msgstr "\" ya está en uso. Por favor, escoge otro."
 
 #. module: appointment
 #. odoo-javascript
@@ -93,6 +95,8 @@ msgid ""
 "%(capacity)d seats are missing to be able to book the %(appointment_name)s: %"
 "(event_name)s (%(event_id)s)"
 msgstr ""
+"Faltan %(capacity)d sitios para poder reservar %(appointment_name)s: %"
+"(event_name)s%(event_id)s"
 
 #. module: appointment
 #. odoo-python
@@ -116,7 +120,7 @@ msgstr "%s - Vamos a reunirnos"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.calendar_event_view_form_gantt_booking
 msgid "'e.g. \"John Doe - Tennis Court Booking\""
-msgstr ""
+msgstr "p. ej., «Juan Pérez - Reserva de la pista de tenis»"
 
 #. module: appointment
 #. odoo-javascript
@@ -134,6 +138,8 @@ msgid ""
 "<br/>\n"
 "                                    <span class=\"fw-light\">Duration</span>"
 msgstr ""
+"<br/>\n"
+"                                    <span class=\"fw-light\">Duración</span>"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_kanban
@@ -141,6 +147,8 @@ msgid ""
 "<br/>\n"
 "                                <span class=\"fw-light\">To Confirm</span>"
 msgstr ""
+"<br/>\n"
+"                                <span class=\"fw-light\">Por confirmar</span>"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_kanban
@@ -148,6 +156,8 @@ msgid ""
 "<br/>\n"
 "                                <span class=\"fw-light\">Total</span>"
 msgstr ""
+"<br/>\n"
+"                                <span class=\"fw-light\">Total</span>"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_kanban
@@ -155,6 +165,8 @@ msgid ""
 "<br/>\n"
 "                                <span class=\"fw-light\">Upcoming</span>"
 msgstr ""
+"<br/>\n"
+"                                <span class=\"fw-light\">Próximas</span>"
 
 #. module: appointment
 #: model:mail.template,body_html:appointment.attendee_invitation_mail_template
@@ -233,22 +245,6 @@ msgid ""
 "        </t>\n"
 "    </p>\n"
 "    <div style=\"text-align: center; padding: 16px 0px 16px 0px;\">\n"
-"        <t t-if=\"object.state != 'accepted'\">\n"
-"            <a t-attf-href=\"/calendar/meeting/accept?"
-"token={{object.access_token}}&amp;id={{object.event_id.id}}\" t-attf-"
-"style=\"display: inline-block; padding: 7px 14px; color: "
-"{{user.company_id.email_primary_color or '#FFFFFF'}}; text-decoration: none; "
-"background-color: {{user.company_id.email_secondary_color or '#875A7B'}}; "
-"border-radius: 3px\">\n"
-"                Accept</a>\n"
-"            <a t-attf-href=\"/calendar/meeting/decline?"
-"token={{object.access_token}}&amp;id={{object.event_id.id}}\" t-attf-"
-"style=\"display: inline-block; margin-left: 6px; padding: 7px 14px; color: "
-"{{user.company_id.email_primary_color or '#FFFFFF'}}; text-decoration: none; "
-"background-color: {{user.company_id.email_secondary_color or '#875A7B'}}; "
-"border-radius: 3px\">\n"
-"                Decline</a>\n"
-"        </t>\n"
 "        <a t-if=\"not target_responsible and not target_customer\" t-attf-"
 "href=\"/calendar/meeting/view?token={{object.access_token}}"
 "&amp;id={{object.event_id.id}}\" style=\"display: inline-block; margin-left: "
@@ -414,9 +410,10 @@ msgid ""
 "&quot;medium&quot;, &quot;tz_name&quot;: object.mail_tz}\" style=\"font-"
 "weight: bold;\">June 20th, 15:00</span>\n"
 "                <a t-attf-href=\"/calendar/view/"
-"#{upcoming_appointment.access_token}?partner_id=#{appointment_booker_id}\" "
-"target=\"_blank\" style=\"margin-left: 10px; font-size: 12px; color: "
-"#008f8c; text-decoration: underline;\">View Details</a>\n"
+"#{upcoming_appointment.sudo().access_token}?"
+"partner_id=#{appointment_booker_id}\" target=\"_blank\" style=\"margin-left: "
+"10px; font-size: 12px; color: #008f8c; text-decoration: underline;\">View "
+"Details</a>\n"
 "            </li>\n"
 "        </ul>\n"
 "    </div>\n"
@@ -430,6 +427,259 @@ msgid ""
 "</div>\n"
 "            "
 msgstr ""
+"<div style=\"font-size: 13px; color: #374151;\">\n"
+"    <t t-set=\"customer\" t-value=\" object.event_id.find_partner_customer()"
+"\"/>\n"
+"    <t t-set=\"target_responsible\" t-value=\"object.partner_id == "
+"object.event_id.partner_id\"/>\n"
+"    <t t-set=\"target_customer\" t-value=\"object.partner_id == customer\"/>"
+"\n"
+"    <t t-set=\"recurrent\" t-value=\"object.recurrence_id and not ctx.get"
+"('calendar_template_ignore_recurrence')\"/>\n"
+"\n"
+"    <h1 style=\"font-size: 18px; font-weight: bold; color: #374151; margin-"
+"bottom: 28px;\">\n"
+"        Invitación\n"
+"    </h1>\n"
+"    <p style=\"margin: 0;\">\n"
+"        <span style=\"display: block; margin-bottom: 8px;\">Hola, <t t-"
+"out=\"object.common_name or ''\">Wood Corner</t>:</span>\n"
+"\n"
+"        <t t-if=\"target_customer\">\n"
+"            <t t-if=\"not "
+"object.event_id.appointment_type_id.is_always_confirm\">\n"
+"                <t t-if=\"object.event_id.appointment_status == 'booked'\">\n"
+"                    Te informamos de que tu reserva <strong t-"
+"out=\"object.event_id.appointment_type_id.name or ''\">«Programar una "
+"demostración»</strong><t t-if=\"object.event_id.appointment_type_id.category "
+"not in ['custom', 'anytime'] and "
+"object.event_id.appointment_type_id.schedule_based_on == 'users'\"> con <t t-"
+"out=\"object.event_id.user_id.name or ''\">Ready Mat</t></t> está "
+"confirmada.<br/>\n"
+"                </t>\n"
+"                <t t-elif=\"object.event_id.appointment_status == "
+"'request'\">\n"
+"                    Hemos recibido tu solicitud para <strong t-"
+"out=\"object.event_id.appointment_type_id.name or ''\">programar una "
+"demostración</strong><t t-if=\"object.event_id.appointment_type_id.category "
+"not in ['custom', 'anytime'] and "
+"object.event_id.appointment_type_id.schedule_based_on == 'users'\"> con <t t-"
+"out=\"object.event_id.user_id.name or ''\">Ready Mat</t></t>.<br/>\n"
+"                    Te avisaremos cuando esté confirmada.\n"
+"                </t>\n"
+"            </t>\n"
+"            <t t-else=\"\">\n"
+"                Tu reunión, <strong t-"
+"out=\"object.event_id.appointment_type_id.name or ''\">Programar una "
+"demostración,</strong> <t t-"
+"if=\"object.event_id.appointment_type_id.category not in ['custom', "
+"'anytime'] and object.event_id.appointment_type_id.schedule_based_on == "
+"'users'\"> con <t t-out=\"object.event_id.user_id.name or ''\">Ready Mat</t>"
+"</t> está reservada.\n"
+"            </t>\n"
+"        </t>\n"
+"        <t t-elif=\"target_responsible\">\n"
+"            <t t-if=\"customer\">\n"
+"                <t t-out=\"customer.name or ''\"/> ha programado la "
+"siguiente reunión: <strong t-out=\"object.event_id.appointment_type_id.name "
+"or ''\">Programar una demostración</strong> contigo.\n"
+"                <t t-if=\"object.event_id.appointment_type_id and "
+"object.event_id.appointment_status == 'request'\">\n"
+"                    Está pendiente de confirmación.\n"
+"                </t>\n"
+"            </t>\n"
+"            <t t-else=\"\">\n"
+"                La reunión <strong t-"
+"out=\"object.event_id.appointment_type_id.name or ''\">«Programar una "
+"demostración»</strong> está reservada.\n"
+"            </t>\n"
+"        </t>\n"
+"        <t t-else=\"\">\n"
+"            Te han invitado a la siguiente reunión: <strong t-"
+"out=\"object.event_id.appointment_type_id.name or ''\">Programar una "
+"demostración</strong>.\n"
+"        </t>\n"
+"    </p>\n"
+"    <div style=\"text-align: center; padding: 16px 0px 16px 0px;\">\n"
+"        <a t-if=\"not target_responsible and not target_customer\" t-attf-"
+"href=\"/calendar/meeting/view?token={{object.access_token}}&amp;id={"
+"{object.event_id.id}}\" style=\"display: inline-block; margin-left: 12px; "
+"padding: 5px 10px; color: #111827; text-decoration: none; background-color: "
+"#E7E9ED; border-radius: 3px; border-radius: 3px\">Ver</a>\n"
+"        <a t-elif=\"not target_customer\" t-attf-href=\"/mail/"
+"view?model=calendar.event&amp;res_id={{object.event_id.id}}\" t-attf-"
+"style=\"display: inline-block; margin-left: 12px; padding: 5px 10px; color: "
+"#111827; text-decoration: none; background-color: #E7E9ED; border-radius: "
+"3px; border-radius: 3px\">Ver</a>\n"
+"    </div>\n"
+"    <div style=\"margin: 16px 0 0;\">\n"
+"        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+"weight: bold; color: {{user.company_id.email_secondary_color or '#875A7B'}}"
+";\">Detalles</h2>\n"
+"        <table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"font-"
+"size: 13px; color: #374151;\">\n"
+"            <tr>\n"
+"                <td style=\"width: 100px; color: #676F7B;\">Fecha y hora</td>"
+"\n"
+"                <td style=\"font-weight: bold;\">\n"
+"                    <t t-out=\"format_datetime(dt=object.event_id.start, "
+"tz=object.mail_tz if not object.event_id.allday else None, dt_format='EEEE', "
+"lang_code=object.env.lang) or ''\">martes</t>\n"
+"                    <t t-out=\"format_datetime(dt=object.event_id.start, "
+"tz=object.mail_tz if not object.event_id.allday else None, dt_format='d', "
+"lang_code=object.env.lang) or ''\">4</t>\n"
+"                    <t t-out=\"format_datetime(dt=object.event_id.start, "
+"tz=object.mail_tz if not object.event_id.allday else None, dt_format='MMMM "
+"y', lang_code=object.env.lang) or ''\">de mayo de 2021</t>\n"
+"                    <t t-if=\"not object.event_id.allday\">\n"
+"                        <t t-out=\"format_time(time=object.event_id.start, "
+"tz=object.mail_tz, time_format='short', lang_code=object.env.lang) or ''\">"
+"11:00 h</t>\n"
+"                        <t t-if=\"not "
+"object.event_id.appointment_type_id.hide_timezone and object.mail_tz\">\n"
+"                            <span style=\"font-size: 11px; font-weight: "
+"normal;\">\n"
+"                                (<t t-out=\"object.mail_tz or ''\">Europa/"
+"Bruselas</t>)\n"
+"                            </span>\n"
+"                        </t>\n"
+"                    </t>\n"
+"                </td>\n"
+"            </tr>\n"
+"            <tr t-if=\"recurrent\">\n"
+"                <td style=\"width: 100px; padding-top: 6px; color: "
+"#676F7B;\">¿Cuándo?</td>\n"
+"                <td style=\"padding-top: 6px;\"><t t-"
+"out=\"object.recurrence_id.name or ''\">Semanalmente, 3 eventos</t></td>\n"
+"            </tr>\n"
+"            <tr t-if=\"not object.event_id.appointment_type_id.hide_duration "
+"and not object.event_id.allday and object.event_id.duration\">\n"
+"                <td style=\"width: 100px; padding-top: 6px; color: "
+"#676F7B;\">Duración</td>\n"
+"                <td style=\"padding-top: 6px;\"><t t-out=\"('%dH%02d' % "
+"(object.event_id.duration,round(object.event_id.duration*60)%60)) or ''\">0 "
+"h 30 min</t></td>\n"
+"            </tr>\n"
+"            <tr t-if=\"object.event_id.location\">\n"
+"                <td style=\"width: 100px; padding-top: 6px; color: #676F7B; "
+"vertical-align: top;\">Ubicación</td>\n"
+"                <td style=\"padding-top: 6px;\">\n"
+"                    <t t-out=\"object.event_id.location or ''\">Bruselas</t>"
+"\n"
+"                    <a target=\"_blank\" t-if=\"object.event_id.location != "
+"object.event_id.appointment_type_id.location_id.name\" t-attf-href=\"http://"
+"maps.google.com/maps?oi=map&amp;q={{object.event_id.location}}\" "
+"style=\"margin-left: 12px; font-size: 12px; color: #008f8c; text-decoration: "
+"underline;\">Ver mapa</a>\n"
+"                </td>\n"
+"            </tr>\n"
+"            <tr t-if=\"object.event_id.appointment_type_id.manage_capacity\">"
+"\n"
+"                <td style=\"width: 100px; padding-top: 6px; color: "
+"#676F7B;\">Para</td>\n"
+"                <td style=\"padding-top: 6px;\"><t t-"
+"out=\"object.event_id.total_capacity_reserved\"/> personas</td>\n"
+"            </tr>\n"
+"            <tr t-if=\"not "
+"object.event_id.appointment_type_id.is_auto_assign and "
+"object.event_id.appointment_resource_ids\">\n"
+"                <td style=\"width: 100px; padding-top: 6px; color: #676F7B; "
+"vertical-align: top;\">Recursos</td>\n"
+"                <td style=\"padding-top: 6px;\">\n"
+"                    <ul style=\"padding: 0 15px;\">\n"
+"                        <li t-"
+"foreach=\"object.event_id.appointment_resource_ids\" t-as=\"resource\">\n"
+"                            <span style=\"margin-left:5px\" t-"
+"out=\"resource.name or ''\">Mesa 1</span>\n"
+"                        </li>\n"
+"                    </ul>\n"
+"                </td>\n"
+"            </tr>\n"
+"            <tr t-if=\"object.event_id.videocall_redirection\">\n"
+"                <td style=\"width: 100px; padding-top: 6px; color: "
+"#676F7B;\">\n"
+"                    <t t-if=\"object.event_id.videocall_source == "
+"'discuss'\">Unirse con</t>\n"
+"                    <t t-else=\"\">Unirse</t>\n"
+"                </td>\n"
+"                <td style=\"padding-top: 6px;\">\n"
+"                    <a t-attf-href=\"{{ "
+"object.event_id.videocall_redirection }}\" target=\"_blank\" style=\"color: "
+"#008f8c;\">\n"
+"                        <t t-if=\"object.event_id.videocall_source == "
+"'discuss'\">Conversaciones de Odoo</t>\n"
+"                        <t t-else=\"\">Videollamada</t>\n"
+"                    </a>\n"
+"                </td>\n"
+"            </tr>\n"
+"        </table>\n"
+"    </div>\n"
+"    <div style=\"margin: 32px 0 0;\">\n"
+"        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+"weight: bold; color: {{user.company_id.email_secondary_color or '#875A7B'}}"
+";\">Participantes</h2>\n"
+"        <div t-foreach=\"object.event_id.attendee_ids\" t-as=\"attendee\" "
+"style=\"margin-bottom: 5px;\">\n"
+"            <img t-if=\"attendee.state\" t-attf-src=\"/calendar/static/src/"
+"img/state_{{ attendee.state }}.png\" style=\"border:0; width: 15px; height: "
+"15px; vertical-align: text-bottom;\"/>\n"
+"            <t t-if=\"attendee != object\">\n"
+"                <span style=\"margin-left: 5px\" t-"
+"out=\"attendee.common_name or ''\">Mitchell Admin</span>\n"
+"            </t>\n"
+"            <t t-else=\"\">\n"
+"                <span style=\"margin-left:5px\">Tú</span>\n"
+"            </t>\n"
+"        </div>\n"
+"    </div>\n"
+"    <div t-if=\"not is_html_empty(object.event_id.description)\" "
+"style=\"margin: 32px 0 0;\">\n"
+"        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+"weight: bold; color: {{user.company_id.email_secondary_color or '#875A7B'}}"
+";\">Descripción del evento</h2>\n"
+"        <div t-out=\"object.event_id.description\"/>\n"
+"    </div>\n"
+"    <div t-if=\"target_customer\" style=\"margin: 32px 0 0;\">\n"
+"        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+"weight: bold; color: {{user.company_id.email_secondary_color or '#875A7B'}}"
+";\">Modificar este evento</h2>\n"
+"        <a t-attf-href=\"/calendar/meeting/view?token={{object.access_token}}"
+"&amp;id={{object.event_id.id}}\" style=\"color: color: #008f8c; text-"
+"decoration: underline;\">Cambiar la fecha y la hora</a>\n"
+"    </div>\n"
+"    <t t-set=\"upcoming_appointments\" t-value=\""
+"(object.event_id.appointment_booker_id.upcoming_appointment_ids - "
+"object.event_id).sorted('start')\"/>\n"
+"    <div t-if=\"upcoming_appointments\" style=\"margin: 32px 0 0;\">\n"
+"        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+"weight: bold; color: {{user.company_id.email_secondary_color or '#875A7B'}}"
+";\">Tus próximas citas/reuniones</h2>\n"
+"        <ul style=\"margin: 6px 0 0; padding: 0 18px;\">\n"
+"            <li style=\"margin-top: 6px;\" t-"
+"foreach=\"upcoming_appointments\" t-as=\"upcoming_appointment\">\n"
+"                <span t-out=\"upcoming_appointment.appointment_type_id.name "
+"or ''\">Demostración técnica</span>\n"
+"                <span style=\"margin: 0 10px;\">-</span>\n"
+"                <span t-out=\"upcoming_appointment.start or ''\" t-options=\""
+"{&quot;widget&quot;: &quot;datetime&quot;, &quot;format&quot;: "
+"&quot;medium&quot;, &quot;tz_name&quot;: object.mail_tz}\" style=\"font-"
+"weight: bold;\">20 de junio a las 15:00 h</span>\n"
+"                <a t-attf-href=\"/calendar/view/#{upcoming_appointment.sudo()"
+".access_token}?partner_id=#{appointment_booker_id}\" target=\"_blank\" "
+"style=\"margin-left: 10px; font-size: 12px; color: #008f8c; text-decoration: "
+"underline;\">Ver detalles</a>\n"
+"            </li>\n"
+"        </ul>\n"
+"    </div>\n"
+"    <p style=\"margin: 32px 0 0;\">\n"
+"        ¡Gracias!\n"
+"        <t t-if=\"object.event_id.user_id.signature\">\n"
+"            <span style=\"display: block; margin-top: 8px;\"><t t-"
+"out=\"object.event_id.user_id.signature or ''\">Mitchell Admin</t></span>\n"
+"        </t>\n"
+"    </p>\n"
+"</div>\n"
+"            "
 
 #. module: appointment
 #: model:mail.template,body_html:appointment.appointment_canceled_mail_template
@@ -552,6 +802,122 @@ msgid ""
 "</div>\n"
 "            "
 msgstr ""
+"<div style=\"font-size: 13px; color: #374151;\">\n"
+"    <t t-set=\"recurrent\" t-value=\"object.recurrence_id and not "
+"ctx.get('calendar_template_ignore_recurrence')\"/>\n"
+"    <t t-set=\"mail_tz\" t-value=\"object._get_mail_tz() or "
+"ctx.get('mail_tz')\"/>\n"
+"    <t t-set=\"appointment_booker_name\" t-"
+"value=\"object.appointment_booker_id.display_name\"/>\n"
+"    <h1 style=\"font-size: 18px; font-weight: bold; color: #374151; margin-"
+"bottom: 28px;\">\n"
+"        Reunión cancelada\n"
+"        <img src=\"/calendar/static/src/img/times-circle.png\" "
+"style=\"border:0; width: 24px; height: 24px; margin-left: 10px; text-"
+"decoration:none; vertical-align: bottom;\"/>\n"
+"    </h1>\n"
+"    <p style=\"margin: 0;\">\n"
+"        <t t-if=\"appointment_booker_name\">\n"
+"            Hola, <t t-out=\"appointment_booker_name\"/>:\n"
+"        </t>\n"
+"        <t t-else=\"\">\n"
+"            Hola:\n"
+"        </t>\n"
+"        <br/>\n"
+"        <span style=\"display: block; margin-top: 8px;\">La reunión "
+"programada para realizar una <t t-out=\"object.appointment_type_id.name or "
+"''\">demo técnica</t> <t t-if=\"object.appointment_type_id.category not in "
+"['custom', 'anytime'] and object.appointment_type_id.schedule_based_on == "
+"'users' and object.partner_id\"> con <t t-out=\"object.partner_id.name or "
+"''\">Brandon Freeman</t></t> se ha cancelado.</span>\n"
+"    </p>\n"
+"    <div style=\"margin: 32px 0 0;\">\n"
+"        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+"weight: bold; color: {{user.company_id.email_secondary_color or '#875A7B'}};"
+"\">Detalles</h2>\n"
+"        <table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"font-"
+"size: 13px; color: #374151;\">\n"
+"            <tr>\n"
+"                <td style=\"width: 100px; color: #676F7B;\">Fecha y hora</"
+"td>\n"
+"                <td style=\"font-weight: bold;\">\n"
+"                    <t t-out=\"format_datetime(dt=object.start, tz=mail_tz "
+"if not object.allday else None, dt_format='EEEE', lang_code=object.env.lang) "
+"or ''\">miércoles</t>\n"
+"                    <t t-out=\"format_datetime(dt=object.start, tz=mail_tz "
+"if not object.allday else None, dt_format='d', lang_code=object.env.lang) or "
+"''\">1</t>\n"
+"                    <t t-out=\"format_datetime(dt=object.start, tz=mail_tz "
+"if not object.allday else None, dt_format='MMMM y', "
+"lang_code=object.env.lang) or ''\">de enero del 2020</t>\n"
+"                    <t t-if=\"not object.allday\">\n"
+"                        <t t-out=\"format_time(time=object.start, "
+"tz=mail_tz, time_format='short', lang_code=object.env.lang) or ''\">8:00</"
+"t>\n"
+"                        <t t-if=\"not "
+"object.appointment_type_id.hide_timezone and mail_tz\">\n"
+"                            <span style=\"font-size: 11px; font-weight: "
+"normal;\">\n"
+"                                (<t t-out=\"mail_tz\"/>)\n"
+"                            </span>\n"
+"                        </t>\n"
+"                    </t>\n"
+"                </td>\n"
+"            </tr>\n"
+"            <tr t-if=\"recurrent\">\n"
+"                <td style=\"width: 100px; padding-top: 6px; color: #676F7B;"
+"\">Cuándo</td>\n"
+"                <td style=\"padding-top: 6px;\"><t t-"
+"out=\"object.recurrence_id.name or ''\">semanalmente, 3 eventos</t></td>\n"
+"            </tr>\n"
+"            <tr t-if=\"not object.appointment_type_id.hide_duration and not "
+"object.allday and object.duration\" style=\"padding-top: 6px;\">\n"
+"                <td style=\"width: 100px; padding-top: 6px; color: #676F7B;"
+"\">Duración</td>\n"
+"                <td style=\"padding-top: 6px;\"><t t-out=\"('%dH%02d' % "
+"(object.duration,round(object.duration*60)%60)) or ''\">30 min</t></td>\n"
+"            </tr>\n"
+"            <tr t-if=\"object.location\">\n"
+"                <td style=\"width: 100px; padding-top: 6px; color: #676F7B; "
+"vertical-align: top;\">Ubicación</td>\n"
+"                <td style=\"padding-top: 6px;\">\n"
+"                    <t t-out=\"object.location or ''\">Bruselas</t>\n"
+"                    <a target=\"_blank\" t-if=\"object.location != "
+"object.appointment_type_id.location_id.name\" t-attf-href=\"http://"
+"maps.google.com/maps?oi=map&amp;q={{ object.location }}\" style=\"margin-"
+"left: 12px; font-size: 12px; color: #008f8c; text-decoration: underline;"
+"\">Ver en el mapa</a>\n"
+"                </td>\n"
+"            </tr>\n"
+"        </table>\n"
+"    </div>\n"
+"    <div style=\"margin: 32px 0 0;\">\n"
+"        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+"weight: bold; color: {{user.company_id.email_secondary_color or '#875A7B'}};"
+"\">Participantes</h2>\n"
+"        <div t-foreach=\"object.attendee_ids\" t-as=\"attendee\" "
+"style=\"margin-bottom: 5px;\">\n"
+"            <img t-if=\"attendee.state\" t-attf-src=\"/calendar/static/src/"
+"img/state_{{ attendee.state }}.png\" style=\"border:0; width: 15px; height: "
+"15px; vertical-align: text-bottom;\"/>\n"
+"            <t t-if=\"attendee.common_name\">\n"
+"                <span style=\"margin-left: 5px\" t-"
+"out=\"attendee.common_name or ''\">Mitchell Admin</span>\n"
+"            </t>\n"
+"            <t t-else=\"\">\n"
+"                <span style=\"margin-left:5px\">Usted</span>\n"
+"            </t>\n"
+"        </div>\n"
+"    </div>\n"
+"    <div t-if=\"not is_html_empty(object.description)\" style=\"margin: 32px "
+"0 0;\">\n"
+"        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+"weight: bold; color: {{user.company_id.email_secondary_color or '#875A7B'}};"
+"\">Descripción del evento</h2>\n"
+"        <div t-out=\"object.description\"/>\n"
+"    </div>\n"
+"</div>\n"
+"            "
 
 #. module: appointment
 #: model:mail.template,body_html:appointment.appointment_booked_mail_template
@@ -746,15 +1112,212 @@ msgid ""
 "&quot;medium&quot;, &quot;tz_name&quot;: mail_tz}\" style=\"font-weight: "
 "bold;\">June 20th, 15:00</span>\n"
 "                <a t-attf-href=\"/calendar/view/"
-"#{upcoming_appointment.access_token}?partner_id=#{appointment_booker_id}\" "
-"target=\"_blank\" style=\"margin-left: 10px; font-size: 12px; color: "
-"#008f8c; text-decoration: underline;\">View Details</a>\n"
+"#{upcoming_appointment.sudo().access_token}?"
+"partner_id=#{appointment_booker_id}\" target=\"_blank\" style=\"margin-left: "
+"10px; font-size: 12px; color: #008f8c; text-decoration: underline;\">View "
+"Details</a>\n"
 "            </li>\n"
 "        </ul>\n"
 "    </div>\n"
 "</div>\n"
 "            "
 msgstr ""
+"<div style=\"font-size: 13px; color: #374151;\">\n"
+"    <t t-set=\"recurrent\" t-value=\"object.recurrence_id and not ctx.get"
+"('calendar_template_ignore_recurrence')\"/>\n"
+"    <t t-set=\"mail_tz\" t-value=\"object._get_mail_tz() or ctx.get"
+"('mail_tz')\"/>\n"
+"    <t t-set=\"appointment_booker_name\" t-"
+"value=\"object.appointment_booker_id.display_name\"/>\n"
+"    <h1 style=\"font-size: 18px; font-weight: bold; color: #374151;\">\n"
+"        <t t-if=\"not object.appointment_type_id.is_always_confirm and "
+"object.appointment_status == 'request'\">Reunión solicitada</t>\n"
+"        <t t-else=\"\">\n"
+"            Reserva confirmada\n"
+"            <img src=\"/calendar/static/src/img/check-circle.png\" "
+"style=\"border:0; width: 24px; height: 24px; margin-left: 10px; text-"
+"decoration:none; vertical-align: bottom;\"/>\n"
+"        </t>\n"
+"    </h1>\n"
+"    <p style=\"margin: 0;\">\n"
+"        <span style=\"display: block; margin-top: 8px;\">\n"
+"            <t t-out=\"appointment_booker_name or ''\">John Booker</t>\n"
+"            <t t-if=\"not object.appointment_type_id.is_always_confirm and "
+"object.appointment_status == 'request'\"> ha solicitado </t>\n"
+"            <t t-else=\"\"> ha reservado </t>\n"
+"            una reunión: <t t-out=\"object.appointment_type_id.name or ''\">"
+"demostración técnica</t>\n"
+"            <t t-if=\"object.appointment_type_id.category not in ['custom', "
+"'anytime'] and object.appointment_type_id.schedule_based_on == 'users' and "
+"object.partner_id\">\n"
+"                con <t t-out=\"object.partner_id.name or ''\">Brandon "
+"Freeman</t>\n"
+"            </t>.\n"
+"        </span>\n"
+"    </p>\n"
+"    <div style=\"text-align: center; padding: 16px 0px 16px 0px; margin-top: "
+"16px;\">\n"
+"        <a t-attf-href=\"/calendar/meeting/join?token={{ "
+"object.access_token }}\" t-attf-style=\"display: inline-block; padding: 7px "
+"14px; color: {{user.company_id.email_primary_color or '#FFFFFF'}}; text-"
+"decoration: none; background-color: {{user.company_id.email_secondary_color "
+"or '#875A7B'}}; border-radius: 3px\">\n"
+"            Unirse</a>\n"
+"        <a t-attf-href=\"/odoo/calendar.event/{{ object.id }}\" t-attf-"
+"style=\"display: inline-block; margin-left: 12px; padding: 7px 14px; color: "
+"#111827; text-decoration: none; background-color: #E7E9ED; border-radius: "
+"3px;\">\n"
+"            Ver</a>\n"
+"    </div>\n"
+"    <div style=\"margin: 16px 0 0;\">\n"
+"        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+"weight: bold; color: {{user.company_id.email_secondary_color or '#875A7B'}}"
+";\">Detalles</h2>\n"
+"        <table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"font-"
+"size: 13px; color: #374151;\">\n"
+"            <tr>\n"
+"                <td style=\"width: 100px; color: #676F7B;\">Fecha y hora</td>"
+"\n"
+"                <td style=\"font-weight: bold;\">\n"
+"                    <t t-out=\"format_datetime(dt=object.start, tz=mail_tz "
+"if not object.allday else None, dt_format='EEEE', lang_code=object.env.lang) "
+"or ''\">miércoles</t>\n"
+"                    <t t-out=\"format_datetime(dt=object.start, tz=mail_tz "
+"if not object.allday else None, dt_format='d', lang_code=object.env.lang) or "
+"''\">1</t>\n"
+"                    <t t-out=\"format_datetime(dt=object.start, tz=mail_tz "
+"if not object.allday else None, dt_format='MMMM y', "
+"lang_code=object.env.lang) or ''\">de enero de 2020</t>\n"
+"                    <t t-if=\"not object.allday\">\n"
+"                        <t t-out=\"format_time(time=object.start, "
+"tz=mail_tz, time_format='short', lang_code=object.env.lang) or ''\">8:00</t>"
+"\n"
+"                        <t t-if=\"not "
+"object.appointment_type_id.hide_timezone and mail_tz\">\n"
+"                            <span style=\"font-size: 11px; font-weight: "
+"normal;\">\n"
+"                                (<t t-out=\"mail_tz\"/>)\n"
+"                            </span>\n"
+"                        </t>\n"
+"                    </t>\n"
+"                </td>\n"
+"            </tr>\n"
+"            <tr t-if=\"recurrent\">\n"
+"                <td style=\"width: 100px; padding-top: 6px; color: "
+"#676F7B;\">¿Cuándo?</td>\n"
+"                <td style=\"padding-top: 6px;\"><t t-"
+"out=\"object.recurrence_id.name or ''\">semanalmente, 3 eventos</t></td>\n"
+"            </tr>\n"
+"            <tr t-if=\"not object.appointment_type_id.hide_duration and not "
+"object.allday and object.duration\">\n"
+"                <td style=\"width: 100px; padding-top: 6px; color: "
+"#676F7B;\">Duración</td>\n"
+"                <td style=\"padding-top: 6px;\"><t t-out=\"('%dH%02d' % "
+"(object.duration,round(object.duration*60)%60)) or ''\">0 h 30 min</t></td>\n"
+"            </tr>\n"
+"            <tr t-if=\"object.location\">\n"
+"                <td style=\"width: 100px; padding-top: 6px; color: #676F7B; "
+"vertical-align: top;\">Ubicación</td>\n"
+"                <td style=\"padding-top: 6px;\">\n"
+"                    <t t-out=\"object.location or ''\">Bruselas</t>\n"
+"                    <a target=\"_blank\" t-if=\"object.location != "
+"object.appointment_type_id.location_id.name\" t-attf-href=\"http://"
+"maps.google.com/maps?oi=map&amp;q={{ object.location }}\" style=\"margin-"
+"left: 12px; font-size: 12px; color: #008f8c; text-decoration: underline;\">"
+"View Map</a>\n"
+"                </td>\n"
+"            </tr>\n"
+"            <tr t-if=\"object.appointment_type_id.manage_capacity\">\n"
+"                <td style=\"width: 100px; padding-top: 6px; color: "
+"#676F7B;\">Para</td>\n"
+"                <td style=\"padding-top: 6px;\"><t t-"
+"out=\"object.total_capacity_reserved\"/> personas</td>\n"
+"            </tr>\n"
+"            <tr t-if=\"not object.appointment_type_id.is_auto_assign and "
+"object.appointment_resource_ids\">\n"
+"                <td style=\"width: 100px; padding-top: 6px; color: #676F7B; "
+"vertical-align: top;\">Recursos</td>\n"
+"                <td style=\"padding-top: 6px;\">\n"
+"                    <ul style=\"padding: 0 15px;\">\n"
+"                        <li t-foreach=\"object.appointment_resource_ids\" t-"
+"as=\"resource\">\n"
+"                            <span style=\"margin-left:5px\" t-"
+"out=\"resource.name or ''\">Mesa 1</span>\n"
+"                        </li>\n"
+"                    </ul>\n"
+"                </td>\n"
+"            </tr>\n"
+"            <tr t-if=\"object.videocall_redirection\">\n"
+"                <td style=\"width: 100px; padding-top: 6px; color: "
+"#676F7B;\">\n"
+"                    <t t-if=\"object.videocall_source == 'discuss'\">Unirse "
+"con</t>\n"
+"                    <t t-else=\"\">Unirse</t>\n"
+"                </td>\n"
+"                <td style=\"padding-top: 6px;\">\n"
+"                    <a t-attf-href=\"{{ object.videocall_redirection }}\" "
+"target=\"_blank\" style=\"color: #008f8c;\">\n"
+"                        <t t-if=\"object.videocall_source == 'discuss'\">"
+"Conversaciones de Odoo</t>\n"
+"                        <t t-else=\"\">Videollamada</t>\n"
+"                    </a>\n"
+"                </td>\n"
+"            </tr>\n"
+"        </table>\n"
+"    </div>\n"
+"    <div style=\"margin: 32px 0 0;\">\n"
+"        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+"weight: bold; color: {{user.company_id.email_secondary_color or '#875A7B'}}"
+";\">Participantes</h2>\n"
+"        <div t-foreach=\"object.attendee_ids\" t-as=\"attendee\" "
+"style=\"margin-bottom: 5px;\">\n"
+"            <img t-if=\"attendee.state\" t-attf-src=\"/calendar/static/src/"
+"img/state_{{ attendee.state }}.png\" style=\"border:0; width: 15px; height: "
+"15px; vertical-align: text-bottom;\"/>\n"
+"            <t t-if=\"attendee.common_name\">\n"
+"                <span style=\"margin-left: 5px\" t-"
+"out=\"attendee.common_name or ''\">Mitchell Admin</span>\n"
+"            </t>\n"
+"            <t t-else=\"\">\n"
+"                <span style=\"margin-left:5px\">Tú</span>\n"
+"            </t>\n"
+"        </div>\n"
+"    </div>\n"
+"    <div t-if=\"not is_html_empty(object.description)\" style=\"margin: 32px "
+"0 0;\">\n"
+"        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+"weight: bold; color: {{user.company_id.email_secondary_color or '#875A7B'}}"
+";\">Descripción del evento</h2>\n"
+"        <div t-out=\"object.description\"/>\n"
+"    </div>\n"
+"    <t t-set=\"upcoming_appointments\" t-value=\""
+"(object.appointment_booker_id.upcoming_appointment_ids - object).sorted"
+"('start')\"/>\n"
+"    <div t-if=\"upcoming_appointments\" style=\"margin: 32px 0 0;\">\n"
+"        <t t-set=\"appointment_booker_id\" t-"
+"value=\"object.appointment_booker_id.id\"/>\n"
+"        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+"weight: bold; color: {{user.company_id.email_secondary_color or '#875A7B'}}"
+";\">Tus próximas reuniones</h2>\n"
+"        <ul style=\"margin: 6px 0 0; padding: 0 18px;\">\n"
+"            <li style=\"margin-top: 6px;\" t-"
+"foreach=\"upcoming_appointments\" t-as=\"upcoming_appointment\">\n"
+"                <span t-out=\"upcoming_appointment.appointment_type_id.name "
+"or ''\">Demostración técnica</span>\n"
+"                <span style=\"margin: 0 10px;\">-</span>\n"
+"                <span t-out=\"upcoming_appointment.start or ''\" t-options=\""
+"{&quot;widget&quot;: &quot;datetime&quot;, &quot;format&quot;: "
+"&quot;medium&quot;, &quot;tz_name&quot;: mail_tz}\" style=\"font-weight: "
+"bold;\">20 de junio a las 15:00 h</span>\n"
+"                <a t-attf-href=\"/calendar/view/#{upcoming_appointment.sudo()"
+".access_token}?partner_id=#{appointment_booker_id}\" target=\"_blank\" "
+"style=\"margin-left: 10px; font-size: 12px; color: #008f8c; text-decoration: "
+"underline;\">Ver detalles</a>\n"
+"            </li>\n"
+"        </ul>\n"
+"    </div>\n"
+"</div>\n"
+"            "
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_validated
@@ -765,22 +1328,22 @@ msgstr "<i class=\"fa fa-check-circle text-success me-3\"/>Cita programada"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.calendar_event_view_gantt_kanban_popover
 msgid "<i class=\"fa fa-circle text-400 me-1\" title=\"Appointment Status\"/>"
-msgstr ""
+msgstr "<i class=\"fa fa-circle text-400 me-1\" title=\"Estado de la cita\"/>"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.calendar_event_view_form_gantt_booking
 msgid "<i class=\"fa fa-circle\" title=\"Status\"/>"
-msgstr ""
+msgstr "<i class=\"fa fa-circle\" title=\"Estado\"/>"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.calendar_event_view_gantt_kanban_popover
 msgid "<i class=\"fa fa-clock-o text-400 me-1\" title=\"Date and time\"/>"
-msgstr ""
+msgstr "<i class=\"fa fa-clock-o text-400 me-1\" title=\"Fecha y hora\"/>"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.calendar_event_view_form_gantt_booking
 msgid "<i class=\"fa fa-cubes text-600\" title=\"Resources\"/>"
-msgstr ""
+msgstr "<i class=\"fa fa-cubes text-600\" title=\"Recursos\"/>"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_invite_view_form
@@ -799,13 +1362,14 @@ msgstr ""
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.calendar_event_view_gantt_kanban_popover
 msgid "<i class=\"fa fa-map-marker text-400 me-1\" title=\"Location\"/>"
-msgstr ""
+msgstr "<i class=\"fa fa-map-marker text-400 me-1\" title=\"Ubicación\"/>"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.calendar_event_view_gantt_kanban_popover
 msgid ""
 "<i class=\"fa fa-sticky-note text-400 mt-1 me-1\" title=\"Description\"/>"
 msgstr ""
+"<i class=\"fa fa-sticky-note text-400 mt-1 me-1\" title=\"Descripción\"/>"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_validated
@@ -820,12 +1384,12 @@ msgstr "<i class=\"fa fa-times text-danger me-3\"/>Cita cancelada"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.calendar_event_view_gantt_kanban_popover
 msgid "<i class=\"fa fa-user text-400 me-1\" title=\"Guests\"/>"
-msgstr ""
+msgstr "<i class=\"fa fa-user text-400 me-1\" title=\"Invitados\"/>"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.calendar_event_view_form_gantt_booking
 msgid "<i class=\"fa fa-user-plus text-600\" title=\"Reserved Capacity\"/>"
-msgstr ""
+msgstr "<i class=\"fa fa-user-plus text-600\" title=\"Capacidad reservada\"/>"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_meeting_details
@@ -841,6 +1405,8 @@ msgstr ""
 msgid ""
 "<i class=\"fa fa-video-camera text-400 me-1\" title=\"Video Call URL\"/>"
 msgstr ""
+"<i class=\"fa fa-video-camera text-400 me-1\" title=\"URL de la "
+"videollamada\"/>"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_invite_view_form
@@ -883,22 +1449,22 @@ msgstr ""
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "<i class=\"oi oi-fw o_button_icon oi-arrow-right\"/> Create Resources"
-msgstr ""
+msgstr "<i class=\"oi oi-fw o_button_icon oi-arrow-right\"/> Crear recursos"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_form
 msgid "<i class=\"oi oi-plus me-1\"/> Add Guests"
-msgstr ""
+msgstr "<i class=\"oi oi-plus me-1\"/> Añadir invitados"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_validated
 msgid "<i class=\"oi oi-plus me-1\"/>Add Guests"
-msgstr ""
+msgstr "<i class=\"oi oi-plus me-1\"/>Añadir invitados"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "<i class=\"oi oi-plus o_button_icon\"/> Add Video"
-msgstr ""
+msgstr "<i class=\"oi oi-plus o_button_icon\"/> Añadir vídeo"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_meeting_date
@@ -928,6 +1494,15 @@ msgid ""
 "selected time\n"
 "                    </span>"
 msgstr ""
+"<span class=\"me-1\">Los siguientes\n"
+"                        <span invisible=\"not "
+"unavailable_partner_ids\">participantes</span>\n"
+"                        <span invisible=\"not unavailable_partner_ids or not "
+"unavailable_resource_ids\">/</span>\n"
+"                        <span invisible=\"not "
+"unavailable_resource_ids\">recursos</span> no están disponibles en la hora "
+"seleccionada\n"
+"                    </span>"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_form
@@ -1006,17 +1581,17 @@ msgstr "<span>En línea</span>"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "<span>by visitor</span>"
-msgstr ""
+msgstr "<span>por el participante</span>"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "<span>hours</span>"
-msgstr ""
+msgstr "<span>horas</span>"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "<span>seats max</span>"
-msgstr ""
+msgstr "<span>asientos máx.</span>"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_info
@@ -1068,7 +1643,7 @@ msgstr "Un tipo de cita %s no debe estar limitado por fechas ni horas."
 #. module: appointment
 #: model:ir.model.constraint,message:appointment.constraint_appointment_question_check_default_question_is_reusable
 msgid "A default question must be reusable."
-msgstr ""
+msgstr "Una pregunta predeterminada debe ser reutilizable."
 
 #. module: appointment
 #. odoo-python
@@ -1097,6 +1672,11 @@ msgid ""
 msgstr ""
 "Un tipo de cita puntual debe estar limitada con una fecha y hora de inicio y "
 "de finalización."
+
+#. module: appointment
+#: model_terms:ir.ui.view,arch_db:appointment.appointment_validated
+msgid "Accept"
+msgstr "Aceptar"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_calendar_event__access_token
@@ -1134,10 +1714,12 @@ msgstr "Estado de la actividad"
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_type__activity_type_icon
 msgid "Activity Type Icon"
-msgstr "Icono de tipo de actvidad"
+msgstr "Icono de tipo de actividad"
 
 #. module: appointment
 #. odoo-javascript
+#: code:addons/appointment/static/src/views/appointment_calendar/appointment_calendar_controller.js:0
+#: code:addons/appointment/static/src/views/appointment_calendar/appointment_calendar_controller.xml:0
 #: code:addons/appointment/static/src/views/gantt/gantt_renderer.js:0
 #: code:addons/appointment/static/src/views/gantt/gantt_renderer_controls.xml:0
 #: code:addons/appointment/static/src/views/list/list_renderer.js:0
@@ -1159,7 +1741,7 @@ msgstr "Añadir una función aquí..."
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.calendar_event_view_form
 msgid "Add a line"
-msgstr ""
+msgstr "Añadir una línea"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_meeting_user
@@ -1214,12 +1796,12 @@ msgstr "Permitir"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "Allow Bookings"
-msgstr ""
+msgstr "Permitir reservas"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_type__allow_guests
 msgid "Allow invitations"
-msgstr ""
+msgstr "Permitir invitaciones"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_type__country_ids
@@ -1522,12 +2104,12 @@ msgstr "Archivado"
 #. module: appointment
 #: model_terms:ir.actions.act_window,help:appointment.appointment_question_action
 msgid "Ask the right questions, get the right answers"
-msgstr ""
+msgstr "Haz las preguntas adecuadas y obtén las respuestas correctas"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_type__is_auto_assign
 msgid "Assign automatically"
-msgstr ""
+msgstr "Asignar de forma automática"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_invite__resources_choice
@@ -1538,7 +2120,7 @@ msgstr "Asignar a"
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_type__assignment_method
 msgid "Assignment"
-msgstr ""
+msgstr "Asignación"
 
 #. module: appointment
 #. odoo-python
@@ -1562,12 +2144,12 @@ msgstr "Asistentes"
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_type__auto_confirm
 msgid "Auto Confirm"
-msgstr ""
+msgstr "Confirmar automáticamente"
 
 #. module: appointment
 #: model:ir.model.fields.selection,name:appointment.selection__appointment_type__assignment_method__auto
 msgid "Automatically"
-msgstr ""
+msgstr "Automáticamente"
 
 #. module: appointment
 #: model:ir.model.fields,help:appointment.field_appointment_type__auto_confirm
@@ -1579,6 +2161,12 @@ msgid ""
 "            Requested appointments are still considered as reserved for the "
 "slots availability"
 msgstr ""
+"Confirma las citas de forma automática al crearlas, hasta el porcentaje "
+"indicado de la capacidad total reservada.\n"
+"            Si no está seleccionada esta opción, las citas se crearán como "
+"solicitudes y será necesario confirmarlas manualmente.\n"
+"            Las citas solicitadas se consideran como reservadas para la "
+"disponibilidad de las franjas horarias"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_type__slot_ids
@@ -1599,7 +2187,7 @@ msgstr "Disponible en"
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_resource__appointment_type_ids
 msgid "Available in"
-msgstr "Dsiponible en"
+msgstr "Disponible en"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_resource__avatar_1920
@@ -1635,7 +2223,7 @@ msgstr "Imagen de fondo"
 #. odoo-javascript
 #: code:addons/appointment/static/src/fields/badge_selection_icon_mapping_field.js:0
 msgid "Badges with Icon for Selection Field"
-msgstr ""
+msgstr "Insignias con icono para el campo de selección"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_invite__base_book_url
@@ -1671,7 +2259,7 @@ msgstr "Citas reservadas"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.calendar_event_view_form
 msgid "Booked Capacity"
-msgstr ""
+msgstr "Capacidad reservada"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.calendar_event_view_tree_booking
@@ -1728,11 +2316,14 @@ msgid ""
 "        reserved user/resource capacity exceeds this percentage of total "
 "capacity."
 msgstr ""
+"Las reservas no se confirmarán automáticamente una vez que la\n"
+"        capacidad total de usuarios/recursos reservada supere este "
+"porcentaje de la capacidad total."
 
 #. module: appointment
 #: model:ir.model.fields.selection,name:appointment.selection__appointment_type__assignment_method__manual
 msgid "By visitor"
-msgstr ""
+msgstr "Por visitante"
 
 #. module: appointment
 #: model:ir.model,name:appointment.model_calendar_attendee
@@ -1748,12 +2339,12 @@ msgstr "Evento del calendario"
 #. module: appointment
 #: model:ir.model.fields.selection,name:appointment.selection__appointment_type__category__anytime
 msgid "Calendar Link"
-msgstr ""
+msgstr "Enlace del calendario"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_search
 msgid "Calendar Links"
-msgstr ""
+msgstr "Enlaces del calendario"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_form
@@ -1775,7 +2366,7 @@ msgstr "Cancele su cita"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "Cancellation"
-msgstr ""
+msgstr "Cancelación"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_type__canceled_mail_template_id
@@ -1835,7 +2426,7 @@ msgstr "Categoría"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.calendar_event_view_form
 msgid "Check in"
-msgstr ""
+msgstr "Registrar entrada"
 
 #. module: appointment
 #: model:ir.model.fields.selection,name:appointment.selection__appointment_question__question_type__checkbox
@@ -1845,7 +2436,7 @@ msgstr "Casillas de selección (varias respuestas)"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.calendar_event_view_form
 msgid "Checked in"
-msgstr ""
+msgstr "Entrada registrada"
 
 #. module: appointment
 #: model:ir.model.fields.selection,name:appointment.selection__calendar_event__appointment_status__attended
@@ -1861,12 +2452,12 @@ msgstr "Entrada registrada"
 #. odoo-javascript
 #: code:addons/appointment/static/src/components/appointment_template_picker_dialog/appointment_template_picker_dialog.xml:0
 msgid "Choose an appointment preset"
-msgstr ""
+msgstr "Elige un ajuste predefinido de cita"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointments_list_layout
 msgid "Choose your appointment"
-msgstr "Elija su cita"
+msgstr "Selecciona tu cita"
 
 #. module: appointment
 #. odoo-python
@@ -1884,7 +2475,7 @@ msgstr "Cerrar"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "Communication"
-msgstr ""
+msgstr "Comunicación"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_resource__company_id
@@ -1941,7 +2532,7 @@ msgstr "Mensaje de confirmación"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "Confirmation Page"
-msgstr ""
+msgstr "Página de confirmación"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_validated
@@ -2015,7 +2606,7 @@ msgstr "Crear un cliente"
 #. odoo-javascript
 #: code:addons/appointment/static/src/components/appointment_type_action_helper/appointment_type_action_helper.xml:0
 msgid "Create a Schedule from scratch or use one of our templates:"
-msgstr "Cree un horario desde cero o use una de nuestras plantillas:"
+msgstr "Crea un horario desde cero o utiliza una de nuestras plantillas:"
 
 #. module: appointment
 #. odoo-javascript
@@ -2036,11 +2627,12 @@ msgstr "Crear un recurso de cita"
 msgid ""
 "Create questions your attendees can answer when booking their appointments."
 msgstr ""
+"Crea preguntas que los asistentes puedan responder al reservar sus citas."
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_type__slot_creation_interval
 msgid "Create slot every"
-msgstr ""
+msgstr "Crear franja cada"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_answer__create_uid
@@ -2105,12 +2697,17 @@ msgstr "Fecha &amp; hora"
 #: model:ir.model.fields.selection,name:appointment.selection__appointment_type__category__punctual
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_search
 msgid "Date-limited"
-msgstr ""
+msgstr "Con fecha límite"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_manage_leaves_view_form
 msgid "Dates"
 msgstr "Fechas"
+
+#. module: appointment
+#: model_terms:ir.ui.view,arch_db:appointment.appointment_validated
+msgid "Decline"
+msgstr "Rechazar"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_validated
@@ -2120,12 +2717,12 @@ msgstr "Rechazado"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_question_view_search
 msgid "Default Questions"
-msgstr ""
+msgstr "Preguntas por defecto"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_question__is_default
 msgid "Default question"
-msgstr ""
+msgstr "Pregunta por defecto"
 
 #. module: appointment
 #. odoo-python
@@ -2174,7 +2771,7 @@ msgstr "Cuidado dental"
 #. odoo-python
 #: code:addons/appointment/models/templates/appointment_type.py:0
 msgid "Describe what you need"
-msgstr "Describa qué necesita"
+msgstr "Describe qué necesitas"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_resource__description
@@ -2202,8 +2799,8 @@ msgstr ""
 msgid ""
 "Determine if the slot englobe the whole day, mainly used for unique slot type"
 msgstr ""
-"Determina si el espacio ocupará todo el día, principalmente se usa para un "
-"tipo único de espacio."
+"Determina si el espacio abarca todo el día; se utiliza principalmente para "
+"un tipo de espacio único"
 
 #. module: appointment
 #. odoo-javascript
@@ -2228,19 +2825,22 @@ msgstr "Descartar"
 #: model:ir.model.fields,field_description:appointment.field_calendar_attendee__display_name
 #: model:ir.model.fields,field_description:appointment.field_calendar_event__display_name
 #: model:ir.model.fields,field_description:appointment.field_ir_http__display_name
+#: model:ir.model.fields,field_description:appointment.field_ir_ui_view__display_name
 #: model:ir.model.fields,field_description:appointment.field_res_partner__display_name
 msgid "Display Name"
-msgstr "Nombre para mostrar"
+msgstr "Nombre a mostrar"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_type__show_avatars
 msgid "Display pictures"
-msgstr ""
+msgstr "Mostrar imágenes"
 
 #. module: appointment
 #: model:ir.model.fields,help:appointment.field_appointment_type__show_avatars
 msgid "Display user or resource images across the entire booking flow."
 msgstr ""
+"Mostrar imágenes de usuarios o recursos a lo largo de todo el proceso de "
+"reserva."
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_type__category_time_display
@@ -2250,13 +2850,13 @@ msgstr "Campos de tiempo de categoría mostrados"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_question_view_form
 msgid "Displayed when the field is empty"
-msgstr ""
+msgstr "Se muestra cuando el campo está vacío"
 
 #. module: appointment
 #. odoo-python
 #: code:addons/appointment/models/templates/appointment_type.py:0
 msgid "Do you have any dietary preferences or restrictions ?"
-msgstr "¿Tiene alguna preferencia o restricción dietética?"
+msgstr "¿Tienes alguna preferencia o restricción dietética?"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_resource_view_form
@@ -2289,7 +2889,7 @@ msgstr "Correo electrónico*"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "Emails & SMS"
-msgstr ""
+msgstr "Correos electrónicos y SMS"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_manage_leaves__leave_end_dt
@@ -2315,7 +2915,7 @@ msgstr "Hora de finalización"
 #. module: appointment
 #: model:ir.model,name:appointment.model_calendar_alarm
 msgid "Event Alarm"
-msgstr "Alerta de evento"
+msgstr "Alarma de evento"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
@@ -2325,7 +2925,7 @@ msgstr "Cada"
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_question__extra_comment
 msgid "Extra Comment"
-msgstr ""
+msgstr "Comentario adicional"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form_custom_share
@@ -2335,7 +2935,7 @@ msgstr "Mensaje adicional al confirmar"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_question_view_form
 msgid "Extra comments..."
-msgstr ""
+msgstr "Comentarios adicionales..."
 
 #. module: appointment
 #: model:ir.model.fields,help:appointment.field_appointment_type__message_confirmation
@@ -2345,13 +2945,13 @@ msgstr "Información adicional que se muestra una vez que se reserva la cita."
 #. module: appointment
 #: model:ir.model.fields.selection,name:appointment.selection__appointment_type__category_slot_scheduling__flexible
 msgid "Flexible"
-msgstr ""
+msgstr "Flexible"
 
 #. module: appointment
 #: model:ir.model.fields.selection,name:appointment.selection__appointment_type__category__custom
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_search
 msgid "Flexible Schedule"
-msgstr ""
+msgstr "Horario flexible"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.portal_my_home_appointment
@@ -2406,8 +3006,8 @@ msgid ""
 "Get the users linked to the appointment type selected to apply a domain on "
 "the users that can be selected"
 msgstr ""
-"Obtenga los usuarios vinculados al tipo de cita seleccionado para aplicar un "
-"dominio sobre los usuarios que pueden ser seleccionados."
+"Obtén los usuarios vinculados al tipo de cita seleccionado para aplicar un "
+"dominio sobre los usuarios que se pueden seleccionar"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_validated
@@ -2452,6 +3052,8 @@ msgid ""
 "How users and resources will be assigned to the meetings that customers book "
 "on your website."
 msgstr ""
+"Cómo se asignarán los usuarios y los recursos a las reuniones que los "
+"clientes reserven en tu sitio web."
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_answer__id
@@ -2467,6 +3069,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:appointment.field_calendar_attendee__id
 #: model:ir.model.fields,field_description:appointment.field_calendar_event__id
 #: model:ir.model.fields,field_description:appointment.field_ir_http__id
+#: model:ir.model.fields,field_description:appointment.field_ir_ui_view__id
 #: model:ir.model.fields,field_description:appointment.field_res_partner__id
 msgid "ID"
 msgstr "ID"
@@ -2484,7 +3087,7 @@ msgstr "Icono para indicar una actividad de excepción."
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_invite__identical_config_id
 msgid "Identical Config"
-msgstr ""
+msgstr "Configuración idéntica"
 
 #. module: appointment
 #: model:ir.model.fields,help:appointment.field_appointment_type__message_needaction
@@ -2598,7 +3201,7 @@ msgstr "Imagen 512"
 #. module: appointment
 #: model:ir.model.fields,help:appointment.field_appointment_question__is_default
 msgid "Include by default in new appointment types."
-msgstr ""
+msgstr "Incluir por defecto en los nuevos tipos de citas."
 
 #. module: appointment
 #. odoo-javascript
@@ -2625,7 +3228,7 @@ msgstr "Mensaje de introducción"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "Introduction Page"
-msgstr ""
+msgstr "Página de introducción"
 
 #. module: appointment
 #. odoo-javascript
@@ -2653,7 +3256,7 @@ msgstr "Invitación a {{ object.event_id.name }}"
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_type__is_always_confirm
 msgid "Is Always Confirm"
-msgstr ""
+msgstr "Siempre está confirmado"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_type__message_is_follower
@@ -2668,7 +3271,7 @@ msgstr "Está publicado"
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_question__is_reusable
 msgid "Is Reusable"
-msgstr ""
+msgstr "Es reutilizable"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_validated
@@ -2720,23 +3323,28 @@ msgstr "Deje que los asistentes inviten invitados al registrar una reunión."
 #: code:addons/appointment/models/templates/appointment_type.py:0
 msgid "Let customers book a resource such as a room, a tennis court, etc."
 msgstr ""
+"Permite que los clientes puedan reservar un recurso, por ejemplo, una sala, "
+"una pista de tenis, etc."
 
 #. module: appointment
 #. odoo-python
 #: code:addons/appointment/models/templates/appointment_type.py:0
 msgid "Let customers book a table in your restaurant or bar"
 msgstr ""
+"Permite que los clientes puedan reservar una mesa en tu bar o en tu "
+"restaurante"
 
 #. module: appointment
 #. odoo-python
 #: code:addons/appointment/models/templates/appointment_type.py:0
 msgid "Let others book a meeting in your calendar"
 msgstr ""
+"Permite que otras personas puedan programar una reunión en tu calendario"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_invite_view_form
 msgid "Link"
-msgstr ""
+msgstr "Enlace"
 
 #. module: appointment
 #. odoo-javascript
@@ -2839,12 +3447,12 @@ msgstr "Yo"
 #. odoo-python
 #: code:addons/appointment/models/templates/appointment_type.py:0
 msgid "Meeting"
-msgstr ""
+msgstr "Reunión"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_calendar_event__name
 msgid "Meeting Subject"
-msgstr ""
+msgstr "Asunto de la reunión"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_meeting_details
@@ -2860,7 +3468,7 @@ msgstr "URL de redirección de la reunión"
 #. odoo-python
 #: code:addons/appointment/controllers/calendar_view.py:0
 msgid "Meeting with %(name)s"
-msgstr ""
+msgstr "Reunión con %(name)s"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_kanban
@@ -2901,12 +3509,12 @@ msgstr "Mis citas"
 #. odoo-javascript
 #: code:addons/appointment/static/src/views/appointment_calendar/appointment_calendar_controller.xml:0
 msgid "My Calendar"
-msgstr ""
+msgstr "Mi calendario"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_search
 msgid "My Calendar Link"
-msgstr ""
+msgstr "Mi enlace al calendario"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_invite_view_search
@@ -2934,7 +3542,7 @@ msgstr "Nuevas citas por defecto"
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_type__activity_calendar_event_id
 msgid "Next Activity Calendar Event"
-msgstr "Siguiente evento en el calendario de actividades."
+msgstr "Siguiente evento en el calendario de actividades"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_type__activity_date_deadline
@@ -2996,7 +3604,7 @@ msgstr "¡Todavía no hay información!"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.calendar_event_view_form
 msgid "No show"
-msgstr ""
+msgstr "Personas que no vinieron"
 
 #. module: appointment
 #. odoo-python
@@ -3009,7 +3617,7 @@ msgstr "Ninguno"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_question_view_search
 msgid "Not Reusable"
-msgstr ""
+msgstr "No reutilizable"
 
 #. module: appointment
 #: model:ir.model.fields,help:appointment.field_calendar_event__alarm_ids
@@ -3052,7 +3660,7 @@ msgstr "Odoo Conversaciones"
 #. module: appointment
 #: model:ir.model.fields.selection,name:appointment.selection__appointment_type__category_time_display__punctual_fields
 msgid "On specific dates"
-msgstr ""
+msgstr "En fechas específicas"
 
 #. module: appointment
 #: model:ir.model.fields.selection,name:appointment.selection__appointment_slot__slot_type__unique
@@ -3093,7 +3701,7 @@ msgstr ""
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_invite_view_form
 msgid "Oops! The extension \""
-msgstr ""
+msgstr "¡Vaya! La extensión \""
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_validated
@@ -3152,18 +3760,18 @@ msgstr "Persona que está reservando la cita"
 #. module: appointment
 #: model:ir.model.fields.selection,name:appointment.selection__appointment_question__question_type__phone
 msgid "Phone Number"
-msgstr ""
+msgstr "Número de teléfono"
 
 #. module: appointment
 #: model:appointment.question,name:appointment.appointment_question_phone
 msgid "Phone number"
-msgstr ""
+msgstr "Número de teléfono"
 
 #. module: appointment
 #. odoo-javascript
 #: code:addons/appointment/static/src/views/appointment_calendar/appointment_calendar_controller.xml:0
 msgid "Pick your availabilities"
-msgstr "Elija su disponibilidad"
+msgstr "Elige tu disponibilidad"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_question__placeholder
@@ -3214,7 +3822,7 @@ msgstr "Preguntas"
 #. odoo-python
 #: code:addons/appointment/controllers/appointment.py:0
 msgid "Questions & Answers"
-msgstr ""
+msgstr "Preguntas & respuestas"
 
 #. module: appointment
 #: model:ir.model.fields.selection,name:appointment.selection__appointment_question__question_type__radio
@@ -3230,7 +3838,7 @@ msgstr "Calificaciones"
 #. odoo-javascript
 #: code:addons/appointment/static/src/components/appointment_type_action_helper/appointment_type_action_helper.xml:0
 msgid "Ready to make scheduling easy?"
-msgstr "¿Listo para reservar citas más fácil que nunca?"
+msgstr "¿Preparado/a para reservar citas muy fácilmente?"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_manage_leaves__reason
@@ -3359,7 +3967,7 @@ msgstr "Restringir a usuarios"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_question_view_search
 msgid "Reusable"
-msgstr ""
+msgstr "Reutilizable"
 
 #. module: appointment
 #. odoo-javascript
@@ -3405,7 +4013,7 @@ msgstr "Programar basado en"
 #: code:addons/appointment/models/templates/appointment_type.py:0
 msgid ""
 "Schedule a video meeting in a virtual room with one or more participants"
-msgstr ""
+msgstr "Programa una videollamada con uno o más participantes"
 
 #. module: appointment
 #. odoo-javascript
@@ -3490,7 +4098,7 @@ msgstr "Seleccionar una hora"
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_type__is_date_first
 msgid "Select date and time first"
-msgstr ""
+msgstr "Selecciona primero la fecha y la hora"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_answer_input__value_answer_id
@@ -3620,7 +4228,7 @@ msgstr "Tipo de espacio"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "Slots"
-msgstr ""
+msgstr "Espacios"
 
 #. module: appointment
 #: model:ir.model.fields,help:appointment.field_appointment_type__message_intro
@@ -3631,7 +4239,7 @@ msgstr "Breve descripción del tipo de cita."
 #. odoo-python
 #: code:addons/appointment/controllers/appointment.py:0
 msgid "Some required answers are missing in the form."
-msgstr ""
+msgstr "Faltan algunas respuestas obligatorias en el formulario."
 
 #. module: appointment
 #. odoo-javascript
@@ -3704,7 +4312,8 @@ msgstr "Fecha y hora de inicio"
 #. module: appointment
 #: model:ir.model.fields,help:appointment.field_appointment_booking_line__event_start
 msgid "Start date of an event, without time for full days events"
-msgstr "Fecha de inicio del evento, sin tiempo para eventos de días completos"
+msgstr ""
+"Fecha de inicio de un evento, sin hora para eventos que duran todo el día"
 
 #. module: appointment
 #. odoo-python
@@ -3734,7 +4343,7 @@ msgstr ""
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_type__select_first
 msgid "Starts with"
-msgstr ""
+msgstr "Empieza con"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.calendar_event_view_form_gantt_booking
@@ -3759,8 +4368,7 @@ msgstr ""
 #. module: appointment
 #: model:ir.model.fields,help:appointment.field_appointment_booking_line__event_stop
 msgid "Stop date of an event, without time for full days events"
-msgstr ""
-"Fecha de finalización de un evento, sin tiempo para eventos de días completos"
+msgstr "Fecha de fin de un evento, sin hora para eventos que duran todo el día"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.calendar_event_view_tree_booking
@@ -3928,15 +4536,17 @@ msgid ""
 "priority against another resource\n"
 "        (e.g. for 2 tables of 4, the lowest sequence will be picked first)"
 msgstr ""
-"La secuencia dice que si el recurso se seleccionará con mayor prioridad que "
-"otro recurso,\n"
-"        (por ejemplo, para 2 mesas de 4), la secuencia más baja se "
-"seleccionará primero."
+"La secuencia determina si el recurso se seleccionará con mayor prioridad "
+"frente a otro recurso,\n"
+"        (por ejemplo, para 2 mesas de 4), se seleccionará primero la "
+"secuencia más baja"
 
 #. module: appointment
 #: model:ir.model.constraint,message:appointment.constraint_appointment_slot_check_start_and_end_datetimes
 msgid "The unique slot end datetime must be later than the start datetime."
 msgstr ""
+"La fecha y hora de finalización de la franja única debe ser posterior a la "
+"fecha y hora de inicio."
 
 #. module: appointment
 #. odoo-javascript
@@ -4022,12 +4632,12 @@ msgstr "Esta es una vista previa del formulario para la cita del cliente."
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_question_view_form
 msgid "This question is used by"
-msgstr ""
+msgstr "Esta pregunta la utiliza"
 
 #. module: appointment
 #: model:ir.model.fields,help:appointment.field_appointment_question__extra_comment
 msgid "This will appear below the question in the appointment form."
-msgstr ""
+msgstr "Esto aparecerá debajo de la pregunta en el formulario de cita."
 
 #. module: appointment
 #: model:ir.model.fields.selection,name:appointment.selection__appointment_slot__weekday__4
@@ -4177,6 +4787,21 @@ msgid ""
 "            - Calendar Link: the user will create and share to another user "
 "an appointment type covering all their time slots"
 msgstr ""
+"Se utiliza para definir la categoría de este tipo de cita.\n"
+"\n"
+"        Puede ser una de las siguientes:\n"
+"\n"
+"            - Horario semanal: es la categoría predeterminada, franjas "
+"horarias semanales recurrentes. Accesible desde el sitio web.\n"
+"\n"
+"            - Con fecha límite: franjas horarias regulares limitadas entre "
+"dos fechas y horas. Accesible desde el sitio web.\n"
+"\n"
+"             - Horario flexible: el usuario creará y compartirá con otro "
+"usuario un tipo de cita personalizada con franjas horarias seleccionadas.\n"
+"\n"
+"             - Enlace al calendario: el usuario creará y compartirá con otro "
+"usuario un tipo de cita que cubra todas sus franjas horarias"
 
 #. module: appointment
 #: model:res.groups,name:appointment.group_appointment_user
@@ -4186,7 +4811,7 @@ msgstr "Usuario"
 #. module: appointment
 #: model:ir.model.fields.selection,name:appointment.selection__appointment_type__select_first__user_resource
 msgid "User / Resource"
-msgstr ""
+msgstr "Usuario / Recurso"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_type__user_capacity
@@ -4209,7 +4834,12 @@ msgstr "Videollamada"
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_type__event_videocall_source
 msgid "Video Link"
-msgstr ""
+msgstr "Enlace de la videollamada"
+
+#. module: appointment
+#: model:ir.model,name:appointment.model_ir_ui_view
+msgid "View"
+msgstr "Ver"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_info
@@ -4244,18 +4874,18 @@ msgstr "Día de la semana"
 #. module: appointment
 #: model:ir.model.fields.selection,name:appointment.selection__appointment_type__category_slot_scheduling__weekly
 msgid "Weekly"
-msgstr ""
+msgstr "Semanalmente"
 
 #. module: appointment
 #: model:ir.model.fields.selection,name:appointment.selection__appointment_type__category__recurring
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_search
 msgid "Weekly Schedule"
-msgstr ""
+msgstr "Horario semanal"
 
 #. module: appointment
 #: model:ir.model.fields,help:appointment.field_appointment_type__select_first
 msgid "What is selected first by the customer when booking an appointment."
-msgstr ""
+msgstr "Lo primero que selecciona el cliente al reservar una cita."
 
 #. module: appointment
 #: model:ir.model.fields,help:appointment.field_appointment_question__is_reusable
@@ -4263,6 +4893,8 @@ msgid ""
 "Will appear in the list of available questions when adding one in any "
 "appointment. Always true for default questions."
 msgstr ""
+"Aparecerá en la lista de preguntas disponibles al añadir una en cualquier "
+"cita. Siempre verdadero para las preguntas predeterminadas."
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.staff_user_select
@@ -4272,12 +4904,12 @@ msgstr "Con"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "Within availabilities,"
-msgstr ""
+msgstr "Dentro de la disponibilidad,"
 
 #. module: appointment
 #: model:ir.model.fields.selection,name:appointment.selection__appointment_type__category_time_display__recurring_fields
 msgid "Within the next"
-msgstr ""
+msgstr "Dentro de los próximos"
 
 #. module: appointment
 #: model:ir.model.fields,field_description:appointment.field_appointment_resource__resource_calendar_id
@@ -4316,7 +4948,7 @@ msgstr "Su elección"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_question_view_form
 msgid "appointments"
-msgstr ""
+msgstr "citas"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_info
@@ -4331,17 +4963,17 @@ msgstr "a"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "at least"
-msgstr ""
+msgstr "al menos"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "days,"
-msgstr ""
+msgstr "días,"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_question_view_form
 msgid "e.g. \"Anything else we should know?\""
-msgstr ""
+msgstr "p. ej.,: «¿Hay algo más que debamos saber?»"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
@@ -4359,12 +4991,12 @@ msgstr "p. ej. \"Demostración técnica\""
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form_custom_share
 msgid "e.g. \"Thank you for your trust, we look forward to meeting you!\""
-msgstr "p. ej. \"Gracias por confiar en nosotros, ¡nos vemos en el cita!\""
+msgstr "p. ej. «¡Gracias por confiar en nosotros, ¡nos vemos pronto!»"
 
 #. module: appointment
 #: model:appointment.question,placeholder:appointment.appointment_question_phone
 msgid "e.g. +1 555-555-5555"
-msgstr ""
+msgstr "p. ej., +1 555-555-5555"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_manage_leaves_view_form
@@ -4385,7 +5017,7 @@ msgstr "p. ej. pista de tenis 1"
 #. odoo-python
 #: code:addons/appointment/models/templates/appointment_type.py:0
 msgid "e.g. Vegetarian, Lactose Intolerant, ..."
-msgstr "p. ej. dieta vegatariana, intolerante a la lactosa, ..."
+msgstr "p. ej. dieta vegetariana, intolerante a la lactosa, etc."
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_validated
@@ -4417,7 +5049,7 @@ msgstr "p. ej. john.smith@example.com"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.calendar_event_view_gantt_kanban_popover
 msgid "guests"
-msgstr ""
+msgstr "invitados"
 
 #. module: appointment
 #. odoo-javascript
@@ -4439,17 +5071,17 @@ msgstr "hora(s) y no se puede cancelar en este momento.<br/>"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "hour(s) before start time"
-msgstr ""
+msgstr "hora/s antes de la hora de inicio"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "hour(s) before the booking"
-msgstr ""
+msgstr "hora/s antes de la reserva"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "of total capacity"
-msgstr ""
+msgstr "de la capacidad total"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_validated
@@ -4466,7 +5098,7 @@ msgstr "personas"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "seats max"
-msgstr ""
+msgstr "asientos máximo"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
@@ -4477,6 +5109,11 @@ msgid ""
 "                                    <span invisible=\"schedule_based_on != "
 "'resources'\">resource</span>"
 msgstr ""
+"citas simultáneas \n"
+"                                    por <span invisible=\"schedule_based_on !"
+"= 'users'\">usuario</span>\n"
+"                                    <span invisible=\"schedule_based_on != "
+"'resources'\">recurso</span>"
 
 #. module: appointment
 #. odoo-python
@@ -4504,7 +5141,7 @@ msgstr "a"
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.appointment_type_view_form
 msgid "up to"
-msgstr ""
+msgstr "hasta el"
 
 #. module: appointment
 #: model_terms:ir.ui.view,arch_db:appointment.portal_my_appointments
@@ -4519,3 +5156,936 @@ msgid ""
 "== 'request' else 'Appointment Booked: ' }}"
 "{{ object.appointment_type_id.name }}"
 msgstr ""
+"{{ 'Appointment Requested: ' if not "
+"object.appointment_type_id.is_always_confirm and object.appointment_status "
+"== 'request' else 'Appointment Booked: ' }}"
+"{{ object.appointment_type_id.name }}"
+
+#~ msgid ""
+#~ "<div style=\"font-size: 13px; color: #374151;\">\n"
+#~ "    <t t-set=\"customer\" t-value=\" "
+#~ "object.event_id.find_partner_customer()\"/>\n"
+#~ "    <t t-set=\"target_responsible\" t-value=\"object.partner_id == "
+#~ "object.event_id.partner_id\"/>\n"
+#~ "    <t t-set=\"target_customer\" t-value=\"object.partner_id == "
+#~ "customer\"/>\n"
+#~ "    <t t-set=\"recurrent\" t-value=\"object.recurrence_id and not "
+#~ "ctx.get('calendar_template_ignore_recurrence')\"/>\n"
+#~ "\n"
+#~ "    <h1 style=\"font-size: 18px; font-weight: bold; color: #374151; "
+#~ "margin-bottom: 28px;\">\n"
+#~ "        Invitation\n"
+#~ "    </h1>\n"
+#~ "    <p style=\"margin: 0;\">\n"
+#~ "        <span style=\"display: block; margin-bottom: 8px;\">Hello <t t-"
+#~ "out=\"object.common_name or ''\">Wood Corner</t>,</span>\n"
+#~ "\n"
+#~ "        <t t-if=\"target_customer\">\n"
+#~ "            <t t-if=\"not "
+#~ "object.event_id.appointment_type_id.is_always_confirm\">\n"
+#~ "                <t t-if=\"object.event_id.appointment_status == "
+#~ "'booked'\">\n"
+#~ "                    We're happy to let you know your booking <strong t-"
+#~ "out=\"object.event_id.appointment_type_id.name or ''\">Schedule a Demo</"
+#~ "strong><t t-if=\"object.event_id.appointment_type_id.category not in "
+#~ "['custom', 'anytime'] and "
+#~ "object.event_id.appointment_type_id.schedule_based_on == 'users'\"> with "
+#~ "<t t-out=\"object.event_id.user_id.name or ''\">Ready Mat</t></t> has "
+#~ "been confirmed.<br/>\n"
+#~ "                </t>\n"
+#~ "                <t t-elif=\"object.event_id.appointment_status == "
+#~ "'request'\">\n"
+#~ "                    We've got your booking <strong t-"
+#~ "out=\"object.event_id.appointment_type_id.name or ''\">Schedule a Demo</"
+#~ "strong><t t-if=\"object.event_id.appointment_type_id.category not in "
+#~ "['custom', 'anytime'] and "
+#~ "object.event_id.appointment_type_id.schedule_based_on == 'users'\"> with "
+#~ "<t t-out=\"object.event_id.user_id.name or ''\">Ready Mat</t></t>.<br/>\n"
+#~ "                    We'll notify you once it's confirmed.\n"
+#~ "                </t>\n"
+#~ "            </t>\n"
+#~ "            <t t-else=\"\">\n"
+#~ "                Your appointment <strong t-"
+#~ "out=\"object.event_id.appointment_type_id.name or ''\">Schedule a Demo</"
+#~ "strong> <t t-if=\"object.event_id.appointment_type_id.category not in "
+#~ "['custom', 'anytime'] and "
+#~ "object.event_id.appointment_type_id.schedule_based_on == 'users'\"> with "
+#~ "<t t-out=\"object.event_id.user_id.name or ''\">Ready Mat</t></t> has "
+#~ "been booked.\n"
+#~ "            </t>\n"
+#~ "        </t>\n"
+#~ "        <t t-elif=\"target_responsible\">\n"
+#~ "            <t t-if=\"customer\">\n"
+#~ "                <t t-out=\"customer.name or ''\"/> scheduled the "
+#~ "following appointment <strong t-"
+#~ "out=\"object.event_id.appointment_type_id.name or ''\">Schedule a Demo</"
+#~ "strong> with you.\n"
+#~ "                <t t-if=\"object.event_id.appointment_type_id and "
+#~ "object.event_id.appointment_status == 'request'\">\n"
+#~ "                    It is awaiting confirmation.\n"
+#~ "                </t>\n"
+#~ "            </t>\n"
+#~ "            <t t-else=\"\">\n"
+#~ "                Your appointment <strong t-"
+#~ "out=\"object.event_id.appointment_type_id.name or ''\">Schedule a Demo</"
+#~ "strong> has been booked.\n"
+#~ "            </t>\n"
+#~ "        </t>\n"
+#~ "        <t t-else=\"\">\n"
+#~ "            You have been invited to the following appointment <strong t-"
+#~ "out=\"object.event_id.appointment_type_id.name or ''\">Schedule a Demo</"
+#~ "strong>.\n"
+#~ "        </t>\n"
+#~ "    </p>\n"
+#~ "    <div style=\"text-align: center; padding: 16px 0px 16px 0px;\">\n"
+#~ "        <a t-if=\"not target_responsible and not target_customer\" t-attf-"
+#~ "href=\"/calendar/meeting/view?token={{object.access_token}}"
+#~ "&amp;id={{object.event_id.id}}\" style=\"display: inline-block; margin-"
+#~ "left: 12px; padding: 5px 10px; color: #111827; text-decoration: none; "
+#~ "background-color: #E7E9ED; border-radius: 3px; border-radius: 3px\">View</"
+#~ "a>\n"
+#~ "        <a t-elif=\"not target_customer\" t-attf-href=\"/mail/view?"
+#~ "model=calendar.event&amp;res_id={{object.event_id.id}}\" t-attf-"
+#~ "style=\"display: inline-block; margin-left: 12px; padding: 5px 10px; "
+#~ "color: #111827; text-decoration: none; background-color: #E7E9ED; border-"
+#~ "radius: 3px; border-radius: 3px\">View</a>\n"
+#~ "    </div>\n"
+#~ "    <div style=\"margin: 16px 0 0;\">\n"
+#~ "        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+#~ "weight: bold; color: {{user.company_id.email_secondary_color or "
+#~ "'#875A7B'}};\">Details</h2>\n"
+#~ "        <table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" "
+#~ "style=\"font-size: 13px; color: #374151;\">\n"
+#~ "            <tr>\n"
+#~ "                <td style=\"width: 100px; color: #676F7B;\">Date &amp; "
+#~ "Time</td>\n"
+#~ "                <td style=\"font-weight: bold;\">\n"
+#~ "                    <t t-out=\"format_datetime(dt=object.event_id.start, "
+#~ "tz=object.mail_tz if not object.event_id.allday else None, "
+#~ "dt_format='EEEE', lang_code=object.env.lang) or ''\">Tuesday</t>\n"
+#~ "                    <t t-out=\"format_datetime(dt=object.event_id.start, "
+#~ "tz=object.mail_tz if not object.event_id.allday else None, dt_format='d', "
+#~ "lang_code=object.env.lang) or ''\">4</t>\n"
+#~ "                    <t t-out=\"format_datetime(dt=object.event_id.start, "
+#~ "tz=object.mail_tz if not object.event_id.allday else None, "
+#~ "dt_format='MMMM y', lang_code=object.env.lang) or ''\">May 2021</t>\n"
+#~ "                    <t t-if=\"not object.event_id.allday\">\n"
+#~ "                        <t t-"
+#~ "out=\"format_time(time=object.event_id.start, tz=object.mail_tz, "
+#~ "time_format='short', lang_code=object.env.lang) or ''\">11:00 AM</t>\n"
+#~ "                        <t t-if=\"not "
+#~ "object.event_id.appointment_type_id.hide_timezone and object.mail_tz\">\n"
+#~ "                            <span style=\"font-size: 11px; font-weight: "
+#~ "normal;\">\n"
+#~ "                                (<t t-out=\"object.mail_tz or ''\">Europe/"
+#~ "Brussels</t>)\n"
+#~ "                            </span>\n"
+#~ "                        </t>\n"
+#~ "                    </t>\n"
+#~ "                </td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"recurrent\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B;\">When</td>\n"
+#~ "                <td style=\"padding-top: 6px;\"><t t-"
+#~ "out=\"object.recurrence_id.name or ''\">Every 1 Weeks, for 3 events</t></"
+#~ "td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"not "
+#~ "object.event_id.appointment_type_id.hide_duration and not "
+#~ "object.event_id.allday and object.event_id.duration\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B;\">Duration</td>\n"
+#~ "                <td style=\"padding-top: 6px;\"><t t-out=\"('%dH%02d' % "
+#~ "(object.event_id.duration,round(object.event_id.duration*60)%60)) or "
+#~ "''\">0H30</t></td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"object.event_id.location\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B; vertical-align: top;\">Location</td>\n"
+#~ "                <td style=\"padding-top: 6px;\">\n"
+#~ "                    <t t-out=\"object.event_id.location or "
+#~ "''\">Bruxelles</t>\n"
+#~ "                    <a target=\"_blank\" t-if=\"object.event_id.location !"
+#~ "= object.event_id.appointment_type_id.location_id.name\" t-attf-"
+#~ "href=\"http://maps.google.com/maps?"
+#~ "oi=map&amp;q={{object.event_id.location}}\" style=\"margin-left: 12px; "
+#~ "font-size: 12px; color: #008f8c; text-decoration: underline;\">View Map</"
+#~ "a>\n"
+#~ "                </td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-"
+#~ "if=\"object.event_id.appointment_type_id.manage_capacity\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B;\">For</td>\n"
+#~ "                <td style=\"padding-top: 6px;\"><t t-"
+#~ "out=\"object.event_id.total_capacity_reserved\"/> people</td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"not "
+#~ "object.event_id.appointment_type_id.is_auto_assign and "
+#~ "object.event_id.appointment_resource_ids\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B; vertical-align: top;\">Resources</td>\n"
+#~ "                <td style=\"padding-top: 6px;\">\n"
+#~ "                    <ul style=\"padding: 0 15px;\">\n"
+#~ "                        <li t-"
+#~ "foreach=\"object.event_id.appointment_resource_ids\" t-as=\"resource\">\n"
+#~ "                            <span style=\"margin-left:5px\" t-"
+#~ "out=\"resource.name or ''\">Table 1</span>\n"
+#~ "                        </li>\n"
+#~ "                    </ul>\n"
+#~ "                </td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"object.event_id.videocall_redirection\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B;\">\n"
+#~ "                    <t t-if=\"object.event_id.videocall_source == "
+#~ "'discuss'\">Join with</t>\n"
+#~ "                    <t t-else=\"\">Join</t>\n"
+#~ "                </td>\n"
+#~ "                <td style=\"padding-top: 6px;\">\n"
+#~ "                    <a t-attf-"
+#~ "href=\"{{ object.event_id.videocall_redirection }}\" target=\"_blank\" "
+#~ "style=\"color: #008f8c;\">\n"
+#~ "                        <t t-if=\"object.event_id.videocall_source == "
+#~ "'discuss'\">Odoo Discuss</t>\n"
+#~ "                        <t t-else=\"\">Video meeting</t>\n"
+#~ "                    </a>\n"
+#~ "                </td>\n"
+#~ "            </tr>\n"
+#~ "        </table>\n"
+#~ "    </div>\n"
+#~ "    <div style=\"margin: 32px 0 0;\">\n"
+#~ "        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+#~ "weight: bold; color: {{user.company_id.email_secondary_color or "
+#~ "'#875A7B'}};\">Attendees</h2>\n"
+#~ "        <div t-foreach=\"object.event_id.attendee_ids\" t-as=\"attendee\" "
+#~ "style=\"margin-bottom: 5px;\">\n"
+#~ "            <img t-if=\"attendee.state\" t-attf-src=\"/calendar/static/"
+#~ "src/img/state_{{ attendee.state }}.png\" style=\"border:0; width: 15px; "
+#~ "height: 15px; vertical-align: text-bottom;\"/>\n"
+#~ "            <t t-if=\"attendee != object\">\n"
+#~ "                <span style=\"margin-left: 5px\" t-"
+#~ "out=\"attendee.common_name or ''\">Mitchell Admin</span>\n"
+#~ "            </t>\n"
+#~ "            <t t-else=\"\">\n"
+#~ "                <span style=\"margin-left:5px\">You</span>\n"
+#~ "            </t>\n"
+#~ "        </div>\n"
+#~ "    </div>\n"
+#~ "    <div t-if=\"not is_html_empty(object.event_id.description)\" "
+#~ "style=\"margin: 32px 0 0;\">\n"
+#~ "        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+#~ "weight: bold; color: {{user.company_id.email_secondary_color or "
+#~ "'#875A7B'}};\">Description of the event</h2>\n"
+#~ "        <div t-out=\"object.event_id.description\"/>\n"
+#~ "    </div>\n"
+#~ "    <div t-if=\"target_customer\" style=\"margin: 32px 0 0;\">\n"
+#~ "        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+#~ "weight: bold; color: {{user.company_id.email_secondary_color or "
+#~ "'#875A7B'}};\">Make change to this event</h2>\n"
+#~ "        <a t-attf-href=\"/calendar/meeting/view?"
+#~ "token={{object.access_token}}&amp;id={{object.event_id.id}}\" "
+#~ "style=\"color: color: #008f8c; text-decoration: underline;\">Reschedule</"
+#~ "a>\n"
+#~ "    </div>\n"
+#~ "    <t t-set=\"upcoming_appointments\" t-"
+#~ "value=\"(object.event_id.appointment_booker_id.upcoming_appointment_ids - "
+#~ "object.event_id).sorted('start')\"/>\n"
+#~ "    <div t-if=\"upcoming_appointments\" style=\"margin: 32px 0 0;\">\n"
+#~ "        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+#~ "weight: bold; color: {{user.company_id.email_secondary_color or "
+#~ "'#875A7B'}};\">Your Other Upcoming Appointment(s)</h2>\n"
+#~ "        <ul style=\"margin: 6px 0 0; padding: 0 18px;\">\n"
+#~ "            <li style=\"margin-top: 6px;\" t-"
+#~ "foreach=\"upcoming_appointments\" t-as=\"upcoming_appointment\">\n"
+#~ "                <span t-"
+#~ "out=\"upcoming_appointment.appointment_type_id.name or ''\">Technical "
+#~ "Demo</span>\n"
+#~ "                <span style=\"margin: 0 10px;\">-</span>\n"
+#~ "                <span t-out=\"upcoming_appointment.start or ''\" t-"
+#~ "options=\"{&quot;widget&quot;: &quot;datetime&quot;, &quot;format&quot;: "
+#~ "&quot;medium&quot;, &quot;tz_name&quot;: object.mail_tz}\" style=\"font-"
+#~ "weight: bold;\">June 20th, 15:00</span>\n"
+#~ "                <a t-attf-href=\"/calendar/view/"
+#~ "#{upcoming_appointment.access_token}?partner_id=#{appointment_booker_id}"
+#~ "\" target=\"_blank\" style=\"margin-left: 10px; font-size: 12px; color: "
+#~ "#008f8c; text-decoration: underline;\">View Details</a>\n"
+#~ "            </li>\n"
+#~ "        </ul>\n"
+#~ "    </div>\n"
+#~ "    <p style=\"margin: 32px 0 0;\">\n"
+#~ "        Thank you!\n"
+#~ "        <t t-if=\"object.event_id.user_id.signature\">\n"
+#~ "            <span style=\"display: block; margin-top: 8px;\"><t t-"
+#~ "out=\"object.event_id.user_id.signature or ''\">Mitchell Admin</t></"
+#~ "span>\n"
+#~ "        </t>\n"
+#~ "    </p>\n"
+#~ "</div>\n"
+#~ "            "
+#~ msgstr ""
+#~ "<div style=\"font-size: 13px; color: #374151;\">\n"
+#~ "    <t t-set=\"customer\" t-value=\" "
+#~ "object.event_id.find_partner_customer()\"/>\n"
+#~ "    <t t-set=\"target_responsible\" t-value=\"object.partner_id == "
+#~ "object.event_id.partner_id\"/>\n"
+#~ "    <t t-set=\"target_customer\" t-value=\"object.partner_id == "
+#~ "customer\"/>\n"
+#~ "    <t t-set=\"recurrent\" t-value=\"object.recurrence_id and not "
+#~ "ctx.get('calendar_template_ignore_recurrence')\"/>\n"
+#~ "\n"
+#~ "    <h1 style=\"font-size: 18px; font-weight: bold; color: #374151; "
+#~ "margin-bottom: 28px;\">\n"
+#~ "        Invitación\n"
+#~ "    </h1>\n"
+#~ "    <p style=\"margin: 0;\">\n"
+#~ "        <span style=\"display: block; margin-bottom: 8px;\">Hola, <t t-"
+#~ "out=\"object.common_name or ''\">Wood Corner</t>:</span>\n"
+#~ "\n"
+#~ "        <t t-if=\"target_customer\">\n"
+#~ "            <t t-if=\"not "
+#~ "object.event_id.appointment_type_id.is_always_confirm\">\n"
+#~ "                <t t-if=\"object.event_id.appointment_status == "
+#~ "'booked'\">\n"
+#~ "                    Nos complace informarle de que su solicitud <strong t-"
+#~ "out=\"object.event_id.appointment_type_id.name or ''\">Programar una "
+#~ "demostración</strong><t t-"
+#~ "if=\"object.event_id.appointment_type_id.category not in ['custom', "
+#~ "'anytime'] and object.event_id.appointment_type_id.schedule_based_on == "
+#~ "'users'\"> con <t t-out=\"object.event_id.user_id.name or ''\">Ready Mat</"
+#~ "t></t> se ha confirmado.<br/>\n"
+#~ "                </t>\n"
+#~ "                <t t-elif=\"object.event_id.appointment_status == "
+#~ "'request'\">\n"
+#~ "                    Hemos recibido su solicitud para <strong t-"
+#~ "out=\"object.event_id.appointment_type_id.name or ''\">Programar una "
+#~ "demostración</strong><t t-"
+#~ "if=\"object.event_id.appointment_type_id.category not in ['custom', "
+#~ "'anytime'] and object.event_id.appointment_type_id.schedule_based_on == "
+#~ "'users'\"> con <t t-out=\"object.event_id.user_id.name or ''\">Ready Mat</"
+#~ "t></t>.<br/>\n"
+#~ "                    Le enviaremos una notificación una vez se haya "
+#~ "confirmado.\n"
+#~ "                </t>\n"
+#~ "            </t>\n"
+#~ "            <t t-else=\"\">\n"
+#~ "                La reunión <strong t-"
+#~ "out=\"object.event_id.appointment_type_id.name or ''\">Programar una "
+#~ "demostración</strong> <t t-"
+#~ "if=\"object.event_id.appointment_type_id.category not in ['custom', "
+#~ "'anytime'] and object.event_id.appointment_type_id.schedule_based_on == "
+#~ "'users'\"> con <t t-out=\"object.event_id.user_id.name or ''\">Ready Mat</"
+#~ "t></t> está reservada.\n"
+#~ "            </t>\n"
+#~ "        </t>\n"
+#~ "        <t t-elif=\"target_responsible\">\n"
+#~ "            <t t-if=\"customer\">\n"
+#~ "                <t t-out=\"customer.name or ''\"/> ha solicitado una "
+#~ "reunión para <strong t-out=\"object.event_id.appointment_type_id.name or "
+#~ "''\">Programar una demostración</strong> con usted.\n"
+#~ "                <t t-if=\"object.event_id.appointment_type_id and "
+#~ "object.event_id.appointment_status == 'request'\">\n"
+#~ "                    Está pendiente de confirmación.\n"
+#~ "                </t>\n"
+#~ "            </t>\n"
+#~ "            <t t-else=\"\">\n"
+#~ "                La reunión <strong t-"
+#~ "out=\"object.event_id.appointment_type_id.name or ''\">Programar una "
+#~ "demostración</strong> está reservada.\n"
+#~ "            </t>\n"
+#~ "        </t>\n"
+#~ "        <t t-else=\"\">\n"
+#~ "            Se le ha invitado a la siguiente reunión <strong t-"
+#~ "out=\"object.event_id.appointment_type_id.name or ''\">Programar una "
+#~ "demostración</strong>.\n"
+#~ "        </t>\n"
+#~ "    </p>\n"
+#~ "    <div style=\"text-align: center; padding: 16px 0px 16px 0px;\">\n"
+#~ "        <a t-if=\"not target_responsible and not target_customer\" t-attf-"
+#~ "href=\"/calendar/meeting/view?token={{object.access_token}}"
+#~ "&amp;id={{object.event_id.id}}\" style=\"display: inline-block; margin-"
+#~ "left: 12px; padding: 5px 10px; color: #111827; text-decoration: none; "
+#~ "background-color: #E7E9ED; border-radius: 3px; border-radius: 3px\">Ver</"
+#~ "a>\n"
+#~ "        <a t-elif=\"not target_customer\" t-attf-href=\"/mail/view?"
+#~ "model=calendar.event&amp;res_id={{object.event_id.id}}\" t-attf-"
+#~ "style=\"display: inline-block; margin-left: 12px; padding: 5px 10px; "
+#~ "color: #111827; text-decoration: none; background-color: #E7E9ED; border-"
+#~ "radius: 3px; border-radius: 3px\">Ver</a>\n"
+#~ "    </div>\n"
+#~ "    <div style=\"margin: 16px 0 0;\">\n"
+#~ "        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+#~ "weight: bold; color: {{user.company_id.email_secondary_color or "
+#~ "'#875A7B'}};\">Detalles</h2>\n"
+#~ "        <table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" "
+#~ "style=\"font-size: 13px; color: #374151;\">\n"
+#~ "            <tr>\n"
+#~ "                <td style=\"width: 100px; color: #676F7B;\">Fecha y hora</"
+#~ "td>\n"
+#~ "                <td style=\"font-weight: bold;\">\n"
+#~ "                    <t t-out=\"format_datetime(dt=object.event_id.start, "
+#~ "tz=object.mail_tz if not object.event_id.allday else None, "
+#~ "dt_format='EEEE', lang_code=object.env.lang) or ''\">martes</t>\n"
+#~ "                    <t t-out=\"format_datetime(dt=object.event_id.start, "
+#~ "tz=object.mail_tz if not object.event_id.allday else None, dt_format='d', "
+#~ "lang_code=object.env.lang) or ''\">4</t>\n"
+#~ "                    <t t-out=\"format_datetime(dt=object.event_id.start, "
+#~ "tz=object.mail_tz if not object.event_id.allday else None, "
+#~ "dt_format='MMMM y', lang_code=object.env.lang) or ''\">de mayo de 2021</"
+#~ "t>\n"
+#~ "                    <t t-if=\"not object.event_id.allday\">\n"
+#~ "                        <t t-"
+#~ "out=\"format_time(time=object.event_id.start, tz=object.mail_tz, "
+#~ "time_format='short', lang_code=object.env.lang) or ''\">11:00 h</t>\n"
+#~ "                        <t t-if=\"not "
+#~ "object.event_id.appointment_type_id.hide_timezone and object.mail_tz\">\n"
+#~ "                            <span style=\"font-size: 11px; font-weight: "
+#~ "normal;\">\n"
+#~ "                                (<t t-out=\"object.mail_tz or ''\">Europa/"
+#~ "Bruselas</t>)\n"
+#~ "                            </span>\n"
+#~ "                        </t>\n"
+#~ "                    </t>\n"
+#~ "                </td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"recurrent\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B;\">¿Cuándo?</td>\n"
+#~ "                <td style=\"padding-top: 6px;\"><t t-"
+#~ "out=\"object.recurrence_id.name or ''\">semanalmente, 3 eventos</t></td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"not "
+#~ "object.event_id.appointment_type_id.hide_duration and not "
+#~ "object.event_id.allday and object.event_id.duration\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B;\">Duración</td>\n"
+#~ "                <td style=\"padding-top: 6px;\"><t t-out=\"('%dH%02d' % "
+#~ "(object.event_id.duration,round(object.event_id.duration*60)%60)) or "
+#~ "''\">0 h 30 min</t></td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"object.event_id.location\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B; vertical-align: top;\">Ubicación</td>\n"
+#~ "                <td style=\"padding-top: 6px;\">\n"
+#~ "                    <t t-out=\"object.event_id.location or ''\">Bruselas</"
+#~ "t>\n"
+#~ "                    <a target=\"_blank\" t-if=\"object.event_id.location !"
+#~ "= object.event_id.appointment_type_id.location_id.name\" t-attf-"
+#~ "href=\"http://maps.google.com/maps?"
+#~ "oi=map&amp;q={{object.event_id.location}}\" style=\"margin-left: 12px; "
+#~ "font-size: 12px; color: #008f8c; text-decoration: underline;\">Ver en el "
+#~ "mapa</a>\n"
+#~ "                </td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-"
+#~ "if=\"object.event_id.appointment_type_id.manage_capacity\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B;\">Para</td>\n"
+#~ "                <td style=\"padding-top: 6px;\"><t t-"
+#~ "out=\"object.event_id.total_capacity_reserved\"/> personas</td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"not "
+#~ "object.event_id.appointment_type_id.is_auto_assign and "
+#~ "object.event_id.appointment_resource_ids\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B; vertical-align: top;\">Recursos</td>\n"
+#~ "                <td style=\"padding-top: 6px;\">\n"
+#~ "                    <ul style=\"padding: 0 15px;\">\n"
+#~ "                        <li t-"
+#~ "foreach=\"object.event_id.appointment_resource_ids\" t-as=\"resource\">\n"
+#~ "                            <span style=\"margin-left:5px\" t-"
+#~ "out=\"resource.name or ''\">Mesa 1</span>\n"
+#~ "                        </li>\n"
+#~ "                    </ul>\n"
+#~ "                </td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"object.event_id.videocall_redirection\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B;\">\n"
+#~ "                    <t t-if=\"object.event_id.videocall_source == "
+#~ "'discuss'\">Unirse con</t>\n"
+#~ "                    <t t-else=\"\">Unirse</t>\n"
+#~ "                </td>\n"
+#~ "                <td style=\"padding-top: 6px;\">\n"
+#~ "                    <a t-attf-"
+#~ "href=\"{{ object.event_id.videocall_redirection }}\" target=\"_blank\" "
+#~ "style=\"color: #008f8c;\">\n"
+#~ "                        <t t-if=\"object.event_id.videocall_source == "
+#~ "'discuss'\">Conversaciones de Odoo</t>\n"
+#~ "                        <t t-else=\"\">Videollamada</t>\n"
+#~ "                    </a>\n"
+#~ "                </td>\n"
+#~ "            </tr>\n"
+#~ "        </table>\n"
+#~ "    </div>\n"
+#~ "    <div style=\"margin: 32px 0 0;\">\n"
+#~ "        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+#~ "weight: bold; color: {{user.company_id.email_secondary_color or "
+#~ "'#875A7B'}};\">Participantes</h2>\n"
+#~ "        <div t-foreach=\"object.event_id.attendee_ids\" t-as=\"attendee\" "
+#~ "style=\"margin-bottom: 5px;\">\n"
+#~ "            <img t-if=\"attendee.state\" t-attf-src=\"/calendar/static/"
+#~ "src/img/state_{{ attendee.state }}.png\" style=\"border:0; width: 15px; "
+#~ "height: 15px; vertical-align: text-bottom;\"/>\n"
+#~ "            <t t-if=\"attendee != object\">\n"
+#~ "                <span style=\"margin-left: 5px\" t-"
+#~ "out=\"attendee.common_name or ''\">Mitchell Admin</span>\n"
+#~ "            </t>\n"
+#~ "            <t t-else=\"\">\n"
+#~ "                <span style=\"margin-left:5px\">Usted</span>\n"
+#~ "            </t>\n"
+#~ "        </div>\n"
+#~ "    </div>\n"
+#~ "    <div t-if=\"not is_html_empty(object.event_id.description)\" "
+#~ "style=\"margin: 32px 0 0;\">\n"
+#~ "        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+#~ "weight: bold; color: {{user.company_id.email_secondary_color or "
+#~ "'#875A7B'}};\">Descripción del evento</h2>\n"
+#~ "        <div t-out=\"object.event_id.description\"/>\n"
+#~ "    </div>\n"
+#~ "    <div t-if=\"target_customer\" style=\"margin: 32px 0 0;\">\n"
+#~ "        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+#~ "weight: bold; color: {{user.company_id.email_secondary_color or "
+#~ "'#875A7B'}};\">Modificar este evento</h2>\n"
+#~ "        <a t-attf-href=\"/calendar/meeting/view?"
+#~ "token={{object.access_token}}&amp;id={{object.event_id.id}}\" "
+#~ "style=\"color: color: #008f8c; text-decoration: underline;\">Cambiar la "
+#~ "fecha y la hora</a>\n"
+#~ "    </div>\n"
+#~ "    <t t-set=\"upcoming_appointments\" t-"
+#~ "value=\"(object.event_id.appointment_booker_id.upcoming_appointment_ids - "
+#~ "object.event_id).sorted('start')\"/>\n"
+#~ "    <div t-if=\"upcoming_appointments\" style=\"margin: 32px 0 0;\">\n"
+#~ "        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+#~ "weight: bold; color: {{user.company_id.email_secondary_color or "
+#~ "'#875A7B'}};\">Sus próximos eventos</h2>\n"
+#~ "        <ul style=\"margin: 6px 0 0; padding: 0 18px;\">\n"
+#~ "            <li style=\"margin-top: 6px;\" t-"
+#~ "foreach=\"upcoming_appointments\" t-as=\"upcoming_appointment\">\n"
+#~ "                <span t-"
+#~ "out=\"upcoming_appointment.appointment_type_id.name or ''\">Demostración "
+#~ "técnica</span>\n"
+#~ "                <span style=\"margin: 0 10px;\">-</span>\n"
+#~ "                <span t-out=\"upcoming_appointment.start or ''\" t-"
+#~ "options=\"{&quot;widget&quot;: &quot;datetime&quot;, &quot;format&quot;: "
+#~ "&quot;medium&quot;, &quot;tz_name&quot;: object.mail_tz}\" style=\"font-"
+#~ "weight: bold;\">20 de junio a las 15:00 h</span>\n"
+#~ "                <a t-attf-href=\"/calendar/view/"
+#~ "#{upcoming_appointment.access_token}?partner_id=#{appointment_booker_id}"
+#~ "\" target=\"_blank\" style=\"margin-left: 10px; font-size: 12px; color: "
+#~ "#008f8c; text-decoration: underline;\">Ver detalles</a>\n"
+#~ "            </li>\n"
+#~ "        </ul>\n"
+#~ "    </div>\n"
+#~ "    <p style=\"margin: 32px 0 0;\">\n"
+#~ "        ¡Gracias!\n"
+#~ "        <t t-if=\"object.event_id.user_id.signature\">\n"
+#~ "            <span style=\"display: block; margin-top: 8px;\"><t t-"
+#~ "out=\"object.event_id.user_id.signature or ''\">Mitchell Admin</t></"
+#~ "span>\n"
+#~ "        </t>\n"
+#~ "    </p>\n"
+#~ "</div>\n"
+#~ "            "
+
+#~ msgid ""
+#~ "<div style=\"font-size: 13px; color: #374151;\">\n"
+#~ "    <t t-set=\"recurrent\" t-value=\"object.recurrence_id and not "
+#~ "ctx.get('calendar_template_ignore_recurrence')\"/>\n"
+#~ "    <t t-set=\"mail_tz\" t-value=\"object._get_mail_tz() or "
+#~ "ctx.get('mail_tz')\"/>\n"
+#~ "    <t t-set=\"appointment_booker_name\" t-"
+#~ "value=\"object.appointment_booker_id.display_name\"/>\n"
+#~ "    <h1 style=\"font-size: 18px; font-weight: bold; color: #374151;\">\n"
+#~ "        <t t-if=\"not object.appointment_type_id.is_always_confirm and "
+#~ "object.appointment_status == 'request'\">Appointment requested</t>\n"
+#~ "        <t t-else=\"\">\n"
+#~ "            Booking confirmed\n"
+#~ "            <img src=\"/calendar/static/src/img/check-circle.png\" "
+#~ "style=\"border:0; width: 24px; height: 24px; margin-left: 10px; text-"
+#~ "decoration:none; vertical-align: bottom;\"/>\n"
+#~ "        </t>\n"
+#~ "    </h1>\n"
+#~ "    <p style=\"margin: 0;\">\n"
+#~ "        <span style=\"display: block; margin-top: 8px;\">\n"
+#~ "            <t t-out=\"appointment_booker_name or ''\">John Booker</t>\n"
+#~ "            <t t-if=\"not object.appointment_type_id.is_always_confirm "
+#~ "and object.appointment_status == 'request'\"> has requested </t>\n"
+#~ "            <t t-else=\"\"> has booked </t>\n"
+#~ "            an appointment: <t t-out=\"object.appointment_type_id.name or "
+#~ "''\">Technical Demo</t>\n"
+#~ "            <t t-if=\"object.appointment_type_id.category not in "
+#~ "['custom', 'anytime'] and object.appointment_type_id.schedule_based_on == "
+#~ "'users' and object.partner_id\">\n"
+#~ "                with <t t-out=\"object.partner_id.name or ''\">Brandon "
+#~ "Freeman</t>\n"
+#~ "            </t>.\n"
+#~ "        </span>\n"
+#~ "    </p>\n"
+#~ "    <div style=\"text-align: center; padding: 16px 0px 16px 0px; margin-"
+#~ "top: 16px;\">\n"
+#~ "        <a t-attf-href=\"/calendar/meeting/join?"
+#~ "token={{ object.access_token }}\" t-attf-style=\"display: inline-block; "
+#~ "padding: 7px 14px; color: {{user.company_id.email_primary_color or "
+#~ "'#FFFFFF'}}; text-decoration: none; background-color: "
+#~ "{{user.company_id.email_secondary_color or '#875A7B'}}; border-radius: "
+#~ "3px\">\n"
+#~ "            Join</a>\n"
+#~ "        <a t-attf-href=\"/odoo/calendar.event/{{ object.id }}\" t-attf-"
+#~ "style=\"display: inline-block; margin-left: 12px; padding: 7px 14px; "
+#~ "color: #111827; text-decoration: none; background-color: #E7E9ED; border-"
+#~ "radius: 3px;\">\n"
+#~ "            View</a>\n"
+#~ "    </div>\n"
+#~ "    <div style=\"margin: 16px 0 0;\">\n"
+#~ "        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+#~ "weight: bold; color: {{user.company_id.email_secondary_color or "
+#~ "'#875A7B'}};\">Details</h2>\n"
+#~ "        <table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" "
+#~ "style=\"font-size: 13px; color: #374151;\">\n"
+#~ "            <tr>\n"
+#~ "                <td style=\"width: 100px; color: #676F7B;\">Date &amp; "
+#~ "Time</td>\n"
+#~ "                <td style=\"font-weight: bold;\">\n"
+#~ "                    <t t-out=\"format_datetime(dt=object.start, "
+#~ "tz=mail_tz if not object.allday else None, dt_format='EEEE', "
+#~ "lang_code=object.env.lang) or ''\">Wednesday</t>\n"
+#~ "                    <t t-out=\"format_datetime(dt=object.start, "
+#~ "tz=mail_tz if not object.allday else None, dt_format='d', "
+#~ "lang_code=object.env.lang) or ''\">1</t>\n"
+#~ "                    <t t-out=\"format_datetime(dt=object.start, "
+#~ "tz=mail_tz if not object.allday else None, dt_format='MMMM y', "
+#~ "lang_code=object.env.lang) or ''\">January 2020</t>\n"
+#~ "                    <t t-if=\"not object.allday\">\n"
+#~ "                        <t t-out=\"format_time(time=object.start, "
+#~ "tz=mail_tz, time_format='short', lang_code=object.env.lang) or ''\">8:00</"
+#~ "t>\n"
+#~ "                        <t t-if=\"not "
+#~ "object.appointment_type_id.hide_timezone and mail_tz\">\n"
+#~ "                            <span style=\"font-size: 11px; font-weight: "
+#~ "normal;\">\n"
+#~ "                                (<t t-out=\"mail_tz\"/>)\n"
+#~ "                            </span>\n"
+#~ "                        </t>\n"
+#~ "                    </t>\n"
+#~ "                </td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"recurrent\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B;\">When</td>\n"
+#~ "                <td style=\"padding-top: 6px;\"><t t-"
+#~ "out=\"object.recurrence_id.name or ''\">Every 1 Weeks, for 3 events</t></"
+#~ "td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"not object.appointment_type_id.hide_duration and "
+#~ "not object.allday and object.duration\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B;\">Duration</td>\n"
+#~ "                <td style=\"padding-top: 6px;\"><t t-out=\"('%dH%02d' % "
+#~ "(object.duration,round(object.duration*60)%60)) or ''\">0H30</t></td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"object.location\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B; vertical-align: top;\">Location</td>\n"
+#~ "                <td style=\"padding-top: 6px;\">\n"
+#~ "                    <t t-out=\"object.location or ''\">Bruxelles</t>\n"
+#~ "                    <a target=\"_blank\" t-if=\"object.location != "
+#~ "object.appointment_type_id.location_id.name\" t-attf-href=\"http://"
+#~ "maps.google.com/maps?oi=map&amp;q={{ object.location }}\" style=\"margin-"
+#~ "left: 12px; font-size: 12px; color: #008f8c; text-decoration: underline;"
+#~ "\">View Map</a>\n"
+#~ "                </td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"object.appointment_type_id.manage_capacity\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B;\">For</td>\n"
+#~ "                <td style=\"padding-top: 6px;\"><t t-"
+#~ "out=\"object.total_capacity_reserved\"/> people</td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"not object.appointment_type_id.is_auto_assign and "
+#~ "object.appointment_resource_ids\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B; vertical-align: top;\">Resources</td>\n"
+#~ "                <td style=\"padding-top: 6px;\">\n"
+#~ "                    <ul style=\"padding: 0 15px;\">\n"
+#~ "                        <li t-foreach=\"object.appointment_resource_ids\" "
+#~ "t-as=\"resource\">\n"
+#~ "                            <span style=\"margin-left:5px\" t-"
+#~ "out=\"resource.name or ''\">Table 1</span>\n"
+#~ "                        </li>\n"
+#~ "                    </ul>\n"
+#~ "                </td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"object.videocall_redirection\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B;\">\n"
+#~ "                    <t t-if=\"object.videocall_source == 'discuss'\">Join "
+#~ "with</t>\n"
+#~ "                    <t t-else=\"\">Join</t>\n"
+#~ "                </td>\n"
+#~ "                <td style=\"padding-top: 6px;\">\n"
+#~ "                    <a t-attf-href=\"{{ object.videocall_redirection }}\" "
+#~ "target=\"_blank\" style=\"color: #008f8c;\">\n"
+#~ "                        <t t-if=\"object.videocall_source == "
+#~ "'discuss'\">Odoo Discuss</t>\n"
+#~ "                        <t t-else=\"\">Video meeting</t>\n"
+#~ "                    </a>\n"
+#~ "                </td>\n"
+#~ "            </tr>\n"
+#~ "        </table>\n"
+#~ "    </div>\n"
+#~ "    <div style=\"margin: 32px 0 0;\">\n"
+#~ "        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+#~ "weight: bold; color: {{user.company_id.email_secondary_color or "
+#~ "'#875A7B'}};\">Attendees</h2>\n"
+#~ "        <div t-foreach=\"object.attendee_ids\" t-as=\"attendee\" "
+#~ "style=\"margin-bottom: 5px;\">\n"
+#~ "            <img t-if=\"attendee.state\" t-attf-src=\"/calendar/static/"
+#~ "src/img/state_{{ attendee.state }}.png\" style=\"border:0; width: 15px; "
+#~ "height: 15px; vertical-align: text-bottom;\"/>\n"
+#~ "            <t t-if=\"attendee.common_name\">\n"
+#~ "                <span style=\"margin-left: 5px\" t-"
+#~ "out=\"attendee.common_name or ''\">Mitchell Admin</span>\n"
+#~ "            </t>\n"
+#~ "            <t t-else=\"\">\n"
+#~ "                <span style=\"margin-left:5px\">You</span>\n"
+#~ "            </t>\n"
+#~ "        </div>\n"
+#~ "    </div>\n"
+#~ "    <div t-if=\"not is_html_empty(object.description)\" style=\"margin: "
+#~ "32px 0 0;\">\n"
+#~ "        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+#~ "weight: bold; color: {{user.company_id.email_secondary_color or "
+#~ "'#875A7B'}};\">Description of the event</h2>\n"
+#~ "        <div t-out=\"object.description\"/>\n"
+#~ "    </div>\n"
+#~ "    <t t-set=\"upcoming_appointments\" t-"
+#~ "value=\"(object.appointment_booker_id.upcoming_appointment_ids - "
+#~ "object).sorted('start')\"/>\n"
+#~ "    <div t-if=\"upcoming_appointments\" style=\"margin: 32px 0 0;\">\n"
+#~ "        <t t-set=\"appointment_booker_id\" t-"
+#~ "value=\"object.appointment_booker_id.id\"/>\n"
+#~ "        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+#~ "weight: bold; color: {{user.company_id.email_secondary_color or "
+#~ "'#875A7B'}};\">Your Other Upcoming Appointment(s)</h2>\n"
+#~ "        <ul style=\"margin: 6px 0 0; padding: 0 18px;\">\n"
+#~ "            <li style=\"margin-top: 6px;\" t-"
+#~ "foreach=\"upcoming_appointments\" t-as=\"upcoming_appointment\">\n"
+#~ "                <span t-"
+#~ "out=\"upcoming_appointment.appointment_type_id.name or ''\">Technical "
+#~ "Demo</span>\n"
+#~ "                <span style=\"margin: 0 10px;\">-</span>\n"
+#~ "                <span t-out=\"upcoming_appointment.start or ''\" t-"
+#~ "options=\"{&quot;widget&quot;: &quot;datetime&quot;, &quot;format&quot;: "
+#~ "&quot;medium&quot;, &quot;tz_name&quot;: mail_tz}\" style=\"font-weight: "
+#~ "bold;\">June 20th, 15:00</span>\n"
+#~ "                <a t-attf-href=\"/calendar/view/"
+#~ "#{upcoming_appointment.access_token}?partner_id=#{appointment_booker_id}"
+#~ "\" target=\"_blank\" style=\"margin-left: 10px; font-size: 12px; color: "
+#~ "#008f8c; text-decoration: underline;\">View Details</a>\n"
+#~ "            </li>\n"
+#~ "        </ul>\n"
+#~ "    </div>\n"
+#~ "</div>\n"
+#~ "            "
+#~ msgstr ""
+#~ "<div style=\"font-size: 13px; color: #374151;\">\n"
+#~ "    <t t-set=\"recurrent\" t-value=\"object.recurrence_id and not "
+#~ "ctx.get('calendar_template_ignore_recurrence')\"/>\n"
+#~ "    <t t-set=\"mail_tz\" t-value=\"object._get_mail_tz() or "
+#~ "ctx.get('mail_tz')\"/>\n"
+#~ "    <t t-set=\"appointment_booker_name\" t-"
+#~ "value=\"object.appointment_booker_id.display_name\"/>\n"
+#~ "    <h1 style=\"font-size: 18px; font-weight: bold; color: #374151;\">\n"
+#~ "        <t t-if=\"not object.appointment_type_id.is_always_confirm and "
+#~ "object.appointment_status == 'request'\">Reunión solicitada</t>\n"
+#~ "        <t t-else=\"\">\n"
+#~ "            Reunión confirmada\n"
+#~ "            <img src=\"/calendar/static/src/img/check-circle.png\" "
+#~ "style=\"border:0; width: 24px; height: 24px; margin-left: 10px; text-"
+#~ "decoration:none; vertical-align: bottom;\"/>\n"
+#~ "        </t>\n"
+#~ "    </h1>\n"
+#~ "    <p style=\"margin: 0;\">\n"
+#~ "        <span style=\"display: block; margin-top: 8px;\">\n"
+#~ "            <t t-out=\"appointment_booker_name or ''\">John Booker</t>\n"
+#~ "            <t t-if=\"not object.appointment_type_id.is_always_confirm "
+#~ "and object.appointment_status == 'request'\"> ha solicitado </t>\n"
+#~ "            <t t-else=\"\"> ha reservado </t>\n"
+#~ "            una reunión: <t t-out=\"object.appointment_type_id.name or "
+#~ "''\">demo técnica</t>\n"
+#~ "            <t t-if=\"object.appointment_type_id.category not in "
+#~ "['custom', 'anytime'] and object.appointment_type_id.schedule_based_on == "
+#~ "'users' and object.partner_id\">\n"
+#~ "                con <t t-out=\"object.partner_id.name or ''\">Brandon "
+#~ "Freeman</t>\n"
+#~ "            </t>.\n"
+#~ "        </span>\n"
+#~ "    </p>\n"
+#~ "    <div style=\"text-align: center; padding: 16px 0px 16px 0px; margin-"
+#~ "top: 16px;\">\n"
+#~ "        <a t-attf-href=\"/calendar/meeting/join?"
+#~ "token={{ object.access_token }}\" t-attf-style=\"display: inline-block; "
+#~ "padding: 7px 14px; color: {{user.company_id.email_primary_color or "
+#~ "'#FFFFFF'}}; text-decoration: none; background-color: "
+#~ "{{user.company_id.email_secondary_color or '#875A7B'}}; border-radius: "
+#~ "3px\">\n"
+#~ "            Unirse</a>\n"
+#~ "        <a t-attf-href=\"/odoo/calendar.event/{{ object.id }}\" t-attf-"
+#~ "style=\"display: inline-block; margin-left: 12px; padding: 7px 14px; "
+#~ "color: #111827; text-decoration: none; background-color: #E7E9ED; border-"
+#~ "radius: 3px;\">\n"
+#~ "            Ver</a>\n"
+#~ "    </div>\n"
+#~ "    <div style=\"margin: 16px 0 0;\">\n"
+#~ "        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+#~ "weight: bold; color: {{user.company_id.email_secondary_color or "
+#~ "'#875A7B'}};\">Información</h2>\n"
+#~ "        <table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" "
+#~ "style=\"font-size: 13px; color: #374151;\">\n"
+#~ "            <tr>\n"
+#~ "                <td style=\"width: 100px; color: #676F7B;\">Fecha y hora</"
+#~ "td>\n"
+#~ "                <td style=\"font-weight: bold;\">\n"
+#~ "                    <t t-out=\"format_datetime(dt=object.start, "
+#~ "tz=mail_tz if not object.allday else None, dt_format='EEEE', "
+#~ "lang_code=object.env.lang) or ''\">miércoles</t>\n"
+#~ "                    <t t-out=\"format_datetime(dt=object.start, "
+#~ "tz=mail_tz if not object.allday else None, dt_format='d', "
+#~ "lang_code=object.env.lang) or ''\">1</t>\n"
+#~ "                    <t t-out=\"format_datetime(dt=object.start, "
+#~ "tz=mail_tz if not object.allday else None, dt_format='MMMM y', "
+#~ "lang_code=object.env.lang) or ''\">de enero de 2020</t>\n"
+#~ "                    <t t-if=\"not object.allday\">\n"
+#~ "                        <t t-out=\"format_time(time=object.start, "
+#~ "tz=mail_tz, time_format='short', lang_code=object.env.lang) or ''\">8:00 "
+#~ "h</t>\n"
+#~ "                        <t t-if=\"not "
+#~ "object.appointment_type_id.hide_timezone and mail_tz\">\n"
+#~ "                            <span style=\"font-size: 11px; font-weight: "
+#~ "normal;\">\n"
+#~ "                                (<t t-out=\"mail_tz\"/>)\n"
+#~ "                            </span>\n"
+#~ "                        </t>\n"
+#~ "                    </t>\n"
+#~ "                </td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"recurrent\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B;\">Cuándo</td>\n"
+#~ "                <td style=\"padding-top: 6px;\"><t t-"
+#~ "out=\"object.recurrence_id.name or ''\">semanalmente, 3 eventos</t></td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"not object.appointment_type_id.hide_duration and "
+#~ "not object.allday and object.duration\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B;\">Duración</td>\n"
+#~ "                <td style=\"padding-top: 6px;\"><t t-out=\"('%dH%02d' % "
+#~ "(object.duration,round(object.duration*60)%60)) or ''\">0 h 30 minutos</"
+#~ "t></td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"object.location\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B; vertical-align: top;\">Ubicación</td>\n"
+#~ "                <td style=\"padding-top: 6px;\">\n"
+#~ "                    <t t-out=\"object.location or ''\">Bruselas</t>\n"
+#~ "                    <a target=\"_blank\" t-if=\"object.location != "
+#~ "object.appointment_type_id.location_id.name\" t-attf-href=\"http://"
+#~ "maps.google.com/maps?oi=map&amp;q={{ object.location }}\" style=\"margin-"
+#~ "left: 12px; font-size: 12px; color: #008f8c; text-decoration: underline;"
+#~ "\">Ver en el mapa</a>\n"
+#~ "                </td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"object.appointment_type_id.manage_capacity\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B;\">Para</td>\n"
+#~ "                <td style=\"padding-top: 6px;\"><t t-"
+#~ "out=\"object.total_capacity_reserved\"/> personas</td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"not object.appointment_type_id.is_auto_assign and "
+#~ "object.appointment_resource_ids\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B; vertical-align: top;\">Recursos</td>\n"
+#~ "                <td style=\"padding-top: 6px;\">\n"
+#~ "                    <ul style=\"padding: 0 15px;\">\n"
+#~ "                        <li t-foreach=\"object.appointment_resource_ids\" "
+#~ "t-as=\"resource\">\n"
+#~ "                            <span style=\"margin-left:5px\" t-"
+#~ "out=\"resource.name or ''\">Mesa 1</span>\n"
+#~ "                        </li>\n"
+#~ "                    </ul>\n"
+#~ "                </td>\n"
+#~ "            </tr>\n"
+#~ "            <tr t-if=\"object.videocall_redirection\">\n"
+#~ "                <td style=\"width: 100px; padding-top: 6px; color: "
+#~ "#676F7B;\">\n"
+#~ "                    <t t-if=\"object.videocall_source == "
+#~ "'discuss'\">Unirse con</t>\n"
+#~ "                    <t t-else=\"\">Unirse</t>\n"
+#~ "                </td>\n"
+#~ "                <td style=\"padding-top: 6px;\">\n"
+#~ "                    <a t-attf-href=\"{{ object.videocall_redirection }}\" "
+#~ "target=\"_blank\" style=\"color: #008f8c;\">\n"
+#~ "                        <t t-if=\"object.videocall_source == "
+#~ "'discuss'\">Conversaciones de Odoo</t>\n"
+#~ "                        <t t-else=\"\">Videollamada</t>\n"
+#~ "                    </a>\n"
+#~ "                </td>\n"
+#~ "            </tr>\n"
+#~ "        </table>\n"
+#~ "    </div>\n"
+#~ "    <div style=\"margin: 32px 0 0;\">\n"
+#~ "        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+#~ "weight: bold; color: {{user.company_id.email_secondary_color or "
+#~ "'#875A7B'}};\">Participantes</h2>\n"
+#~ "        <div t-foreach=\"object.attendee_ids\" t-as=\"attendee\" "
+#~ "style=\"margin-bottom: 5px;\">\n"
+#~ "            <img t-if=\"attendee.state\" t-attf-src=\"/calendar/static/"
+#~ "src/img/state_{{ attendee.state }}.png\" style=\"border:0; width: 15px; "
+#~ "height: 15px; vertical-align: text-bottom;\"/>\n"
+#~ "            <t t-if=\"attendee.common_name\">\n"
+#~ "                <span style=\"margin-left: 5px\" t-"
+#~ "out=\"attendee.common_name or ''\">Mitchell Admin</span>\n"
+#~ "            </t>\n"
+#~ "            <t t-else=\"\">\n"
+#~ "                <span style=\"margin-left:5px\">Usted</span>\n"
+#~ "            </t>\n"
+#~ "        </div>\n"
+#~ "    </div>\n"
+#~ "    <div t-if=\"not is_html_empty(object.description)\" style=\"margin: "
+#~ "32px 0 0;\">\n"
+#~ "        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+#~ "weight: bold; color: {{user.company_id.email_secondary_color or "
+#~ "'#875A7B'}};\">Descripción del evento</h2>\n"
+#~ "        <div t-out=\"object.description\"/>\n"
+#~ "    </div>\n"
+#~ "    <t t-set=\"upcoming_appointments\" t-"
+#~ "value=\"(object.appointment_booker_id.upcoming_appointment_ids - "
+#~ "object).sorted('start')\"/>\n"
+#~ "    <div t-if=\"upcoming_appointments\" style=\"margin: 32px 0 0;\">\n"
+#~ "        <t t-set=\"appointment_booker_id\" t-"
+#~ "value=\"object.appointment_booker_id.id\"/>\n"
+#~ "        <h2 t-attf-style=\"margin-bottom: 12px; font-size: 14px; font-"
+#~ "weight: bold; color: {{user.company_id.email_secondary_color or "
+#~ "'#875A7B'}};\">Sus próximas reuniones</h2>\n"
+#~ "        <ul style=\"margin: 6px 0 0; padding: 0 18px;\">\n"
+#~ "            <li style=\"margin-top: 6px;\" t-"
+#~ "foreach=\"upcoming_appointments\" t-as=\"upcoming_appointment\">\n"
+#~ "                <span t-"
+#~ "out=\"upcoming_appointment.appointment_type_id.name or ''\">Demo técnica</"
+#~ "span>\n"
+#~ "                <span style=\"margin: 0 10px;\">-</span>\n"
+#~ "                <span t-out=\"upcoming_appointment.start or ''\" t-"
+#~ "options=\"{&quot;widget&quot;: &quot;datetime&quot;, &quot;format&quot;: "
+#~ "&quot;medium&quot;, &quot;tz_name&quot;: mail_tz}\" style=\"font-weight: "
+#~ "bold;\">20 de junio a las 15:00 h</span>\n"
+#~ "                <a t-attf-href=\"/calendar/view/"
+#~ "#{upcoming_appointment.access_token}?partner_id=#{appointment_booker_id}"
+#~ "\" target=\"_blank\" style=\"margin-left: 10px; font-size: 12px; color: "
+#~ "#008f8c; text-decoration: underline;\">Ver detalles</a>\n"
+#~ "            </li>\n"
+#~ "        </ul>\n"
+#~ "    </div>\n"
+#~ "</div>\n"
+#~ "            "

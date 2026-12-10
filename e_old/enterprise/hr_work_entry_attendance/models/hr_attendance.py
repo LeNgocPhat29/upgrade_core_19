@@ -1,10 +1,13 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from datetime import datetime, time, timedelta
+from collections import defaultdict
+from datetime import date, datetime, time
+from pytz import timezone, utc
 from odoo.exceptions import UserError
 
 from odoo import api, models, _
-from odoo.fields import Datetime
+from odoo.fields import Datetime, Domain
+from odoo.tools.intervals import Intervals
 
 
 class HrAttendance(models.Model):
@@ -21,42 +24,72 @@ class HrAttendance(models.Model):
         # Upon creating or closing an attendance, create the work entry directly if the attendance
         # was created within an already generated period
         # This code assumes that attendances are not created/written in big batches
-        work_entries_vals_list = []
+        start_dates, stop_dates = [], []
         for attendance in self:
-            # Filter closed attendances
+            # Only closed attendances can generate work entries
             if not attendance.check_out:
                 continue
+
+            calendar = attendance._get_employee_calendar()
+            resource = attendance.employee_id.resource_id
+            tz_name = (calendar.tz if calendar else resource.tz) or 'UTC'
+            tz = timezone(tz_name)
+            check_in_local = utc.localize(attendance.check_in).astimezone(tz)
+            start_dates.append(tz.localize(datetime.combine(check_in_local.date(), time.min)).astimezone(utc).replace(tzinfo=None))
+            check_out_local = utc.localize(attendance.check_out).astimezone(tz)
+            stop_dates.append(tz.localize(datetime.combine(check_out_local.date(), time.max)).astimezone(utc).replace(tzinfo=None))
+
+        if not start_dates and not stop_dates:
+            return
+        start_window = min(start_dates)
+        stop_window = max(stop_dates)
+        attendances = self.search([
+            ('employee_id', 'in', self.employee_id.ids),
+            ('check_in', '>=', start_window),
+            ('check_in', '<=', stop_window),
+            ('check_out', '!=', False),
+        ])
+
+        # Work entries are stored per day, so we rebuild the whole local days touched by each attendance
+        windows_by_contract = defaultdict(list)
+        for attendance in attendances:
             contracts = attendance.employee_id.sudo()._get_versions_with_contract_overlap_with_period(
                 attendance.check_in.date(), attendance.check_out.date())
             for contract in contracts:
                 if attendance.check_out >= contract.date_generated_from and attendance.check_in <= contract.date_generated_to:
-                    start_stamp, start_date = attendance.check_in, attendance.check_in.date()
-                    end_stamp, end_date = attendance.check_out, attendance.check_out.date()
+                    # Use the same timezone as the work entry postprocess, which decides the work entry date
+                    tz = timezone(
+                        contract.resource_calendar_id.tz or contract.employee_id.resource_calendar_id.tz
+                        or contract.company_id.resource_calendar_id.tz or 'UTC',
+                    )
+                    # Only keep the days covered by this version to avoid duplicates between versions
+                    first_day = max(utc.localize(attendance.check_in).astimezone(tz).date(), contract.date_start)
+                    last_day = min(utc.localize(attendance.check_out).astimezone(tz).date(), contract.date_end or date.max)
+                    if first_day <= last_day:
+                        windows_by_contract[contract].append((
+                            tz.localize(datetime.combine(first_day, time.min)).astimezone(utc).replace(tzinfo=None),
+                            tz.localize(datetime.combine(last_day, time.max)).astimezone(utc).replace(tzinfo=None),
+                            attendance,
+                        ))
 
-                    if start_date == end_date:
-                        day_bounds = datetime.combine(start_date, time.min), datetime.combine(start_date, time.max)
-                        work_entries_vals_list += contract._get_work_entries_values(*day_bounds)
-                    else:
-                        work_entries_vals_list += contract._get_work_entries_values(start_stamp, datetime.combine(start_date, time.max))
-                        date_cursor = start_date + timedelta(days=1)
-                        while date_cursor < end_date:
-                            bounds = datetime.combine(date_cursor, time.min), datetime.combine(date_cursor, time.max)
-                            work_entries_vals_list += contract._get_work_entries_values(*bounds)
-                            date_cursor += timedelta(days=1)
-                        work_entries_vals_list += contract._get_work_entries_values(datetime.combine(end_date, time.min), end_stamp)
+        work_entries_vals_list = []
+        for contract, windows in windows_by_contract.items():
+            # Merge overlapping windows so a day is never generated twice for the same version
+            for window_start, window_stop, _attendances in Intervals(windows):
+                work_entries_vals_list += contract._get_work_entries_values(window_start, window_stop)
 
         if work_entries_vals_list:
             work_entries_vals_list = self.env['hr.version']._generate_work_entries_postprocess(work_entries_vals_list)
             new_work_entries = self.env['hr.work.entry'].sudo().create(work_entries_vals_list)
             if new_work_entries:
                 # Fetch overlapping work entries, grouped by employees
-                start = min((datetime.combine(a.check_in, time.min) for a in self if a.check_in), default=False)
-                stop = max((datetime.combine(a.check_out, time.max) for a in self if a.check_out), default=False)
-                work_entry_groups = self.env['hr.work.entry'].sudo()._read_group([
-                    ('date', '<', stop),
-                    ('date', '>', start),
-                    ('employee_id', 'in', self.employee_id.ids),
-                ], ['employee_id'], ['id:recordset'])
+                work_entry_groups = self.env['hr.work.entry'].sudo()._read_group(Domain.OR([
+                    Domain.AND([
+                        Domain('employee_id', '=', work_entry.employee_id.id),
+                        Domain('date', '=', work_entry.date),
+                    ])
+                    for work_entry in new_work_entries
+                ]), ['employee_id'], ['id:recordset'])
                 work_entries_by_employee = {
                     employee.id: records
                     for employee, records in work_entry_groups
@@ -99,6 +132,14 @@ class HrAttendance(models.Model):
         new_check_out = vals.get('check_out')
         open_attendances = self.filtered(lambda a: not a.check_out) if new_check_out else self.env['hr.attendance']
         res = super().write(vals)
+        if vals.get('check_out') or vals.get('check_in'):
+            domain = Domain.AND([
+                 Domain('employee_id', 'in', self.employee_id.ids),
+                 Domain('date', 'in', self.mapped('date'))
+            ])
+            work_entries = self.env['hr.work.entry'].sudo().search(domain)
+            slots = [{'date': attendance.date, 'employee_id': attendance.employee_id.id} for attendance in self]
+            self.env["hr.work.entry.regeneration.wizard"].sudo().regenerate_work_entries(slots=slots, record_ids=work_entries.ids)
         if not open_attendances:
             return res
         skip_check = not bool({'check_in', 'check_out', 'employee_id'} & vals.keys())
@@ -115,10 +156,19 @@ class HrAttendance(models.Model):
             raise UserError(_("This attendance record is linked to a validated working entry. You can't delete it."))
 
     def unlink(self):
-        # Archive linked work entries upon deleting attendances
-        self.env['hr.work.entry'].sudo().search([('attendance_id', 'in', self.ids)]).write({'active': False})
+        # Archive linked work entries upon deleting last attendance linked to the work entries
+        work_entries = (
+            self.env["hr.work.entry"].sudo().search(Domain.AND([
+                Domain("employee_id", "in", self.employee_id.ids),
+                Domain("date", "in", self.mapped('date'))
+            ])
+            )
+        )
         start_dates = [a.check_in for a in self if a.check_in]
         stop_dates = [a.check_out for a in self if a.check_out]
         with self.env['hr.work.entry']._error_checking(start=min(start_dates, default=False), stop=max(stop_dates, default=False), employee_ids=self.employee_id.ids):
             res = super().unlink()
+        if work_entries:
+            slots = [{'date': work_entry.date, 'employee_id': work_entry.employee_id.id} for work_entry in work_entries]
+            self.env["hr.work.entry.regeneration.wizard"].sudo().regenerate_work_entries(slots=slots, record_ids=work_entries.ids)
         return res

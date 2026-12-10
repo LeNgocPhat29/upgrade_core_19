@@ -1,10 +1,16 @@
 import { mailModels } from "@mail/../tests/mail_test_helpers";
-import { Command } from "@web/../tests/web_test_helpers";
+import { Command, fields } from "@web/../tests/web_test_helpers";
 
 export class DiscussChannel extends mailModels.DiscussChannel {
-    /**
-     * @param {import("@mail/../tests/mock_server/mock_models/res_partner").ResPartner} partner
-     */
+    ai_agent_id = fields.Many2one({
+        relation: "ai.agent",
+    });
+
+    _channel_basic_info_fields() {
+        return [...super._channel_basic_info_fields(), "ai_agent_id"];
+    }
+
+    /** @param {import("@mail/../tests/mock_server/mock_models/res_partner").ResPartner} partner */
     _get_or_create_ai_chat(partner) {
         const channels = this.env["discuss.channel"].search([
             ["is_member", "=", true],

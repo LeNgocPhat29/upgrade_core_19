@@ -8,13 +8,14 @@
 # Larissa Manderfeld, 2023
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Larissa Manderfeld (lman)" <lman@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:44+0000\n"
-"PO-Revision-Date: 2025-09-15 21:11+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2025-12-30 18:43+0000\n"
+"PO-Revision-Date: 2026-04-24 09:54+0000\n"
+"Last-Translator: \"Larissa Manderfeld (lman)\" <lman@odoo.com>\n"
 "Language-Team: German <https://translate.odoo.com/projects/odoo-19/"
 "website_helpdesk_livechat/de/>\n"
 "Language: de\n"
@@ -22,7 +23,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 5.17\n"
 
 #. module: website_helpdesk_livechat
 #. odoo-python
@@ -33,7 +34,7 @@ msgstr "Ticket von %(name)s"
 #. module: website_helpdesk_livechat
 #: model_terms:ir.ui.view,arch_db:website_helpdesk_livechat.helpdesk_tiket_view_form_inherit_website_helpdesk_livechat
 msgid "<span class=\"o_stat_text\">View chat</span>"
-msgstr ""
+msgstr "<span class=\"o_stat_text\">Chat anzeigen</span>"
 
 #. module: website_helpdesk_livechat
 #: model_terms:chatbot.script.step,message:website_helpdesk_livechat.chatbot_script_helpdesk_step_done
@@ -47,6 +48,8 @@ msgid ""
 "An \"Email\" step type must exist before the \"Create Ticket\" step for a "
 "ticket to be created."
 msgstr ""
+"Der Schritt „E-Mail“ muss vor dem Schritt „Ticket erstellen“ vorhanden sein, "
+"damit ein Ticket erstellt werden kann."
 
 #. module: website_helpdesk_livechat
 #: model_terms:chatbot.script.step,message:website_helpdesk_livechat.chatbot_script_helpdesk_step_technical_serial_misc
@@ -66,12 +69,12 @@ msgstr "Chatbot-Skript-Schritt"
 #. module: website_helpdesk_livechat
 #: model:ir.ui.menu,name:website_helpdesk_livechat.chatbot_config
 msgid "Chatbots"
-msgstr ""
+msgstr "Chatbots"
 
 #. module: website_helpdesk_livechat
 #: model_terms:ir.ui.view,arch_db:website_helpdesk_livechat.helpdesk_team_view_form_inherit_website_helpdesk_livechat
 msgid "Configure Chatbots"
-msgstr ""
+msgstr "Chatbots konfigurieren"
 
 #. module: website_helpdesk_livechat
 #: model_terms:ir.ui.view,arch_db:website_helpdesk_livechat.helpdesk_team_view_form_inherit_website_helpdesk_livechat
@@ -88,13 +91,13 @@ msgstr "Ticket erstellen"
 #. module: website_helpdesk_livechat
 #: model:ir.model,website_form_label:website_helpdesk_livechat.model_helpdesk_ticket
 msgid "Create a Ticket"
-msgstr ""
+msgstr "Ticket erstellen"
 
 #. module: website_helpdesk_livechat
 #. odoo-javascript
 #: code:addons/website_helpdesk_livechat/static/src/core/web/store_service_patch.js:0
 msgid "Create a new helpdesk ticket (/ticket ticket title)"
-msgstr "Ein neues Kundendienstticket erstellen (/Ticket Tickettitel)"
+msgstr "Neues Kundendienstticket erstellen (/Ticket Tickettitel)"
 
 #. module: website_helpdesk_livechat
 #. odoo-python
@@ -103,12 +106,14 @@ msgid ""
 "Create a new helpdesk ticket with: %(pre_start)s%(ticket_command)s %"
 "(i_start)sticket title%(i_end)s%(pre_end)s"
 msgstr ""
+"Erstellen Sie ein neues Kundendienstticket mit: %(pre_start)s%"
+"(ticket_command)s %(i_start)sTicket-Titel%(i_end)s%(pre_end)s"
 
 #. module: website_helpdesk_livechat
 #. odoo-python
 #: code:addons/website_helpdesk_livechat/models/discuss_channel.py:0
 msgid "Created a new ticket: %s"
-msgstr "Ein neues Ticket erstellt: %s"
+msgstr "Neues Ticket erstellt: %s"
 
 #. module: website_helpdesk_livechat
 #: model:ir.model,name:website_helpdesk_livechat.model_discuss_channel
@@ -124,7 +129,7 @@ msgstr "Diskussionskanal"
 #: model:ir.model.fields,field_description:website_helpdesk_livechat.field_im_livechat_report_channel__display_name
 #: model:ir.model.fields,field_description:website_helpdesk_livechat.field_res_users__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Anzeigename"
 
 #. module: website_helpdesk_livechat
 #: model_terms:chatbot.script.step,message:website_helpdesk_livechat.chatbot_script_helpdesk_step_dispatch
@@ -139,7 +144,7 @@ msgstr "Toll, das macht uns das Leben einfacher."
 #. module: website_helpdesk_livechat
 #: model:ir.model.fields,field_description:website_helpdesk_livechat.field_discuss_channel__has_helpdesk_ticket
 msgid "Has Helpdesk Ticket"
-msgstr ""
+msgstr "Hat Kundendienstticket"
 
 #. module: website_helpdesk_livechat
 #: model:chatbot.script,title:website_helpdesk_livechat.chatbot_script_helpdesk_bot
@@ -155,12 +160,12 @@ msgstr "Kundendienstteam"
 #. module: website_helpdesk_livechat
 #: model:ir.model,name:website_helpdesk_livechat.model_helpdesk_ticket
 msgid "Helpdesk Ticket"
-msgstr ""
+msgstr "Kundendienstticket"
 
 #. module: website_helpdesk_livechat
 #: model_terms:chatbot.script.step,message:website_helpdesk_livechat.chatbot_script_helpdesk_step_welcome
 msgid "Here we go, help is on the way!"
-msgstr "Los geht's, Hilfe ist auf dem Weg!"
+msgstr "Los geht's! Hilfe ist auf dem Weg!"
 
 #. module: website_helpdesk_livechat
 #: model:chatbot.script.answer,name:website_helpdesk_livechat.chatbot_script_helpdesk_step_dispatch_answer_technical
@@ -170,7 +175,7 @@ msgstr "Ich habe ein technisches Problem"
 #. module: website_helpdesk_livechat
 #: model:chatbot.script.answer,name:website_helpdesk_livechat.chatbot_script_helpdesk_step_dispatch_answer_administrative
 msgid "I have an administrative question"
-msgstr "Ich habe eine Frage zur Verwaltung"
+msgstr "Ich habe eine administrative Frage"
 
 #. module: website_helpdesk_livechat
 #: model:ir.model.fields,field_description:website_helpdesk_livechat.field_chatbot_script__id
@@ -181,7 +186,7 @@ msgstr "Ich habe eine Frage zur Verwaltung"
 #: model:ir.model.fields,field_description:website_helpdesk_livechat.field_im_livechat_report_channel__id
 #: model:ir.model.fields,field_description:website_helpdesk_livechat.field_res_users__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: website_helpdesk_livechat
 #: model_terms:chatbot.script.step,message:website_helpdesk_livechat.chatbot_script_helpdesk_step_administrative_customer_ref_no
@@ -201,18 +206,18 @@ msgstr "Livechat"
 #. module: website_helpdesk_livechat
 #: model:ir.model.fields,field_description:website_helpdesk_livechat.field_helpdesk_ticket__origin_channel_id
 msgid "Live chat from which the ticket was created"
-msgstr ""
+msgstr "Livechat, aus dem das Ticket erstellt wurde"
 
 #. module: website_helpdesk_livechat
 #: model:ir.model,name:website_helpdesk_livechat.model_im_livechat_report_channel
 msgid "Livechat Support Channel Report"
-msgstr ""
+msgstr "Kanalbericht zum Livechat-Support"
 
 #. module: website_helpdesk_livechat
 #. odoo-python
 #: code:addons/website_helpdesk_livechat/models/discuss_channel.py:0
 msgid "Load More"
-msgstr ""
+msgstr "Mehr laden"
 
 #. module: website_helpdesk_livechat
 #: model:chatbot.script.answer,name:website_helpdesk_livechat.chatbot_script_helpdesk_step_administrative_customer_ref_answer_no
@@ -227,6 +232,9 @@ msgid ""
 "are using the right format: %(pre_start)s%(search_tickets_command)s %"
 "(i_start)skeywords%(i_end)s%(pre_end)s"
 msgstr ""
+"Keine Tickets gefunden für %(b_start)s%(keywords)s%(b_end)s.%(br)sStellen "
+"Sie sicher, dass Sie das richtige Format verwenden: %(pre_start)s%"
+"(search_tickets_command)s %(i_start)sSchlagwörter%(i_end)s%(pre_end)s"
 
 #. module: website_helpdesk_livechat
 #: model_terms:chatbot.script.step,message:website_helpdesk_livechat.chatbot_script_helpdesk_step_ticket
@@ -241,7 +249,7 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/website_helpdesk_livechat/static/src/core/web/livechat_channel_info_list_patch.xml:0
 msgid "Open tickets"
-msgstr ""
+msgstr "Offene Tickets"
 
 #. module: website_helpdesk_livechat
 #: model_terms:chatbot.script.step,message:website_helpdesk_livechat.chatbot_script_helpdesk_step_technical_serial
@@ -266,6 +274,8 @@ msgid ""
 "Search helpdesk tickets by typing: %(pre_start)s%(search_tickets_command)s %"
 "(i_start)skeywords%(i_end)s%(pre_end)s"
 msgstr ""
+"Suchen Sie Kundendiensttickets, indem Sie Folgendes eingeben: %(pre_start)s%"
+"(search_tickets_command)s %(i_start)sSchlagwörter%(i_end)s%(pre_end)s"
 
 #. module: website_helpdesk_livechat
 #. odoo-python
@@ -277,7 +287,7 @@ msgstr "Etwas im Befehl fehlt oder ist falsch"
 #. odoo-python
 #: code:addons/website_helpdesk_livechat/models/discuss_channel.py:0
 msgid "Something is missing or wrong in the command"
-msgstr ""
+msgstr "Etwas im Befehl fehlt oder ist falsch"
 
 #. module: website_helpdesk_livechat
 #: model:ir.model.fields,field_description:website_helpdesk_livechat.field_chatbot_script_step__step_type
@@ -287,12 +297,14 @@ msgstr "Schritttyp"
 #. module: website_helpdesk_livechat
 #: model_terms:chatbot.script.step,message:website_helpdesk_livechat.chatbot_script_helpdesk_step_technical_serial_thanks
 msgid "Thank you, that will help our engineers see what went wrong."
-msgstr "Danke, das wird unseren Ingenieuren helfen, den Fehler zu finden."
+msgstr "Danke! Das wird unseren Ingenieuren helfen, den Fehler zu finden."
 
 #. module: website_helpdesk_livechat
 #: model:ir.model.fields,help:website_helpdesk_livechat.field_discuss_channel__ticket_ids
 msgid "The channel becomes accessible to helpdesk users when tickets are set."
 msgstr ""
+"Der Kanal ist für Kundendienstbenutzer zugänglich, wenn Tickets eingestellt "
+"werden."
 
 #. module: website_helpdesk_livechat
 #: model:ir.model.fields,field_description:website_helpdesk_livechat.field_discuss_channel__ticket_ids
@@ -303,7 +315,7 @@ msgstr "Tickets"
 #. module: website_helpdesk_livechat
 #: model:ir.model.fields,field_description:website_helpdesk_livechat.field_im_livechat_report_channel__tickets_created
 msgid "Tickets created"
-msgstr ""
+msgstr "Tickets erstellt"
 
 #. module: website_helpdesk_livechat
 #. odoo-python
@@ -312,6 +324,8 @@ msgid ""
 "Tickets search results for %(b_start)s%(keywords)s%(b_end)s: %(br)s%"
 "(tickets)s"
 msgstr ""
+"Ergebnisse der Ticketsuche für %(b_start)s%(keywords)s%(b_end)s: %(br)s%"
+"(tickets)s"
 
 #. module: website_helpdesk_livechat
 #: model_terms:chatbot.script.step,message:website_helpdesk_livechat.chatbot_script_helpdesk_step_administrative_customer_ref
@@ -325,7 +339,7 @@ msgstr ""
 #. module: website_helpdesk_livechat
 #: model:res.groups,name:website_helpdesk_livechat.group_use_website_helpdesk_livechat
 msgid "Use Live Chat"
-msgstr ""
+msgstr "Livechat verwenden"
 
 #. module: website_helpdesk_livechat
 #: model:ir.model,name:website_helpdesk_livechat.model_res_users
@@ -347,6 +361,8 @@ msgstr "Ja"
 #: code:addons/website_helpdesk_livechat/models/helpdesk_ticket.py:0
 msgid "You cannot create tickets linked to channels you don't have access to."
 msgstr ""
+"Sie können keine Tickets erstellen, die mit Kanälen verknüpft sind, auf die "
+"Sie keinen Zugriff haben."
 
 #. module: website_helpdesk_livechat
 #. odoo-python
@@ -354,12 +370,14 @@ msgstr ""
 msgid ""
 "You cannot update a ticket and link it to a channel you don't have access to."
 msgstr ""
+"Sie können ein Ticket nicht aktualisieren und mit einem Kanal verknüpfen, "
+"auf den Sie keinen Zugriff haben."
 
 #. module: website_helpdesk_livechat
 #. odoo-javascript
 #: code:addons/website_helpdesk_livechat/static/src/core/thread_actions.js:0
 msgid "e.g. Product arrived damaged"
-msgstr ""
+msgstr "z. B. Produkt wurde beschädigt geliefert"
 
 #~ msgid "Canned Responses"
 #~ msgstr "Vorformulierte Antworten"

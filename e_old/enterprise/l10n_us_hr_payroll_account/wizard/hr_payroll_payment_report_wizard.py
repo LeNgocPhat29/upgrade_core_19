@@ -68,7 +68,7 @@ class HrPayrollPaymentReportWizard(models.TransientModel):
             f"{self._calculate_aba_hash_for_payments(payments | offset_payment):0>10}",  # Entry Hash
             f"{self._get_total_cents(offset_payment):012d}",  # Total Debit Entry Dollar Amount in Batch
             f"{self._get_total_cents(payments):012d}",  # Total Credit Entry Dollar Amount in Batch
-            f"{self.journal_id.nacha_company_identification:0>10.10}",  # Company Identification
+            f"{self.journal_id.nacha_company_identification:10.10}",  # Company Identification
             f"{'':19.19}",  # Message Authentication Code (leave blank)
             f"{'':6.6}",  # Reserved (leave blank)
             f"{self.journal_id.nacha_origination_dfi_identification:8.8}",  # Originating DFI Identification
@@ -96,7 +96,7 @@ class HrPayrollPaymentReportWizard(models.TransientModel):
         ))
 
     def _generate_nacha_batch_header_record(self, date, batch_nr):
-        description = f"BATCH {batch_nr}"
+        description = f"PAYROLL {batch_nr}"
         name = self.payslip_run_id.name if self.payslip_run_id else self.payslip_ids[0].name
         return "".join((
             "5",  # Record Type Code
@@ -121,7 +121,8 @@ class HrPayrollPaymentReportWizard(models.TransientModel):
         if not bank.clearing_number:
             raise ValidationError(
                 self.env._(
-                    "Please set a Clearing Number on the %(account)s bank account for %(partner)s.",
+                    "Please set the %(clearing_number_label)s on the %(account)s bank account for %(partner)s.",
+                    clearing_number_label=_("ABA Routing Number") if bank.show_aba_routing else _("Clearing Number"),
                     account=bank.display_name,
                     partner=payment.partner_id.display_name,
                 )
@@ -136,7 +137,7 @@ class HrPayrollPaymentReportWizard(models.TransientModel):
             for ba in payslip.employee_id.bank_account_ids:
                 amount = allocations[str(ba.id)]
                 payment = self.env["account.payment"].new({
-                    "partner_id": employee.work_contact_id.id,
+                    "partner_id": ba.partner_id.id or employee.work_contact_id.id,
                     "partner_bank_id": ba.id,
                     "amount": amount,
                     "date": self.effective_date,
@@ -186,11 +187,11 @@ class HrPayrollPaymentReportWizard(models.TransientModel):
         payslip_payments = self._convert_payslips_to_payments()
         offset_payments = self.env["account.payment"]
         # There is only one batch generated for all the payslips.
-        batch_nr = 0
+        batch_nr = 1
         number_of_batches = 1
         entries.append(self._generate_nacha_batch_header_record(self.effective_date, batch_nr))
 
-        for payment_nr, payment in enumerate(payslip_payments):
+        for payment_nr, payment in enumerate(payslip_payments, start=1):
             self._validate_bank_for_nacha(payment)
             entries.append(self._generate_nacha_entry_detail(payment_nr, payment, is_offset=False))
 
@@ -207,7 +208,7 @@ class HrPayrollPaymentReportWizard(models.TransientModel):
             })
             self._validate_bank_for_nacha(offset_payment)
             offset_payments |= offset_payment
-            entries.append(self._generate_nacha_entry_detail(len(payslip_payments), offset_payment, is_offset=True))
+            entries.append(self._generate_nacha_entry_detail(len(payslip_payments) + 1, offset_payment, is_offset=True))
 
         batch_contrl_record = self._generate_nacha_batch_control_record(payslip_payments, offset_payment, batch_nr)
         file_control_record = self._generate_nacha_file_control_record(number_of_batches, payslip_payments, offset_payments)

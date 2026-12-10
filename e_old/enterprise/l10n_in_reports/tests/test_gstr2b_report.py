@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
+from odoo.exceptions import UserError
 from odoo.tests import tagged
 import logging
 import json
@@ -66,7 +67,7 @@ class TestReports(L10nInTestAccountReportsCommon):
             ref='BILL/NO_TAX',
             post=False,
         )
-        cls.bill_with_no_tax.line_ids.tax_ids.unlink()
+        cls.bill_with_no_tax.line_ids.tax_ids = False
         cls.bill_with_no_tax.action_post()
         account_return_type = cls.env.ref('l10n_in_reports.in_gstr2b_return_type')
         start_date, end_date = account_return_type._get_period_boundaries(cls.default_company, cls.test_date)
@@ -202,3 +203,65 @@ class TestReports(L10nInTestAccountReportsCommon):
         self.assertEqual(self.fully_matched_bill.l10n_in_gstr2b_reconciliation_status, "pending")
         self.assertEqual(self.fully_matched_bill.l10n_in_account_return_id.id, False)
         self.assertEqual(self.fully_matched_bill.l10n_in_exception, False)
+
+    def test_gstr2b_foreign_currency_bill(self):
+        """ Test GSTR-2B matching for a bill in foreign currency """
+
+        usd_currency = self.env.ref('base.USD')
+        self.env['res.currency.rate'].create({
+            'name': "2023-05-20",
+            'rate': 0.0125,
+            'currency_id': usd_currency.id,
+            'company_id': self.company_data['company'].id,
+        })
+        foreign_bill = self._init_inv(move_type='in_invoice', ref='FC-INV/001', taxes=self.comp_igst_18, partner=self.partner_b, invoice_date=self.test_date, line_vals={'price_unit': 100})
+        foreign_bill.button_draft()
+        foreign_bill.currency_id = usd_currency.id
+        foreign_bill.action_post()
+
+        gstr2b_foreign_currency = self._read_mock_json('gstr2b_foreign_currency.json')
+        self.report.l10n_in_gstr2b_json_ids = self.env['ir.attachment'].create({
+            'name': 'gstr2b_foreign.json',
+            'mimetype': 'application/json',
+            'raw': json.dumps(gstr2b_foreign_currency),
+        })
+        self.report.gstr2b_match_data()
+        self.assertEqual(foreign_bill.l10n_in_gstr2b_reconciliation_status, "matched")
+
+    def test_gstr2b_reset_to_new(self):
+        """ Resetting a GSTR-2B return always brings it back to new state, whatever its current state """
+        for state in ('reviewed', 'fetching', 'error_in_fetching', 'fetch', 'matched', 'partially_matched'):
+            self.report.state = state
+            self.report.action_reset_tax_return_common()
+            self.assertEqual(self.report.l10n_in_gstr2b_status, 'new')
+
+        self.report.state = 'fetch'
+        with self.assertRaises(UserError):
+            self.report.action_mark_completed()
+
+        self.report.state = 'matched'
+        self.report.action_mark_completed()
+        self.assertRecordValues(self.report, [{'l10n_in_gstr2b_status': 'completed', 'is_completed': True}])
+        self.report.action_reset_tax_return_common()
+        self.assertRecordValues(self.report, [{'l10n_in_gstr2b_status': 'new', 'is_completed': False}])
+
+    def test_gstr2b_rematch_posted_bill_with_irn_and_no_taxes(self):
+        """ Test GSTR-2B rematch for a posted bill with IRN and no taxes """
+
+        bill = self.bill_with_no_tax
+        bill.l10n_in_irn_number = 'a' * 64
+        invoice = {
+            'inum': bill.ref,
+            'dt': bill.invoice_date.strftime('%d-%m-%Y'),
+            'val': bill.amount_total,
+            'irn': bill.l10n_in_irn_number,
+        }
+        document_data = {'b2b': [{'ctin': bill.partner_id.vat, 'inv': [invoice]}]}
+        self.report.l10n_in_gstr2b_json_ids = self.env['ir.attachment'].create({
+            'name': 'gstr2b.json',
+            'mimetype': 'application/json',
+            'raw': json.dumps({'data': {'data': {'docdata': document_data}}}),
+        })
+
+        self.report.gstr2b_match_data()
+        self.assertEqual(bill.l10n_in_gstr2b_reconciliation_status, 'matched')

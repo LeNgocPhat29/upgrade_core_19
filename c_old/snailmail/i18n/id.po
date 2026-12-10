@@ -2,16 +2,16 @@
 # This file contains the translation of the following modules:
 # * snailmail
 #
-# "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
-# "Abe Manyo (abem)" <abem@odoo.com>, 2025.
-# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025, 2026.
+# "Abe Manyo (abem)" <abem@odoo.com>, 2025, 2026.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-12-30 18:37+0000\n"
-"PO-Revision-Date: 2025-11-13 14:24+0000\n"
-"Last-Translator: Weblate <noreply-mt-weblate@weblate.org>\n"
+"POT-Creation-Date: 2026-12-04 17:49+0000\n"
+"PO-Revision-Date: 2026-08-02 19:13+0000\n"
+"Last-Translator: \"Abe Manyo (abem)\" <abem@odoo.com>\n"
 "Language-Team: Indonesian <https://translate.odoo.com/projects/odoo-19/"
 "snailmail/id/>\n"
 "Language: id\n"
@@ -19,7 +19,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: snailmail
 #: model:ir.model.fields.selection,name:snailmail.selection__snailmail_letter__error_code__attachment_error
@@ -97,6 +97,7 @@ msgstr "Batal"
 #. odoo-javascript
 #: code:addons/snailmail/static/src/core/notification_model_patch.js:0
 #: model:ir.model.fields.selection,name:snailmail.selection__snailmail_letter__state__canceled
+#: model_terms:ir.ui.view,arch_db:snailmail.snailmail_letter_view_search
 msgid "Cancelled"
 msgstr "Dibatalkan"
 
@@ -158,6 +159,7 @@ msgstr "Dibuat oleh"
 
 #. module: snailmail
 #: model:ir.model.fields,field_description:snailmail.field_snailmail_letter__create_date
+#: model_terms:ir.ui.view,arch_db:snailmail.snailmail_letter_view_search
 msgid "Created on"
 msgstr "Dibuat pada"
 
@@ -194,6 +196,7 @@ msgstr "Thread email"
 #: code:addons/snailmail/static/src/core/notification_model_patch.js:0
 #: model:ir.model.fields,field_description:snailmail.field_snailmail_letter__error_code
 #: model:ir.model.fields.selection,name:snailmail.selection__snailmail_letter__state__error
+#: model_terms:ir.ui.view,arch_db:snailmail.snailmail_letter_view_search
 msgid "Error"
 msgstr "Error!"
 
@@ -227,6 +230,7 @@ msgstr "ID"
 
 #. module: snailmail
 #: model:ir.model.fields.selection,name:snailmail.selection__snailmail_letter__state__pending
+#: model_terms:ir.ui.view,arch_db:snailmail.snailmail_letter_view_search
 msgid "In Queue"
 msgstr "Dalam Antrian"
 
@@ -271,6 +275,7 @@ msgstr "Surat dikirim melalui pos dengan Snailmail"
 
 #. module: snailmail
 #: model_terms:ir.ui.view,arch_db:snailmail.snailmail_letter_list
+#: model_terms:ir.ui.view,arch_db:snailmail.snailmail_letter_view_search
 msgid "Letters"
 msgstr "Surat-Surat"
 
@@ -385,6 +390,7 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/snailmail/static/src/core/notification_model_patch.js:0
 #: model:ir.model.fields.selection,name:snailmail.selection__snailmail_letter__state__sent
+#: model_terms:ir.ui.view,arch_db:snailmail.snailmail_letter_view_search
 msgid "Sent"
 msgstr "Terkirim"
 
@@ -497,6 +503,7 @@ msgstr "Status"
 
 #. module: snailmail
 #: model:ir.model.fields,field_description:snailmail.field_snailmail_letter__state
+#: model_terms:ir.ui.view,arch_db:snailmail.snailmail_letter_view_search
 msgid "Status"
 msgstr "Status"
 
@@ -536,6 +543,12 @@ msgstr ""
 #: code:addons/snailmail/models/snailmail_letter.py:0
 msgid "The country of the partner is not covered by Snailmail."
 msgstr "Negara partner tidak didukung oleh Surat Pos."
+
+#. module: snailmail
+#. odoo-python
+#: code:addons/snailmail/models/snailmail_letter.py:0
+msgid "The document to be sent exceeds the maximum allowed limit of 8 pages."
+msgstr ""
 
 #. module: snailmail
 #. odoo-python

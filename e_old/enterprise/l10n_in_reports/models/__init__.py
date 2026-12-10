@@ -11,3 +11,4 @@ from . import enet_bank_template
 from . import irn_exception
 from . import ir_attachment
 from . import l10n_in_report_handler
+from . import template_in

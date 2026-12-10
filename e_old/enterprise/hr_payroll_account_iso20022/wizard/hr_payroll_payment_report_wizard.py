@@ -15,8 +15,13 @@ class HrPayrollPaymentReportWizard(models.TransientModel):
     def _create_sepa_binary(self):
         # Map the necessary data
         payments_data = []
+        latest_payslip_date = None
+        batch_id = None
         for slip in self.payslip_ids.filtered(lambda p: p.state == "validated" and p.net_wage > 0):
             payments_data.extend(slip._get_payments_vals(self.journal_id, self.effective_date))
+            batch_id = slip.id
+            if latest_payslip_date is None or slip.date > latest_payslip_date:
+                latest_payslip_date = slip.date
         payment_method_code = self.env.context.get('payment_method') or 'sepa_ct'
 
         # Generate XML File
@@ -24,7 +29,12 @@ class HrPayrollPaymentReportWizard(models.TransientModel):
             sepa_payroll_sala=True,
             l10n_be_hr_payroll_sepa_salary_payment=self.journal_id.company_id.account_fiscal_country_id.code == "BE"
         ).create_iso20022_credit_transfer(payments=payments_data, payment_method_code=payment_method_code, batch_booking=True)
-        return base64.encodebytes(xml_doc)
+        if self.payslip_run_id:
+            batch_id = self.payslip_run_id.id
+        if not latest_payslip_date:
+            latest_payslip_date = fields.Date.today()
+        latest_payslip_date_str = latest_payslip_date.strftime('%Y_%m_%d')
+        return base64.encodebytes(xml_doc), f"{latest_payslip_date_str}_{batch_id}"
 
     def _perform_checks(self):
         super()._perform_checks()
@@ -49,7 +59,7 @@ class HrPayrollPaymentReportWizard(models.TransientModel):
         super().generate_payment_report()
         if self.export_format in ['sepa', 'iso20022_ch']:
             if self.export_format == 'sepa':
-                payment_report = self.with_context(payment_method='sepa_ct')._create_sepa_binary()
+                payment_report, filename = self.with_context(payment_method='sepa_ct')._create_sepa_binary()
             elif self.export_format == 'iso20022_ch':
-                payment_report = self.with_context(payment_method='iso20022_ch')._create_sepa_binary()
-            self._write_file(payment_report, '.xml')
+                payment_report, filename = self.with_context(payment_method='iso20022_ch')._create_sepa_binary()
+            self._write_file(payment_report, '.xml', filename)

@@ -36,9 +36,8 @@ class WebsiteAppointmentSale(AppointmentAccountPayment):
                     'phone': calendar_booking.partner_id.phone,
                 }
                 booked_by_partner, feedback_dict = CustomerPortal()._create_or_update_address(
-                    request.env['res.partner'].sudo(),
+                    request.env['res.partner'].sudo().with_context(partial_address_before_checkout=True),
                     order_sudo=order_sudo,
-                    verify_address_values=False,
                     **partner_values
                 )
                 if not feedback_dict.get('invalid_fields'):

@@ -5,6 +5,11 @@ from odoo import fields, models, _
 from odoo.exceptions import ValidationError, RedirectWarning
 from odoo.tools import remove_accents
 
+# Royal Bank of Canada rejects files that do not start with its File Transmission Routing Record ("File Qualifier").
+# See Appendix 2 of https://www.rbcroyalbank.com/ach/file-451770.pdf.
+RBC_INSTITUTION_NUMBER = '003'
+RBC_FILE_ROUTING_HEADER = '$$AA01CPA1464[PROD[NL$$'
+
 
 class AccountBatchPayment(models.Model):
     _inherit = "account.batch.payment"
@@ -122,7 +127,7 @@ class AccountBatchPayment(models.Model):
             f"0{payment.date.strftime('%y%j')}"  # 06 38-43 6 Numeric Date Funds to be Available
             f"{payment.partner_bank_id.l10n_ca_financial_institution_number:0>9}"  # 07 44-52 9 Numeric Institutional Identification No.
             f"{payment.partner_bank_id.acc_number:12.12}"  # 08 53-64 12 Alphanumeric Payee Account No.
-            f"{0:022d}"  # 09 65-86 22 Numeric Item Trace No. (RBC says to zero-fill)
+            f"{payment.id:022d}"  # 09 65-86 22 Numeric Item Trace No.
             f"{0:03d}"  # 10 87-89 3 Numeric Stored Transaction Type (RBC says to zero-fill)
             f"{journal.company_id.l10n_ca_cpa005_short_name:15.15}"  # 11 90-104 15 Alphanumeric Originator's Short Name
             f"{payment.partner_id.name:30.30}"  # 12 105-134 30 Alphanumeric Payee Name
@@ -173,7 +178,25 @@ class AccountBatchPayment(models.Model):
             records.append(self._l10n_ca_cpa005_outgoing_payment(file_creation_nr, payment, len(records) + 1))
         records.append(self._l10n_ca_cpa005_generate_footer(file_creation_nr, len(records) + 1))
 
+        # some banks (RBC) require their own File Transmission Routing Record before the A record.
+        # It is not a CPA 005 record, so it does not count as a logical record.
+        if file_routing_header := self._l10n_ca_cpa005_file_routing_header():
+            records.insert(0, file_routing_header)
+
         return "\r\n".join(records)
+
+    def _l10n_ca_cpa005_file_routing_header(self):
+        """ File Transmission Routing Record expected when the journal's bank account is at RBC.
+        The 'l10n_ca_payment_cpa005.rbc_file_routing_header' system parameter overrides the default one.
+        """
+        self.ensure_one()
+        clearing_number = self.journal_id.bank_account_id.l10n_ca_financial_institution_number
+        if not clearing_number or clearing_number[1:4] != RBC_INSTITUTION_NUMBER:
+            return ''
+        return self.env['ir.config_parameter'].sudo().get_param(
+            'l10n_ca_payment_cpa005.rbc_file_routing_header',
+            RBC_FILE_ROUTING_HEADER,
+        )
 
     def _get_methods_generating_files(self):
         res = super()._get_methods_generating_files()

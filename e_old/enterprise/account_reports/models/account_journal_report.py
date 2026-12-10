@@ -2,6 +2,7 @@
 import io
 import datetime
 from collections import defaultdict
+from itertools import chain
 
 from markupsafe import Markup
 from PIL import ImageFont
@@ -21,6 +22,10 @@ class AccountJournalReportHandler(models.AbstractModel):
     _inherit = ["account.report.custom.handler"]
     _description = "Journal Report Custom Handler"
 
+    def _customize_warnings(self, report, options, all_column_groups_expression_totals, warnings):
+        if 'account_reports.common_warning_draft_in_period' in warnings:
+            warnings.pop('account_reports.common_warning_draft_in_period')
+
     def _custom_options_initializer(self, report, options, previous_options):
         """ Initialize the options for the journal report. """
 
@@ -36,7 +41,10 @@ class AccountJournalReportHandler(models.AbstractModel):
             },
             'templates': {
                 'AccountReportLineName': 'account_reports.JournalReportLineName',
-            }
+            },
+            'pdf_export': {
+                'pdf_export_main': 'account_reports.journal_report_pdf_export_main',
+            },
         }
 
     ##########################################################################
@@ -57,6 +65,8 @@ class AccountJournalReportHandler(models.AbstractModel):
                 code = None
 
             result_line_dict = {
+                'count': query_line['count'] if current_groupby == 'journal_id' else None,
+                'to_review': query_line['to_review'] if current_groupby == 'journal_id' else None,
                 'code': code,
                 'credit': query_line['credit'],
                 'debit': query_line['debit'],
@@ -72,6 +82,8 @@ class AccountJournalReportHandler(models.AbstractModel):
         # Since we don't use the one from the base report
         if not current_groupby:
             return {
+                'count': None,
+                'to_review': None,
                 'code': None,
                 'debit': None,
                 'credit': None,
@@ -95,6 +107,8 @@ class AccountJournalReportHandler(models.AbstractModel):
             """
                 SELECT
                     %(select_from_groupby)s,
+                    COUNT(DISTINCT move_id) AS count,
+                    COUNT(DISTINCT move_id) FILTER (WHERE am.state = 'draft' OR NOT am.checked) AS to_review,
                     ARRAY_AGG(DISTINCT %(account_code)s) AS account_code,
                     ARRAY_AGG(DISTINCT j.code) AS journal_code,
                     SUM("account_move_line".debit) AS debit,
@@ -107,13 +121,15 @@ class AccountJournalReportHandler(models.AbstractModel):
                 WHERE %(case_statement)s AND %(search_conditions)s
                 GROUP BY %(groupby_clause)s
                 ORDER BY %(groupby_clause)s
+                %(query_tail)s
             """,
             select_from_groupby=select_from_groupby,
             account_code=account_code,
             table=query.from_clause,
             search_conditions=query.where_clause,
             case_statement=self._get_payment_lines_filter_case_statement(options),
-            groupby_clause=groupby_clause
+            groupby_clause=groupby_clause,
+            query_tail=report._get_engine_query_tail(offset, limit),
         )
         self.env.cr.execute(query)
         query_lines = self.env.cr.dictfetchall()
@@ -133,11 +149,15 @@ class AccountJournalReportHandler(models.AbstractModel):
         if not lines:
             return new_lines
 
+        colname_to_idx = {col['expression_label']: idx for idx, col in enumerate(options.get('columns', []))}
+        to_review_index = colname_to_idx.get('to_review')
         for i, line in enumerate(lines):
             new_lines.append(line)
             line_id = line['id']
 
             line_model, res_id = report._get_model_info_from_id(line_id)
+            if to_review_index is not None:
+                line['to_review'] = line['columns'][to_review_index].get('no_format')
             if line_model == 'account.journal':
                 line['journal_id'] = res_id
             elif line_model == 'account.account':
@@ -192,9 +212,73 @@ class AccountJournalReportHandler(models.AbstractModel):
 
         return new_lines
 
+    def format_column_values_from_client(self, options, lines):
+        """
+        Format column values for journal reports, including tax summary sections.
+        Called via dispatch_report_action when rounding unit changes on client side.
+        """
+        report = self.env['account.report'].browse(options['report_id'])
+        for line_dict in lines:
+            if line_dict.get('is_tax_section_line'):
+                self._format_tax_summary_line(report, options, line_dict)
+
+        return report.format_column_values_from_client(options, lines)
+
+    def _format_tax_summary_line(self, report, options, line_dict):
+        """ Apply formatting to tax summary monetary values based on current options. """
+        # Format tax_report_lines (individual tax details)
+        tax_report_lines = line_dict.get('tax_report_lines')
+        if tax_report_lines:
+            monetary_fields = ['base_amount', 'tax_amount', 'tax_non_deductible', 'tax_deductible', 'tax_due']
+            for tax_line in chain.from_iterable(tax_report_lines.values()):
+                for field in monetary_fields:
+                    no_format_field = f'{field}_no_format'
+                    no_format_value = tax_line.get(no_format_field)
+                    if no_format_value is not None:
+                        tax_line[field] = report.format_value(options, no_format_value, figure_type='monetary')
+
+        # Format tax_grid_summary_lines (tax grid summaries)
+        tax_grid_lines = line_dict.get('tax_grid_summary_lines')
+        if tax_grid_lines:
+            for country_grids in tax_grid_lines.values():
+                for grid_line in country_grids.values():
+                    debit = grid_line.get('+_no_format', 0)
+                    credit = grid_line.get('-_no_format', 0)
+                    balance = grid_line.get('balance_no_format', 0)
+                    grid_line['+'] = report.format_value(options, debit, figure_type='monetary')
+                    grid_line['-'] = report.format_value(options, credit, figure_type='monetary')
+                    grid_line['balance'] = report.format_value(options, balance, figure_type='monetary')
+                    grid_line['impact'] = report.format_value(options, balance, figure_type='monetary')
+
+    def _get_print_options(self, options, report, export_type=None):
+        print_options = report.get_options(previous_options={**options, 'export_mode': 'print'})
+        if export_type == 'pdf':
+            print_options['css_custom_class'] = (
+                options['custom_display_config']['pdf_css_custom_class']
+            )
+        return print_options
+
     ##########################################################################
     # PDF Export
     ##########################################################################
+
+    def _get_pdf_export_html(self, options, lines=None, additional_context=None, template=None, report=None):
+        """
+        Override the default _get_pdf_export_html to handle journal report PDF export
+        when used in composite reports.
+        """
+        report = report or self.env['account.report'].browse(options['report_id'])
+        print_options = self._get_print_options(options, report, export_type='pdf')
+        document_data = self._generate_document_data_for_export(report, print_options, 'pdf')
+        render_values = {
+            'report': report,
+            'options': print_options,
+            'document_data': document_data
+        }
+        if additional_context:
+            render_values.update(additional_context)
+        template = template or options['custom_display_config']['pdf_export']['pdf_export_main']
+        return self.env['ir.qweb']._render(template, render_values)
 
     def export_to_pdf(self, options):
         """
@@ -204,10 +288,6 @@ class AccountJournalReportHandler(models.AbstractModel):
         """
         report = self.env['account.report'].browse(options['report_id'])
         base_url = report.get_base_url()
-        print_options = {
-            **report.get_options(previous_options={**options, 'export_mode': 'print'}),
-            'css_custom_class': options['custom_display_config']['pdf_css_custom_class']
-        }
         rcontext = {
             'mode': 'print',
             'base_url': base_url,
@@ -215,15 +295,8 @@ class AccountJournalReportHandler(models.AbstractModel):
         }
         footer = self.env['account.report']._get_layout_footer(rcontext)
 
-        document_data = self._generate_document_data_for_export(report, print_options, 'pdf')
-        render_values = {
-            'report': report,
-            'options': print_options,
-            'base_url': base_url,
-            'document_data': document_data
-        }
-        body = self.env['ir.qweb']._render('account_reports.journal_report_pdf_export_main', render_values)
-
+        body = self._get_pdf_export_html(options, additional_context={'base_url': base_url}, report=report)
+        print_options = self._get_print_options(options, report, export_type='pdf')
         action_report = self.env['ir.actions.report']
         pdf_file_stream = io.BytesIO(action_report._run_wkhtmltopdf(
             [body],
@@ -249,20 +322,12 @@ class AccountJournalReportHandler(models.AbstractModel):
     # XLSX Export
     ##########################################################################
 
-    def export_to_xlsx(self, options, response=None):
+    def _inject_report_into_xlsx_sheet(self, options, workbook):
         """
-        Overrides the default XLSX Generation from account.repor to use a custom one.
+        Override the default _inject_report_into_xlsx_sheet to handle journal report XLSX export
+        when used in composite reports.
         """
-        import xlsxwriter  # noqa: PLC0415
-        output = io.BytesIO()
-        workbook = xlsxwriter.Workbook(output, {
-            'in_memory': True,
-            'strings_to_formulas': False,
-        })
-        report = self.env['account.report'].search([('id', '=', options['report_id'])], limit=1)
-        print_options = report.get_options(previous_options={**options, 'export_mode': 'print'})
-        document_data = self._generate_document_data_for_export(report, print_options, 'xlsx')
-
+        report = self.env['account.report'].browse(options['report_id'])
         # We need to use fonts to calculate column width otherwise column width would be ugly
         # Using Lato as reference font is a hack and is not recommended. Customer computers don't have this font by default and so
         # the generated xlsx wouldn't have this font. Since it is not by default, we preferred using Arial font as default and keep
@@ -277,6 +342,9 @@ class AccountJournalReportHandler(models.AbstractModel):
                 except (OSError, FileNotFoundError):
                     # This won't give great result, but it will work.
                     fonts[font_size][font_type] = ImageFont.load_default()
+
+        print_options = self._get_print_options(options, report)
+        document_data = self._generate_document_data_for_export(report, print_options, 'xlsx')
 
         for journal_vals in document_data['journals_vals']:
             cursor_x = 0
@@ -364,6 +432,21 @@ class AccountJournalReportHandler(models.AbstractModel):
                 0,
                 document_data['global_tax_summary']
             )
+        return workbook
+
+    def export_to_xlsx(self, options, response=None):
+        """
+        Overrides the default XLSX generation from account.report to use a custom one.
+        """
+        import xlsxwriter  # noqa: PLC0415
+        output = io.BytesIO()
+        workbook = xlsxwriter.Workbook(output, {
+            'in_memory': True,
+            'strings_to_formulas': False,
+        })
+        report = self.env['account.report'].browse(options['report_id'])
+        print_options = self._get_print_options(options, report)
+        workbook = self._inject_report_into_xlsx_sheet(options, workbook)
 
         report._add_options_xlsx_sheet(workbook, [print_options])
         workbook.close()
@@ -1115,42 +1198,42 @@ class AccountJournalReportHandler(models.AbstractModel):
         # grid information
         tax_report_options = self._get_generic_tax_report_options(options, data)
         query = report._get_report_query(tax_report_options, 'strict_range')
-        country_name = self.env['res.country']._field_to_sql('country', 'name')
+        country_code = self.env['res.country']._field_to_sql('country', 'code')
         tag_name = self.env['account.account.tag']._field_to_sql('tag', 'name')
         query = SQL("""
-            WITH tag_info (country_name, tag_id, tag_name, balance) AS (
                 SELECT
-                    %(country_name)s AS country_name,
+                    %(country_code)s AS country_code,
                     tag.id,
                     %(tag_name)s AS name,
-                    -SUM(COALESCE("account_move_line".balance, 0)) AS balance
+                    SUM(COALESCE("account_move_line".debit, 0)) AS debit,
+                    SUM(COALESCE("account_move_line".credit, 0)) AS credit
                 FROM %(table_references)s
                 JOIN account_account_tag_account_move_line_rel rel ON "account_move_line".id = rel.account_move_line_id
                 JOIN account_account_tag tag ON tag.id = rel.account_account_tag_id
                 JOIN res_country country ON country.id = tag.country_id
                 WHERE %(search_condition)s
                   AND applicability = 'taxes'
-                GROUP BY country_name, tag.id
-            )
-            SELECT
-                country_name,
-                tag_id,
-                tag_name AS name,
-                balance
-            FROM tag_info
-            ORDER BY country_name, name
-        """, country_name=country_name, tag_name=tag_name, table_references=query.from_clause, search_condition=query.where_clause)
+             GROUP BY country_code, tag.id
+             ORDER BY country_code, %(tag_name)s
+        """, country_code=country_code, tag_name=tag_name, table_references=query.from_clause, search_condition=query.where_clause)
         self.env.cr.execute(query)
         query_res = self.env.cr.fetchall()
 
         res = {}
-        for country_name, tag_id, name, balance in query_res:
-            res.setdefault(country_name, {}).setdefault(name, {})
-            res[country_name][name].setdefault('tag_ids', []).append(tag_id)
-            res[country_name][name]['balance'] = report._format_value(options, balance, 'monetary')
-
-            res[country_name][name]['balance_no_format'] = balance
-            res[country_name][name]['impact'] = report._format_value(options, res[country_name][name].get('balance_no_format', 0), 'monetary')
+        id2tag = self.env['account.account.tag'].browse([tag_id for _country_name, tag_id, *__ in query_res]).grouped('id')  # for prefetching
+        for country_code, tag_id, name, debit, credit in query_res:
+            if id2tag[tag_id].balance_negate:
+                debit, credit = credit, debit
+            balance = debit - credit
+            res.setdefault(country_code, {}).setdefault(name, {})
+            res[country_code][name].setdefault('tag_ids', []).append(tag_id)
+            res[country_code][name]['balance'] = report._format_value(options, balance, 'monetary')
+            res[country_code][name]['balance_no_format'] = balance
+            res[country_code][name]['+'] = report._format_value(options, debit, 'monetary')
+            res[country_code][name]['+_no_format'] = debit
+            res[country_code][name]['-'] = report._format_value(options, credit, 'monetary')
+            res[country_code][name]['-_no_format'] = credit
+            res[country_code][name]['impact'] = report._format_value(options, balance, 'monetary')
 
         return res
 
@@ -1162,15 +1245,15 @@ class AccountJournalReportHandler(models.AbstractModel):
         Returns a dictionary with the following structure:
         {
             Country : [
-                {name, base_amount, tax_amount, tax_non_deductible{_no_format}, tax_deductible{_no_format}, tax_due{_no_format}},
-                {name, base_amount, tax_amount, tax_non_deductible{_no_format}, tax_deductible{_no_format}, tax_due{_no_format}},
-                {name, base_amount, tax_amount, tax_non_deductible{_no_format}, tax_deductible{_no_format}, tax_due{_no_format}},
+                {name, base_amount{_no_format}, tax_amount{_no_format}, tax_non_deductible{_no_format}, tax_deductible{_no_format}, tax_due{_no_format}},
+                {name, base_amount{_no_format}, tax_amount{_no_format}, tax_non_deductible{_no_format}, tax_deductible{_no_format}, tax_due{_no_format}},
+                {name, base_amount{_no_format}, tax_amount{_no_format}, tax_non_deductible{_no_format}, tax_deductible{_no_format}, tax_due{_no_format}},
                 ...
             ],
             Country : [
-                {name, base_amount, tax_amount, tax_non_deductible{_no_format}, tax_deductible{_no_format}, tax_due{_no_format}},
-                {name, base_amount, tax_amount, tax_non_deductible{_no_format}, tax_deductible{_no_format}, tax_due{_no_format}},
-                {name, base_amount, tax_amount, tax_non_deductible{_no_format}, tax_deductible{_no_format}, tax_due{_no_format}},
+                {name, base_amount{_no_format}, tax_amount{_no_format}, tax_non_deductible{_no_format}, tax_deductible{_no_format}, tax_due{_no_format}},
+                {name, base_amount{_no_format}, tax_amount{_no_format}, tax_non_deductible{_no_format}, tax_deductible{_no_format}, tax_due{_no_format}},
+                {name, base_amount{_no_format}, tax_amount{_no_format}, tax_non_deductible{_no_format}, tax_deductible{_no_format}, tax_due{_no_format}},
                 ...
             ],
             ...
@@ -1198,9 +1281,11 @@ class AccountJournalReportHandler(models.AbstractModel):
         taxes = self.env['account.tax'].browse(tax_values.keys())
         res = {}
         for tax in taxes:
-            res.setdefault(tax.country_id.name, []).append({
+            res.setdefault(tax.country_id.code, []).append({
                 'base_amount': report._format_value(options, tax_values[tax.id]['base_amount'], 'monetary'),
+                'base_amount_no_format': tax_values[tax.id]['base_amount'],
                 'tax_amount': report._format_value(options, tax_values[tax.id]['tax_amount'], 'monetary'),
+                'tax_amount_no_format': tax_values[tax.id]['tax_amount'],
                 'tax_non_deductible': report._format_value(options, tax_values[tax.id]['tax_non_deductible'], 'monetary'),
                 'tax_non_deductible_no_format': tax_values[tax.id]['tax_non_deductible'],
                 'tax_deductible': report._format_value(options, tax_values[tax.id]['tax_deductible'], 'monetary'),
@@ -1315,11 +1400,17 @@ class AccountJournalReportHandler(models.AbstractModel):
     def journal_report_open_aml_by_move(self, options, params):
         report = self.env['account.report'].browse(options['report_id'])
         journal = self.env['account.journal'].browse(params['journal_id'])
+        review = params.get('review')
 
         context_update = {
             'search_default_group_by_account': 0,
             'show_more_partner_info': 1,
         }
+
+        if review:
+            context_update['search_default_to_check'] = 1
+            if options['all_entries']:
+                context_update['search_default_to_check_draft'] = 1
 
         if journal.type in ('bank', 'credit'):
             params['view_ref'] = 'account_reports.view_journal_report_audit_bank_move_line_tree'
@@ -1327,11 +1418,8 @@ class AccountJournalReportHandler(models.AbstractModel):
         else:
             params['view_ref'] = 'account_reports.view_journal_report_audit_move_line_tree'
             context_update.update({
-                'search_default_group_by_partner': 1,
-                'search_default_group_by_move': 2,
+                'search_default_group_by_move': 1,
             })
-            if journal.type in ('sale', 'purchase'):
-                context_update['search_default_invoices_lines'] = 1
 
         action = report.open_journal_items(options=options, params=params)
         action.get('context', {}).update(context_update)

@@ -3,13 +3,16 @@
 # * account_fiscal_categories
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Manon Rondou (ronm)" <ronm@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# "Cécile Collart (cco)" <cco@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:45+0000\n"
-"PO-Revision-Date: 2025-09-15 17:30+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2026-10-02 17:43+0000\n"
+"PO-Revision-Date: 2026-11-25 13:51+0000\n"
+"Last-Translator: \"Cécile Collart (cco)\" <cco@odoo.com>\n"
 "Language-Team: French <https://translate.odoo.com/projects/odoo-19/"
 "account_fiscal_categories/fr/>\n"
 "Language: fr\n"
@@ -17,7 +20,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: account_fiscal_categories
 #: model:ir.model,name:account_fiscal_categories.model_account_account
@@ -27,9 +30,20 @@ msgid "Account"
 msgstr "Compte"
 
 #. module: account_fiscal_categories
+#: model:ir.model,name:account_fiscal_categories.model_account_chart_template
+msgid "Account Chart Template"
+msgstr "Modèle de plan comptable"
+
+#. module: account_fiscal_categories
 #: model:ir.model,name:account_fiscal_categories.model_account_fiscal_category
 msgid "Account Fiscal Category"
-msgstr ""
+msgstr "Catégorie fiscale du compte"
+
+#. module: account_fiscal_categories
+#. odoo-python
+#: code:addons/account_fiscal_categories/report/account_fiscal_report_handler.py:0
+msgid "Account(s) with Multiple Fiscal Rates"
+msgstr "Compte(s) avec plusieurs taux fiscaux"
 
 #. module: account_fiscal_categories
 #: model:ir.model.fields,field_description:account_fiscal_categories.field_account_fiscal_category__active
@@ -39,7 +53,7 @@ msgstr "Actif"
 #. module: account_fiscal_categories
 #: model_terms:ir.actions.act_window,help:account_fiscal_categories.action_account_fiscal_category_list
 msgid "Add a Fiscal Category"
-msgstr ""
+msgstr "Ajouter une catégorie fiscale"
 
 #. module: account_fiscal_categories
 #: model:account.report.column,name:account_fiscal_categories.fiscal_report_total_amount
@@ -76,8 +90,14 @@ msgid "Created on"
 msgstr "Créé le"
 
 #. module: account_fiscal_categories
+#: model:ir.model.fields,field_description:account_fiscal_categories.field_account_account__current_rate
+msgid "Current Rate"
+msgstr "Taux actuel"
+
+#. module: account_fiscal_categories
 #: model:ir.model.fields,field_description:account_fiscal_categories.field_account_account__display_name
 #: model:ir.model.fields,field_description:account_fiscal_categories.field_account_account_fiscal_rate__display_name
+#: model:ir.model.fields,field_description:account_fiscal_categories.field_account_chart_template__display_name
 #: model:ir.model.fields,field_description:account_fiscal_categories.field_account_fiscal_category__display_name
 #: model:ir.model.fields,field_description:account_fiscal_categories.field_account_fiscal_report_handler__display_name
 msgid "Display Name"
@@ -98,12 +118,12 @@ msgstr "Catégories fiscales"
 #: model:ir.model.fields,field_description:account_fiscal_categories.field_account_account__fiscal_category_id
 #: model_terms:ir.ui.view,arch_db:account_fiscal_categories.view_account_form
 msgid "Fiscal Category"
-msgstr ""
+msgstr "Catégorie fiscale"
 
 #. module: account_fiscal_categories
 #: model:ir.model,name:account_fiscal_categories.model_account_account_fiscal_rate
 msgid "Fiscal Rate"
-msgstr ""
+msgstr "Taux fiscal"
 
 #. module: account_fiscal_categories
 #: model:ir.model.fields,field_description:account_fiscal_categories.field_account_account_fiscal_rate__rate
@@ -113,40 +133,43 @@ msgstr "Taux fiscal (%)"
 #. module: account_fiscal_categories
 #: model_terms:ir.ui.view,arch_db:account_fiscal_categories.view_account_form
 msgid "Fiscal Rates"
-msgstr ""
+msgstr "Taux fiscaux"
 
 #. module: account_fiscal_categories
 #: model:account.report,name:account_fiscal_categories.fiscal_report
 #: model:ir.actions.client,name:account_fiscal_categories.action_account_fiscal_report
 #: model:ir.ui.menu,name:account_fiscal_categories.menu_action_account_fiscal_report
 msgid "Fiscal Report"
-msgstr "Rapport fiscal"
+msgstr "Charges non déductibles"
 
 #. module: account_fiscal_categories
 #: model:ir.model,name:account_fiscal_categories.model_account_fiscal_report_handler
 msgid "Fiscal Report Custom Handler"
-msgstr ""
+msgstr "Gestionnaire personnalisé de rapport fiscal"
 
 #. module: account_fiscal_categories
 #: model:ir.model.constraint,message:account_fiscal_categories.constraint_account_fiscal_category_unique_code
 msgid "Fiscal category code should be unique."
-msgstr ""
+msgstr "Le code de la catégorie fiscale doit être unique."
 
 #. module: account_fiscal_categories
 #. odoo-python
 #: code:addons/account_fiscal_categories/report/account_fiscal_report_handler.py:0
 msgid "General Ledger"
-msgstr "Grand livre"
+msgstr "Grand livre général"
 
 #. module: account_fiscal_categories
 #: model:account.return.check.template,description:account_fiscal_categories.account_return_check_template_meal_expense_adjustment
 msgid ""
 "General: Make sure the deduction for business meals is under the legal limit."
 msgstr ""
+"Général : assurez-vous que la déduction pour les repas d’affaires respecte "
+"la limite légale."
 
 #. module: account_fiscal_categories
 #: model:ir.model.fields,field_description:account_fiscal_categories.field_account_account__id
 #: model:ir.model.fields,field_description:account_fiscal_categories.field_account_account_fiscal_rate__id
+#: model:ir.model.fields,field_description:account_fiscal_categories.field_account_chart_template__id
 #: model:ir.model.fields,field_description:account_fiscal_categories.field_account_fiscal_category__id
 #: model:ir.model.fields,field_description:account_fiscal_categories.field_account_fiscal_report_handler__id
 msgid "ID"
@@ -173,7 +196,7 @@ msgstr "Mis à jour le"
 #. module: account_fiscal_categories
 #: model:account.return.check.template,name:account_fiscal_categories.account_return_check_template_meal_expense_adjustment
 msgid "Meal expense adjustments"
-msgstr ""
+msgstr "Ajustements des dépenses de repas"
 
 #. module: account_fiscal_categories
 #: model:ir.model.fields,field_description:account_fiscal_categories.field_account_fiscal_category__name
@@ -206,8 +229,8 @@ msgstr "Date de début"
 #. module: account_fiscal_categories
 #. odoo-javascript
 #: code:addons/account_fiscal_categories/static/src/components/fiscal_report/warnings.xml:0
-msgid "There are multiple fiscal rates in this period"
-msgstr ""
+msgid "There are"
+msgstr "Il y a"
 
 #. module: account_fiscal_categories
 #. odoo-python
@@ -224,3 +247,18 @@ msgstr "par ex. 1201"
 #: model_terms:ir.ui.view,arch_db:account_fiscal_categories.view_account_fiscal_category_form
 msgid "e.g. Non-Deductible Tax"
 msgstr "par ex. Taxe non déductible"
+
+#. module: account_fiscal_categories
+#. odoo-javascript
+#: code:addons/account_fiscal_categories/static/src/components/fiscal_report/warnings.xml:0
+msgid "in this period."
+msgstr "durant cette période."
+
+#. module: account_fiscal_categories
+#. odoo-javascript
+#: code:addons/account_fiscal_categories/static/src/components/fiscal_report/warnings.xml:0
+msgid "multiple fiscal rates"
+msgstr "plusieurs taux fiscaux"
+
+#~ msgid "There are multiple fiscal rates in this period"
+#~ msgstr "Il existe plusieurs taux fiscaux pour cette période"

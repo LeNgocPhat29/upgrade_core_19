@@ -24,10 +24,18 @@ export function initElementForEdition(element, options = {}) {
     for (const img of element.querySelectorAll("img[width], img[height]")) {
         const width = img.getAttribute("width");
         const height = img.getAttribute("height");
-        img.removeAttribute("height");
-        img.removeAttribute("width");
-        img.style.setProperty("width", isNaN(width) ? width : `${width}px`);
-        img.style.setProperty("height", isNaN(height) ? height : `${height}px`);
+        // If the attributes are numbers without units, then they are not
+        // meant to signify the rendered width and height of the image but
+        // its intrisic dimensions, so the browser can reserve the correct
+        // space before the image is downloaded, so those are not converted.
+        if (isNaN(width)) {
+            img.style.setProperty("width", width);
+            img.removeAttribute("width");
+        }
+        if (isNaN(height)) {
+            img.style.setProperty("height", height);
+            img.removeAttribute("height");
+        }
     }
 }
 
@@ -46,7 +54,7 @@ export function fixInvalidHTML(content) {
     // We do not use selfClosingElementTags because it includes XML-only tags
     // such as <t>, which must not be treated as void in HTML.
     const regex =
-        /<\s*(?!area\b|base\b|br\b|col\b|embed\b|hr\b|img\b|input\b|link\b|meta\b|param\b|source\b|track\b|wbr\b)([a-zA-Z0-9:-]+)\s*((?:(?:\s+[\w:-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*))\s*\/>/g;
+        /<\s*(?!area\b|base\b|br\b|col\b|embed\b|hr\b|img\b|input\b|link\b|meta\b|param\b|v:image\b|v:fill\b|source\b|track\b|wbr\b)([a-zA-Z0-9:-]+)\s*((?:(?:\s+[\w:-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*))\s*\/>/g;
     return htmlReplace(content, regex, (match, tag, attributes) => {
         // markup: content is either already markup or escaped in htmlReplace
         attributes = markup(attributes);

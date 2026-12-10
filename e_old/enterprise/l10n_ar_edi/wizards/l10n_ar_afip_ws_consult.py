@@ -1,6 +1,9 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
+from requests.exceptions import RequestException
+
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
+from odoo.tools.zeep.exceptions import Error as ZeepError
 from odoo.tools.zeep.helpers import serialize_object
 import logging
 
@@ -44,37 +47,25 @@ class L10n_Ar_AfipWsConsult(models.TransientModel):
         been previously sent to ARCA. You can also get the last number used in ARCA for a specific Document Type and
         POS Number as support for any possible issues on the sequence synchronization between Odoo and ARCA """
         self.ensure_one()
-        pos_number = self.journal_id.l10n_ar_afip_pos_number
         afip_ws = self.journal_id.l10n_ar_afip_ws
 
         if not afip_ws:
             raise UserError(_('No ARCA WS selected on point of sale %s', self.journal_id.name))
+        if afip_ws not in ('wsfe', 'wsfex', 'wsbfe'):
+            raise UserError(_('ARCA WS %s not implemented', afip_ws))
         if not self.number:
             raise UserError(_('Please set the number you want to consult'))
 
         connection = self.journal_id.company_id._l10n_ar_get_connection(afip_ws)
         client, auth = connection._get_client()
-
-        res = error = False
-        # We need to call a different method for every webservice type and assemble the returned errors if they exist
-        if afip_ws == 'wsfe':
-            response = client.service.FECompConsultar(auth, {'CbteTipo': self.document_type_id.code, 'CbteNro': self.number, 'PtoVta': pos_number})
-            res = response.ResultGet
-            error = response.Errors
-        elif afip_ws == 'wsfex':
-            response = client.service.FEXGetCMP(auth, {'Cbte_tipo': self.document_type_id.code, 'Punto_vta': pos_number, 'Cbte_nro': self.number})
-            res = response.FEXResultGet
-            if response.FEXErr.ErrCode != 0 or response.FEXErr.ErrMsg != 'OK':
-                error = response.FEXErr
-        elif afip_ws == 'wsbfe':
-            response = client.service.BFEGetCMP(auth, {"Tipo_cbte": self.document_type_id.code, "Punto_vta": pos_number, "Cbte_nro": self.number})
-            res = response.BFEResultGet
-            if response.BFEErr.ErrCode != 0 or response.BFEErr.ErrMsg != 'OK':
-                error = '\n* Code %s: %s' % (response.BFEErr.ErrCode, response.BFEErr.ErrMsg)
-            if response.BFEEvents.EventCode != 0 or response.BFEEvents.EventMsg:
-                error += repr(response.BFEEvents)
-        else:
-            raise UserError(_('ARCA WS %s not implemented', afip_ws))
+        try:
+            res, errors = self.journal_id._l10n_ar_consult_arca_document(client, auth, self.document_type_id, self.number)
+        except (RequestException, ZeepError) as error:
+            raise UserError(self.env._(
+                "We could not consult the document in ARCA (%(error)s). Please try again later.",
+                error=error,
+            )) from error
+        error = ''.join('\n* Code %s: %s' % error for error in errors)
 
         title = _('Invoice number %s\n', self.number)
         if error:

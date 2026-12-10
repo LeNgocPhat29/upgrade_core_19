@@ -39,13 +39,16 @@ export const RELATIVE_PERIODS = {
 /**
  * @param {DateValue} dateFilterValue
  * @param {{ chain: string, type: string }} [fieldMatching]
- * @returns {string}
+ * @returns {string | undefined}
  */
 export function getBestGranularity(dateFilterValue, fieldMatching) {
     if (!dateFilterValue) {
         return "year";
     }
     const { from, to } = getDateRange(dateFilterValue);
+    if (!from || !to) {
+        return undefined;
+    }
     const numberOfDays = Math.round(to.diff(from, "days").days);
     if (numberOfDays <= 1) {
         return fieldMatching?.type === "datetime" ? "hour" : "day";
@@ -67,6 +70,9 @@ export function getValidGranularities(dateFilterValue) {
         return ["day", "week", "month", "quarter", "year"];
     }
     const { from, to } = getDateRange(dateFilterValue);
+    if (!from || !to) {
+        return ["day", "week", "month", "quarter", "year"];
+    }
     const numberOfDays = Math.round(to.diff(from, "days").days);
     if (numberOfDays <= 1) {
         return ["hour", "day"];
@@ -109,7 +115,7 @@ export function dateFilterValueToString(value) {
                     DateTime.fromISO(value.from).startOf("day"),
                     DateTime.fromISO(value.to).endOf("day")
                 );
-                return interval.toLocaleString(DateTime.DATE_FULL);
+                return interval.toLocaleString(DateTime.DATE_FULL).replace(/\s+–\s+/, " – ");
             } else if (value.from) {
                 return _t("Since %(from)s", {
                     from: DateTime.fromISO(value.from).toLocaleString(DateTime.DATE_FULL),
@@ -566,8 +572,8 @@ export function getRelativeDateFromTo(now, offset, period) {
         }
         case "last_12_months": {
             const offsetParam = { months: 12 * offset };
-            to = startOfNextDay.minus({ months: 1 }).endOf("month").plus(offsetParam);
-            from = startOfNextDay.minus({ months: 12 }).startOf("month").plus(offsetParam);
+            to = now.minus({ months: 1 }).endOf("month").plus(offsetParam);
+            from = now.minus({ months: 12 }).startOf("month").plus(offsetParam);
             break;
         }
         default:

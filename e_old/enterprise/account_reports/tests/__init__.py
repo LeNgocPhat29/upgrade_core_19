@@ -35,3 +35,4 @@ from . import test_budget
 from . import test_currency_table
 from . import test_followup_report
 from . import test_kpi_provider
+from . import test_interco_comparison_report

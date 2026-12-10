@@ -277,8 +277,13 @@ class AppointmentInvite(models.Model):
         Compute a short link linked to an appointment invitation.
         """
         for invite in self:
-            invite.book_url = url_join(invite.base_book_url, invite.short_code) if invite.short_code else False
-            if invite.book_url_params:
+            # short_code is validated separately, so book_url will never be False on save
+            try:
+                invite.book_url = url_join(invite.base_book_url, invite.short_code) if invite.short_code else False
+            except ValueError:
+                invite.book_url = False
+
+            if invite.book_url_params and invite.book_url:
                 invite.book_url += invite.book_url_params
 
     @api.depends('appointment_type_ids', 'staff_user_ids', 'resource_ids')
@@ -387,9 +392,8 @@ class AppointmentInvite(models.Model):
                 name_based_code = code
 
         short_code = name_based_code or short_code or self.short_code or (self.access_token[:8] if self.access_token else secrets.token_hex(4))
-        nb_short_code = self.env['appointment.invite'].search_count([('id', '!=', self._origin.id), ('short_code', 'ilike', short_code)])
-        if nb_short_code:
-            short_code = "%s-%s" % (short_code, nb_short_code)
+        if self.env['appointment.invite'].sudo().search_count([('id', '!=', self._origin.id), ('short_code', '=', short_code)], limit=1):
+            short_code = "%s-%s" % (short_code, self.access_token[:8] if self.access_token else secrets.token_hex(4))
         return short_code
 
     def _find_identical_config(self, appointment_type_ids, resources_choice, short_code=False):

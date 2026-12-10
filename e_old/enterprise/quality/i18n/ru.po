@@ -4,13 +4,15 @@
 #
 # Translators:
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# "Anastasiia Koroleva (koan)" <koan@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 17.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:44+0000\n"
-"PO-Revision-Date: 2025-09-15 21:10+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2026-08-14 17:42+0000\n"
+"PO-Revision-Date: 2026-08-10 08:52+0000\n"
+"Last-Translator: \"Anastasiia Koroleva (koan)\" <koan@odoo.com>\n"
 "Language-Team: Russian <https://translate.odoo.com/projects/odoo-19/quality/"
 "ru/>\n"
 "Language: ru\n"
@@ -20,7 +22,7 @@ msgstr ""
 "Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
 "(n%100>=11 && n%100<=14)? 2 : 3);\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: quality
 #: model:ir.model.fields,field_description:quality.field_quality_alert_team__alert_count
@@ -70,7 +72,7 @@ msgstr "Активность"
 #: model:ir.model.fields,field_description:quality.field_quality_alert__activity_exception_decoration
 #: model:ir.model.fields,field_description:quality.field_quality_check__activity_exception_decoration
 msgid "Activity Exception Decoration"
-msgstr "Оформление исключения активности"
+msgstr "Оформление задачи-исключения"
 
 #. module: quality
 #: model:ir.model.fields,field_description:quality.field_quality_alert__activity_state
@@ -325,7 +327,7 @@ msgstr "Электронная почта cc"
 #. module: quality
 #: model:ir.model.fields,help:quality.field_quality_alert_team__alias_domain
 msgid "Email domain e.g. 'example.com' in 'odoo@example.com'"
-msgstr ""
+msgstr "Домен электронной почты, например, 'example.com' в 'odoo@example.com'"
 
 #. module: quality
 #: model:ir.model.fields.selection,name:quality.selection__quality_check__quality_state__fail
@@ -335,12 +337,12 @@ msgstr "Ошибка"
 #. module: quality
 #: model:ir.model.fields,field_description:quality.field_quality_check__failure_location_id
 msgid "Failure Location"
-msgstr ""
+msgstr "Место сбоя"
 
 #. module: quality
 #: model:ir.model.fields,field_description:quality.field_quality_point__failure_location_ids
 msgid "Failure Locations"
-msgstr ""
+msgstr "Места сбоев"
 
 #. module: quality
 #: model:ir.model.fields,field_description:quality.field_quality_alert_stage__folded
@@ -418,7 +420,7 @@ msgstr "Иконка"
 #: model:ir.model.fields,help:quality.field_quality_alert__activity_exception_icon
 #: model:ir.model.fields,help:quality.field_quality_check__activity_exception_icon
 msgid "Icon to indicate an exception activity."
-msgstr "Значок, обозначающий исключение Дела."
+msgstr "Иконка, указывающая на задачу-исключение."
 
 #. module: quality
 #: model:ir.model.fields,help:quality.field_quality_alert__message_needaction
@@ -449,6 +451,13 @@ msgid ""
 " /- all quantities of a product if control is per product\n"
 " /- all quantities of products in the operation if control is per operation"
 msgstr ""
+"Если проверка качества не пройдена, из этого списка выбирается локация "
+"назначения для:\n"
+"- каждого забракованного количества товара (если контроль ведется поштучно/"
+"по количеству)\n"
+" /- всего количества товара (если контроль ведется по номенклатуре)\n"
+" /- всех товаров в рамках операции (если контроль ведется по всей складской "
+"операции)"
 
 #. module: quality
 #: model:ir.model.fields,help:quality.field_quality_alert_team__alias_bounced_content
@@ -547,7 +556,7 @@ msgstr "Сообщения"
 #. module: quality
 #: model_terms:ir.ui.view,arch_db:quality.quality_alert_view_search
 msgid "My Activities"
-msgstr ""
+msgstr "Мои активности"
 
 #. module: quality
 #: model:ir.model.fields,field_description:quality.field_quality_alert__my_activity_date_deadline
@@ -607,6 +616,8 @@ msgid ""
 "No quality teams found for this company! Head over to the configuration menu "
 "to create your first quality team."
 msgstr ""
+"Для этой организации не найдено ни одной команды контроля качества! "
+"Перейдите в меню настроек, чтобы создать первую команду качества."
 
 #. module: quality
 #: model:ir.model.fields.selection,name:quality.selection__quality_alert__priority__0
@@ -781,7 +792,7 @@ msgstr "Товары"
 #. module: quality
 #: model:res.groups.privilege,name:quality.res_groups_privilege_quality
 msgid "Quality"
-msgstr ""
+msgstr "Качество"
 
 #. module: quality
 #: model:ir.model,name:quality.model_quality_alert
@@ -900,12 +911,13 @@ msgstr "Последовательность"
 #. module: quality
 #: model:ir.model.fields,field_description:quality.field_quality_point__show_failure_location
 msgid "Show Failure Location"
-msgstr ""
+msgstr "Показать зону брака"
 
 #. module: quality
 #: model_terms:ir.ui.view,arch_db:quality.quality_alert_view_search
 msgid "Show all records whose next activity date is past"
 msgstr ""
+"Показать все записи, для которых истекла дата выполнения следующего дела"
 
 #. module: quality
 #: model:quality.alert.stage,name:quality.quality_alert_stage_3
@@ -1033,7 +1045,7 @@ msgstr "Тип"
 #: model:ir.model.fields,help:quality.field_quality_alert__activity_exception_decoration
 #: model:ir.model.fields,help:quality.field_quality_check__activity_exception_decoration
 msgid "Type of the exception activity on record."
-msgstr "Тип Дела для исключения в записи."
+msgstr "Тип задачи-исключения в записи."
 
 #. module: quality
 #: model:ir.model.fields,help:quality.field_quality_tag__color
@@ -1085,6 +1097,9 @@ msgstr "Отказ рабочего центра"
 #: model:ir.model.fields,field_description:quality.field_quality_point_test_type__active
 msgid "active"
 msgstr "активный"
+
+#~ msgid "A quality team must have a company assigned."
+#~ msgstr "За командой качества должна быть закреплена организация."
 
 #~ msgid "Close"
 #~ msgstr "Закрыть"

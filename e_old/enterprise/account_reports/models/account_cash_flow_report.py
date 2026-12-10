@@ -395,20 +395,26 @@ class AccountCashFlowReportHandler(models.AbstractModel):
         :return:                        A list of tuple (account_id, account_code, account_name, account_type, amount).
         '''
 
-        reconciled_account_ids = {column_group_key: set() for column_group_key in options['column_groups']}
-        reconciled_percentage_per_move = {column_group_key: {} for column_group_key in options['column_groups']}
         currency_table = report._get_currency_table(options)
+
+        query = Query(self.env, 'account_move_line')
+        account_alias = query.join(lhs_alias='account_move_line', lhs_column='account_id', rhs_table='account_account', rhs_column='id', link='account_id')
+        account_code = self.env['account.account']._field_to_sql(account_alias, 'code', query)
+        account_name = self.env['account.account']._field_to_sql(account_alias, 'name', query)
+        account_type = self.env['account.account']._field_to_sql(account_alias, 'account_type', query)
 
         queries = []
 
         for column_group_key, column_group_options in report._split_options_per_column_group(options).items():
             move_ids_query = self._get_move_ids_query(report, payment_account_ids, column_group_options)
 
+            # The paid percentage of each move is applied in the query, so that only one row per account and cash flow
+            # tag is returned, whatever the number of reconciled moves.
             queries.append(SQL(
                 '''
-                (WITH payment_move_ids AS (%(move_ids_query)s)
+                (WITH payment_move_ids AS (%(move_ids_query)s),
+                reconciled_lines AS (
                 SELECT
-                    %(column_group_key)s AS column_group_key,
                     debit_line.move_id,
                     debit_line.account_id,
                     SUM(%(partial_amount)s) AS balance
@@ -430,7 +436,6 @@ class AccountCashFlowReportHandler(models.AbstractModel):
                 UNION ALL
 
                 SELECT
-                    %(column_group_key)s AS column_group_key,
                     credit_line.move_id,
                     credit_line.account_id,
                     -SUM(%(partial_amount)s) AS balance
@@ -447,7 +452,81 @@ class AccountCashFlowReportHandler(models.AbstractModel):
                     AND debit_line.debit > 0.0
                     AND credit_line.move_id NOT IN (SELECT unnest(payment_move_ids.move_id) FROM payment_move_ids)
                     AND account_partial_reconcile.max_date BETWEEN %(date_from)s AND %(date_to)s
-                GROUP BY credit_line.move_id, credit_line.account_id)
+                GROUP BY credit_line.move_id, credit_line.account_id
+                ),
+                reconciled_accounts AS (
+                    SELECT
+                        move_id,
+                        account_id,
+                        SUM(balance) AS reconciled_amount
+                    FROM reconciled_lines
+                    GROUP BY move_id, account_id
+                ),
+                reconciled_moves AS (
+                    SELECT
+                        reconciled_accounts.move_id,
+                        SUM(reconciled_accounts.reconciled_amount) AS total_reconciled_amount,
+                        COALESCE(SUM(amounts_to_reconcile.amount), 0.0) AS total_amount
+                    FROM reconciled_accounts
+                    LEFT JOIN (
+                        SELECT
+                            account_move_line.move_id,
+                            account_move_line.account_id,
+                            SUM(%(balance_select)s) AS amount
+                        FROM account_move_line
+                        JOIN %(currency_table)s
+                            ON account_currency_table.company_id = account_move_line.company_id
+                            AND account_currency_table.rate_type = 'current' -- For payable/receivable accounts it'll always be 'current' anyway
+                        JOIN reconciled_accounts
+                            ON reconciled_accounts.move_id = account_move_line.move_id
+                            AND reconciled_accounts.account_id = account_move_line.account_id
+                        GROUP BY account_move_line.move_id, account_move_line.account_id
+                    ) AS amounts_to_reconcile
+                        ON amounts_to_reconcile.move_id = reconciled_accounts.move_id
+                        AND amounts_to_reconcile.account_id = reconciled_accounts.account_id
+                    GROUP BY reconciled_accounts.move_id
+                ),
+                aml_with_reconciliation_details AS (
+                    SELECT
+                        account_move_line.move_id,
+                        account_move_line.account_id,
+                        MIN(%(account_code)s) AS account_code,
+                        MIN(%(account_name)s) AS account_name,
+                        MIN(%(account_type)s) AS account_account_type,
+                        account_account_account_tag.account_account_tag_id AS account_tag_id,
+                        MIN(reconciled_moves.total_reconciled_amount) AS total_reconciled_amount,
+                        MIN(reconciled_moves.total_amount) AS total_amount,
+                        SUM(%(balance_select)s) AS balance
+                    FROM %(from_clause)s
+                    %(currency_table_join)s
+                    JOIN reconciled_moves
+                        ON reconciled_moves.move_id = account_move_line.move_id
+                    LEFT JOIN account_account_account_tag
+                        ON account_account_account_tag.account_account_id = account_move_line.account_id
+                        AND account_account_account_tag.account_account_tag_id IN %(cash_flow_tag_ids)s
+                    GROUP BY account_move_line.move_id, account_move_line.account_id, account_account_account_tag.account_account_tag_id
+                )
+                SELECT
+                    %(column_group_key)s AS column_group_key,
+                    aml_with_reconciliation_details.account_id,
+                    MIN(aml_with_reconciliation_details.account_code) AS account_code,
+                    MIN(aml_with_reconciliation_details.account_name) AS account_name,
+                    MIN(aml_with_reconciliation_details.account_account_type) AS account_account_type,
+                    aml_with_reconciliation_details.account_tag_id,
+                    SUM(CASE
+                        WHEN reconciled_accounts.account_id IS NULL
+                            THEN aml_with_reconciliation_details.balance
+                                * aml_with_reconciliation_details.total_reconciled_amount
+                                / aml_with_reconciliation_details.total_amount
+                        ELSE -reconciled_accounts.reconciled_amount
+                    END) AS balance
+                FROM aml_with_reconciliation_details
+                LEFT JOIN reconciled_accounts
+                    ON reconciled_accounts.move_id = aml_with_reconciliation_details.move_id
+                    AND reconciled_accounts.account_id = aml_with_reconciliation_details.account_id
+                WHERE (ROUND(aml_with_reconciliation_details.total_amount, %(decimal_places)s) != 0 AND reconciled_accounts.account_id IS NULL)
+                    OR (ROUND(aml_with_reconciliation_details.total_amount, %(decimal_places)s) = 0 AND reconciled_accounts.account_id IS NOT NULL)
+                GROUP BY aml_with_reconciliation_details.account_id, aml_with_reconciliation_details.account_tag_id)
                 ''',
                 move_ids_query=move_ids_query,
                 column_group_key=column_group_key,
@@ -455,83 +534,8 @@ class AccountCashFlowReportHandler(models.AbstractModel):
                 date_from=column_group_options['date']['date_from'],
                 date_to=column_group_options['date']['date_to'],
                 currency_table=currency_table,
+                decimal_places=self.env.company.currency_id.decimal_places,
                 partial_amount=report._currency_table_apply_rate(SQL("account_partial_reconcile.amount")),
-            ))
-
-        self.env.cr.execute(SQL(' UNION ALL ').join(queries))
-
-        for aml_data in self.env.cr.dictfetchall():
-            reconciled_percentage_per_move[aml_data['column_group_key']].setdefault(aml_data['move_id'], {})
-            reconciled_percentage_per_move[aml_data['column_group_key']][aml_data['move_id']].setdefault(aml_data['account_id'], [0.0, 0.0])
-            reconciled_percentage_per_move[aml_data['column_group_key']][aml_data['move_id']][aml_data['account_id']][0] += aml_data['balance']
-
-            reconciled_account_ids[aml_data['column_group_key']].add(aml_data['account_id'])
-
-        if not reconciled_percentage_per_move:
-            return []
-
-        queries = []
-
-        for column in options['columns']:
-            queries.append(SQL(
-                '''
-                SELECT
-                    %(column_group_key)s AS column_group_key,
-                    account_move_line.move_id,
-                    account_move_line.account_id,
-                    SUM(%(balance_select)s) AS balance
-                FROM account_move_line
-                JOIN %(currency_table)s
-                    ON account_currency_table.company_id = account_move_line.company_id
-                    AND account_currency_table.rate_type = 'current' -- For payable/receivable accounts it'll always be 'current' anyway
-                WHERE account_move_line.move_id IN %(move_ids)s
-                    AND account_move_line.account_id IN %(account_ids)s
-                GROUP BY account_move_line.move_id, account_move_line.account_id
-                ''',
-                column_group_key=column['column_group_key'],
-                currency_table=currency_table,
-                balance_select=report._currency_table_apply_rate(SQL("account_move_line.balance")),
-                move_ids=tuple(reconciled_percentage_per_move[column['column_group_key']].keys()) or (None,),
-                account_ids=tuple(reconciled_account_ids[column['column_group_key']]) or (None,)
-            ))
-
-        self.env.cr.execute(SQL(' UNION ALL ').join(queries))
-
-        for aml_data in self.env.cr.dictfetchall():
-            if aml_data['account_id'] in reconciled_percentage_per_move[aml_data['column_group_key']][aml_data['move_id']]:
-                reconciled_percentage_per_move[aml_data['column_group_key']][aml_data['move_id']][aml_data['account_id']][1] += aml_data['balance']
-
-        reconciled_aml_per_account = {}
-
-        queries = []
-
-        query = Query(self.env, 'account_move_line')
-        account_alias = query.join(lhs_alias='account_move_line', lhs_column='account_id', rhs_table='account_account', rhs_column='id', link='account_id')
-        account_code = self.env['account.account']._field_to_sql(account_alias, 'code', query)
-        account_name = self.env['account.account']._field_to_sql(account_alias, 'name')
-        account_type = SQL.identifier(account_alias, 'account_type')
-
-        for column in options['columns']:
-            queries.append(SQL(
-                '''
-                SELECT
-                    %(column_group_key)s AS column_group_key,
-                    account_move_line.move_id,
-                    account_move_line.account_id,
-                    %(account_code)s AS account_code,
-                    %(account_name)s AS account_name,
-                    %(account_type)s AS account_account_type,
-                    account_account_account_tag.account_account_tag_id AS account_tag_id,
-                    SUM(%(balance_select)s) AS balance
-                FROM %(from_clause)s
-                %(currency_table_join)s
-                LEFT JOIN account_account_account_tag
-                    ON account_account_account_tag.account_account_id = account_move_line.account_id
-                    AND account_account_account_tag.account_account_tag_id IN %(cash_flow_tag_ids)s
-                WHERE account_move_line.move_id IN %(move_ids)s
-                GROUP BY account_move_line.move_id, account_move_line.account_id, %(account_code)s, %(account_name)s, account_account_type, account_account_account_tag.account_account_tag_id
-                ''',
-                column_group_key=column['column_group_key'],
                 account_code=account_code,
                 account_name=account_name,
                 account_type=account_type,
@@ -539,56 +543,20 @@ class AccountCashFlowReportHandler(models.AbstractModel):
                 currency_table_join=report._currency_table_aml_join(options),
                 balance_select=report._currency_table_apply_rate(SQL("account_move_line.balance")),
                 cash_flow_tag_ids=tuple(cash_flow_tag_ids),
-                move_ids=tuple(reconciled_percentage_per_move[column['column_group_key']].keys()) or (None,)
             ))
 
         self.env.cr.execute(SQL(' UNION ALL ').join(queries))
 
+        reconciled_aml_per_account = {}
+
         for aml_data in self.env.cr.dictfetchall():
             aml_column_group_key = aml_data['column_group_key']
-            aml_move_id = aml_data['move_id']
             aml_account_id = aml_data['account_id']
             aml_account_code = aml_data['account_code']
             aml_account_name = aml_data['account_name']
             aml_account_account_type = aml_data['account_account_type']
             aml_account_tag_id = aml_data['account_tag_id']
             aml_balance = aml_data['balance']
-
-            # Compute the total reconciled for the whole move.
-            total_reconciled_amount = 0.0
-            total_amount = 0.0
-
-            for reconciled_amount, amount in reconciled_percentage_per_move[aml_column_group_key][aml_move_id].values():
-                total_reconciled_amount += reconciled_amount
-                total_amount += amount
-
-            # Compute matched percentage for each account.
-            if total_amount and aml_account_id not in reconciled_percentage_per_move[aml_column_group_key][aml_move_id]:
-                # Lines being on reconciled moves but not reconciled with any liquidity move must be valued at the
-                # percentage of what is actually paid.
-                reconciled_percentage = total_reconciled_amount / total_amount
-                aml_balance *= reconciled_percentage
-            elif not total_amount and aml_account_id in reconciled_percentage_per_move[aml_column_group_key][aml_move_id]:
-                # The total amount to reconcile is 0. In that case, only add entries being on these accounts. Otherwise,
-                # this special case will lead to an unexplained difference equivalent to the reconciled amount on this
-                # account.
-                # E.g:
-                #
-                # Liquidity move:
-                # Account         | Debit     | Credit
-                # --------------------------------------
-                # Bank            |           | 100
-                # Receivable      | 100       |
-                #
-                # Reconciled move:                          <- reconciled_amount=100, total_amount=0.0
-                # Account         | Debit     | Credit
-                # --------------------------------------
-                # Receivable      |           | 200
-                # Receivable      | 200       |             <- Only the reconciled part of this entry must be added.
-                aml_balance = -reconciled_percentage_per_move[aml_column_group_key][aml_move_id][aml_account_id][0]
-            else:
-                # Others lines are not considered.
-                continue
 
             reconciled_aml_per_account.setdefault(aml_account_id, {})
             reconciled_aml_per_account[aml_account_id].setdefault(aml_column_group_key, {

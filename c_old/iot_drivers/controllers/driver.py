@@ -8,7 +8,7 @@ import time
 from werkzeug.exceptions import InternalServerError
 from zlib import adler32
 
-from odoo import http, tools
+from odoo import http
 
 from odoo.addons.iot_drivers.event_manager import event_manager
 from odoo.addons.iot_drivers.main import iot_devices
@@ -56,8 +56,10 @@ class DriverController(http.Controller):
             return False
 
         data['session_id'] = session_id  # ensure session_id is in data as for websocket communication
-        _logger.debug("Calling action %s for device %s", data.get('action', ''), device_identifier)
+        start_operation_time = time.perf_counter()
+        _logger.info("Longpolling: calling action %s for device %s", data.get('action', ''), device_identifier)
         iot_device.action(data)
+        _logger.info("device '%s' action finished - %.*f", device_identifier, 3, time.perf_counter() - start_operation_time)
         return True
 
     @helpers.toggleable
@@ -89,7 +91,7 @@ class DriverController(http.Controller):
         """
         Downloads the log file
         """
-        log_path = tools.config['logfile'] or "/var/log/odoo/odoo-server.log"
+        log_path = helpers.get_log_path()
         try:
             stat = os.stat(log_path)
         except FileNotFoundError:

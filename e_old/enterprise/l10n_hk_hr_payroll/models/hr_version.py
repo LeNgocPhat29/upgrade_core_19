@@ -20,17 +20,16 @@ class HrVersion(models.Model):
             ("max", "Cap 5% VC")],
         string="Volunteer Contribution Option", groups="hr_payroll.group_hr_payroll_user",
         tracking=True,
-        copy=False)
+    )
     l10n_hk_mpf_vc_percentage = fields.Float(
         string="Volunteer Contribution %",
         groups="hr_payroll.group_hr_payroll_user",
         tracking=True,
-        copy=False)
+    )
     l10n_hk_rental_id = fields.Many2one(
         'l10n_hk.rental',
         string='Current Rental',
         groups="hr_payroll.group_hr_payroll_user",
-        copy=False,
         tracking=True,
     )
 
@@ -49,7 +48,13 @@ class HrVersion(models.Model):
         interval_start = interval[0].astimezone(pytz.utc).replace(tzinfo=None)
         interval_stop = interval[1].astimezone(pytz.utc).replace(tzinfo=None)
 
-        including_rcleaves = [leave[2] for leave in leaves if leave[2] and interval_start >= leave[2].date_from and interval_stop <= leave[2].date_to]
+        # overlapping leaves are merged into one interval holding all their resource.calendar.leaves
+        including_rcleaves = [
+            rcleave
+            for leave in leaves
+            for rcleave in leave[2]
+            if interval_start >= rcleave.date_from and interval_stop <= rcleave.date_to
+        ]
         including_global_rcleaves = [leave for leave in including_rcleaves if not leave.holiday_id]
         including_holiday_rcleaves = [leave for leave in including_rcleaves if leave.holiday_id]
         statutory_holiday_rcleaves = [leave for leave in including_global_rcleaves if leave.work_entry_type_id.code == 'HKLEAVE500']
@@ -57,7 +62,7 @@ class HrVersion(models.Model):
         bypassing_rc_leave = False
         if bypassing_codes:
             bypassing_rc_leave = [leave for leave in including_holiday_rcleaves if leave.holiday_id.holiday_status_id.work_entry_type_id.code in bypassing_codes]
-        bypassing_weekend_codes = ['LEAVE90', 'LEAVE110', 'HKLEAVE111']
+        bypassing_weekend_codes = ['LEAVE90']
         bypassing_weekend_rc_leave = [leave for leave in including_holiday_rcleaves if leave.holiday_id.holiday_status_id.work_entry_type_id.code in bypassing_weekend_codes]
 
         # Maternity Leave, Paternity Leave > Statutory Holiday > Unpaid Leave, Sick Leave > Public Holiday
@@ -77,7 +82,9 @@ class HrVersion(models.Model):
         if 'work_entry_type_id' in interval[2] and interval[2].work_entry_type_id.code == 'HKLEAVE600':
             return interval[2].work_entry_type_id
         if including_holiday_rcleaves:
-            return self._get_leave_work_entry_type_dates(including_holiday_rcleaves[0], interval_start, interval_stop, self.employee_id)
+            # A later employee time off overlays an earlier one when both are kept.
+            rc_leave = max(including_holiday_rcleaves, key=lambda leave: leave.holiday_id.id)
+            return self._get_leave_work_entry_type_dates(rc_leave, interval_start, interval_stop, self.employee_id)
         return self.env.ref('hr_work_entry.work_entry_type_leave')
 
     def _get_fields_that_recompute_payslip(self):

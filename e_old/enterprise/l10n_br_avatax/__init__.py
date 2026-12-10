@@ -11,7 +11,9 @@ def post_init(env):
             if tax and 'l10n_br_avatax_code' in tax_data:
                 tax.l10n_br_avatax_code = tax_data['l10n_br_avatax_code']
 
-        Template._load_data({'account.fiscal.position': Template._get_br_avatax_fiscal_position()})
+        fiscal_position_data = {'account.fiscal.position': Template._get_br_avatax_fiscal_position()}
+        Template._load_data(fiscal_position_data)
+        Template._load_translations(companies=company, template_data=fiscal_position_data)
 
     # NCM codes are loaded from CSV, but the user should be able to update them.
     env['ir.model.data'].search([

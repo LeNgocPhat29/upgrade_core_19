@@ -1,16 +1,20 @@
 # Translation of Odoo Server.
 # This file contains the translation of the following modules:
-# 	* project_forecast
+# * project_forecast
 #
 # Translators:
+# "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# "Anastasiia Koroleva (koan)" <koan@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 17.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:48+0000\n"
-"PO-Revision-Date: 2024-01-30 15:14+0400\n"
-"Last-Translator: \n"
-"Language-Team: Russian (https://app.transifex.com/odoo/teams/41243/ru/)\n"
+"POT-Creation-Date: 2025-12-30 18:46+0000\n"
+"PO-Revision-Date: 2026-08-10 13:03+0000\n"
+"Last-Translator: \"Anastasiia Koroleva (koan)\" <koan@odoo.com>\n"
+"Language-Team: Russian <https://translate.odoo.com/projects/odoo-19/"
+"project_forecast/ru/>\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -18,17 +22,18 @@ msgstr ""
 "Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
 "(n%100>=11 && n%100<=14)? 2 : 3);\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: project_forecast
 #. odoo-python
 #: code:addons/project_forecast/models/project_project.py:0
 msgid "%s Hours"
-msgstr ""
+msgstr "Часов: %s"
 
 #. module: project_forecast
 #: model_terms:ir.ui.view,arch_db:project_forecast.planning_shift_ics_description_inherit
 msgid "<b>Project:</b>"
-msgstr ""
+msgstr "<b>Проект:</b>"
 
 #. module: project_forecast
 #: model:ir.ui.menu,name:project_forecast.planning_menu_schedule_by_project
@@ -46,7 +51,7 @@ msgstr "Компания"
 #: model:ir.model.fields,field_description:project_forecast.field_planning_slot_template__display_name
 #: model:ir.model.fields,field_description:project_forecast.field_project_project__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Display Name"
 
 #. module: project_forecast
 #: model:ir.model.fields,field_description:project_forecast.field_planning_analysis_report__id
@@ -54,7 +59,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:project_forecast.field_planning_slot_template__id
 #: model:ir.model.fields,field_description:project_forecast.field_project_project__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: project_forecast
 #: model_terms:ir.actions.act_window,help:project_forecast.project_forecast_action_from_project
@@ -113,7 +118,7 @@ msgstr "Проект"
 #. module: project_forecast
 #: model_terms:ir.ui.view,arch_db:project_forecast.planning_shift_ics_description_inherit
 msgid "Project:"
-msgstr ""
+msgstr "Проект:"
 
 #. module: project_forecast
 #: model:ir.actions.act_window,name:project_forecast.planning_action_schedule_by_project
@@ -155,6 +160,10 @@ msgid ""
 "To change it, first clear the company field for the project. Then move the "
 "shifts to the new company, and update the project's company."
 msgstr ""
+"Вы не можете изменить компанию для проекта %(project_name)s, так как он "
+"связан со сменами в другой компании.\n"
+"Чтобы изменить, сначала очистите поле «Компания» в проекте. Затем перенесите "
+"смены в нужную компанию и обновите проект."
 
 #~ msgid "Total Forecast Time"
 #~ msgstr "Общее время прогнозирования"

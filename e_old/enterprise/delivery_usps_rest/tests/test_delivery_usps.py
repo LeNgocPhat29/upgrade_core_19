@@ -5,7 +5,9 @@ import requests
 from unittest.mock import patch
 
 from odoo import Command
+from odoo.exceptions import UserError
 from odoo.tests import Form, tagged, TransactionCase
+from odoo.tools import mute_logger
 
 
 @tagged('-standard', 'external')
@@ -23,7 +25,15 @@ class TestDeliveryUSPS(TransactionCase):
             'weight': 0.01,
         })
 
-        self.your_company = self.env.ref('base.main_partner')
+        self.env.company.partner_id.write({
+            'country_id': self.env.ref('base.us').id,
+            'state_id': self.env.ref('base.state_us_5').id,
+            'city': 'Los Angelos',
+            'street': 'My street',
+            'phone': '1234567890',
+            'zip': '90067',
+        })
+
         self.agrolait = self.env['res.partner'].create({
             'name': 'Agrolait',
             'phone': '(603)-996-3829',
@@ -199,7 +209,7 @@ class TestDeliveryUSPS(TransactionCase):
 
 
 @contextmanager
-def _mock_request_call():
+def _mock_request_call(specific_usps_check=None):
     RATE_MOCK_RESPONSE = {
         "rateOptions": [
             {
@@ -216,7 +226,8 @@ def _mock_request_call():
                         "startDate": "2024-01-21",
                         "endDate": "",
                         "mailClass": "PRIORITY_MAIL",
-                        "zone": "01"
+                        "zone": "01",
+                        "rateIndicator": "SP",  # SP - Single Piece
                     }
                 ]
             },
@@ -234,7 +245,8 @@ def _mock_request_call():
                         "startDate": "2024-01-21",
                         "endDate": "",
                         "mailClass": "PRIORITY_MAIL_EXPRESS",
-                        "zone": "01"
+                        "zone": "01",
+                        "rateIndicator": "E7",  # E7 - Priority Mail Express Legal Flat Rate Envelope Sunday / Holiday
                     }
                 ]
             },
@@ -252,7 +264,8 @@ def _mock_request_call():
                         "startDate": "2024-01-21",
                         "endDate": "",
                         "mailClass": "USPS_GROUND_ADVANTAGE",
-                        "zone": "01"
+                        "zone": "01",
+                        "rateIndicator": "SP",  # SP - Single Piece
                     }
                 ]
             },
@@ -270,7 +283,8 @@ def _mock_request_call():
                         "startDate": "2024-01-21",
                         "endDate": "",
                         "mailClass": "USPS_GROUND_ADVANTAGE",
-                        "zone": "00"
+                        "zone": "00",
+                        "rateIndicator": "LC",  # LC - USPS Connect Local Single Piece
                     }
                 ]
             }
@@ -291,7 +305,8 @@ def _mock_request_call():
                         "SKU": "IGXX0XXXXB03005",
                         "price": 91.44,
                         "weight": 0.03,
-                        "description": "Global Express Guaranteed Nonmachinable ISC Single-piece"
+                        "description": "Global Express Guaranteed Nonmachinable ISC Single-piece",
+                        "rateIndicator": "SP",  # SP - Single piece
                     }
                 ],
                 "totalBasePrice": 91.44
@@ -309,7 +324,8 @@ def _mock_request_call():
                         "SKU": "IGXX0XXXXB03005",
                         "price": 91.44,
                         "weight": 0.03,
-                        "description": "Global Express Guaranteed Nonmachinable ISC Single-piece"
+                        "description": "Global Express Guaranteed Nonmachinable ISC Single-piece",
+                        "rateIndicator": "EP",  # EP - ECOMPRO Single Piece
                     }
                 ],
                 "totalBasePrice": 91.44
@@ -327,7 +343,8 @@ def _mock_request_call():
                         "SKU": "IPXX0XXXXB04010",
                         "price": 61.8,
                         "weight": 0.03,
-                        "description": "Priority Mail International Nonmachinable ISC Single-piece"
+                        "description": "Priority Mail International Nonmachinable ISC Single-piece",
+                        "rateIndicator": "SP",  # SP - Single piece
                     }
                 ],
                 "totalBasePrice": 61.8
@@ -391,6 +408,8 @@ JVBERi0xLjQKJaqrrK0KMSAwIG9iago8PAovUHJvZHVjZXIgKEFwYWNoZSBGT1AgVmVyc2lvbiBTVk46
 
         for endpoint, content in responses.items():
             if endpoint in url:
+                if specific_usps_check:
+                    specific_usps_check(endpoint, kwargs['json'])
                 respone = requests.Response()
                 if endpoint != 'labels':
                     respone._content = json.dumps(content).encode()
@@ -405,7 +424,7 @@ JVBERi0xLjQKJaqrrK0KMSAwIG9iago8PAovUHJvZHVjZXIgKEFwYWNoZSBGT1AgVmVyc2lvbiBTVk46
         yield
 
 
-@tagged('-standard', 'external')
+@tagged('standard', '-external')
 class TestMockedDeliveryUSPS(TestDeliveryUSPS):
 
     def test_01_usps_basic_us_domestic_flow(self):
@@ -419,3 +438,31 @@ class TestMockedDeliveryUSPS(TestDeliveryUSPS):
     def test_03_usps_multipackage_domestic_flow(self):
         with _mock_request_call():
             super().test_03_usps_multipackage_domestic_flow()
+
+    @mute_logger('odoo.tools.translate')
+    def test_04_usps_eps_number_in_rate_request(self):
+        '''
+        Ensure EPS number is only present in the rating request when specified on the delivery
+        method. Also ensure we block label creation without EPS number.
+        '''
+        def check_rating_eps_number_information(endpoint, payload):
+            if endpoint == 'prices':
+                if expected_eps_number:
+                    self.assertEqual(payload.get('accountType'), 'EPS')
+                    self.assertEqual(payload.get('accountNumber'), expected_eps_number)
+                else:
+                    self.assertFalse(payload.get('accountType'))
+                    self.assertFalse(payload.get('accountNumber'))
+
+        expected_eps_number = self.delivery_usps_domestic.usps_eps_account_number
+        with _mock_request_call(check_rating_eps_number_information):
+            super().test_01_usps_basic_us_domestic_flow()
+
+        expected_eps_number = False
+        self.delivery_usps_domestic.usps_eps_account_number = expected_eps_number
+        with (
+            _mock_request_call(check_rating_eps_number_information),
+            self.assertRaises(UserError) as error,
+        ):
+            super().test_01_usps_basic_us_domestic_flow()
+        self.assertIn("EPS Account Number", str(error.exception))

@@ -10,7 +10,7 @@ from markupsafe import Markup
 from odoo import models, fields, _
 from odoo.addons.l10n_cl_edi.models.l10n_cl_edi_util import UnexpectedXMLResponse
 from odoo.exceptions import LockError, UserError
-from odoo.tools import float_repr, html_escape
+from odoo.tools import float_compare, float_repr
 
 _logger = logging.getLogger(__name__)
 
@@ -75,8 +75,8 @@ class StockPicking(models.Model):
             Status of sending the DTE to the partner:
             - Not sent: the DTE has not been sent to the partner but it has sent to SII.
             - Sent: The DTE has been sent to the partner.""")
-    l10n_cl_sii_send_file = fields.Many2one('ir.attachment', string='SII Send file', copy=False)
-    l10n_cl_dte_file = fields.Many2one('ir.attachment', string='DTE file', copy=False)
+    l10n_cl_sii_send_file = fields.Many2one('ir.attachment', string='SII Send file', copy=False, index='btree_not_null')
+    l10n_cl_dte_file = fields.Many2one('ir.attachment', string='DTE file', copy=False, index='btree_not_null')
     l10n_cl_sii_send_ident = fields.Text(string='SII Send Identification(Track ID)', copy=False, tracking=True)
     l10n_cl_reference_ids = fields.One2many(comodel_name='l10n_cl.edi.reference', inverse_name='picking_id', string='Reference Records')
 
@@ -203,6 +203,9 @@ class StockPicking(models.Model):
             raise UserError(_(
                 'There are no activity codes configured in your company. This is mandatory for electronic '
                 'delivery guide. Please go to your company and set the correct activity codes (www.sii.cl - Mi SII)'))
+        if len(self.company_id.l10n_cl_company_activity_ids) > 4:
+            raise UserError(self.env._(
+                'The maximum amount of Activities Names is 4. Please go to your company and select only 4 or less options.'))
         if not self.company_id.l10n_cl_sii_regional_office:
             raise UserError(_(
                 'There is no SII Regional Office configured in your company. This is mandatory for electronic '
@@ -254,91 +257,120 @@ class StockPicking(models.Model):
         }
         return values
 
-    def _l10n_cl_get_tax_amounts(self):
+    def _l10n_cl_prepare_base_lines_for_delivery_guide(self):
         """
-        Calculates the totals of the tax amounts on the picking
-        :return: totals, retentions, line_amounts
+            Compute base lines for the Delivery Guide.
+            :return: base_lines
         """
-        totals = {
-                'vat_amount': 0,
-                'subtotal_amount_taxable': 0,
-                'subtotal_amount_exempt': 0,
-                'vat_percent': False,
-                'total_amount': 0,
-            }
-        retentions = {}
-        line_amounts = {}
+        self.ensure_one()
+        AccountTax = self.env['account.tax']
         guide_price = self.partner_id.l10n_cl_delivery_guide_price
         if guide_price == "none":
-            return totals, retentions, line_amounts
+            return []
         # No support for foreign currencies: fallback on product price
         if guide_price == "sale_order" and (
                 not self.sale_id or self.sale_id.currency_id != self.company_id.currency_id):
             guide_price = "product"
-        max_vat_perc = 0.0
-        move_retentions = self.env['account.tax']
+        base_lines = []
         for move in self.move_ids.filtered(lambda x: x.quantity > 0):
             sale_line = move.sale_line_id
-            if guide_price == "product" or not sale_line:
+            # Kit components link to the kit's sale line, price them from their own
+            # product to avoid a cross-category UoM conversion
+            move_guide_price = "product" if sale_line and move.product_id != sale_line.product_id else guide_price
+            if move_guide_price == "product" or not sale_line:
                 taxes = move.product_id.taxes_id.filtered(lambda t: t.company_id == self.company_id)
                 price = move.product_id.lst_price
                 qty = move.quantity
-            elif guide_price == "sale_order":
+                discount = 0
+            else:
                 taxes = sale_line.tax_ids
+                price = sale_line.price_unit
                 qty = move.product_uom._compute_quantity(move.quantity, sale_line.product_uom_id)
-                price = sale_line.price_unit * (1 - (sale_line.discount or 0.0) / 100.0)
-
-            tax_res = taxes.compute_all(
-                price,
-                currency=self.company_id.currency_id,
+                discount = sale_line.discount
+            base_lines.append(AccountTax._prepare_base_line_for_taxes_computation(
+                move,
+                tax_ids=taxes,
+                price_unit=price,
                 quantity=qty,
-                partner=self.partner_id
-            )
-            totals['total_amount'] += tax_res['total_included']
+                partner=self.partner_id,
+                discount=discount,
+            ))
+        return base_lines
 
+    def _l10n_cl_get_tax_amounts(self):
+        """
+            Calculates the totals of the tax amounts on the picking
+            :return: totals, retentions, line_amounts
+        """
+        totals = {
+            'vat_amount': 0.0,
+            'subtotal_amount_taxable': 0.0,
+            'subtotal_amount_exempt': 0.0,
+            'vat_percent': False,
+            'total_amount': 0.0,
+        }
+        retentions = {}
+        line_amounts = {}
+
+        base_lines = self._l10n_cl_prepare_base_lines_for_delivery_guide()
+
+        AccountTax = self.env['account.tax']
+        AccountTax._add_tax_details_in_base_lines(base_lines, self.company_id)
+        AccountTax._round_base_lines_tax_details(base_lines, self.company_id)
+
+        chart_template = self.env['account.chart.template'].with_company(self.company_id)
+        tax_group_ila = chart_template.ref('tax_group_ila', raise_if_not_found=False)
+        tax_group_retenciones = chart_template.ref('tax_group_retenciones', raise_if_not_found=False)
+
+        max_vat_perc = 0
+        for base_line in base_lines:
+            move = base_line['record']
+            tax_details = base_line['tax_details']
+            total_excluded = tax_details['total_excluded'] + tax_details['delta_total_excluded']
+            tax_amount = 0.0
             no_vat_taxes = True
-            tax_group_ila = self.env['account.chart.template'].with_company(move.company_id).ref('tax_group_ila', raise_if_not_found=False)
-            tax_group_retenciones = self.env['account.chart.template'].with_company(move.company_id).ref('tax_group_retenciones', raise_if_not_found=False)
-            for tax_val in tax_res['taxes']:
-                tax = self.env['account.tax'].browse(tax_val['id'])
+            move_retentions = taxes = AccountTax
+            for tax_data in tax_details['taxes_data']:
+                tax = tax_data['tax']
+                taxes |= tax
+                tax_amount += tax_data['tax_amount']
                 if tax.l10n_cl_sii_code == TAX19_SII_CODE:
                     no_vat_taxes = False
-                    totals['vat_amount'] += tax_val['amount']
+                    totals['vat_amount'] += tax_data['tax_amount']
                     max_vat_perc = max(max_vat_perc, tax.amount)
                 elif tax.tax_group_id.id in [
                     tax_group_ila and tax_group_ila.id,
                     tax_group_retenciones and tax_group_retenciones.id
                 ]:
-                    retentions.setdefault((tax.l10n_cl_sii_code, tax.amount, tax.tax_group_id.name), 0.0)
-                    retentions[(tax.l10n_cl_sii_code, tax.amount, tax.tax_group_id.name)] += tax_val['amount']
+                    key = (tax.l10n_cl_sii_code, tax.amount, tax.tax_group_id.name)
+                    retentions.setdefault(key, 0.0)
+                    retentions[key] += tax_data['tax_amount']
                     move_retentions |= tax
             if no_vat_taxes:
-                totals['subtotal_amount_exempt'] += tax_res['total_excluded']
+                totals['subtotal_amount_exempt'] += total_excluded
             else:
-                totals['subtotal_amount_taxable'] += tax_res['total_excluded']
-
+                totals['subtotal_amount_taxable'] += total_excluded
+            totals['total_amount'] += total_excluded + tax_amount
             line_amounts[move] = {
-                "value": self.company_id.currency_id.round(tax_res['total_included']),
-                'total_amount': self.company_id.currency_id.round(tax_res['total_excluded']),
-                "price_unit": self.company_id.currency_id.round(tax_res['total_excluded'] / move.quantity),
-                "wh_taxes": move_retentions,
-                "exempt": not taxes and tax_res['total_excluded'] != 0.0,
+                'value': self.company_id.currency_id.round(total_excluded + tax_amount),
+                'total_amount': self.company_id.currency_id.round(total_excluded),
+                'price_unit': self.company_id.currency_id.round(total_excluded / base_line['record'].quantity),
+                'wh_taxes': move_retentions,
+                'exempt': not taxes and float_compare(total_excluded, 0.0, precision_rounding=self.company_id.currency_id.rounding) != 0,
             }
-            if guide_price == "sale_order" and sale_line.discount:
-                tax_res_disc = taxes.compute_all(
-                    sale_line.price_unit,
-                    currency=self.company_id.currency_id,
-                    quantity=qty,
-                    partner=self.partner_id
-                )
+            if base_line.get('discount'):
+                if base_line['discount'] != 100:
+                    line_total_discount = total_excluded / (1 - base_line['discount'] / 100) * base_line['discount'] / 100
+                    price_unit = total_excluded / base_line['record'].quantity / (1 - base_line['discount'] / 100)
+                else:
+                    line_total_discount = base_line['quantity'] * base_line['price_unit']
+                    price_unit = base_line['price_unit']
                 line_amounts[move].update({
-                    'price_unit': self.company_id.currency_id.round(
-                        tax_res_disc['total_excluded'] / move.product_uom_qty),
-                    'discount': sale_line.discount,
-                    'total_discount': float_repr(self.company_id.currency_id.round(tax_res_disc['total_excluded'] * sale_line.discount / 100), 0),
-                    'total_discount_fl': self.company_id.currency_id.round(tax_res_disc['total_excluded'] * sale_line.discount / 100),
+                    'price_unit': self.company_id.currency_id.round(price_unit),
+                    'discount': base_line['discount'],
+                    'total_discount': float_repr(self.company_id.currency_id.round(line_total_discount), 0),
+                    'total_discount_fl': self.company_id.currency_id.round(line_total_discount),
                 })
-
         totals['vat_percent'] = max_vat_perc and float_repr(max_vat_perc, 2) or False
         retention_res = []
         for key in retentions:
@@ -446,8 +478,8 @@ class StockPicking(models.Model):
         return {
             'ted': Markup(re.sub(r'\n\s*$', '', ted, flags=re.MULTILINE)),
             'barcode': etree.tostring(etree.fromstring(re.sub(
-                r'<TmstFirma>.*</TmstFirma>', '', ted.replace('&', '&amp;')),
-                parser=etree.XMLParser(remove_blank_text=True)))
+                r'<TmstFirma>.*</TmstFirma>', '', ted),
+                parser=etree.XMLParser(remove_blank_text=True, resolve_entities=False)), encoding='unicode')
         }
 
     def _pdf417_barcode(self, barcode_data):
@@ -455,7 +487,7 @@ class StockPicking(models.Model):
         barcode_file = io.BytesIO()
         if pdf417gen is None:
             return False
-        bc = pdf417gen.encode(barcode_data, security_level=5, columns=13)
+        bc = pdf417gen.encode(barcode_data.encode('ISO-8859-1', 'replace'), security_level=5, columns=13)
         image = pdf417gen.render_image(bc, padding=15, scale=1)
         image.save(barcode_file, 'PNG')
         data = barcode_file.getvalue()
@@ -478,6 +510,8 @@ class StockPicking(models.Model):
         return dte_barcode_xml['barcode'], signed_dte
 
     def _l10n_cl_get_dte_envelope(self, receiver_rut='60803000-K'):
+        if not self.l10n_cl_dte_file:
+            return False, False
         file_name = 'F{}T{}.xml'.format(self.l10n_latam_document_number, self.l10n_latam_document_type_id.code)
         digital_signature_sudo = self.company_id.sudo()._get_digital_signature(user_id=self.env.user.id)
         # Guia is always DTE
@@ -505,6 +539,8 @@ class StockPicking(models.Model):
 
     def _l10n_cl_create_partner_dte(self):
         dte_signed, file_name = self._l10n_cl_get_dte_envelope(self.partner_id.vat)
+        if not dte_signed:
+            return False
         dte_partner_attachment = self.env['ir.attachment'].create({
             'name': file_name,
             'res_model': self._name,
@@ -522,6 +558,8 @@ class StockPicking(models.Model):
     def _l10n_cl_send_dte_to_partner(self):
         # We need a DTE with the partner vat as RutReceptor to be sent to the partner
         dte_partner_attachment = self._l10n_cl_create_partner_dte()
+        if not dte_partner_attachment:
+            return
         self.env.ref('l10n_cl_edi_stock.l10n_cl_edi_email_template_picking').send_mail(
             self.id, email_values={'attachment_ids': [dte_partner_attachment.id]})
         self.l10n_cl_dte_partner_status = 'sent'

@@ -1172,6 +1172,73 @@ class TestCashFlowReport(TestAccountReportsCommon):
             ['Cash and cash equivalents, closing balance',                          100.0],
         ], options)
 
+    def test_cash_flow_reconciled_moves_zero_total_float_residue(self):
+        ''' Rounding corner case of the zero-total rule of `_get_reconciled_moves`.
+
+        When the amounts of the reconciled accounts of a move net to zero, only their reconciled part is reported
+        (the Liquidity/Reconciled move example in the method). The move total used to be summed in Python as floats,
+        across accounts, and compared with 0 as is: amounts that are exact with two decimals can leave a residue as
+        floats (0.1 + 0.2 - 0.3 is 5.55e-17, 10.10 + 20.20 - 30.30 is -3.55e-15). With that residue the move missed
+        the zero-total rule: its reconciled lines were dropped and its other lines were divided by the residue.
+        The total is now summed as numeric in the database and compared with 0 at the precision of the company
+        currency.
+
+        It needs several reconciled accounts, since the amounts of one account were already summed in SQL. In
+        practice, a netting entry between reconcilable accounts, e.g. a payable compensated against receivables,
+        whose lines are then reconciled with a liquidity move. The smallest such move is used here: 0.1 + 0.2 - 0.3
+        on three accounts, all reconciled with a bank move, which must report 0.3 in and -0.3 out instead of 0.
+        '''
+        account_a, account_b, account_c = self.env['account.account'].create([
+            {'name': name, 'code': code, 'account_type': 'asset_current', 'reconcile': True, 'tag_ids': [Command.set([])]}
+            for name, code in (('a', '931001'), ('b', '932001'), ('c', '933001'))
+        ])
+        move = self.env['account.move'].create({
+            'move_type': 'entry',
+            'date': '2016-01-01',
+            'journal_id': self.misc_journal.id,
+            'line_ids': [
+                Command.create({'debit': 0.1, 'credit': 0.0, 'account_id': account_a.id}),
+                Command.create({'debit': 0.2, 'credit': 0.0, 'account_id': account_b.id}),
+                Command.create({'debit': 0.0, 'credit': 0.3, 'account_id': account_c.id}),
+            ],
+        })
+        payment = self.env['account.move'].create({
+            'move_type': 'entry',
+            'date': '2016-01-01',
+            'journal_id': self.bank_journal.id,
+            'line_ids': [
+                Command.create({'debit': 0.0, 'credit': 0.1, 'account_id': account_a.id}),
+                Command.create({'debit': 0.0, 'credit': 0.2, 'account_id': account_b.id}),
+                Command.create({'debit': 0.3, 'credit': 0.0, 'account_id': account_c.id}),
+                Command.create({'debit': 0.0, 'credit': 0.0, 'account_id': self.account_bank.id}),
+            ],
+        })
+        (move + payment).action_post()
+        for account in account_a + account_b + account_c:
+            self._reconcile_on(move.line_ids + payment.line_ids, account)
+
+        options = self._generate_options(self.report, fields.Date.from_string('2016-01-01'), fields.Date.from_string('2016-01-31'))
+        lines = self.report._get_lines(options)
+        self.assertLinesValues(lines, [0, 1], [
+            ['Cash and cash equivalents, beginning of period',                      0.0],
+            ['Net increase in cash and cash equivalents',                           0.0],
+            ['Cash flows from operating activities',                                0.0],
+            ['Advance Payments received from customers',                            0.0],
+            ['Cash received from operating activities',                             0.0],
+            ['Advance payments made to suppliers',                                  0.0],
+            ['Cash paid for operating activities',                                  0.0],
+            ['Cash flows from investing & extraordinary activities',                0.0],
+            ['Cash in',                                                             0.0],
+            ['Cash out',                                                            0.0],
+            ['Cash flows from financing activities',                                0.0],
+            ['Cash in',                                                             0.0],
+            ['Cash out',                                                            0.0],
+            ['Cash flows from unclassified activities',                             0.0],
+            ['Cash in',                                                             0.3],
+            ['Cash out',                                                           -0.3],
+            ['Cash and cash equivalents, closing balance',                          0.0],
+        ], options)
+
     def test_cash_flow_handle_multiple_tags(self):
         ''' Ensure that the balances are correct in the following situations:
             - when several non-cash-flow-report account tags are set

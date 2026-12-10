@@ -9,6 +9,7 @@
                 <field name="bank_account_line_count" invisible="True"/>
                 <field name="is_vat_due" invisible="True"/>
                 <field name="currency_id" invisible="True"/>
+                <field name="is_accounting_firm_foreign" invisible="True"/>
                 <sheet>
                     <group>
                         <group>
@@ -31,6 +32,10 @@
                         <field name="show_express_mention" nolabel="1"/>
                         <label for="show_express_mention" string="Add express mention"/>
                         <field name="express_mention_reason" invisible="not show_express_mention"/>
+                    </div>
+                    <div class="alert alert-info" role="alert" invisible="not is_accounting_firm_foreign">
+                        Your accounting firm is not located in France so it has no SIRET:
+                        the declaration will be sent with your company as writer (Rédacteur).
                     </div>
                     <div class="alert alert-warning d-flex flex-column gap-1"
                          role="alert"

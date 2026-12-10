@@ -1,19 +1,23 @@
 # Translation of Odoo Server.
 # This file contains the translation of the following modules:
-# 	* l10n_ar_reports_simple
+# * l10n_ar_reports_simple
 #
+# "Fernanda Alvarez (mfar)" <mfar@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.5a1+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-09-08 20:59+0000\n"
-"PO-Revision-Date: 2025-09-08 20:59+0000\n"
-"Last-Translator: \n"
-"Language-Team: \n"
+"POT-Creation-Date: 2026-10-16 18:11+0000\n"
+"PO-Revision-Date: 2026-10-19 15:33+0000\n"
+"Last-Translator: \"Fernanda Alvarez (mfar)\" <mfar@odoo.com>\n"
+"Language-Team: Spanish (Latin America) <https://translate.odoo.com/projects/"
+"odoo-19-l10n/l10n_ar_reports_simple/es_419/>\n"
+"Language: es_419\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
-"Plural-Forms: \n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: l10n_ar_reports_simple
 #: model:ir.model,name:l10n_ar_reports_simple.model_l10n_ar_arca_activity
@@ -34,19 +38,19 @@ msgid "Activities"
 msgstr "Actividades"
 
 #. module: l10n_ar_reports_simple
-#: model_terms:ir.ui.view,arch_db:l10n_ar_reports_simple.view_arca_activity_form
-msgid "Activity"
-msgstr "Actividad"
-
-#. module: l10n_ar_reports_simple
 #: model:ir.model.fields,help:l10n_ar_reports_simple.field_l10n_ar_arca_activity__code
 msgid "Activity Code"
-msgstr "Código de actividad"
+msgstr "Código de la actividad"
 
 #. module: l10n_ar_reports_simple
 #: model:ir.model.fields,help:l10n_ar_reports_simple.field_l10n_ar_arca_activity__name
 msgid "Activity Description"
 msgstr "Descripción de la actividad"
+
+#. module: l10n_ar_reports_simple
+#: model:ir.model.constraint,message:l10n_ar_reports_simple.constraint_l10n_ar_arca_activity_code_unique
+msgid "Activity code must be unique"
+msgstr "El código de la actividad debe ser único"
 
 #. module: l10n_ar_reports_simple
 #: model:ir.model.constraint,message:l10n_ar_reports_simple.constraint_l10n_ar_arca_activity_code_length
@@ -61,8 +65,9 @@ msgid ""
 "activity will be used to when generating ARCA VAT reports."
 msgstr ""
 "Argentina: Este campo sirve para asociar una actividad específica que se "
-"usará con esta cuenta. Si no se establece, se usará la actividad predeterminada "
-"de la compañía. La actividad se utilizará al generar los reportes de IVA Simple de ARCA."
+"usará con esta cuenta. Si no se establece, se usará la actividad "
+"predeterminada de la empresa. La actividad se utilizará al generar los "
+"reportes de IVA Simple de ARCA."
 
 #. module: l10n_ar_reports_simple
 #: model:ir.model,name:l10n_ar_reports_simple.model_l10n_ar_tax_report_handler
@@ -81,8 +86,8 @@ msgid ""
 "Can only generate CSV files using posted entries. Please remove \"Include "
 "unposted entries\" filter and try again"
 msgstr ""
-"Solo puede generar archivos CSV con asientos registrados, elimine el filtro "
-"\"Incluir asientos no registrados\" e intente de nuevo"
+"Solo puedes generar archivos CSV con los asientos registrados, elimina el "
+"filtro \"Incluir asientos sin registrar\" e inténtalo de nuevo"
 
 #. module: l10n_ar_reports_simple
 #: model:ir.model.fields,field_description:l10n_ar_reports_simple.field_l10n_ar_arca_activity__code
@@ -153,7 +158,7 @@ msgstr "Nombre"
 #: model:ir.model.fields,field_description:l10n_ar_reports_simple.field_res_config_settings__l10n_ar_arca_activity_id
 #: model_terms:ir.ui.view,arch_db:l10n_ar_reports_simple.res_config_settings_view_form
 msgid "Principal Activity"
-msgstr "Actividad Principal"
+msgstr "Actividad principal"
 
 #. module: l10n_ar_reports_simple
 #: model:ir.model.fields,help:l10n_ar_reports_simple.field_res_company__l10n_ar_arca_activity_id
@@ -176,14 +181,15 @@ msgstr "Reporte de IVA Simple (ZIP)"
 #. odoo-python
 #: code:addons/l10n_ar_reports_simple/models/l10n_ar_vat_book.py:0
 msgid ""
-"Warning, activities are not set as a fallback on the company. As such the "
-"Sales VAT Simple files may be incorrect. Please set a fallback activity on "
-"the company or ignore this warning to generate the file anyway."
+"Warning, activities are not set as a fallback on every selected company. As "
+"such the Sales VAT Simple files may be incorrect. Please set a fallback "
+"activity on those companies or ignore this warning to generate the file "
+"anyway."
 msgstr ""
-"Advertencia: no hay una actividad configurada como respaldo en la compañía. "
-"Por lo tanto, los archivos de IVA Simple de Ventas pueden ser incorrectos. "
-"Configure una actividad de respaldo en la compañía o ignore esta advertencia "
-"para generar el archivo de todas formas."
+"Advertencia: Las actividades no están configuradas como opción alternativa "
+"en todas las empresas seleccionadas, así que los archivos de IVA Simple de "
+"Ventas pueden ser incorrectos. Configura una actividad alternativa para esas "
+"empresas o ignora esta advertencia para generar el archivo de todos modos."
 
 #. module: l10n_ar_reports_simple
 #. odoo-python
@@ -191,7 +197,12 @@ msgstr ""
 msgid "ZIP"
 msgstr "ZIP"
 
-#. module: l10n_ar_reports_simple
-#: model_terms:ir.ui.view,arch_db:l10n_ar_reports_simple.view_arca_activity_form
-msgid "e.g. 011111"
-msgstr "e.g. 011111"
+#~ msgid ""
+#~ "Warning, activities are not set as a fallback on the company. As such the "
+#~ "Sales VAT Simple files may be incorrect. Please set a fallback activity "
+#~ "on the company or ignore this warning to generate the file anyway."
+#~ msgstr ""
+#~ "Advertencia: La empresa no tiene actividades configuradas como respaldo, "
+#~ "así que los archivos de IVA Simple de Ventas pueden ser incorrectos. "
+#~ "Configura una actividad de respaldo en la empresa o ignora esta "
+#~ "advertencia para generar el archivo de todos modos."

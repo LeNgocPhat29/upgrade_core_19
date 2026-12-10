@@ -40,6 +40,10 @@ class TestNoSaftReportCommon(TestAccountReportsCommon):
         cls.product_a.default_code = 'PA'
         cls.product_b.default_code = 'PB'
 
+        ChartTemplate = cls.env['account.chart.template']
+        provision_acc = ChartTemplate.ref("chart2045")
+        allocation_acc = ChartTemplate.ref("chart8900")
+
         # Create invoices
 
         cls.invoices = cls.env['account.move'].create([
@@ -80,6 +84,23 @@ class TestNoSaftReportCommon(TestAccountReportsCommon):
                 })],
             },
             {
+                # allocation of undistributed profits/losses
+                'move_type': 'entry',
+                'date': '2018-12-31',
+                'line_ids': [
+                    Command.create({
+                        'debit': 8000.0,
+                        'credit': 0.0,
+                        'account_id': provision_acc.id,
+                    }),
+                    Command.create({
+                        'debit': 0.0,
+                        'credit': 8000.0,
+                        'account_id': allocation_acc.id,
+                    }),
+                ],
+            },
+            {
                 # this entry is added to ensure that the XML will have CreditAmount tag
                 # CreditAmount (or DebitAmount) is necessary for the SAF-T XML validator (even if the entry is empty)
                 'move_type': 'entry',
@@ -107,7 +128,7 @@ class TestNoSaftReport(TestNoSaftReportCommon):
             self.get_xml_tree_from_string(f'''
                 <AuditFile xmlns="urn:StandardAuditFile-Taxation-Financial:NO">
                     <Header>
-                        <AuditFileVersion>1.30</AuditFileVersion>
+                        <AuditFileVersion>1.40</AuditFileVersion>
                         <AuditFileCountry>NO</AuditFileCountry>
                         <AuditFileDateCreated>2019-12-31</AuditFileDateCreated>
                         <SoftwareCompanyName>Odoo SA</SoftwareCompanyName>
@@ -149,9 +170,9 @@ class TestNoSaftReport(TestNoSaftReportCommon):
                             </Account>
                             <Account>
                                 <AccountID>___ignore___</AccountID>
-                                <AccountDescription>Retained result</AccountDescription>
+                                <AccountDescription>Reserve for non-realised gains</AccountDescription>
                                 <GroupingCategory>RF-1167</GroupingCategory>
-                                <GroupingCode>2099</GroupingCode>
+                                <GroupingCode>2045</GroupingCode>
                                 <AccountType>GL</AccountType>
                                 <OpeningDebitBalance>8000.00</OpeningDebitBalance>
                                 <ClosingDebitBalance>8000.00</ClosingDebitBalance>
@@ -273,7 +294,6 @@ class TestNoSaftReport(TestNoSaftReportCommon):
                                     <AccountID>___ignore___</AccountID>
                                     <ValueDate>2019-01-01</ValueDate>
                                     <SourceDocumentID>___ignore___</SourceDocumentID>
-                                    <CustomerID>___ignore___</CustomerID>
                                     <Description>[PA] product_a</Description>
                                     <CreditAmount>
                                         <Amount>5000.00</Amount>
@@ -293,7 +313,6 @@ class TestNoSaftReport(TestNoSaftReportCommon):
                                     <AccountID>___ignore___</AccountID>
                                     <ValueDate>2019-01-01</ValueDate>
                                     <SourceDocumentID>___ignore___</SourceDocumentID>
-                                    <CustomerID>___ignore___</CustomerID>
                                     <Description>25%</Description>
                                     <CreditAmount>
                                         <Amount>1250.00</Amount>
@@ -326,7 +345,6 @@ class TestNoSaftReport(TestNoSaftReportCommon):
                                     <AccountID>___ignore___</AccountID>
                                     <ValueDate>2019-03-01</ValueDate>
                                     <SourceDocumentID>___ignore___</SourceDocumentID>
-                                    <CustomerID>___ignore___</CustomerID>
                                     <Description>[PA] product_a</Description>
                                     <DebitAmount>
                                         <Amount>3000.00</Amount>
@@ -346,7 +364,6 @@ class TestNoSaftReport(TestNoSaftReportCommon):
                                     <AccountID>___ignore___</AccountID>
                                     <ValueDate>2019-03-01</ValueDate>
                                     <SourceDocumentID>___ignore___</SourceDocumentID>
-                                    <CustomerID>___ignore___</CustomerID>
                                     <Description>25%</Description>
                                     <DebitAmount>
                                         <Amount>750.00</Amount>
@@ -384,7 +401,6 @@ class TestNoSaftReport(TestNoSaftReportCommon):
                                     <AccountID>___ignore___</AccountID>
                                     <ValueDate>2019-11-30</ValueDate>
                                     <SourceDocumentID>___ignore___</SourceDocumentID>
-                                    <CustomerID>___ignore___</CustomerID>
                                     <Description>MISC/2019/11/0001</Description>
                                     <CreditAmount>
                                         <Amount>0.00</Amount>
@@ -400,7 +416,7 @@ class TestNoSaftReport(TestNoSaftReportCommon):
 
 @tagged('external_l10n', 'post_install', '-at_install', '-standard', 'external')
 class TestNoSaftReportXmlValidity(TestNoSaftReportCommon):
-    @test_xsd(url='https://raw.githubusercontent.com/Skatteetaten/saf-t/master/SAF-T_Financial_1.3/Norwegian_SAF-T_Financial_Schema_v_1.30.xsd')
+    @test_xsd(url='https://raw.githubusercontent.com/Skatteetaten/saf-t/master/SAF-T_Financial_1.4/Norwegian_SAF-T_Financial_Schema_v_1.40.xsd')
     def test_xml_validity(self):
         report = self.env.ref('account_reports.general_ledger_report')
         options = self._generate_options(report, fields.Date.from_string('2019-01-01'), fields.Date.from_string('2019-12-31'))

@@ -20,6 +20,7 @@ class EasypostRequest():
         self.api_key = api_key
         self.debug_logger = debug_logger
         self.is_domestic_shipping = None
+        self.is_military_shipping = None
 
     def _make_api_request(self, endpoint, request_type='get', data=None):
         """make an api call, return response"""
@@ -143,8 +144,15 @@ class EasypostRequest():
         shipment = {}
         for shp_id, pkg in enumerate(packages):
             shipment.update(self._prepare_parcel(carrier, shp_id, pkg, carrier.easypost_label_file_type))
-            shipment.update(self._customs_info(carrier, shp_id, pkg.commodities, pkg.currency_id))
+            currency_id = pkg.picking_id.sale_id.currency_id if (pkg.picking_id and pkg.picking_id.sale_id) else pkg.currency_id
+            shipment.update(self._customs_info(carrier, shp_id, pkg.commodities, currency_id))
             shipment.update(self._options(shp_id, carrier))
+            order = pkg.order_id or (pkg.picking_id and pkg.picking_id.sale_id)
+            incoterm = not self.is_domestic_shipping and (
+                (order and order.incoterm) or (pkg.company_id and pkg.company_id.incoterm_id)
+            )
+            if incoterm:
+                shipment.update({'order[shipments][%d][options][incoterm]' % shp_id: incoterm.code})
         if is_return:
             shipment.update({'order[is_return]': True})
         return shipment
@@ -195,7 +203,7 @@ class EasypostRequest():
         - Original country code(warehouse)
         """
         # Customs information should be given only for international deliveries
-        if self.is_domestic_shipping:
+        if self.is_domestic_shipping and not self.is_military_shipping:
             return {}
 
         customs_info = {}
@@ -260,6 +268,12 @@ class EasypostRequest():
 
         # The request differ depending on if it is a domestic shipping or an international one
         self.is_domestic_shipping = order_payload["order[from_address][country]"] == order_payload["order[to_address][country]"]
+
+        self.is_military_shipping = (
+            order_payload.get("order[to_address][country]") == "US"
+            and order_payload.get("order[to_address][state]", "").upper() in ("AA", "AE", "AP")
+            and order_payload.get("order[to_address][city]", "").upper() in ("APO", "FPO", "DPO")
+        )
 
         # if picking then count total_weight of picking move lines, else count on order
         # easypost always takes weight in ounces(oz)
@@ -389,7 +403,9 @@ class EasypostRequest():
         endpoint = "orders/%s" % order_id
         response = self._make_api_request(endpoint)
         for shipment in response.get('shipments'):
-            tracking_public_urls.append([shipment['tracking_code'], shipment['tracker']['public_url']])
+            public_url = (shipment.get('tracker') or {}).get('public_url')
+            if public_url:
+                tracking_public_urls.append([shipment['tracking_code'], public_url])
         return tracking_public_urls
 
     def get_tracking_link_from_code(self, code):
@@ -420,7 +436,7 @@ class EasypostRequest():
         """
         # With multiples shipments, some carrier will return a message explaining that
         # the rates are on the first shipments and not on the next ones.
-        if response.get('messages') and carrier.easypost_delivery_type in ['Purolator', 'DPD UK', 'UPS'] and \
+        if response.get('messages') and carrier.easypost_delivery_type in ['Purolator', 'DPD UK', 'UPS', 'DHL Express'] and \
                 len(response.get('shipments', [])) > 1 and \
                 len(response.get('shipments')[0].get('rates', [])) > 0 and \
                 all(len(s.get('rates', [])) == 0 for s in response['shipments'][1:]):
@@ -428,11 +444,11 @@ class EasypostRequest():
                 # UPS also send a message on following shipments explaining that their rates is in the
                 # first shipment (other carrier just return an empty list).
                 return response
-            if carrier.easypost_delivery_type in ['Purolator', 'DPD UK'] and (
+            if carrier.easypost_delivery_type in ['Purolator', 'DPD UK', 'DHL Express'] and (
                     len(response['messages']) != 1 or
                     response['messages'][0].get('type', '') != 'rate_error' or
                     "multi-shipment rate includes this shipment." not in response['messages'][0].get('message', '')):
-                # Purolator & DPD UK send a rate_error message for this situation.
+                # Purolator, DPD UK & DHL Express send a rate_error message for this situation.
                 return response
 
             if picking:

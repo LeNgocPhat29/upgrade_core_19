@@ -16,6 +16,14 @@ const CHART_PLACEHOLDER_DISPLAY_NAME = {
     odoo_line: _t("Odoo Line Chart"),
     odoo_pie: _t("Odoo Pie Chart"),
     odoo_radar: _t("Odoo Radar Chart"),
+    odoo_geo: _t("Odoo Geo Chart"),
+    odoo_treemap: _t("Odoo Treemap Chart"),
+    odoo_sunburst: _t("Odoo Sunburst Chart"),
+    odoo_waterfall: _t("Odoo Waterfall Chart"),
+    odoo_pyramid: _t("Odoo Pyramid Chart"),
+    odoo_scatter: _t("Odoo Scatter Chart"),
+    odoo_combo: _t("Odoo Combo Chart"),
+    odoo_funnel: _t("Odoo Funnel Chart"),
 };
 
 export class OdooChartCorePlugin extends OdooCorePlugin {
@@ -192,11 +200,9 @@ export class OdooChartCorePlugin extends OdooCorePlugin {
      * @param {Record<string,FieldMatching>} chartFieldMatches
      */
     _setOdooChartFieldMatching(filterId, chartFieldMatches) {
-        const charts = { ...this.charts };
         for (const [chartId, fieldMatch] of Object.entries(chartFieldMatches)) {
-            charts[chartId].fieldMatching[filterId] = fieldMatch;
+            this.history.update("charts", chartId, "fieldMatching", filterId, fieldMatch);
         }
-        this.history.update("charts", charts);
     }
 
     _onFilterDeletion(filterId) {

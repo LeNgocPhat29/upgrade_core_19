@@ -11,10 +11,17 @@ import {
     queryOne,
 } from "@odoo/hoot-dom";
 import { animationFrame } from "@odoo/hoot-mock";
-import { contains, defineModels, fields, models } from "@web/../tests/web_test_helpers";
+import {
+    contains,
+    defineModels,
+    fields,
+    models,
+    mountWithCleanup,
+} from "@web/../tests/web_test_helpers";
 import { registry } from "@web/core/registry";
 
 import { getReportEditorPlugins } from "@web_studio/client_action/report_editor/report_editor_wysiwyg/editor_plugins/report_editor_plugin";
+import { StudioDynamicPlaceholderPopover } from "@web_studio/client_action/report_editor/report_editor_wysiwyg/editor_plugins/studio_dynamic_placeholder_popover";
 
 describe.current.tags("desktop");
 
@@ -122,6 +129,71 @@ test("add column", async () => {
         </q-table>`);
 });
 
+test("add column non-matching conditionals", async () => {
+    const { editor } = await setupEditor(
+        `<div style="width: 100px; margin-top: 50px; margin-left: 50px;">
+        <q-table>
+            <q-thead>
+                <q-tr>
+                    <q-th>HEAD1</q-th>
+                    <q-th t-if="true">HEAD2</q-th>
+                    <q-th t-else="">HEAD3</q-th>
+                    <q-th>HEAD4</q-th>
+                </q-tr>
+            </q-thead>
+            <q-tbody>
+                <t t-if="true">
+                    <q-tr>
+                        <q-td>1</q-td>
+                        <q-td>2</q-td>
+                        <q-td>4</q-td>
+                    </q-tr>
+                </t>
+                <t t-else="">
+                    <q-tr>
+                        <q-td>1</q-td>
+                        <q-td>3</q-td>
+                        <q-td>4</q-td>
+                    </q-tr>
+                </t>
+            </q-tbody>
+        </q-table></div>`,
+        getEditorOptions()
+    );
+
+    await hover(queryFirst(":iframe q-th:last-child"));
+    await contains(".o-overlay-container .o-we-table-menu").click();
+    await contains(".o-dropdown-item:contains(Insert Right)").click();
+
+    expect(getContent(editor.getElContent().firstElementChild)).toBe(`
+        <q-table>
+            <q-thead>
+                <q-tr>
+                    <q-th>HEAD1</q-th>
+                    <q-th t-if="true">HEAD2</q-th>
+                    <q-th t-else="">HEAD3</q-th>
+                    <q-th>HEAD4</q-th><q-th><div><br></div></q-th>
+                </q-tr>
+            </q-thead>
+            <q-tbody>
+                <t t-if="true">
+                    <q-tr>
+                        <q-td>1</q-td>
+                        <q-td>2</q-td>
+                        <q-td>4</q-td><q-td><div><br></div></q-td>
+                    </q-tr>
+                </t>
+                <t t-else="">
+                    <q-tr>
+                        <q-td>1</q-td>
+                        <q-td>3</q-td>
+                        <q-td>4</q-td><q-td><div><br></div></q-td>
+                    </q-tr>
+                </t>
+            </q-tbody>
+        </q-table>`);
+});
+
 test("remove column", async () => {
     const { editor } = await setupEditor(
         `<div style="width: 100px; margin-top: 50px; margin-left: 50px;">
@@ -183,6 +255,44 @@ ${"                    "}
         </q-table>`);
 });
 
+test("remove last column does not crash", async () => {
+    const { editor } = await setupEditor(
+        `<div style="width: 100px; margin-top: 50px; margin-left: 50px;">
+        <q-table>
+            <q-thead>
+                <q-tr>
+                    <q-th>HEAD1</q-th>
+                </q-tr>
+            </q-thead>
+            <q-tbody>
+                <q-tr>
+                    <q-td>1[]</q-td>
+                </q-tr>
+            </q-tbody>
+        </q-table></div>`,
+        getEditorOptions()
+    );
+
+    await hover(queryFirst(":iframe q-th"));
+    await contains(".o-overlay-container .o-we-table-menu").click();
+    await contains(".o-dropdown-item:contains(Delete)").click();
+
+    const el = editor.getElContent();
+    expect(getContent(el.firstElementChild)).toBe(`
+        <q-table>
+            <q-thead>
+                <q-tr>
+${"                    "}
+                </q-tr>
+            </q-thead>
+            <q-tbody>
+                <q-tr>
+${"                    "}
+                </q-tr>
+            </q-tbody>
+        </q-table>`);
+});
+
 test("remove column colspan", async () => {
     const { editor, el } = await setupEditor(
         `<div style="width: 100px; margin-top: 50px; margin-left: 50px;">
@@ -214,7 +324,7 @@ test("remove column colspan", async () => {
         getEditorOptions()
     );
 
-    expect(getContent(el.firstElementChild)).toBe(`
+    expect(getContent(el.querySelector("div"))).toBe(`
         <q-table class="oe_unbreakable" style="--q-table-col-count: 3;">
             <q-thead class="oe_unbreakable">
                 <q-tr class="oe_unbreakable">
@@ -448,7 +558,7 @@ test("add t-field", async () => {
         getEditorOptions()
     );
     await insertText(editor, "/");
-    await contains(".o-we-powerbox .o-we-command-name:contains(/^Field$/)").click();
+    await contains(".o-we-powerbox .o-we-command-name:text(Field)").click();
 
     await contains(
         ".o-web-studio-report-dynamic-placeholder-popover .o_model_field_selector_value"
@@ -459,7 +569,7 @@ test("add t-field", async () => {
     ).toHaveValue("My little field");
 
     await contains(".o-web-studio-report-dynamic-placeholder-popover button.btn-primary").click();
-    expect(getContent(el.firstElementChild)).toBe(
+    expect(getContent(el.querySelector("div"))).toBe(
         '<span data-oe-expression-readable="My little field" data-oe-demo="My little field" t-field="doc.field" data-oe-protected="true" contenteditable="false">My little field</span>[]'
     );
 });
@@ -505,5 +615,82 @@ test("edit t-field and back", async () => {
     await animationFrame();
     expect(getContent(el)).toBe(
         `<div oe-context='${oeContext}' ws-view-id="1" class="o-paragraph o_dirty">[]a<span t-field="doc.field" data-oe-expression-readable="human > expr" data-oe-demo="demo brol" data-oe-protected="true" contenteditable="false">demo brol</span></div>`
+    );
+});
+
+test("theme colors are not available", async () => {
+    await setupEditor(`<div><span>some [text]</span></div>`, getEditorOptions());
+    await contains(".o-we-toolbar .o-select-color-foreground").click();
+    await contains(".solid-tab").click();
+    expect(".o_colorpicker_section").toHaveInnerHTML("");
+});
+
+test("/fields supported types", async () => {
+    class Dummy0 extends models.Model {}
+    class Dummy extends models.Model {
+        properties = fields.Properties({ definition_record: "", definition_record_field: "" });
+        dummy_name = fields.Text();
+        m2o = fields.Many2one({ relation: Dummy0._name });
+        o2m = fields.One2many({ relation: Dummy0._name });
+        bool = fields.Boolean();
+    }
+    defineModels([Dummy, Dummy0]);
+    await mountWithCleanup(StudioDynamicPlaceholderPopover, {
+        props: {
+            initialQwebVar: "docs",
+            availableQwebVariables: { docs: { model: Dummy._name } },
+            resModel: Dummy._name,
+            validate: () => {},
+            showOnlyX2ManyFields: false,
+            close: () => {},
+        },
+    });
+
+    await contains(".o_model_field_selector_value").click();
+
+    expect(
+        queryAll(".o_model_field_selector_popover_page .o_model_field_selector_popover_item").map(
+            (e) => e.textContent
+        )
+    ).toEqual(["Created on", "Display name", "Dummy name", "Id", "Last Modified on", "M2o"]);
+});
+
+test("prevent selection placeholders in between header article footer", async () => {
+    const { el } = await setupEditor(
+        `
+        <div class="header"><div /></div>
+        <div class="article"><div /></div>
+        <div class="footer"><div /></div>`,
+        getEditorOptions()
+    );
+    expect(getContent(el)).toBe(`
+        <div class="header"><div class="o-paragraph"><br></div></div>
+        <div class="article"><div class="o-paragraph"><br></div></div>
+        <div class="footer"><div class="o-paragraph"><br></div></div>`);
+});
+
+test("do not add selection placeholder directly in article if report document exists", async () => {
+    const { el } = await setupEditor(
+        `<main>
+            <t t-name="web.some_layout" ws-view-id="42">
+                <div class="article">
+                    <t ws-view-id="1" ws-call-key="1" ws-call-group-key="1">
+                        <div />
+                    </t>
+                </div>
+            </t>
+        </main>`,
+        getEditorOptions()
+    );
+    expect(getContent(el)).toBe(
+        `<main>
+            <t t-name="web.some_layout" ws-view-id="42">
+                <div class="article">
+                    <t ws-view-id="1" ws-call-key="1" ws-call-group-key="1">
+                        <div class="o-paragraph"><br></div>
+                    </t>
+                </div>
+            </t>
+        </main>`
     );
 });

@@ -3,13 +3,15 @@
 # * delivery_iot
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Junko Augias (juau)" <juau@odoo.com>, 2025, 2026.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:46+0000\n"
-"PO-Revision-Date: 2025-09-15 12:02+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2025-12-30 18:44+0000\n"
+"PO-Revision-Date: 2026-09-01 03:08+0000\n"
+"Last-Translator: \"Junko Augias (juau)\" <juau@odoo.com>\n"
 "Language-Team: Japanese <https://translate.odoo.com/projects/odoo-19/"
 "delivery_iot/ja/>\n"
 "Language: ja\n"
@@ -17,7 +19,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: delivery_iot
 #: model:ir.actions.report,print_report_name:delivery_iot.action_report_shipping_docs
@@ -38,7 +40,7 @@ msgstr "自動印刷エクスポートドキュメント"
 #. module: delivery_iot
 #: model:ir.model.fields,field_description:delivery_iot.field_stock_put_in_pack__available_scale_ids
 msgid "Available Scale"
-msgstr ""
+msgstr "使用可能なスケール"
 
 #. module: delivery_iot
 #: model_terms:ir.ui.view,arch_db:delivery_iot.view_picking_type_form_inherit
@@ -61,6 +63,7 @@ msgstr "スケールを接続"
 
 #. module: delivery_iot
 #: model:ir.model.fields,field_description:delivery_iot.field_iot_device__display_name
+#: model:ir.model.fields,field_description:delivery_iot.field_ir_actions_report__display_name
 #: model:ir.model.fields,field_description:delivery_iot.field_stock_picking__display_name
 #: model:ir.model.fields,field_description:delivery_iot.field_stock_picking_type__display_name
 #: model:ir.model.fields,field_description:delivery_iot.field_stock_put_in_pack__display_name
@@ -84,6 +87,7 @@ msgstr "スケールの接続方法"
 
 #. module: delivery_iot
 #: model:ir.model.fields,field_description:delivery_iot.field_iot_device__id
+#: model:ir.model.fields,field_description:delivery_iot.field_ir_actions_report__id
 #: model:ir.model.fields,field_description:delivery_iot.field_stock_picking__id
 #: model:ir.model.fields,field_description:delivery_iot.field_stock_picking_type__id
 #: model:ir.model.fields,field_description:delivery_iot.field_stock_put_in_pack__id
@@ -98,7 +102,7 @@ msgstr "IOT デバイス"
 #. module: delivery_iot
 #: model:ir.model.fields,field_description:delivery_iot.field_stock_put_in_pack__iot_device_identifier
 msgid "Identifier"
-msgstr "保管ロット"
+msgstr "識別子"
 
 #. module: delivery_iot
 #: model:ir.model.fields,help:delivery_iot.field_stock_picking_type__auto_print_carrier_labels
@@ -154,6 +158,18 @@ msgid "Manually read the measurement from the device"
 msgstr "デバイスから測定値を手動で読み込みます"
 
 #. module: delivery_iot
+#. odoo-python
+#: code:addons/delivery_iot/models/ir_action_report.py:0
+msgid ""
+"One of the printer used to print the document has been removed.\n"
+"To reset printers, go to the Inventory App, Configuration tab, \"Reset "
+"Linked Printers\" and retry the operation."
+msgstr ""
+"ドキュメントを印刷するために使用されていたプリンタの一つが削除されました。\n"
+"プリンタをリセットするには、在庫アプリの設定タブにある「リンク済プリンタをリ"
+"セット」を選択し、操作を再実行してください。"
+
+#. module: delivery_iot
 #: model:ir.model.fields,field_description:delivery_iot.field_iot_device__picking_type_ids
 msgid "Operation Types"
 msgstr "オペレーションタイプ"
@@ -166,13 +182,28 @@ msgstr "ピッキングタイプ"
 #. module: delivery_iot
 #: model:ir.model,name:delivery_iot.model_stock_put_in_pack
 msgid "Put In Pack Wizard"
-msgstr ""
+msgstr "梱包ウィザード"
 
 #. module: delivery_iot
 #. odoo-javascript
 #: code:addons/delivery_iot/static/src/field_many2one_iot_scale.xml:0
 msgid "Read weight"
 msgstr "重量を読む"
+
+#. module: delivery_iot
+#: model:ir.model,name:delivery_iot.model_ir_actions_report
+msgid "Report Action"
+msgstr "レポートアクション"
+
+#. module: delivery_iot
+#: model:ir.ui.menu,name:delivery_iot.iot_cached_printers_section
+msgid "Reporting"
+msgstr "レポーティング"
+
+#. module: delivery_iot
+#: model:ir.ui.menu,name:delivery_iot.iot_cached_printers_action
+msgid "Reset Linked Printers"
+msgstr "リンク済プリンタをリセット"
 
 #. module: delivery_iot
 #: model:ir.model.fields,field_description:delivery_iot.field_stock_put_in_pack__iot_device_id

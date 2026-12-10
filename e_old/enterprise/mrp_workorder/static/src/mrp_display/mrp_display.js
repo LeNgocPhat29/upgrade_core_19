@@ -14,7 +14,15 @@ import { PinPopup } from "@mrp_workorder/components/pin_popup";
 import { useConnectedEmployee } from "@mrp_workorder/mrp_display/hooks/employee_hooks";
 import { MrpDisplaySearchBar } from "@mrp_workorder/mrp_display/search_bar";
 import { CheckboxItem } from "@web/core/dropdown/checkbox_item";
-import { Component, onWillRender, onWillStart, useState, useSubEnv } from "@odoo/owl";
+import {
+    Component,
+    onMounted,
+    onWillRender,
+    onWillStart,
+    onWillUnmount,
+    useState,
+    useSubEnv,
+} from "@odoo/owl";
 import { MrpEmployeeDialog } from "./dialog/mrp_employee_dialog";
 
 const defaultWorkcenterButtons = [
@@ -45,6 +53,7 @@ export class MrpDisplay extends Component {
     };
 
     setup() {
+        this.env.config.disableSearchBarAutofocus = true;
         this.homeMenu = useService("home_menu");
         this.viewService = useService("view");
         this.actionService = useService("action");
@@ -77,8 +86,10 @@ export class MrpDisplay extends Component {
             offset: 0,
             limit: this.props.action?.context?.limit,
             firstLoad: firstLoad,
+            actionPending: false,
         });
         this.recordCacheIds = [];
+        this.showCaseId = undefined;
 
         const params = this._makeModelParams();
 
@@ -104,6 +115,9 @@ export class MrpDisplay extends Component {
                     });
                 }
                 await this.useEmployee.getConnectedEmployees();
+            },
+            setActionPending: () => {
+                this.state.actionPending = true;
             },
         });
         this.useEmployee = useConnectedEmployee(
@@ -150,6 +164,12 @@ export class MrpDisplay extends Component {
         onWillRender(() => {
             this.defineRelevantRecords();
         });
+        onMounted(() => {
+            document.body.classList.add("o_mrp_workorder_o_mrp_display");
+        });
+        onWillUnmount(() => {
+            document.body.classList.remove("o_mrp_workorder_o_mrp_display");
+        });
     }
 
     removeRecordIdFromCache(id) {
@@ -160,6 +180,7 @@ export class MrpDisplay extends Component {
         if (this.recordCacheIds.length) {
             this.recordCacheIds = [];
         }
+        this.showCaseId = undefined;
     }
 
     async close() {
@@ -190,7 +211,10 @@ export class MrpDisplay extends Component {
         if (employee) {
             return this.useEmployee.setSessionOwner(employee, undefined);
         }
-        return this._onProductBarcodeScanned(barcode);
+        if (this._onProductBarcodeScanned(barcode)) {
+            return;
+        }
+        return this._onLotBarcodeScanned(barcode);
     }
 
     _onProductBarcodeScanned(barcode) {
@@ -199,14 +223,16 @@ export class MrpDisplay extends Component {
                 // 1. Check if there is a quality check with this product (WO only)
                 for (const check of record.data.check_ids.records) {
                     if (check.data.component_barcode === barcode) {
-                        return check.component.onClick();
+                        check.component.onClick();
+                        return true;
                     }
                 }
             }
             // 2. Check if there is a move with this product (WO/MO)
             for (const move of record.data.move_raw_ids.records) {
-                if (move.data.product_barcode === barcode && move.data.manual_consumption) {
-                    return move.component.onClick();
+                if (move.data.product_barcode === barcode && move.data.operation_id) {
+                    move.component.onClick();
+                    return true;
                 }
             }
             if (this.state.activeResModel === "mrp.workorder") {
@@ -217,18 +243,58 @@ export class MrpDisplay extends Component {
                         (move.data.operation_id.id === undefined ||
                             move.data.operation_id.id === record.data.operation_id.id)
                     ) {
-                        return move.component.onClick();
+                        move.component.onClick();
+                        return true;
                     }
                 }
             } else {
                 // 4. Check if there is a byproduct move with this product (MO only)
                 for (const move of record.data.move_byproduct_ids.records) {
                     if (move.data.product_barcode === barcode) {
-                        return move.component.onClick();
+                        move.component.onClick();
+                        return true;
                     }
                 }
             }
         }
+        return false;
+    }
+
+    async _onLotBarcodeScanned(barcode) {
+        const candidates = [];
+        for (const record of this.relevantRecords) {
+            const recordComponent = record.component;
+            if (!recordComponent || recordComponent.disabled) {
+                continue;
+            }
+            const { production } = recordComponent.props;
+            const checkMoves = recordComponent.checks
+                .filter((check) => check.data.test_type === "register_consumed_materials")
+                .map((check) =>
+                    production.data.move_raw_ids.records.find((move) =>
+                        move.data.check_id.resIds.includes(check.resId)
+                    )
+                );
+            for (const move of [...recordComponent.moves, ...checkMoves]) {
+                if (move && ["lot", "serial"].includes(move.data.has_tracking)) {
+                    candidates.push({ move, recordComponent });
+                }
+            }
+        }
+        if (!candidates.length) {
+            return;
+        }
+        const moveIds = [...new Set(candidates.map(({ move }) => move.resId))];
+        const moveId = await this.orm.call("stock.move", "action_add_from_lot_barcode", [
+            moveIds,
+            barcode,
+        ]);
+        const candidate = candidates.find(({ move }) => move.resId === moveId);
+        if (!candidate) {
+            return;
+        }
+        await candidate.recordComponent.startWorking();
+        await this.env.reload(candidate.recordComponent.props.production);
     }
 
     async _onProductionBarcodeScanned(barcode) {
@@ -244,6 +310,7 @@ export class MrpDisplay extends Component {
     }
 
     _onWorkorderBarcodeScanned(workorder) {
+        workorder.component.env.searchModel.removeMOFilter();
         return workorder.component.onClickHeader();
     }
 
@@ -333,10 +400,16 @@ export class MrpDisplay extends Component {
                 : recordsNotInCache.push(record);
         }
 
-        // Sort records already in cache by their position in this cache.
+        // Sort records already in cache by their position in this cache, keeping show case at first position
         recordsAlreadyInCache.sort((rec1, rec2) => {
-            const index1 = this.recordCacheIds.indexOf(rec1.id);
-            const index2 = this.recordCacheIds.indexOf(rec2.id);
+            if (rec1.resId == this.showCaseId) {
+                return -1;
+            }
+            if (rec2.resId == this.showCaseId) {
+                return +1;
+            }
+            const index1 = this.recordCacheIds.indexOf(rec1.resId);
+            const index2 = this.recordCacheIds.indexOf(rec2.resId);
             return index1 - index2;
         });
 
@@ -356,7 +429,16 @@ export class MrpDisplay extends Component {
                     const v2 = statesComparativeValues[wo2.data.state];
                     const d1 = wo1.data.date_start;
                     const d2 = wo2.data.date_start;
-                    return v1 - v2 || d1 - d2;
+
+                    // primary: sort by state
+                    if (v1 !== v2) return v1 - v2;
+
+                    // tiebreaker: sort by date, false dates go last
+                    if (!d1 && !d2) return 0;
+                    if (!d1) return 1;
+                    if (!d2) return -1;
+
+                    return d1 - d2;
                 });
             }
             const recordIds = recordsNotInCache.map((r) => r.resId);
@@ -389,6 +471,7 @@ export class MrpDisplay extends Component {
         await this.useEmployee.getConnectedEmployees();
         if (showcaseId) {
             this.recordCacheIds.push(showcaseId);
+            this.showCaseId = showcaseId;
         }
         this.state.activeWorkcenter = Number(workcenterId);
         localStorage.setItem(this.env.localStorageName + `.activeWC`, Number(workcenterId));
@@ -482,7 +565,9 @@ export class MrpDisplay extends Component {
     _onPagerChanged({ offset, limit }) {
         this.state.offset = offset;
         this.state.limit = limit;
+        const showCaseId = this.showCaseId;
         this.invalidateRecordIdsCache();
+        this.showCaseId = showCaseId;
         this.env.reload();
     }
 
@@ -494,7 +579,7 @@ export class MrpDisplay extends Component {
     }
 
     get appName() {
-        return encodeURIComponent(this.menu.getCurrentApp().name);
+        return encodeURIComponent(this.menu.getCurrentApp()?.name || _t("Shop Floor"));
     }
 
     get displayBackButton() {

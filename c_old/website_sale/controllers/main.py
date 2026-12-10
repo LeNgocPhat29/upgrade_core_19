@@ -16,6 +16,7 @@ from odoo.http import request, route
 from odoo.tools import SQL, clean_context, float_round, groupby, lazy, str2bool
 from odoo.tools.json import scriptsafe as json_scriptsafe
 from odoo.tools.translate import LazyTranslate, _
+from odoo.tools.urls import urljoin as url_join
 
 from odoo.addons.payment import utils as payment_utils
 from odoo.addons.payment.controllers import portal as payment_portal
@@ -54,10 +55,14 @@ def handle_product_params_error(exc, product, category=None, **kwargs):
         category = category.exists()
 
     if category and not (product and product.has_access('read')):
-        return request.redirect(WebsiteSale._get_shop_path(category))
+        return request.redirect(
+            request.env['ir.http']._url_localized(WebsiteSale._get_shop_path(category))
+        )
 
     if not category and product and product.has_access('read'):
-        return request.redirect(product._get_product_url())
+        return request.redirect(
+            request.env['ir.http']._url_localized(product._get_product_url())
+        )
 
     return NotFound.code  # 404
 
@@ -158,16 +163,11 @@ class WebsiteSale(payment_portal.PaymentPortal):
     def _get_shop_domain(self, search, category, attribute_value_dict, search_in_description=True):
         domains = [request.website.sale_product_domain()]
         if search:
+            search_fields = request.env['product.template']._get_website_sale_search_fields(
+                search_in_description
+            )
             for srch in search.split(" "):
-                subdomains = [
-                    Domain('name', 'ilike', srch),
-                    Domain('variants_default_code', 'ilike', srch),
-                ]
-                if search_in_description:
-                    subdomains.extend((
-                        Domain('website_description', 'ilike', srch),
-                        Domain('description_sale', 'ilike', srch),
-                    ))
+                subdomains = [Domain(field, 'ilike', srch) for field in search_fields]
                 extra_subdomain = self._add_search_subdomains_hook(srch)
                 if extra_subdomain:
                     subdomains.append(extra_subdomain)
@@ -325,6 +325,7 @@ class WebsiteSale(payment_portal.PaymentPortal):
         attribute_value_ids = set(itertools.chain.from_iterable(attribute_value_dict.values()))
         if attribute_values:
             request.session['attribute_values'] = attribute_values
+            post['attribute_values'] = attribute_values
         else:
             request.session.pop('attribute_values', None)
 
@@ -375,15 +376,16 @@ class WebsiteSale(payment_portal.PaymentPortal):
             options, post, search, website
         )
 
+        search_term = fuzzy_search_term if fuzzy_search_term else search
+        product_domain = self._get_shop_domain(search_term, category, attribute_value_dict)
+
         filter_by_price_enabled = website.is_view_active('website_sale.filter_products_price')
         if filter_by_price_enabled:
             # TODO Find an alternative way to obtain the domain through the search metadata.
             Product = request.env['product.template'].with_context(bin_size=True)
-            search_term = fuzzy_search_term if fuzzy_search_term else search
-            domain = self._get_shop_domain(search_term, category, attribute_value_dict)
 
             # This is ~4 times more efficient than a search for the cheapest and most expensive products
-            query = Product._search(domain)
+            query = Product._search(product_domain)
             sql = query.select(
                 SQL(
                     "COALESCE(MIN(list_price), 0) * %(conversion_rate)s, COALESCE(MAX(list_price), 0) * %(conversion_rate)s",
@@ -423,11 +425,12 @@ class WebsiteSale(payment_portal.PaymentPortal):
 
         Category = request.env['product.public.category']
         categs_domain = Domain('parent_id', '=', False) & website_domain
-        if not self.env.user._is_internal():
-            categs_domain &= Domain('has_published_products', '=', True)
         if search:
+            # using a sub-query is more efficient than using a query in the shape of "ids in (...)"
+            # when there are 100k product ids to match.
+            product_query = request.env['product.template']._search(product_domain)
             search_categories = Category.search(
-                Domain('product_tmpl_ids', 'in', search_product.ids) & website_domain
+                Domain('product_tmpl_ids', 'in', product_query)
             ).parents_and_self
             categs_domain &= Domain('id', 'in', search_categories.ids)
         else:
@@ -436,14 +439,31 @@ class WebsiteSale(payment_portal.PaymentPortal):
 
         category_entries = Category
         if category:
-            category_entries = not search and category.child_id or category.child_id.filtered(lambda c: c.id in search_categories.ids)
+            available_categories = category.child_id.filtered(
+                lambda c: c.can_access_from_current_website()
+            )
+            category_entries = (
+                (not search
+                and available_categories)
+                or available_categories.filtered(lambda c: c.id in search_categories.ids)
+            )
             if not category_entries:
                 parent = category.parent_id
-                category_entries = not search and parent.child_id or parent.child_id.filtered(lambda c: c.id in search_categories.ids)
+                available_categories = parent.child_id.filtered(
+                    lambda c: c.can_access_from_current_website()
+                )
+                category_entries = (
+                    (not search
+                    and available_categories)
+                    or available_categories.filtered(lambda c: c.id in search_categories.ids)
+                )
+            if not search and not request.env.user._is_internal():
+                # We know the user has access to `categs` and `search_categories` because they come
+                # from a regular `search`, but we have not checked access to `category`'s children,
+                # nor its siblings or itself.
+                category_entries = category_entries.filtered("has_published_products")
         else:
             category_entries = categs
-        if not request.env.user._is_internal():
-            category_entries = category_entries.filtered('has_published_products')
 
         # products for current pager
 
@@ -460,9 +480,10 @@ class WebsiteSale(payment_portal.PaymentPortal):
         ProductAttribute = request.env['product.attribute']
         if products:
             # get all products without limit
+            product_query = request.env['product.template']._search(product_domain)
             attributes_grouped = request.env['product.template.attribute.line']._read_group(
                 domain=[
-                    ('product_tmpl_id', 'in', search_product.ids),
+                    ('product_tmpl_id', 'in', product_query),
                     ('attribute_id.visibility', '=', 'visible'),
                 ],
                 groupby=['attribute_id'],
@@ -792,10 +813,10 @@ class WebsiteSale(payment_portal.PaymentPortal):
     def _prepare_product_values(self, product, category, **kwargs):
         ProductCategory = request.env['product.public.category']
         product_markup_data = [product._to_markup_data(request.website)]
-        category = (
-            (category and ProductCategory.browse(int(category)).exists())
-            or product.public_categ_ids[:1]
-        )
+        original_category = category
+        category = category or product.public_categ_ids.filtered(
+            lambda c: c.can_access_from_current_website()
+        )[:1]
         if category:
             # Add breadcrumb's SEO data.
             product_markup_data.append(self._prepare_breadcrumb_markup_data(
@@ -804,11 +825,11 @@ class WebsiteSale(payment_portal.PaymentPortal):
 
         if (last_attributes_search := request.session.get('attribute_values', [])):
             keep = QueryURL(
-                self._get_shop_path(category),
+                self._get_shop_path(original_category),
                 attribute_values=last_attributes_search
             )
         else:
-            keep = QueryURL(self._get_shop_path(category))
+            keep = QueryURL(self._get_shop_path(original_category))
 
         if attribute_values := kwargs.get('attribute_values', ''):
             attribute_value_ids = {int(i) for i in attribute_values.split(',')}
@@ -820,7 +841,14 @@ class WebsiteSale(payment_portal.PaymentPortal):
                             and ptav.product_attribute_value_id.id in attribute_value_ids
                         )
                     )[:1]
-                ) or ptal.product_template_value_ids.filtered('ptav_active')[:1]
+                )
+                or (
+                    ptal.product_template_value_ids.filtered(
+                        lambda ptav: (
+                            ptav.ptav_active and ptal.attribute_id.display_type != "multi"
+                        )
+                    )[:1]
+                )
             )
             combination_info = product._get_combination_info(
                 combination=request.env['product.template.attribute.value'].concat(combination)
@@ -834,6 +862,7 @@ class WebsiteSale(payment_portal.PaymentPortal):
         return {
             'categories': ProductCategory.search([('parent_id', '=', False)]),
             'category': category,
+            'original_category': original_category,
             'combination_info': combination_info,
             'keep': keep,
             'main_object': product,
@@ -863,13 +892,13 @@ class WebsiteSale(payment_portal.PaymentPortal):
                     '@type': 'ListItem',
                     'position': 1,
                     'name': 'All Products',
-                    'item': f'{base_url}{self._get_shop_path()}',
+                    'item': url_join(base_url, request.env['ir.http']._url_for(self._get_shop_path())),
                 },
                 {
                     '@type': 'ListItem',
                     'position': 2,
                     'name': category.name,
-                    'item': f'{base_url}{self._get_shop_path(category)}',
+                    'item': url_join(base_url, request.env['ir.http']._url_for(self._get_shop_path(category))),
                 },
                 {
                     '@type': 'ListItem',
@@ -1561,9 +1590,16 @@ class WebsiteSale(payment_portal.PaymentPortal):
     )
     def express_checkout_shipping_address_compute_taxes(self):
         order_sudo = request.cart
-        order_sudo._recompute_taxes()
+        try:
+            order_sudo.with_context(is_express_checkout_flow=True)._recompute_taxes()
+        except ValidationError:
+            return {'external_tax_error': True}
 
-        return payment_utils.to_minor_currency_units(order_sudo.amount_total, order_sudo.currency_id)
+        amount_without_delivery = order_sudo._compute_amount_total_without_delivery()
+
+        return payment_utils.to_minor_currency_units(
+            amount_without_delivery, order_sudo.currency_id
+        )
 
     def _get_shop_payment_errors(self, order):
         """ Check that there is no error that should block the payment.
@@ -1642,7 +1678,7 @@ class WebsiteSale(payment_portal.PaymentPortal):
         if order_sudo.amount_total and not tx_sudo:
             return request.redirect(self._get_shop_path())
 
-        if not order_sudo.amount_total and not tx_sudo and order_sudo.state != 'sale':
+        if not order_sudo.amount_total and order_sudo.state != 'sale':
             order_sudo._check_cart_is_ready_to_be_paid()
             # Only confirm the order if it wasn't already confirmed.
             order_sudo._validate_order()
@@ -1731,6 +1767,18 @@ class WebsiteSale(payment_portal.PaymentPortal):
         # Check that public orders are allowed.
         if request.env.user._is_public() and request.website.account_on_checkout == 'mandatory':
             return request.redirect('/web/login?redirect=/shop/checkout')
+
+        # Check that the cart does not contain products priced at 0 while the
+        # website forbids the sale of zero-priced products
+        if zero_priced_lines := order_sudo._get_zero_priced_lines():
+            zero_priced_lines.shop_warning = request.env._(
+                "This product is not available for purchase in your country."
+            )
+            order_sudo.shop_warning = request.env._(
+                "Some products in your cart are not available for purchase in your"
+                " country. Please remove them or contact us."
+            )
+            return request.redirect('/shop/cart')
 
     def _check_addresses(self, order_sudo):
         """ Check whether the cart's addresses are complete and valid.
@@ -1849,12 +1897,9 @@ class WebsiteSale(payment_portal.PaymentPortal):
     def order_lines_2_google_api(self, order_lines):
         """ Transforms a list of order lines into a dict for google analytics """
         ret = []
-        for line in order_lines.filtered(lambda line: not line.is_delivery):
-            product = line.product_id
+        for line in order_lines.filtered(lambda line: line.product_id and not line.is_delivery):
             ret.append({
-                'item_id': product.barcode or product.id,
-                'item_name': product.name or '-',
-                'item_category': product.categ_id.name or '-',
+                **line.product_id._get_google_analytics_item(),
                 'price': line.price_unit,
                 'quantity': line.product_uom_qty,
             })
@@ -1870,9 +1915,9 @@ class WebsiteSale(payment_portal.PaymentPortal):
             'currency': order.currency_id.name,
             'items': self.order_lines_2_google_api(order.order_line),
         }
-        delivery_line = order.order_line.filtered('is_delivery')
-        if delivery_line:
-            tracking_cart_dict['shipping'] = delivery_line.price_unit
+        delivery_lines = order.order_line.filtered('is_delivery')
+        if delivery_lines:
+            tracking_cart_dict['shipping'] = sum(delivery_lines.mapped('price_unit'))
         return tracking_cart_dict
 
     # --------------------------------------------------------------------------
@@ -1955,7 +2000,7 @@ class WebsiteSale(payment_portal.PaymentPortal):
             path += f'/category/{slug(category)}'
         if page:
             path += f'/page/{page}'
-        return path
+        return request.env['ir.http']._url_for(path)
 
     @staticmethod
     def _get_filtered_query_string(query_string, keys_to_remove):
@@ -1983,8 +2028,12 @@ class WebsiteSale(payment_portal.PaymentPortal):
         :return: A dict grouping attribute value ids by attribute id.
         :rtype: dict(int, list(int))
         """
-        attribute_value_pairs = [value.split('-') for value in attribute_values if value]
-        return {
-            int(pair[0]): [int(value_id) for value_id in pair[1].split(',')]
-            for pair in attribute_value_pairs
-        }
+        attribute_value_dict = {}
+        for value in attribute_values:
+            pair = value.split('-')
+            if len(pair) < 2 or not pair[0].isdigit():
+                continue
+            value_ids = [value_id for value_id in pair[1].split(',') if value_id.isdigit()]
+            if value_ids:
+                attribute_value_dict[int(pair[0])] = [int(value_id) for value_id in value_ids]
+        return attribute_value_dict

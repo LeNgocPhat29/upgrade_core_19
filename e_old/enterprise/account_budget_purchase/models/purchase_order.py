@@ -12,11 +12,11 @@ class PurchaseOrder(models.Model):
         for order in self:
             order.is_analytic = any(order.order_line.mapped('analytic_distribution'))
 
-    @api.depends('order_line.budget_line_ids', 'order_line.price_unit', 'order_line.product_qty', 'order_line.qty_invoiced', 'state')
+    @api.depends('order_line.budget_line_ids', 'order_line.price_subtotal', 'order_line.product_qty', 'order_line.qty_invoiced', 'currency_rate', 'state')
     def _compute_above_budget(self):
         for order in self:
             uncommitted_amount = sum(
-                line.price_unit * (line.product_qty - line.qty_invoiced)
+                line._get_uncommitted_amount()
                 for line in order.order_line if line.budget_line_ids
             ) if order.state not in ('purchase', 'done') else 0
             order.is_above_budget = any(

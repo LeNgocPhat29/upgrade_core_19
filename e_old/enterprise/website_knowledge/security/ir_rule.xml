@@ -60,4 +60,15 @@
         <field name="perm_create" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
+
+    <!-- COVER -->
+    <record id="rule_knowledge_cover_users_read" model="ir.rule">
+        <field name="name">Covers: users: published articles give read access</field>
+        <field name="model_id" ref="knowledge.model_knowledge_cover"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+        <field name="domain_force">[('article_ids.website_published', '=', True)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record>
 </odoo>

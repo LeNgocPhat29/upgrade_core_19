@@ -55,9 +55,11 @@ class HrEmployee(models.Model):
     def get_timesheet_and_working_hours(self, date_start, date_stop):
         """ Get the difference between the supposed working hour (based on resource calendar) and
             the timesheeted hours, for the given period `date_start` - `date_stop` (inclusives).
+
             :param date_start: start date of the period to check (date string)
             :param date_stop: end date of the period to check (date string)
-            :returns dict: a dict mapping the employee_id with his timesheeted and working hours for the
+            :rtype: dict
+            :returns: a dict mapping the employee_id with his timesheeted and working hours for the
                 given period.
         """
         employees = self.filtered('resource_calendar_id')
@@ -95,39 +97,58 @@ class HrEmployee(models.Model):
         if not tz and len(mapped_tz := self.resource_id.mapped('tz')) == 1:
             tz = mapped_tz[0]
         tz = tz or 'UTC'
-        datetime_min = timezone(tz).localize(datetime.combine(date_start_date, time.min)).astimezone(UTC)
-        datetime_max = timezone(tz).localize(datetime.combine(date_stop_date, time.max)).astimezone(UTC)
+        user_tz = timezone(tz)
+        datetime_min = user_tz.localize(datetime.combine(date_start_date, time.min)).astimezone(UTC)
+        datetime_max = user_tz.localize(datetime.combine(date_stop_date, time.max)).astimezone(UTC)
         # Collect the number of hours that an employee should work according to their schedule without counting timeoff
         resource_work_intervals, dummy = self.resource_id._get_valid_work_intervals(datetime_min, datetime_max, compute_leaves=False)
 
+        # Resolve calendar(s) per contract period instead of a single calendar for the whole range,
+        # so employees with multiple contracts (different schedules) are computed correctly per period
+        calendar_periods_by_employee = self._get_calendar_periods(datetime_min, datetime_max)
         for employee in self:
             working_hours = resource_work_intervals[employee.resource_id.id]
-            calendar = employee.resource_calendar_id
-            if not calendar:
-                # the employee without any resource calendar is supposed to work h24
+
+            periods = calendar_periods_by_employee.get(employee) or (
+                [(datetime_min, datetime_max, employee.resource_calendar_id)]
+                if employee.resource_calendar_id else []
+            )
+            if not periods:
+                # No personal calendar and no contract period -> fully flexible, 24h.
                 continue
-            is_flexible_hours = False
-            hours_per_day = HOURS_PER_DAY
-            if calendar.flexible_hours:
-                is_flexible_hours = True
-                if not calendar:
-                    calendar = employee.company_id.resource_calendar_id
-                full_time_required_hours = calendar.full_time_required_hours
-                if full_time_required_hours and delta.days > 0:
-                   result[employee.id]['full_time_required_hours'] = round(full_time_required_hours / 7 * (delta.days + 1), 2)
-                hours_per_day = calendar.hours_per_day or HOURS_PER_DAY
+
+            total_required_hours = 0.0
+            has_flexible_day = False
+            total_hours_per_week = 0.0
             for day_count in range(delta.days + 1):
                 date = date_start_date + timedelta(days=day_count)
-                if is_flexible_hours:
-                    value = hours_per_day
+                day_noon = user_tz.localize(datetime.combine(date, time(12))).astimezone(UTC)
+                calendar = next(
+                    (cal for (pstart, pstop, cal) in periods if pstart <= day_noon < pstop),
+                    False,
+                )
+                if not calendar:
+                    # the employee without any resource calendar is supposed to work h24
+                    continue
+
+                if calendar.flexible_hours:
+                    has_flexible_day = True
+                    total_required_hours += calendar.full_time_required_hours / 7   # TODO remove in master
+                    total_hours_per_week += calendar.hours_per_week / 7
+                    value = calendar.hours_per_day or HOURS_PER_DAY
                 else:
                     value = sum(
                         (stop - start).total_seconds() / 3600
                         for start, stop, meta in working_hours
                         if start.date() == date
                     )
+                    total_required_hours += value
+                    total_hours_per_week += value
                 result[employee.id][fields.Date.to_string(date)] = value
 
+            if has_flexible_day and total_required_hours and delta.days > 0:
+                result[employee.id]['full_time_required_hours'] = round(total_required_hours, 2)   # TODO remove in master
+                result[employee.id]['hours_per_week'] = round(total_hours_per_week, 2)
         return result
 
     def get_daily_working_hours(self, date_start, date_stop):
@@ -148,14 +169,17 @@ class HrEmployee(models.Model):
 
         :param date_start: date start of the interval to search
         :param date_stop: date stop of the interval to search
-        :return: Dictionary of dictionary
-                 for each employee id =>
-                     number of units to work,
-                     what unit type are we using
-                     the number of worked units by the employees
+        :return: Dictionary of dictionary:
+            ::
+
+                for each employee id =>
+                    number of units to work,
+                    what unit type are we using
+                    the number of worked units by the employees
         """
         result = {}
-        uom = str(self.env.company.timesheet_encode_uom_id.name).lower()
+        uom = self.env.company.timesheet_encode_uom_id
+        day_uom = self.env.ref('uom.product_uom_day')
         hours_per_day_per_employee = {}
         employees_work_days_data = {}
 
@@ -166,19 +190,19 @@ class HrEmployee(models.Model):
             units_to_work = sum_intervals(employees_work_days_data[employee.resource_id.id])
 
             # Adjustments if we work with a different unit of measure
-            if uom == 'days':
+            if uom == day_uom:
                 calendar = employee.resource_calendar_id or employee.company_id.resource_calendar_id
                 hours_per_day_per_employee[employee.id] = calendar.hours_per_day
                 units_to_work = units_to_work / hours_per_day_per_employee[employee.id]
                 rounding = len(str(self.env.company.timesheet_encode_uom_id.rounding).split('.')[1])
                 units_to_work = round(units_to_work, rounding)
-            result[employee.id] = {'units_to_work': units_to_work, 'uom': uom, 'worked_hours': 0.0}
+            result[employee.id] = {'units_to_work': units_to_work, 'uom': 'days' if uom == day_uom else 'hours', 'worked_hours': 0.0}
 
         query = self._get_timesheets_and_working_hours_query()
         self.env.cr.execute(query, (tuple(self.ids), date_start, date_stop))
         for data_row in self.env.cr.dictfetchall():
             worked_hours = data_row['worked_hours']
-            if uom == 'days':
+            if uom == day_uom:
                 worked_hours /= hours_per_day_per_employee[data_row['employee_id']]
                 rounding = len(str(self.env.company.timesheet_encode_uom_id.rounding).split('.')[1])
                 worked_hours = round(worked_hours, rounding)

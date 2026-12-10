@@ -3,13 +3,14 @@
 # * mrp_workorder_plm
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Junko Augias (juau)" <juau@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server saas~18.2+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:47+0000\n"
-"PO-Revision-Date: 2025-09-15 12:03+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2026-07-10 17:49+0000\n"
+"PO-Revision-Date: 2026-11-20 11:00+0000\n"
+"Last-Translator: \"Junko Augias (juau)\" <juau@odoo.com>\n"
 "Language-Team: Japanese <https://translate.odoo.com/projects/odoo-19/"
 "mrp_workorder_plm/ja/>\n"
 "Language: ja\n"
@@ -17,7 +18,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: mrp_workorder_plm
 #. odoo-python
@@ -31,7 +32,7 @@ msgstr ""
 #. module: mrp_workorder_plm
 #: model:ir.model.fields,help:mrp_workorder_plm.field_mrp_eco_routing_change__test_type
 msgid "Defines the type of the quality control point."
-msgstr "品質管理ポイントのタイプを定義します。"
+msgstr "品質検査ポイントのタイプを定義します。"
 
 #. module: mrp_workorder_plm
 #: model:ir.model.fields,field_description:mrp_workorder_plm.field_mrp_eco__display_name
@@ -119,7 +120,7 @@ msgstr "品質検査"
 #. module: mrp_workorder_plm
 #: model:ir.model,name:mrp_workorder_plm.model_quality_point
 msgid "Quality Control Point"
-msgstr "品質管理ポイント"
+msgstr "品質検査ポイント"
 
 #. module: mrp_workorder_plm
 #: model:ir.model.fields,field_description:mrp_workorder_plm.field_mrp_eco_routing_change__quality_point_id
@@ -140,3 +141,34 @@ msgstr "ステップタイプ"
 #: model:ir.model.fields,field_description:mrp_workorder_plm.field_mrp_eco_routing_change__title
 msgid "Title"
 msgstr "タイトル"
+
+#. module: mrp_workorder_plm
+#. odoo-python
+#: code:addons/mrp_workorder_plm/models/mrp_workorder.py:0
+msgid ""
+"Unable to add the proposed step to the corresponding Engineering Change "
+"Order (ECO) for this work order (WO) because multiple operations were "
+"matched with the WO. Please differentiate the operations by name, work "
+"center, or product variant. Please let your manager know if you need "
+"additional assistance for your proposed change."
+msgstr ""
+"複数のオペレーションが作業オーダと一致したため、この作業オーダ(WO)に対応する"
+"設計変更オーダ(ECO)に提案されたステップを追加できません。名称、作業区、または"
+"プロダクトバリアントによってオペレーションを区別してください。提案された変更"
+"について追加のサポートが必要な場合は、マネジャーにお知らせください。"
+
+#. module: mrp_workorder_plm
+#. odoo-python
+#: code:addons/mrp_workorder_plm/models/mrp_workorder.py:0
+msgid ""
+"Unable to add the proposed step to the corresponding Engineering Change "
+"Order (ECO) for this work order because no corresponding operation could not "
+"be found in the ECO's Bill of Materials (BoM). This can happen if the BoM "
+"was modified after the manufacturing order was created. Please let your "
+"manager know if you need additional assistance for your proposed change."
+msgstr ""
+"設計変更オーダ(ECO)の部品表(BoM)内で該当するオペレーションが見つからなかった"
+"ため、この作業オーダに対応する設計変更オーダ(ECO)に提案されたステップを追加で"
+"きません。これは、製造オーダの作成後に部品表が変更された場合に発生することが"
+"あります。提案された変更について追加のサポートが必要な場合は、マネジャーにお"
+"知らせください。"

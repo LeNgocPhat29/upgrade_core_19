@@ -31,9 +31,8 @@ class HrAppraisalCampaignWizard(models.TransientModel):
         help="'Employee's Manager': Each appraisal will be conducted by the direct manager of the employee"
         "\n'Specific Person': All appraisals will be conducted by the specified employees")
     manager_ids = fields.Many2many("hr.employee", string="Managers", relation="managers")
-    appraisal_template_id = fields.Many2one('hr.appraisal.template', string="Appraisal Template", required=True,
-        domain=[('company_id', 'in', [company_id, False])])
-    appraisal_date = fields.Date(default=fields.Date.today() + relativedelta(months=1), required=True)
+    appraisal_template_id = fields.Many2one('hr.appraisal.template', string="Appraisal Template", required=True, check_company=True)
+    appraisal_date = fields.Date(default=lambda self: fields.Date.today() + relativedelta(months=1), required=True)
     warning = fields.Char(compute="_compute_warning")
 
     def _employees_domain(self):
@@ -98,7 +97,9 @@ class HrAppraisalCampaignWizard(models.TransientModel):
 
     def _get_employees_from_mode(self):
         if self.mode == 'employee':
-            employees = self.employee_ids or self.env['hr.employee'].search([('company_id', 'in', self.env.companies.ids)])
+            employees = self.employee_ids or self.env['hr.employee'].search([
+                self._employees_domain()
+            ])
         elif self.mode == 'company':
             employees = self.env['hr.employee'].search([('company_id', '=', self.company_id.id)])
         elif self.mode == 'category':
@@ -121,6 +122,8 @@ class HrAppraisalCampaignWizard(models.TransientModel):
                 create_vals.append({
                     'employee_id': employee.id,
                     'manager_ids': managers,
+                    'department_id': employee.sudo().department_id.id,
+                    'job_id': employee.sudo().job_id.id,
                     'date_close': self.appraisal_date,
                     'appraisal_template_id': self.appraisal_template_id.id,
                     'state': '2_pending',

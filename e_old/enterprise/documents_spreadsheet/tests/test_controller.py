@@ -102,6 +102,14 @@ class TestSpreadsheetDocumentController(SpreadsheetTestCommon, HttpCase):
         self.assertEqual(result['data'], {})
         self.assertEqual(result['revisions'], [commands], 'It should have past revisions')
 
+    @mute_logger('odoo.http')
+    def test_get_archived_spreadsheet_data(self):
+        self.authenticate(self.spreadsheet_user.login, self.spreadsheet_user.password)
+        spreadsheet = self.create_spreadsheet()
+        spreadsheet.action_archive()
+        response = self.url_open('/spreadsheet/data/documents.document/%s' % spreadsheet.id)
+        self.assertEqual(response.status_code, 404)
+
     def test_read_internal_user_access(self):
         raoul = new_test_user(self.env, login='raoul')
         self.authenticate(raoul.login, raoul.password)

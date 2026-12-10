@@ -13,7 +13,7 @@ class StockPickingBatch(models.Model):
     _order = "name desc"
 
     name = fields.Char(
-        string='Batch Transfer', default='New',
+        string='Batch Transfer', default=lambda self: _('New'),
         copy=False, required=True, readonly=True)
     description = fields.Char('Description')
     user_id = fields.Many2one(
@@ -84,7 +84,7 @@ class StockPickingBatch(models.Model):
             estimated_shipping_volume = 0
             done_package_ids = set()
             # packs
-            for pack in self.move_line_ids.result_package_id:
+            for pack in batch.move_line_ids.result_package_id:
                 p_type = pack.package_type_id
                 if pack.shipping_weight:
                     # shipping_weight was computed, so base_weight should be included.
@@ -94,7 +94,7 @@ class StockPickingBatch(models.Model):
                     estimated_shipping_weight += p_type.base_weight or 0
                     estimated_shipping_volume += (p_type.packaging_length * p_type.width * p_type.height) / 1000.0**3
             # move without packs
-            for move_line in self.picking_ids.move_ids.move_line_ids:
+            for move_line in batch.picking_ids.move_ids.move_line_ids:
                 if move_line.result_package_id.id in done_package_ids:
                     continue
                 estimated_shipping_weight += move_line.product_id.weight * move_line.quantity_product_uom
@@ -339,11 +339,12 @@ class StockPickingBatch(models.Model):
 
         target_batch = self[:1]
         other_batches = self[1:]
-        earliest_batch = self.filtered(lambda b: b.scheduled_date).sorted(key=lambda b: b.scheduled_date)[0]
-        merged_batch_vals = earliest_batch._get_merged_batch_vals()
+        earliest_batch = self.filtered(lambda b: b.scheduled_date).sorted(key=lambda b: b.scheduled_date)[:1]
+        merged_batch_vals = earliest_batch._get_merged_batch_vals() if earliest_batch else {}
         target_batch.move_line_ids |= other_batches.move_line_ids
         target_batch.picking_ids |= other_batches.picking_ids
-        target_batch.write(merged_batch_vals)
+        if merged_batch_vals:
+            target_batch.write(merged_batch_vals)
         other_batches.unlink()
         return {
             'type': 'ir.actions.client',
@@ -415,7 +416,19 @@ class StockPickingBatch(models.Model):
     # -------------------------------------------------------------------------
     @api.model
     def _prepare_name(self, picking_type, sequence_code, company_id):
-        sequence_prefix, sequence_number = (self.env['ir.sequence'].with_company(company_id).next_by_code(sequence_code) or '/').split('/')
+        sequence = self.env['ir.sequence'].with_company(company_id).next_by_code(sequence_code) or '/'
+        split = sequence.rsplit('/', 1)
+        if len(split) != 2:
+            if self:
+                self.message_post(
+                    body=_(
+                        "The sequence '%(sequence)s' is misconfigured. "
+                        "Its prefix should end with a '/' separator.",
+                        sequence=sequence_code,
+                    ),
+                )
+            return f"{picking_type.sequence_code}/{sequence}"
+        sequence_prefix, sequence_number = split
         return f"{sequence_prefix}/{picking_type.sequence_code}/{sequence_number}"
 
     def _sanity_check(self):
@@ -437,6 +450,9 @@ class StockPickingBatch(models.Model):
     def _is_picking_auto_mergeable(self, picking):
         """ Verifies if a picking can be safely inserted into the batch without violating auto_batch_constrains.
         """
+        # A picking done through `_action_done` (e.g. PoS closing) stays in its batch, `_sanity_check` rejects it
+        if any(p.state == 'done' for p in self.picking_ids) and picking.state != 'done':
+            return False
         res = True
         if self.picking_type_id.batch_max_lines:
             res = res and (len(self.move_ids) + len(picking.move_ids) <= self.picking_type_id.batch_max_lines)

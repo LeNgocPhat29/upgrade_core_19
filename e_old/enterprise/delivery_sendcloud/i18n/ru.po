@@ -4,13 +4,14 @@
 #
 # Translators:
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Anastasiia Koroleva (koan)" <koan@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 17.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:44+0000\n"
-"PO-Revision-Date: 2025-09-15 21:04+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2026-12-04 17:54+0000\n"
+"PO-Revision-Date: 2026-08-10 08:53+0000\n"
+"Last-Translator: \"Anastasiia Koroleva (koan)\" <koan@odoo.com>\n"
 "Language-Team: Russian <https://translate.odoo.com/projects/odoo-19/"
 "delivery_sendcloud/ru/>\n"
 "Language: ru\n"
@@ -20,7 +21,7 @@ msgstr ""
 "Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
 "(n%100>=11 && n%100<=14)? 2 : 3);\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: delivery_sendcloud
 #. odoo-python
@@ -34,6 +35,11 @@ msgid ""
 "possible or choose another carrier:\n"
 "\t%s"
 msgstr ""
+"\n"
+"Некоторые товары слишком тяжелы для доступного метода доставки.\n"
+"                             \n"
+" Разделите их на несколько посылок или выберите другого перевозчика:\n"
+"\t%s"
 
 #. module: delivery_sendcloud
 #. odoo-python
@@ -43,6 +49,19 @@ msgid ""
 "Try to distribute your products across your packages so that they weigh less "
 "than %(max_weight)s %(unit)s or choose another carrier."
 msgstr ""
+"\n"
+"Попробуйте распределить товары по посылкам так, чтобы их вес не превышал %"
+"(max_weight)s %(unit)s, или выберите другого перевозчика."
+
+#. module: delivery_sendcloud
+#. odoo-python
+#: code:addons/delivery_sendcloud/models/sendcloud_service.py:0
+msgid ""
+" Please make sure there is an address with the same name under \"Address "
+"Name (optional)\" in your Sendcloud Address configuration."
+msgstr ""
+" Убедитесь, что в настройках адреса Sendcloud в поле «Название адреса "
+"(необязательно)» указан адрес с таким же названием."
 
 #. module: delivery_sendcloud
 #. odoo-python
@@ -81,6 +100,8 @@ msgid ""
 "<i class=\"fa fa-exclamation-triangle\"/> Only administrators can configure "
 "the public and private keys."
 msgstr ""
+"<i class=\"fa fa-exclamation-triangle\"/>Только администраторы могут "
+"настраивать открытые и закрытые ключи."
 
 #. module: delivery_sendcloud
 #: model_terms:ir.ui.view,arch_db:delivery_sendcloud.view_shipping_method_sendcloud
@@ -330,6 +351,12 @@ msgstr "Минимальный вес"
 
 #. module: delivery_sendcloud
 #. odoo-python
+#: code:addons/delivery_sendcloud/models/sendcloud_service.py:0
+msgid "Missing HS code for product %s."
+msgstr ""
+
+#. module: delivery_sendcloud
+#. odoo-python
 #: code:addons/delivery_sendcloud/models/delivery_carrier.py:0
 msgid "Must be a Sendcloud carrier!"
 msgstr "Должно быть, это носитель Sendcloud!"
@@ -355,6 +382,16 @@ msgid ""
 msgstr ""
 "Обратите внимание, что единица товара '%s' тяжелее, чем максимальный вес, "
 "допустимый для данного способа доставки."
+
+#. module: delivery_sendcloud
+#. odoo-python
+#: code:addons/delivery_sendcloud/models/delivery_carrier.py:0
+msgid ""
+"Note that this price is for %s packages since the order weight is more than "
+"the maximum packaging weight."
+msgstr ""
+"Обратите внимание, что указанная цена относится к посылкам с доставкой «%s», "
+"поскольку вес заказа превышает максимальный допустимый вес посылки."
 
 #. module: delivery_sendcloud
 #. odoo-python
@@ -391,6 +428,9 @@ msgid ""
 "product. For some products, you can be charged for return labels printed but "
 "not used."
 msgstr ""
+"Перед выбором возврата товара ознакомьтесь с документацией SendCloud по "
+"возвратам. За некоторые товары может взиматься плата за созданные, но не "
+"использованные возвратные ярлыки."
 
 #. module: delivery_sendcloud
 #: model:ir.model.fields,field_description:delivery_sendcloud.field_delivery_carrier__delivery_type
@@ -410,7 +450,7 @@ msgstr "Возвращаемые товары"
 #. module: delivery_sendcloud
 #: model:ir.model.fields,help:delivery_sendcloud.field_delivery_carrier__country_id
 msgid "Select the country to be used by this delivery method"
-msgstr ""
+msgstr "Выберите страну для этого способа доставки"
 
 #. module: delivery_sendcloud
 #: model_terms:ir.ui.view,arch_db:delivery_sendcloud.view_delivery_carrier_form
@@ -493,6 +533,8 @@ msgstr "Sendcloud Shipping Product"
 #: code:addons/delivery_sendcloud/models/sendcloud_service.py:0
 msgid "Sendcloud is not responding. Check your credentials and/or retry later."
 msgstr ""
+"Sendcloud не отвечает. Проверьте ваши учетные данные и/или повторите попытку "
+"позже."
 
 #. module: delivery_sendcloud
 #: model:ir.model.fields,field_description:delivery_sendcloud.field_delivery_carrier__country_id
@@ -542,6 +584,8 @@ msgid ""
 "Some packages in your transfer are too heavy for the heaviest available "
 "shipping method."
 msgstr ""
+"Некоторые посылки в вашей отправке превышают допустимый вес для доступных "
+"методов доставки."
 
 #. module: delivery_sendcloud
 #. odoo-python
@@ -575,6 +619,12 @@ msgid ""
 "\t - The parcel has been announced more than 42 days ago\n"
 "\t - The parcel has already been delivered"
 msgstr ""
+"Отмена была отклонена для посылки (посылок) со следующим идентификатором:\n"
+"%(details)s\n"
+"Причины:\n"
+"\t – Отправление уже отменено\n"
+"\t – Отправление было зарегистрировано более 42 дней назад\n"
+"\t – Отправление уже доставлено"
 
 #. module: delivery_sendcloud
 #. odoo-python
@@ -585,6 +635,10 @@ msgid ""
 "delivery partner via the delivery order and make sure the parent of the "
 "delivery partner is the partner you want to ship to."
 msgstr ""
+"Адрес доставки клиента был удалён из пункта самовывоза. Эта информация "
+"необходима для Sendcloud. Перейдите в заказ на доставку, откройте данные "
+"партнёра доставки и убедитесь, что его основной партнёр — это тот, кому вы "
+"хотите отправить посылку."
 
 #. module: delivery_sendcloud
 #. odoo-python
@@ -612,7 +666,7 @@ msgstr ""
 msgid ""
 "The total weight of your transfer is too heavy for the heaviest available "
 "shipping method."
-msgstr ""
+msgstr "Общий вес отправки превышает доступный предел для доставки."
 
 #. module: delivery_sendcloud
 #. odoo-python
@@ -629,7 +683,7 @@ msgstr ""
 #: code:addons/delivery_sendcloud/models/delivery_carrier.py:0
 msgid ""
 "There is no rate available for this order with the selected shipping product."
-msgstr ""
+msgstr "Для этого заказа нет доступных тарифов с выбранным способом доставки."
 
 #. module: delivery_sendcloud
 #. odoo-python
@@ -685,8 +739,8 @@ msgstr "Перевод"
 
 #. module: delivery_sendcloud
 #: model:ir.model.fields,field_description:delivery_sendcloud.field_delivery_carrier__sendcloud_use_batch_shipping
-msgid "Use Batch Shipping"
-msgstr "Используйте пакетную доставку"
+msgid "Use Multicollo"
+msgstr "Использовать Multicollo"
 
 #. module: delivery_sendcloud
 #: model:ir.model.fields,field_description:delivery_sendcloud.field_delivery_carrier__sendcloud_shipping_rules
@@ -745,6 +799,15 @@ msgid ""
 msgstr ""
 "создано в Sendcloud. <br/>\n"
 "           <b>Номера для отслеживания:</b>"
+
+#. module: delivery_sendcloud
+#. odoo-javascript
+#: code:addons/delivery_sendcloud/static/src/views/sendcloud_product_selection_widget.xml:0
+msgid "g"
+msgstr "г"
+
+#~ msgid "Use Batch Shipping"
+#~ msgstr "Используйте пакетную доставку"
 
 #~ msgid ""
 #~ "%s\n"

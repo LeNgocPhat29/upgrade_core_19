@@ -753,7 +753,7 @@ export class OdooPivotModel extends PivotModel {
         const allGroupBys = params.groupingSets.flat();
         const order = columns
             .concat(rows)
-            .filter((dimension) => allGroupBys.includes(dimension.nameWithGranularity))
+            .filter((dimension) => allGroupBys.includes(dimension.nameWithGranularity) && !dimension.isCustomField) // the order should not contain the custom groups
             .map((dimension) =>
                 dimension.order
                     ? `${dimension.nameWithGranularity} ${dimension.order}`
@@ -789,6 +789,12 @@ export class OdooPivotModel extends PivotModel {
                     break;
                 case "max":
                     subGroup[measure] = Math.max(...subGroups.map((sg) => sg[measure]));
+                    break;
+                case "bool_and":
+                    subGroup[measure] = subGroups.every((sg) => sg[measure]);
+                    break;
+                case "bool_or":
+                    subGroup[measure] = subGroups.some((sg) => sg[measure]);
                     break;
                 case "avg": {
                     const totalCount = subGroups.reduce((sum, sg) => sum + (sg.__count || 0), 0);

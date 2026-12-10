@@ -2,11 +2,13 @@
 
 import json
 import base64
+from unittest.mock import patch
 
 from .common import SpreadsheetTestCommon, TEST_CONTENT, GIF
+from odoo import Command, fields
 from odoo.exceptions import AccessError
 from odoo.tests import Form
-from odoo.tests.common import new_test_user
+from odoo.tests.common import RecordCapturer, new_test_user
 from odoo.tools import mute_logger
 
 
@@ -116,6 +118,42 @@ class SpreadsheetDocuments(SpreadsheetTestCommon):
         frozen_spreadsheet.action_update_access_rights(access_internal='view', partners={partner: ('view', None)})
         self.assertEqual(frozen_spreadsheet.access_internal, 'view')
         self.assertEqual(frozen_spreadsheet.access_ids.role, 'view')
+
+    def test_revoke_link_access_on_selected_frozen_folder_across_batches(self):
+        manager = new_test_user(
+            self.env, login='frozen_folder_manager',
+            groups='base.group_user,documents.group_documents_manager',
+        )
+        documents = self.env['documents.document']
+        parent = documents.create({
+            'name': 'Parent', 'type': 'folder',
+                'owner_id': self.spreadsheet_user.id,
+            'access_internal': 'none', 'access_via_link': 'edit',
+            'access_ids': [Command.create({
+                'partner_id': manager.partner_id.id, 'role': False,
+                'last_access_date': fields.Datetime.now(),
+            })],
+        })
+        frozen = documents.create({
+            'name': 'Selected frozen folder', 'type': 'folder',
+            'handler': 'frozen_folder', 'folder_id': parent.id,
+            'owner_id': self.spreadsheet_user.id,
+            'access_internal': 'none', 'access_via_link': 'edit',
+            'is_access_via_link_hidden': False, 'access_ids': [],
+        })
+        filler = documents.create({
+            'name': 'Document', 'type': 'url',
+            'url': 'https://example.com', 'owner_id': manager.id,
+            'access_internal': 'none', 'access_via_link': 'edit',
+        })
+        # The selected child lies beyond the first batch, and the caller's
+        # edit permission on it disappears when its parent's link is revoked.
+        selection = (parent + filler + frozen).with_user(manager)
+        self.assertEqual(frozen.with_user(manager).user_permission, 'edit')
+        self.assertFalse(frozen.access_ids.filtered(lambda access: access.partner_id == manager.partner_id))
+        with patch('odoo.addons.documents.models.documents_document.ACCESS_UPDATE_BATCH_SIZE', 2):
+            selection.action_update_access_rights(access_via_link='none')
+        self.assertEqual(set(selection.sudo().mapped('access_via_link')), {'none'})
 
     def test_action_create_shortcut(self):
         self.archive_existing_spreadsheet()
@@ -436,7 +474,8 @@ class SpreadsheetDocuments(SpreadsheetTestCommon):
         self.assertTrue(template, "It should have created a template")
         self.assertEqual(template.name, "Spreadsheet test - Template")
         self.assertEqual(template.spreadsheet_data, TEST_CONTENT)
-        self.assertEqual(template.thumbnail, GIF)
+        self.assertTrue(template.display_thumbnail, "The template creator should see its thumbnail")
+        self.assertFalse(template.thumbnail, "The unused shared thumbnail should not be filled")
 
     def test_save_template_purges_comments(self):
         base_data = {
@@ -672,6 +711,15 @@ class SpreadsheetDocuments(SpreadsheetTestCommon):
         data = b'{ "sheets": [] }'
         document.spreadsheet_data = data
         self.assertEqual(document.datas, base64.b64encode(data))
+
+    @mute_logger('odoo.addons.documents.models.documents_document')
+    def test_copy_documents_spreadsheet(self):
+        spreadsheet = self.create_spreadsheet(name="My Spreadsheet")
+        spreadsheet.flush_recordset()
+        with RecordCapturer(self.env['ir.attachment'], []) as capture:
+            copy = spreadsheet.copy()
+        self.assertEqual(len(capture.records), 1)
+        self.assertNotEqual(spreadsheet.attachment_id, copy.attachment_id)
 
     def test_copy_spreadsheet_revisions(self):
         spreadsheet = self.create_spreadsheet()

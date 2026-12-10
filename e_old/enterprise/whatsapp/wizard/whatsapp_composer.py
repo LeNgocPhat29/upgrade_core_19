@@ -77,6 +77,35 @@ class WhatsappComposer(models.TransientModel):
     button_dynamic_url_2 = fields.Char(string="Button Url 2", compute='_compute_button_dynamic_url', readonly=False, store=True)
 
     # ------------------------------------------------------------
+    # VALIDATION
+    # ------------------------------------------------------------
+
+    def _check_dynamic_button_placeholders(self):
+        """Check dynamic button urls start with the right url and have replaced the default placeholder."""
+        self.ensure_one()
+        errors = []
+        for button, button_val in zip(
+            self.wa_template_id.button_ids._filter_dynamic_buttons().sorted('sequence').filtered(
+                lambda btn: btn.variable_ids.field_type == 'free_text'
+            ),
+            [self.button_dynamic_url_1, self.button_dynamic_url_2]
+        ):
+            # ignore tracked, anyways they should not be filled in manually
+            if button.url_type != 'dynamic':
+                continue
+            if not button_val or not button_val.startswith(button.website_url):
+                errors.append(_(
+                    'Button URL %(input_url)s must start with %(original_url)s, only replace the placeholder.',
+                    input_url=button_val or '', original_url=button.website_url,
+                ))
+            elif button_val.replace(button.website_url, '') == '???' or button_val == button.website_url:
+                errors.append(_(
+                    'You must replace the placeholder in dynamic urls: %(input_url)s', input_url=button_val,
+                ))
+        if errors:
+            raise ValidationError('\n'.join(errors))
+
+    # ------------------------------------------------------------
     # COMPUTES
     # ------------------------------------------------------------
 
@@ -178,12 +207,13 @@ class WhatsappComposer(models.TransientModel):
     @api.depends('wa_template_id')
     def _compute_button_dynamic_url(self):
         for rec in self:
-            freetext_btn_vars = rec.wa_template_id.variable_ids.filtered(lambda line: line.line_type == 'button' and line.field_type == 'free_text')
-            freetext_btn_vars = freetext_btn_vars.sorted(key=lambda var: var.button_id.sequence)
-            if len(freetext_btn_vars) > 0:
-                rec.button_dynamic_url_1 = freetext_btn_vars[0].demo_value
-            if len(freetext_btn_vars) > 1:
-                rec.button_dynamic_url_2 = freetext_btn_vars[1].demo_value
+            dynamic_buttons = rec.wa_template_id.button_ids._filter_dynamic_buttons().sorted('sequence').filtered(
+                lambda btn: btn.variable_ids.field_type == 'free_text'
+            )
+            if len(dynamic_buttons) > 0:
+                rec.button_dynamic_url_1 = dynamic_buttons[0].variable_ids.demo_value
+            if len(dynamic_buttons) > 1:
+                rec.button_dynamic_url_2 = dynamic_buttons[1].variable_ids.demo_value
 
     @api.depends('wa_template_id')
     def _compute_free_text(self):
@@ -218,6 +248,9 @@ class WhatsappComposer(models.TransientModel):
         self.ensure_one()
         if not self.wa_template_id:
             raise ValidationError(_("Please select a WhatsApp Template to send."))
+        # Only raise in the public action so that it's still possible to send in invalid states
+        # for stable compatibility
+        self._check_dynamic_button_placeholders()
         return self._send_whatsapp_template()
 
     def _create_whatsapp_messages(self, force_create=False):

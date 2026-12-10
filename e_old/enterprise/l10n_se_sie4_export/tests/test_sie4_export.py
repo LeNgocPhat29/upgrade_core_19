@@ -22,7 +22,7 @@ class AccountTestSIE4Export(TestAccountReportsCommon):
             limit=1,
         )
 
-    def create_move(self, date, code_amount: list[tuple[str, float]], branch_id=False):
+    def create_move(self, date, code_amount: list[tuple[str, float]], branch_id=False, post=True):
         currency_id = self.currency.id
         account_amount_map = {}
         for account_code, amount in code_amount:
@@ -41,7 +41,8 @@ class AccountTestSIE4Export(TestAccountReportsCommon):
                 for account_id, balance in account_amount_map.items()
             ],
         })
-        move.action_post()
+        if post:
+            move.action_post()
         return move
 
     def export_sie4_result_list(self, options):
@@ -88,7 +89,7 @@ class AccountTestSIE4Export(TestAccountReportsCommon):
             self.create_move('2024-01-05', [(code_to_debit[idx], amounts[idx]), (code_to_credit[idx], -amounts[idx])])
 
         # Fill #RES lines
-        code_to_debit = ('3000', '3001', '3002', '3003', '3004', '3100', '3105', '3106', '3108')
+        code_to_debit = ('3000', '30011', '30021', '30031', '30041', '3100', '3105', '3106', '3108')
         code_to_credit = ('4533', '4535', '4536', '4537', '4538', '4545', '4546', '4547', '4600')
         for idx in range(9):
             self.create_move('2023-04-01', [(code_to_debit[idx], amounts[idx]), (code_to_credit[idx], -amounts[idx])])
@@ -113,7 +114,7 @@ class AccountTestSIE4Export(TestAccountReportsCommon):
         options = self._generate_options(report_branch_company, '2024-01-01', '2024-12-31')
         res = self.export_sie4_result_list(options)
 
-        self.assertEqual(len(res), 689)
+        self.assertEqual(len(res), 697)
         self.assertListEqual(res[:10], [  # check first 10 lines to make sure the header data and some accounts are exported
             '#FLAGGA 0',
             '#FORMAT PC8',
@@ -138,3 +139,68 @@ class AccountTestSIE4Export(TestAccountReportsCommon):
             '    #TRANS 4533 {} -1000.0',
             '}',
         ])
+
+    @freeze_time('2026-02-01')
+    def test_sie4_export_not_include_unexpexted_move_lines(self):
+        self.create_move('2026-02-15', [('4000', 1000), ('2440', -1000)], post=False)
+
+        cancelled_move = self.create_move('2026-02-15', [('4000', 1000), ('2440', -1000)])
+        cancelled_move.button_cancel()
+        options = self._generate_options(self.report, '2026-02-01', '2026-12-28')
+        res = self.export_sie4_result_list(options)
+
+        self.assertFalse([line for line in res if line.startswith(('#RES', '#VER'))])
+
+    def test_sie4_export_fiscal_years(self):
+        company = self.company_data['company']
+        # Create custom fiscal year covering the 6 first months of 2017.
+        _prev_fiscal_year, fiscal_year = self.env['account.fiscal.year'].create([
+        {
+            'name': 'June-July 2017-18',
+            'date_from': '2017-06-01',
+            'date_to': '2018-06-30',
+            'company_id': company.id,
+        }, {
+            'name': '2018 change date',
+            'date_from': '2018-07-01',
+            'date_to': '2018-12-31',
+            'company_id': company.id,
+        }])
+        for account_a, account_b in {('1931', '1932'), ('3000', '4533')}:
+            # Before fiscal year 1
+            self.create_move('2017-02-15', [(account_a, 1000), (account_b, -1000)])
+            # Begining of fiscal year 1
+            self.create_move('2018-02-15', [(account_a, 1000), (account_b, -1000)])
+            self.create_move('2018-06-15', [(account_a, 1000), (account_b, -1000)])
+            # Ending of fiscal year 1
+            # Begining of fiscal year 2
+            self.create_move('2018-12-15', [(account_a, 1000), (account_b, -1000)])
+            # Ending of fiscal year 2
+            self.create_move('2019-01-01', [(account_a, 1000), (account_b, -1000)])
+
+        options = self._generate_options(self.report, fiscal_year.date_from, fiscal_year.date_to)
+        res = self.export_sie4_result_list(options)
+
+        self.assertListEqual(res[6:8], ['#RAR -1 20170601 20180630', '#RAR  0 20180701 20181231'])
+        self.assertListEqual(
+            list(filter(lambda l: '#UB ' in l or '#IB ' in l, res)),
+            [
+                '#IB  -1 1931 1000.0',
+                '#UB  -1 1931 3000.0',
+                '#IB   0 1931 3000.0',
+                '#UB   0 1931 4000.0',
+                '#IB  -1 1932 -1000.0',
+                '#UB  -1 1932 -3000.0',
+                '#IB   0 1932 -3000.0',
+                '#UB   0 1932 -4000.0',
+            ]
+        )
+        self.assertListEqual(
+            list(filter(lambda l: '#RES ' in l, res)),
+            [
+                '#RES -1 3000 2000.0',
+                '#RES  0 3000 1000.0',
+                '#RES -1 4533 -2000.0',
+                '#RES  0 4533 -1000.0',
+            ]
+        )

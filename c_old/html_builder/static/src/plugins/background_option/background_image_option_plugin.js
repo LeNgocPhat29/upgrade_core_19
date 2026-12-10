@@ -63,7 +63,7 @@ export class BackgroundImageOptionPlugin extends Plugin {
         // target as its image source will be deleted.
         oldEditingEl.classList.remove("o_modified_image_to_save");
         const filterColorAction = this.dependencies.builderActions.getAction("selectFilterColor");
-        const editingElement = this.getResource("get_target_element_providers")[0](oldEditingEl);
+        const editingElement = this.getTargetElement(oldEditingEl);
         const filter = filterColorAction.getValue({ editingElement });
         this.setImageBackground(oldEditingEl, "");
         if (filter) {
@@ -82,14 +82,18 @@ export class BackgroundImageOptionPlugin extends Plugin {
         }
     }
     loadReplaceBackgroundImage({ editingElement }) {
+        const editableEl = editingElement?.closest(".o_editable") || this.editable;
         return new Promise((resolve) => {
-            const onClose = this.dependencies.media.openMediaDialog({
-                onlyImages: true,
-                node: editingElement,
-                save: async (imageEl) => {
-                    resolve(imageEl);
+            const onClose = this.dependencies.media.openMediaDialog(
+                {
+                    onlyImages: true,
+                    node: editingElement,
+                    save: async (imageEl) => {
+                        resolve(imageEl);
+                    },
                 },
-            });
+                editableEl
+            );
             onClose.then(resolve);
         });
     }
@@ -123,7 +127,7 @@ export class BackgroundImageOptionPlugin extends Plugin {
         if (backgroundURL) {
             el.classList.add("oe_img_bg", "o_bg_img_center", "o_bg_img_origin_border_box");
         } else {
-            const editingElement = this.getResource("get_target_element_providers")[0](el);
+            const editingElement = this.getTargetElement(el);
             this.dependencies.builderActions
                 .getAction("selectFilterColor")
                 .apply({ editingElement });
@@ -148,6 +152,7 @@ export class BackgroundImageOptionPlugin extends Plugin {
      * @param {Object} [context.params]
      */
     removeBackgroundImage({ editingElement, params }) {
+        this.getTargetElement(editingElement).querySelector(":scope > .o_we_bg_filter")?.remove();
         this.applyReplaceBackgroundImage({
             editingElement,
             loadResult: "",
@@ -155,15 +160,27 @@ export class BackgroundImageOptionPlugin extends Plugin {
         });
         this.dispatchTo("on_bg_image_hide_handlers", editingElement);
     }
+
+    getTargetElement(el) {
+        for (const fn of this.getResource("get_target_element_providers")) {
+            const targetEl = fn(el);
+            if (targetEl) {
+                return targetEl;
+            }
+        }
+    }
 }
 
 export class SelectFilterColorAction extends StyleAction {
     static id = "selectFilterColor";
     static dependencies = ["color", "backgroundImageOption", "builderActions"];
     apply({ editingElement, value }) {
+        // No value means the filter should remain unchanged.
+        if (value === undefined) {
+            return;
+        }
         // Find the filter element.
         let filterEl = editingElement.querySelector(":scope > .o_we_bg_filter");
-
         // If the filter would be transparent, remove it / don't create it.
         const rgba = value && convertCSSColorToRgba(value);
         if (!value || (rgba && rgba.opacity < 0.001)) {

@@ -3,13 +3,14 @@
 # * appointment_hr_recruitment
 #
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
+# "Noemi Pla Garcia (nopl)" <nopl@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server saas~18.4+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:45+0000\n"
-"PO-Revision-Date: 2025-09-18 02:41+0000\n"
-"Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
+"POT-Creation-Date: 2025-12-30 18:44+0000\n"
+"PO-Revision-Date: 2026-11-25 09:33+0000\n"
+"Last-Translator: \"Noemi Pla Garcia (nopl)\" <nopl@odoo.com>\n"
 "Language-Team: Spanish <https://translate.odoo.com/projects/odoo-19/"
 "appointment_hr_recruitment/es/>\n"
 "Language: es\n"
@@ -17,7 +18,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: appointment_hr_recruitment
 #: model:mail.template,body_html:appointment_hr_recruitment.email_template_data_applicant_schedule_interview
@@ -47,17 +48,18 @@ msgid ""
 "        "
 msgstr ""
 "<div style=\"margin: 0px; padding: 0px;\">\n"
-"    <h2>Hola,</h2>\n"
+"    <h2>Hola:</h2>\n"
 "    <div style=\"font-size: 13px;\">\n"
-"        Gracias y por su interés en <t t-out=\"object.company_id.name or "
-"''\">SuCompañía</t> y por su solicitud.<br/>\n"
+"        Gracias por enviar su solicitud y por su interés en <t t-"
+"out=\"object.company_id.name or ''\">SuEmpresa</t> .<br/>\n"
 "        <br/>\n"
-"        Me gustaría organizar una entrevista telefónica con usted que durará "
+"        Nos gustaría organizar una entrevista telefónica que durará "
 "alrededor de 30 minutos.\n"
-"        Hablaremos sobre su currículum y sus motivaciones para unirse al "
-"equipo de <t t-out=\"object.company_id.name or ''\">SuCompañía</t>.\n"
-"        Para reservar un horario para la entrevista en nuestra agenda, haga "
-"clic en el siguiente botón.<br/>\n"
+"        Nos centraremos en la información recogida en su currículum y "
+"hablaremos sobre las razones por las cuales quiere unirse al equipo de <t t-"
+"out=\"object.company_id.name or ''\">SuEmpresa</t>.\n"
+"        Puede reservar un espacio en nuestro calendario mediante el botón "
+"que aparece a continuación.<br/>\n"
 "    </div>\n"
 "    <br/>\n"
 "    <a t-att-href=\"object._get_interview_invite_url()\" t-attf-"
@@ -78,7 +80,7 @@ msgstr "Candidato"
 #. module: appointment_hr_recruitment
 #: model:ir.model,website_form_label:appointment_hr_recruitment.model_hr_applicant
 msgid "Apply for a Job"
-msgstr "Solicite un puesto de trabajo"
+msgstr "Solicita un puesto de trabajo"
 
 #. module: appointment_hr_recruitment
 #: model:ir.model,name:appointment_hr_recruitment.model_appointment_invite
@@ -91,14 +93,14 @@ msgid ""
 "Can we plan an interview together for your {{ (object.job_id.name + ' ') if "
 "object.job_id else '' }}application?"
 msgstr ""
-"¿Podemos programar una entrevista para su solicitud {{ (object.job_id.name + "
-"' ') if object.job_id else '' }}?"
+"¿Podemos programar juntos una entrevista para tu candidatura {{ "
+"(object.job_id.name + ' ') if object.job_id else '' }}?"
 
 #. module: appointment_hr_recruitment
 #: model:ir.model.fields,field_description:appointment_hr_recruitment.field_appointment_invite__display_name
 #: model:ir.model.fields,field_description:appointment_hr_recruitment.field_hr_applicant__display_name
 msgid "Display Name"
-msgstr "Nombre para mostrar"
+msgstr "Nombre a mostrar"
 
 #. module: appointment_hr_recruitment
 #: model:ir.model.fields,field_description:appointment_hr_recruitment.field_appointment_invite__id
@@ -119,12 +121,12 @@ msgstr "Disponibilidad de entrevistas"
 #. module: appointment_hr_recruitment
 #: model:mail.template,name:appointment_hr_recruitment.email_template_data_applicant_schedule_interview
 msgid "Recruitment: Schedule interview"
-msgstr "Reclutamiento: Programar entrevista"
+msgstr "Reclutamiento: programar entrevista"
 
 #. module: appointment_hr_recruitment
 #: model:mail.template,description:appointment_hr_recruitment.email_template_data_applicant_schedule_interview
 msgid ""
 "Send this email when you want to schedule an interview with an applicant"
 msgstr ""
-"Envíe este correo cuando desea cambiar el horario de una entrevista con un "
+"Envía este correo electrónico cuando quieras programar una entrevista con un "
 "candidato"

@@ -26,6 +26,7 @@ class QualityCheck(models.Model):
         res = super().action_print()
 
         if quality_point_id.device_id:
-            res['device_ids'] = [quality_point_id.device_id.id]
+            res['device_ids'] = quality_point_id.device_id.mapped('identifier')
+            res['selected_device_ids'] = quality_point_id.device_id.ids
 
         return res

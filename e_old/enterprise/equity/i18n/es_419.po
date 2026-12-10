@@ -2,15 +2,16 @@
 # This file contains the translation of the following modules:
 # * equity
 #
-# "Fernanda Alvarez (mfar)" <mfar@odoo.com>, 2025.
-# "Patricia Gutiérrez (pagc)" <pagc@odoo.com>, 2025.
+# "Fernanda Alvarez (mfar)" <mfar@odoo.com>, 2025, 2026.
+# "Patricia Gutiérrez (pagc)" <pagc@odoo.com>, 2025, 2026.
+# Odoo Translation Bot <c3p@odoo.com>, 2025.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:43+0000\n"
-"PO-Revision-Date: 2025-10-09 21:12+0000\n"
-"Last-Translator: \"Patricia Gutiérrez (pagc)\" <pagc@odoo.com>\n"
+"POT-Creation-Date: 2026-10-30 17:45+0000\n"
+"PO-Revision-Date: 2026-10-12 22:33+0000\n"
+"Last-Translator: \"Fernanda Alvarez (mfar)\" <mfar@odoo.com>\n"
 "Language-Team: Spanish (Latin America) <https://translate.odoo.com/projects/"
 "odoo-19/equity/es_419/>\n"
 "Language: es_419\n"
@@ -18,7 +19,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: equity
 #: model:ir.model.fields,field_description:equity.field_equity_transaction__securities
@@ -34,6 +35,31 @@ msgstr "# Acciones"
 
 #. module: equity
 #. odoo-python
+#: code:addons/equity/models/equity_ubo.py:0
+msgid "%(partner)s does not belong to a company compatible with this record."
+msgstr ""
+
+#. module: equity
+#. odoo-python
+#: code:addons/equity/models/equity_transaction.py:0
+msgid ""
+"%(partner)s does not belong to a company compatible with this transaction."
+msgstr ""
+
+#. module: equity
+#. odoo-python
+#: code:addons/equity/models/equity_valuation.py:0
+msgid "%(partner_name)s %(amount)s"
+msgstr "%(partner_name)s %(amount)s"
+
+#. module: equity
+#. odoo-python
+#: code:addons/equity/models/equity_ubo.py:0
+msgid "%(partner_name)s (%(holder_name)s)"
+msgstr "%(partner_name)s (%(holder_name)s)"
+
+#. module: equity
+#. odoo-python
 #: code:addons/equity/models/res_partner.py:0
 msgid "%(partner_name)s's Transactions"
 msgstr "Transacciones de %(partner_name)s"
@@ -43,6 +69,12 @@ msgstr "Transacciones de %(partner_name)s"
 #: code:addons/equity/models/res_partner.py:0
 msgid "%(partner_name)s's Valuations"
 msgstr "Valuaciones de %(partner_name)s"
+
+#. module: equity
+#. odoo-python
+#: code:addons/equity/models/equity_transaction.py:0
+msgid "%(transaction_type)s %(securities).2f %(class_name)s"
+msgstr "%(transaction_type)s %(securities).2f %(class_name)s"
 
 #. module: equity
 #. odoo-python
@@ -163,12 +195,12 @@ msgstr ""
 "identificar clientes, necesitamos reportar a las personas naturales que de "
 "forma directa o indirecta\n"
 "                        tienen una participación de o contronal al menos el "
-"25% del capital o los derechos a voto de <b><t t-out="
-"\"user_id.company_id.name\"/></b>. <br/> <br/>\n"
+"25% del capital o los derechos a voto de <b><t t-"
+"out=\"user_id.company_id.name\"/></b>. <br/> <br/>\n"
 "                        Te pedimos que llenes la solicitud UBO:<br/>\n"
-"                        <a t-attf-href="
-"\"/my/ubo?{{object._get_equity_url_params()}}\" class=\"btn btn-primary\""
-">Llenar UBO</a> <br/> <br/>\n"
+"                        <a t-attf-href=\"/my/ubo?"
+"{{object._get_equity_url_params()}}\" class=\"btn btn-primary\">Llenar UBO</"
+"a> <br/> <br/>\n"
 "                        Saludos cordiales,\n"
 "                        <t t-if=\"user_id.signature\">\n"
 "                            <br/>--<br/>\n"
@@ -194,8 +226,8 @@ msgid ""
 "<i class=\"fa fa-phone ms-2 mt-1\" aria-label=\"Phone Number\" title=\"Phone "
 "Number\"/>"
 msgstr ""
-"<i class=\"fa fa-phone ms-2 mt-1\" aria-label=\"Número telefónico\" title="
-"\"Número telefónico\"/>"
+"<i class=\"fa fa-phone ms-2 mt-1\" aria-label=\"Número telefónico\" "
+"title=\"Número telefónico\"/>"
 
 #. module: equity
 #: model_terms:ir.ui.view,arch_db:equity.view_equity_transaction_kanban
@@ -307,6 +339,12 @@ msgstr ""
 "Una empresa cotizada: una empresa cuyas acciones se negocian en un mercado "
 "regulado de un Estado miembro del Área\n"
 "                            Económica Europea; o"
+
+#. module: equity
+#. odoo-python
+#: code:addons/equity/models/equity_transaction.py:0
+msgid "A partner cannot have transactions in different currencies."
+msgstr "Un contacto no puede tener transacciones en distintas monedas."
 
 #. module: equity
 #: model_terms:ir.ui.view,arch_db:equity.equity_ubo_report
@@ -433,6 +471,11 @@ msgid "CEO"
 msgstr "Director general"
 
 #. module: equity
+#: model:ir.model.fields,field_description:equity.field_equity_transaction__can_change_currency
+msgid "Can Change Currency"
+msgstr "Puede cambiar de moneda"
+
+#. module: equity
 #. odoo-python
 #: code:addons/equity/models/equity_transaction.py:0
 msgid "Can only exercise options, please select an options class"
@@ -451,6 +494,13 @@ msgid "Cannot change security class type because it has linked transactions"
 msgstr ""
 "No es posible cambiar el tipo de clase de valores porque tiene transacciones "
 "vinculadas"
+
+#. module: equity
+#. odoo-python
+#: code:addons/equity/models/equity_ubo.py:0
+msgid "Cannot create new UBO for an existing holder"
+msgstr ""
+"No es posible crear un nuevo beneficiario final para un titular existente"
 
 #. module: equity
 #. odoo-python
@@ -487,10 +537,12 @@ msgid "Clear"
 msgstr "Limpiar"
 
 #. module: equity
+#: model:ir.model.fields,field_description:equity.field_equity_cap_table__company_id
 #: model:ir.model.fields,field_description:equity.field_equity_transaction__partner_id
 #: model:ir.model.fields,field_description:equity.field_equity_ubo__partner_id
 #: model:ir.model.fields,field_description:equity.field_equity_valuation__partner_id
 #: model_terms:ir.ui.view,arch_db:equity.view_equity_transaction_search
+#: model_terms:ir.ui.view,arch_db:equity.view_equity_ubo_form
 #: model_terms:ir.ui.view,arch_db:equity.view_equity_ubo_search
 msgid "Company"
 msgstr "Empresa"
@@ -509,6 +561,13 @@ msgstr "Empresa - Cat 2. Control por otros medios"
 #: model:ir.model.fields.selection,name:equity.selection__equity_ubo__control_method__co_3
 msgid "Company - Cat 3. Executive officer"
 msgstr "Empresa - Cat 3. Directivo ejecutivo"
+
+#. module: equity
+#: model:ir.model.fields,help:equity.field_equity_transaction__company_id
+#: model:ir.model.fields,help:equity.field_equity_ubo__company_id
+#: model:ir.model.fields,help:equity.field_equity_valuation__company_id
+msgid "Company to which this record is visible"
+msgstr "Empresa para la que este registro es visible"
 
 #. module: equity
 #: model:ir.ui.menu,name:equity.menu_equity_configuration
@@ -928,6 +987,7 @@ msgstr ""
 #. module: equity
 #: model:ir.model.fields,field_description:equity.field_equity_cap_table__holder_id
 #: model:ir.model.fields,field_description:equity.field_equity_ubo__holder_id
+#: model_terms:ir.ui.view,arch_db:equity.view_equity_ubo_form
 msgid "Holder"
 msgstr "Accionista"
 
@@ -942,7 +1002,9 @@ msgstr "Participaciones"
 msgid ""
 "I hereby declare on honor that the information provided is truthful and "
 "accurate."
-msgstr "Declaro bajo juramento que todos los datos consignados son auténticos."
+msgstr ""
+"Declaro bajo protesta de decir verdad que la información proporcionada es "
+"veraz y precisa."
 
 #. module: equity
 #: model:ir.model.fields,field_description:equity.field_equity_cap_table__id
@@ -976,7 +1038,7 @@ msgstr "Si está seleccionado, hay nuevos mensajes que requieren tu atención."
 #: model:ir.model.fields,help:equity.field_equity_valuation__message_has_error
 #: model:ir.model.fields,help:equity.field_equity_valuation__message_has_sms_error
 msgid "If checked, some messages have a delivery error."
-msgstr "Si se encuentra seleccionado, algunos mensajes tienen error de envío."
+msgstr "Si está seleccionado, algunos mensajes tienen error de envío."
 
 #. module: equity
 #: model_terms:ir.ui.view,arch_db:equity.portal_ubo_form
@@ -1261,6 +1323,7 @@ msgstr "Todavía no hay valuaciones."
 
 #. module: equity
 #: model:ir.model.fields,field_description:equity.field_equity_transaction__notes
+#: model_terms:ir.ui.view,arch_db:equity.view_equity_transaction_form
 msgid "Notes"
 msgstr "Notas"
 
@@ -1391,6 +1454,12 @@ msgid "Partner"
 msgstr "Contacto"
 
 #. module: equity
+#. odoo-python
+#: code:addons/equity/models/equity_ubo.py:0
+msgid "Partner is not allowed to fill UBO form"
+msgstr "El contacto no puede completar el formulario de beneficiario final"
+
+#. module: equity
 #. odoo-javascript
 #: code:addons/equity/static/src/components/ubo_form/holder_edit_dialog.xml:0
 #: model:ir.model.fields,help:equity.field_res_partner__ubo_pep
@@ -1444,8 +1513,8 @@ msgstr "Valoraciones"
 
 #. module: equity
 #: model:ir.model.fields,help:equity.field_equity_transaction__subscriber_id
-msgid "Recipient of the shares/options of the transaction."
-msgstr "Destinatario de las acciones/opciones de la transacción."
+msgid "Recipient of the securities of the transaction."
+msgstr "Destinatario de los títulos de la transacción."
 
 #. module: equity
 #. odoo-javascript
@@ -1467,7 +1536,7 @@ msgstr "Reporte"
 #. module: equity
 #: model:ir.actions.act_window,name:equity.action_equity_request_ubo_form
 msgid "Request UBO Form"
-msgstr "Formulario para solicitar UBO"
+msgstr "Solicitar formulario con información del UBO"
 
 #. module: equity
 #: model:ir.model.fields,field_description:equity.field_equity_ubo__auth_rep_role
@@ -1736,7 +1805,6 @@ msgstr "Valor total"
 #. module: equity
 #: model:ir.model.fields.selection,name:equity.selection__equity_valuation__event__transaction
 #: model_terms:ir.ui.view,arch_db:equity.view_equity_transaction_form
-#: model_terms:ir.ui.view,arch_db:equity.view_equity_valuation_form
 #: model_terms:ir.ui.view,arch_db:equity.view_equity_valuation_search
 msgid "Transaction"
 msgstr "Transacción"
@@ -1757,7 +1825,6 @@ msgstr "Tipo de transacción"
 #: model:ir.actions.act_window,name:equity.action_equity_transaction
 #: model:ir.ui.menu,name:equity.menu_equity_ownership_transactions
 #: model_terms:ir.ui.view,arch_db:equity.view_equity_transaction_list
-#: model_terms:ir.ui.view,arch_db:equity.view_equity_valuation_list
 msgid "Transactions"
 msgstr "Transacciones"
 
@@ -1852,6 +1919,11 @@ msgid "Upload"
 msgstr "Subir"
 
 #. module: equity
+#: model_terms:ir.ui.view,arch_db:equity.view_equity_transaction_form
+msgid "Upload Files"
+msgstr "Subir archivos"
+
+#. module: equity
 #. odoo-python
 #: code:addons/equity/models/res_partner.py:0
 msgid "Upload UBO Form"
@@ -1868,12 +1940,14 @@ msgstr "Subir formulario UBO"
 #: model:ir.model.fields,field_description:equity.field_equity_cap_table__valuation
 #: model:ir.model.fields,field_description:equity.field_equity_valuation__valuation
 #: model:ir.ui.menu,name:equity.menu_equity_reporting_valuation
+#: model_terms:ir.ui.view,arch_db:equity.view_equity_valuation_form
 msgid "Valuation"
 msgstr "Valoración"
 
 #. module: equity
 #: model:ir.actions.act_window,name:equity.action_equity_valuation
 #: model:ir.ui.menu,name:equity.menu_equity_ownership_valuations
+#: model_terms:ir.ui.view,arch_db:equity.view_equity_valuation_list
 msgid "Valuations"
 msgstr "Valoraciones"
 
@@ -1886,6 +1960,13 @@ msgstr "Periodo de consolidación, fecha límite del ejercicio, etc."
 #: model:res.groups,name:equity.group_equity_viewer
 msgid "Viewer"
 msgstr "Visualizador"
+
+#. module: equity
+#: model:ir.model.fields,field_description:equity.field_equity_transaction__company_id
+#: model:ir.model.fields,field_description:equity.field_equity_ubo__company_id
+#: model:ir.model.fields,field_description:equity.field_equity_valuation__company_id
+msgid "Visible to"
+msgstr "Visible para"
 
 #. module: equity
 #: model:ir.model.fields,field_description:equity.field_equity_cap_table__votes
@@ -1964,10 +2045,21 @@ msgstr ""
 "acciones o derechos de voto."
 
 #. module: equity
+#. odoo-python
+#: code:addons/equity/models/equity_transaction.py:0
+msgid ""
+"You cannot change the equity currency because this partner already has "
+"existing transactions."
+msgstr ""
+"No puedes cambiar la moneda del patrimonio porque este contacto ya tiene "
+"transacciones existentes."
+
+#. module: equity
 #. odoo-javascript
 #: code:addons/equity/static/src/components/ubo_form/holder_edit_dialog.js:0
 msgid "You must provide either the date of birth, or the ID number"
-msgstr "Debes proporcionar la fecha de nacimiento o el número de identificación"
+msgstr ""
+"Debes proporcionar la fecha de nacimiento o el número de identificación"
 
 #. module: equity
 #. odoo-javascript
@@ -2135,6 +2227,9 @@ msgstr "año"
 #: code:addons/equity/models/equity_transaction.py:0
 msgid "years"
 msgstr "años"
+
+#~ msgid "Recipient of the shares/options of the transaction."
+#~ msgstr "Destinatario de las acciones/opciones de la transacción."
 
 #~ msgid "*Control Start Date is mandatory"
 #~ msgstr "*La fecha de inicio del control es obligatoria"

@@ -37,6 +37,8 @@ class HrPayrollPaymentReportWizard(models.TransientModel):
         for slip in self.payslip_ids:
             legal_name = slip.employee_id.legal_name
             allocations = slip.compute_salary_allocations()
+            if not allocations:
+                continue
             for ba in slip.employee_id.bank_account_ids:
                 amount = allocations[str(ba.id)]
                 if amount == 0:
@@ -47,7 +49,7 @@ class HrPayrollPaymentReportWizard(models.TransientModel):
                     format_date(self.env, fields.Date.today()),
                     format_date(self.env, slip.date_from) + ' - ' + format_date(self.env, slip.date_to),
                     legal_name,
-                    ba.acc_number,
+                    ba.sanitized_acc_number,
                     ba.bank_bic or '',
                     format_amount(self.env, amount, slip.currency_id)
                 ))

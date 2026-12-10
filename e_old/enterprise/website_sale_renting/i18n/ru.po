@@ -4,13 +4,14 @@
 #
 # Translators:
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Anastasiia Koroleva (koan)" <koan@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 17.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:50+0000\n"
-"PO-Revision-Date: 2025-09-15 21:11+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2026-05-15 17:46+0000\n"
+"PO-Revision-Date: 2026-08-10 08:56+0000\n"
+"Last-Translator: \"Anastasiia Koroleva (koan)\" <koan@odoo.com>\n"
 "Language-Team: Russian <https://translate.odoo.com/projects/odoo-19/"
 "website_sale_renting/ru/>\n"
 "Language: ru\n"
@@ -20,7 +21,7 @@ msgstr ""
 "Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
 "(n%100>=11 && n%100<=14)? 2 : 3);\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: website_sale_renting
 #. odoo-python
@@ -134,6 +135,12 @@ msgid "(%s weeks)."
 msgstr "(%s недель)."
 
 #. module: website_sale_renting
+#. odoo-javascript
+#: code:addons/website_sale_renting/static/src/js/renting_mixin.js:0
+msgid "- From %(startPeriod)s to %(endPeriod)s.\n"
+msgstr "С %(startPeriod)s по %(endPeriod)s\n"
+
+#. module: website_sale_renting
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.o_wsale_offcanvas
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.products
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.products_collapsible
@@ -155,6 +162,8 @@ msgid ""
 "<i class=\"fa fa-warning\" role=\"img\" aria-label=\"Warning\"/>\n"
 "                        <span name=\"renting_warning_message\"/>"
 msgstr ""
+"<i class=\"fa fa-warning\" role=\"img\" aria-label=\"Warning\"/>\n"
+"                        <span name=\"renting_warning_message\"/>"
 
 #. module: website_sale_renting
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.s_rental_search
@@ -181,6 +190,8 @@ msgid ""
 "<small class=\"mx-auto\"><b>Clear Rental Period</b></small>\n"
 "                                <i class=\"oi oi-close\" role=\"img\"/>"
 msgstr ""
+"<small class=\"mx-auto\"><b>Очистить период аренды</b></small>\n"
+"                                <i class=\"oi oi-close\" role=\"img\"/>"
 
 #. module: website_sale_renting
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.rental_search_result_price
@@ -198,11 +209,13 @@ msgid ""
 "<span class=\"d-md-none me-2\">Search period</span>\n"
 "                                <i class=\"oi oi-search\" role=\"img\"/>"
 msgstr ""
+"<span class=\"d-md-none me-2\">Период аренды</span>\n"
+"                                <i class=\"oi oi-search\" role=\"img\"/>"
 
 #. module: website_sale_renting
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.suggested_products_list
 msgid "<span class=\"ps-1\">per</span>"
-msgstr ""
+msgstr "<span class=\"ps-1\">за</span>"
 
 #. module: website_sale_renting
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.price_dynamic_filter_template_product_product
@@ -219,12 +232,12 @@ msgstr "<span>за</span>"
 #. module: website_sale_renting
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.rental_product
 msgid "<strong class=\"attribute_name\">Pricing</strong>"
-msgstr ""
+msgstr "<strong class=\"attribute_name\">Цены</strong>"
 
 #. module: website_sale_renting
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.rental_product
 msgid "<strong>Rental Period</strong>"
-msgstr ""
+msgstr "<strong>Период аренды</strong>"
 
 #. module: website_sale_renting
 #. odoo-javascript
@@ -266,6 +279,7 @@ msgstr "Дни, в которые невозможно получить и ве�
 
 #. module: website_sale_renting
 #: model:ir.model.fields,field_description:website_sale_renting.field_product_pricelist__display_name
+#: model:ir.model.fields,field_description:website_sale_renting.field_product_pricing__display_name
 #: model:ir.model.fields,field_description:website_sale_renting.field_product_product__display_name
 #: model:ir.model.fields,field_description:website_sale_renting.field_product_template__display_name
 #: model:ir.model.fields,field_description:website_sale_renting.field_res_company__display_name
@@ -274,7 +288,7 @@ msgstr "Дни, в которые невозможно получить и ве�
 #: model:ir.model.fields,field_description:website_sale_renting.field_sale_order_line__display_name
 #: model:ir.model.fields,field_description:website_sale_renting.field_website__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Отображаемое название"
 
 #. module: website_sale_renting
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.cart
@@ -282,7 +296,7 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.rental_product
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.s_rental_search
 msgid "End date"
-msgstr ""
+msgstr "Дата окончания"
 
 #. module: website_sale_renting
 #: model:ir.model.fields,field_description:website_sale_renting.field_res_company__renting_forbidden_fri
@@ -298,7 +312,7 @@ msgstr "С"
 #. module: website_sale_renting
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.o_wsale_offcanvas
 msgid "Go to your cart"
-msgstr ""
+msgstr "Перейти в корзину"
 
 #. module: website_sale_renting
 #. odoo-javascript
@@ -313,6 +327,7 @@ msgstr "Часы"
 
 #. module: website_sale_renting
 #: model:ir.model.fields,field_description:website_sale_renting.field_product_pricelist__id
+#: model:ir.model.fields,field_description:website_sale_renting.field_product_pricing__id
 #: model:ir.model.fields,field_description:website_sale_renting.field_product_product__id
 #: model:ir.model.fields,field_description:website_sale_renting.field_product_template__id
 #: model:ir.model.fields,field_description:website_sale_renting.field_res_company__id
@@ -321,7 +336,7 @@ msgstr "Часы"
 #: model:ir.model.fields,field_description:website_sale_renting.field_sale_order_line__id
 #: model:ir.model.fields,field_description:website_sale_renting.field_website__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: website_sale_renting
 #: model:ir.model.fields,field_description:website_sale_renting.field_res_company__renting_minimal_time_duration
@@ -358,6 +373,12 @@ msgstr "Месяцы"
 
 #. module: website_sale_renting
 #. odoo-python
+#: code:addons/website_sale_renting/models/sale_order.py:0
+msgid "No dates were specified on your rental order."
+msgstr "Для заказа аренды не указаны даты."
+
+#. module: website_sale_renting
+#. odoo-python
 #: code:addons/website_sale_renting/models/product_template.py:0
 msgid "Please choose a return date that is after the pickup date."
 msgstr ""
@@ -374,6 +395,11 @@ msgstr "Пожалуйста, выберите период аренды."
 #: model:ir.model,name:website_sale_renting.model_product_pricelist
 msgid "Pricelist"
 msgstr "Прайс-лист"
+
+#. module: website_sale_renting
+#: model:ir.model,name:website_sale_renting.model_product_pricing
+msgid "Pricing rule of rental products"
+msgstr "Правило расчета стоимости аренды"
 
 #. module: website_sale_renting
 #: model:ir.model,name:website_sale_renting.model_product_template
@@ -394,7 +420,7 @@ msgstr "Аренда онлайн"
 #. odoo-javascript
 #: code:addons/website_sale_renting/static/src/plugins/product_page_list_option.xml:0
 msgid "Rental Date"
-msgstr ""
+msgstr "Дата аренды"
 
 #. module: website_sale_renting
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.cart_summary_total
@@ -404,7 +430,7 @@ msgstr "Период аренды"
 #. module: website_sale_renting
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.accordion_rental_item
 msgid "Rental Pricing"
-msgstr ""
+msgstr "Тарифы на аренду"
 
 #. module: website_sale_renting
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.snippets
@@ -436,7 +462,7 @@ msgstr "Суббота"
 #: model:ir.model.fields,help:website_sale_renting.field_res_config_settings__tz
 #: model:ir.model.fields,help:website_sale_renting.field_website__tz
 msgid "Select your website timezone here."
-msgstr ""
+msgstr "Выберите часовой пояс вашего сайта."
 
 #. module: website_sale_renting
 #. odoo-python
@@ -454,7 +480,7 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.rental_product
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.s_rental_search
 msgid "Start date"
-msgstr ""
+msgstr "Дата начала"
 
 #. module: website_sale_renting
 #: model:ir.model.fields,field_description:website_sale_renting.field_res_company__renting_forbidden_sun
@@ -469,11 +495,14 @@ msgid ""
 "The new period is not valid for some products of your cart. Your changes on "
 "the rental period are not taken into account."
 msgstr ""
+"Новый период аренды недоступен для некоторых товаров в корзине. Изменения "
+"периода аренды не были применены."
 
 #. module: website_sale_renting
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.o_wsale_offcanvas
 msgid "The period must be the same for all the products in your cart."
 msgstr ""
+"Для всех товаров в корзине должен быть указан один и тот же период аренды."
 
 #. module: website_sale_renting
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.products
@@ -482,12 +511,20 @@ msgid ""
 "The period must be the same for all the products in your cart. Go to your "
 "cart to change it or create different orders."
 msgstr ""
+"Для всех товаров в корзине должен быть один и тот же период аренды. "
+"Перейдите в корзину, чтобы изменить его, или создайте отдельные заказы."
 
 #. module: website_sale_renting
 #. odoo-javascript
 #: code:addons/website_sale_renting/static/src/js/renting_mixin.js:0
 msgid "The pickup date cannot be in the past."
 msgstr "Дата получения арендованного товара не может быть в прошлом."
+
+#. module: website_sale_renting
+#. odoo-javascript
+#: code:addons/website_sale_renting/static/src/js/renting_mixin.js:0
+msgid "The product is not available for the following time period(s):\n"
+msgstr "Товар недоступен в следующие периоды:\n"
 
 #. module: website_sale_renting
 #. odoo-javascript
@@ -512,7 +549,7 @@ msgstr "Четверг"
 #: model:ir.model.fields,field_description:website_sale_renting.field_website__tz
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.res_config_settings_view_form_inherit_website
 msgid "Timezone"
-msgstr ""
+msgstr "Часовой пояс"
 
 #. module: website_sale_renting
 #. odoo-javascript
@@ -551,7 +588,7 @@ msgstr "Недели"
 #. odoo-python
 #: code:addons/website_sale_renting/models/sale_order.py:0
 msgid "You cannot mix different rental periods in the same order."
-msgstr ""
+msgstr "Нельзя оформить товары с разными периодами аренды в одном заказе."
 
 #. module: website_sale_renting
 #. odoo-javascript
@@ -580,7 +617,7 @@ msgstr "с"
 #. module: website_sale_renting
 #: model_terms:ir.ui.view,arch_db:website_sale_renting.o_wsale_offcanvas
 msgid "to change it or create different orders."
-msgstr ""
+msgstr "чтобы изменить период или создать отдельные заказы."
 
 #~ msgid ""
 #~ "\n"

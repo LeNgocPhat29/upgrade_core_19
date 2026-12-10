@@ -112,6 +112,10 @@ class AccountMulticurrencyRevaluationReportHandler(models.AbstractModel):
         if model_info_from_id[0] == 'res.currency':
             line_dict['unfolded'] = True
             line_dict['unfoldable'] = False
+        elif model_info_from_id[0] == 'account.account' and options.get('multicurrency_revaluation_adjustment_mode'):
+            # The adjustment entry only needs the totals per account. Expanding the accounts would build
+            # one line per open foreign currency move line, which does not fit in memory on big databases.
+            line_dict['unfolded'] = False
 
     def action_multi_currency_revaluation_open_revaluation_wizard(self, options):
         """Open the revaluation wizard."""

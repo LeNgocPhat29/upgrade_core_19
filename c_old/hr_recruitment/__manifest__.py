@@ -23,7 +23,7 @@
         'data/mail_message_subtype_data.xml',
         'data/mail_template_data.xml',
         'data/mail_templates.xml',
-#        'data/hr_recruitment_data.xml',
+        'data/hr_recruitment_data.xml',
         'data/hr_recruitment_tour.xml',
         'views/hr_recruitment_degree_views.xml',
         'views/hr_recruitment_source_views.xml',

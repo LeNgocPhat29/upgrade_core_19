@@ -665,11 +665,11 @@ class TestMultiCurrenciesRevaluationReport(TestAccountReportsCommon):
             [   0,                                                                          1,                      2,                       3,              4],
             [
                 ('Accounts To Adjust',                                                     '',                     '',                      '',             ''),
-                ('CAD (1 USD = 4.0 CAD)',                                              1000.0,                  500.0,                   250.0,         -250.0),
-                ('211000 Account Payable',                                             1000.0,                  500.0,                   250.0,         -250.0),
-                ('RBILL/2023/01/0001 (Reversal of: BILL/2023/01/0001)',                1000.0,                  500.0,                   250.0,         -250.0),
-                ('Total 211000 Account Payable',                                       1000.0,                  500.0,                   250.0,         -250.0),
-                ('Total CAD',                                                          1000.0,                  500.0,                   250.0,         -250.0),
+                ('CAD (1 USD = 4.0 CAD)',                                              1000.0,                 1000.0,                   250.0,         -750.0),
+                ('211000 Account Payable',                                             1000.0,                 1000.0,                   250.0,         -750.0),
+                ('RBILL/2023/01/0001 (Reversal of: BILL/2023/01/0001)',                1000.0,                 1000.0,                   250.0,         -750.0),
+                ('Total 211000 Account Payable',                                       1000.0,                 1000.0,                   250.0,         -750.0),
+                ('Total CAD',                                                          1000.0,                 1000.0,                   250.0,         -750.0),
             ],
             options,
             currency_map={
@@ -874,6 +874,8 @@ class TestMultiCurrenciesRevaluationReport(TestAccountReportsCommon):
         })
         reversal = move_reversal.reverse_moves()
         credit_note = self.env['account.move'].browse(reversal['res_id'])
+        # Setting the currency rate manually instead of taking it from the origin invoice
+        credit_note.invoice_currency_rate = 2.0
         credit_note.invoice_line_ids[0].price_unit = 300  # Only reverse for 300
         credit_note.action_post()
         line_to_reconciles = (invoice + credit_note).line_ids.filtered(lambda l: l.account_type == self.company_data['default_account_receivable'].account_type)
@@ -1213,3 +1215,81 @@ class TestMultiCurrenciesRevaluationReport(TestAccountReportsCommon):
             'debit': 500.00,
             'credit': 0.0,
         }])
+
+    def test_adjustment_entry_does_not_expand_move_lines(self):
+        """ The adjustment entry only needs the totals per account. The wizard must not compute the move line level of
+        the report, as it would build one line per open foreign currency move line, which does not fit in memory on big databases.
+        """
+        self.create_move_one_line(
+            partner_id=self.partner_a.id,
+            move_type='in_invoice',
+            journal_id=self.company_data['default_journal_purchase'].id,
+            date='2023-01-21',
+            invoice_date='2023-01-21',
+            currency_id=self.other_currency.id,
+            account_id=self.company_data['default_account_expense'].id,
+            quantity=1,
+            price_unit=1000.0
+        )
+
+        options = self._generate_options(self.report, '2023-01-01', '2023-01-26')
+        wizard = self.env['account.multicurrency.revaluation.wizard'].with_context(multicurrency_revaluation_report_options=options).create({
+            'journal_id': self.company_data['default_journal_misc'].id,
+            'expense_provision_account_id': self.company_data['default_account_expense'].id,
+            'income_provision_account_id': self.company_data['default_account_revenue'].id,
+        })
+        self.assertEqual(
+            [(vals['account_id'], vals['debit'], vals['credit']) for _command, _id, vals in wizard._get_move_vals()['line_ids']],
+            [
+                (self.company_data['default_account_payable'].id, 500.0, 0.0),
+                (self.company_data['default_account_revenue'].id, 0.0, 500.0),
+            ],
+        )
+
+        options['unfold_all'] = True
+        options['multicurrency_revaluation_adjustment_mode'] = True
+        self.assertLinesValues(
+            # pylint: disable=C0326
+            self.report._get_lines(options),
+            #   Name                       Balance in foreign currency     Balance at op. rate     Balance at curr rate     Adjustment
+            [0,                                                     1,                       2,                       3,             4],
+            [
+                ('Accounts To Adjust',                             '',                      '',                      '',            ''),
+                ('CAD (1 USD = 2.0 CAD)',                     -1000.0,                 -1000.0,                  -500.0,         500.0),
+                ('211000 Account Payable',                    -1000.0,                 -1000.0,                  -500.0,         500.0),
+                ('Total CAD',                                 -1000.0,                 -1000.0,                  -500.0,         500.0),
+            ],
+            options,
+            currency_map={
+                1: {'currency': self.other_currency},
+            },
+        )
+
+    def test_adjustment_entry_user_groupby_without_account(self):
+        """ The adjustment entry is made per account, so it must not depend on a user groupby without account_id. """
+        self.create_move_one_line(
+            partner_id=self.partner_a.id,
+            move_type='in_invoice',
+            journal_id=self.company_data['default_journal_purchase'].id,
+            date='2023-01-21',
+            invoice_date='2023-01-21',
+            currency_id=self.other_currency.id,
+            account_id=self.company_data['default_account_expense'].id,
+            quantity=1,
+            price_unit=1000.0
+        )
+        self.report.line_ids.user_groupby = 'currency_id, partner_id, id'
+
+        options = self._generate_options(self.report, '2023-01-01', '2023-01-26')
+        wizard = self.env['account.multicurrency.revaluation.wizard'].with_context(multicurrency_revaluation_report_options=options).create({
+            'journal_id': self.company_data['default_journal_misc'].id,
+            'expense_provision_account_id': self.company_data['default_account_expense'].id,
+            'income_provision_account_id': self.company_data['default_account_revenue'].id,
+        })
+        self.assertEqual(
+            [(vals['account_id'], vals['debit'], vals['credit']) for _command, _id, vals in wizard._get_move_vals()['line_ids']],
+            [
+                (self.company_data['default_account_payable'].id, 500.0, 0.0),
+                (self.company_data['default_account_revenue'].id, 0.0, 500.0),
+            ],
+        )

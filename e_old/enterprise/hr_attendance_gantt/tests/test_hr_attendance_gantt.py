@@ -3,6 +3,7 @@
 from datetime import date, datetime
 from dateutil.relativedelta import relativedelta
 from odoo.tests.common import tagged, TransactionCase
+from pytz import utc, timezone
 
 
 @tagged('-at_install', 'post_install')
@@ -57,6 +58,25 @@ class TestHrAttendanceGantt(TransactionCase):
             'wage': 10,
         })
 
+        contract_emp1 = self.env['hr.employee'].create({
+            'name': "John Contract",
+            'date_version': date(2024, 2, 1),
+            'contract_date_start': date(2024, 1, 1),
+            'wage': 10,
+            'resource_calendar_id': calendar_8.id,
+        })
+
+        contract_emp1.create_version({
+            'date_version': date(2024, 3, 1),
+            'resource_calendar_id': calendar_10.id,
+            'wage': 10,
+        })
+        contract_emp1.create_version({
+            'date_version': date(2024, 4, 1),
+            'resource_calendar_id': calendar_12.id,
+            'wage': 10,
+        })
+
         # First Interval in January
         # should have 8 hours
 
@@ -87,6 +107,46 @@ class TestHrAttendanceGantt(TransactionCase):
 
         self.assertEqual(interval_2[contract_emp.id]['max_value'], 12)
 
+        # First Interval in January
+        # should have 8 hours
+
+        interval_1 = self.env['hr.attendance']._gantt_progress_bar('employee_id',
+                                                                  [contract_emp1.id],
+                                                                  datetime(2024, 1, 8),
+                                                                  datetime(2024, 1, 14))
+
+        self.assertEqual(interval_1[contract_emp1.id]['max_value'], 8)
+
+        # Second Interval in January ending and February starting
+        # should have 8 hours
+
+        interval_2 = self.env['hr.attendance']._gantt_progress_bar('employee_id',
+                                                                  [contract_emp1.id],
+                                                                  datetime(2024, 1, 29),
+                                                                  datetime(2024, 2, 5))
+
+        self.assertEqual(interval_1[contract_emp1.id]['max_value'], 8)
+
+        # Third Interval in March
+        # should have 10 hours
+
+        interval_3 = self.env['hr.attendance']._gantt_progress_bar('employee_id',
+                                                                   [contract_emp1.id],
+                                                                   datetime(2024, 3, 8),
+                                                                   datetime(2024, 3, 14))
+
+        self.assertEqual(interval_3[contract_emp1.id]['max_value'], 10)
+
+        # Fourth Interval in April
+        # should have 12 hours
+
+        interval_4 = self.env['hr.attendance']._gantt_progress_bar('employee_id',
+                                                                  [contract_emp1.id],
+                                                                  datetime(2024, 4, 4),
+                                                                  datetime(2024, 4, 10))
+
+        self.assertEqual(interval_4[contract_emp1.id]['max_value'], 12)
+
     def test_gantt_progress_with_flexible_employees(self):
         flexible_calendar, calendar = self.env['resource.calendar'].create([
             {
@@ -103,6 +163,7 @@ class TestHrAttendanceGantt(TransactionCase):
                 'company_id': False,
                 'full_time_required_hours': 8.0,
                 'hours_per_day': 8.0,
+                'hours_per_week': 8.0,
                 'attendance_ids': [
                     (0, 0, {'name': 'Monday Morning', 'dayofweek': '0', 'hour_from': 9, 'hour_to': 12, 'day_period': 'morning'}),
                     (0, 0, {'name': 'Monday Afternoon', 'dayofweek': '0', 'hour_from': 12, 'hour_to': 17, 'day_period': 'afternoon'}),
@@ -127,3 +188,357 @@ class TestHrAttendanceGantt(TransactionCase):
 
         self.assertEqual(interval[emp1.id]['max_value'], 8)
         self.assertEqual(interval[emp2.id]['max_value'], 8)
+
+        # If the user is not in UTC time, the start and stop datetimes will not at midnight.
+        # This could cause issues with the calculation of attendance intervals and, in turn, max_value.
+        # This block simulates this case. We'll simulate in Europe/Zurich time
+
+        self.env.user.write({'tz': 'Europe/Zurich'})  # UTC+2 (summer) or UTC+1 (winter)
+        interval_non_utc = self.env['hr.attendance']._gantt_progress_bar(
+            'employee_id',
+            [emp1.id, emp2.id],
+            datetime(2024, 1, 7, 22, 0),
+            datetime(2024, 1, 14, 22, 0),
+        )
+
+        # The max value should be the same, regardless of the browser timezone
+        self.assertEqual(interval_non_utc[emp1.id]['max_value'], 8)
+        self.assertEqual(interval_non_utc[emp2.id]['max_value'], 8)
+
+    def test_gantt_progress_flexible_employee_negative_utc_offset(self):
+        flexible_calendar = self.env['resource.calendar'].create({
+            'name': 'Flexible 8h',
+            'tz': 'America/Costa_Rica',
+            'company_id': False,
+            'full_time_required_hours': 40.0,
+            'hours_per_week': 40.0,
+            'hours_per_day': 8.0,
+            'flexible_hours': True,
+        })
+        employee = self.env['hr.employee'].create({
+            'name': 'Costa Rica Employee',
+            'tz': 'America/Costa_Rica',
+            'resource_calendar_id': flexible_calendar.id,
+        })
+        self.env.user.tz = 'America/Costa_Rica'  # UTC-6
+
+        # Day scale: Tuesday 2024-01-09 00:00 -> 2024-01-10 00:00 in Costa Rica time
+        progress_bar = self.env['hr.attendance']._gantt_progress_bar(
+            'employee_id',
+            employee.ids,
+            datetime(2024, 1, 9, 6, 0),
+            datetime(2024, 1, 10, 6, 0),
+        )
+        self.assertEqual(progress_bar[employee.id]['max_value'], 8)
+
+        # Tests with the user in a different timezone
+        self.env.user.tz = 'UTC'
+        progress_bar = self.env['hr.attendance']._gantt_progress_bar(
+            'employee_id',
+            employee.ids,
+            datetime(2024, 1, 9, 0, 0),
+            datetime(2024, 1, 10, 0, 0),
+        )
+        self.assertEqual(progress_bar[employee.id]['max_value'], 8)
+
+    def test_gantt_progress_bar_overnight_attendance(self):
+        """Check that an attendance crossing the bounds of the displayed period counts, in each period, for its
+        part inside the period (lunch break removed), on both sides of UTC."""
+        def to_utc(tz, *args):
+            return timezone(tz).localize(datetime(*args)).astimezone(utc).replace(tzinfo=None)
+
+        def progress_value(employee, tz, start, stop):
+            progress_bar = self.env['hr.attendance']._gantt_progress_bar(
+                'employee_id', employee.ids, to_utc(tz, *start), to_utc(tz, *stop))
+            return progress_bar[employee.id]['value']
+
+        std_calendar = self.env.ref('resource.resource_calendar_std')  # 8-12 and 13-17 from Monday to Friday
+        for tz in ('America/New_York', 'UTC', 'Pacific/Auckland'):
+            with self.subTest(tz=tz):
+                self.env.user.tz = tz
+                employee = self.env['hr.employee'].create({
+                    'name': f'Night Employee {tz}',
+                    'tz': tz,
+                    'resource_calendar_id': std_calendar.copy({'tz': tz}).id,
+                })
+                self.env['hr.attendance'].create([{
+                    # Monday 22:00 to Tuesday 06:00
+                    'employee_id': employee.id,
+                    'check_in': to_utc(tz, 2024, 1, 8, 22),
+                    'check_out': to_utc(tz, 2024, 1, 9, 6),
+                }, {
+                    # Wednesday 22:00 to Friday 06:00
+                    'employee_id': employee.id,
+                    'check_in': to_utc(tz, 2024, 1, 10, 22),
+                    'check_out': to_utc(tz, 2024, 1, 12, 6),
+                }, {
+                    # Sunday 22:00 to Monday 06:00
+                    'employee_id': employee.id,
+                    'check_in': to_utc(tz, 2024, 1, 14, 22),
+                    'check_out': to_utc(tz, 2024, 1, 15, 6),
+                }])
+                self.assertEqual(progress_value(employee, tz, (2024, 1, 8), (2024, 1, 9)), 2)
+                self.assertEqual(progress_value(employee, tz, (2024, 1, 9), (2024, 1, 10)), 6)
+                # the whole Thursday minus the lunch break
+                self.assertEqual(progress_value(employee, tz, (2024, 1, 11), (2024, 1, 12)), 23)
+                self.assertEqual(progress_value(employee, tz, (2024, 1, 8), (2024, 1, 15)), 2 + 6 + 2 + 23 + 6 + 2)
+                self.assertEqual(progress_value(employee, tz, (2024, 1, 15), (2024, 1, 22)), 6)
+
+        # The days of the user and of the employee differ: the attendance is split at the midnight of the user,
+        # which is noon (the start of the lunch break) for the employee.
+        self.env.user.tz = 'Europe/Brussels'
+        employee = self.env['hr.employee'].create({
+            'name': 'Auckland Employee',
+            'tz': 'Pacific/Auckland',
+            'resource_calendar_id': std_calendar.copy({'tz': 'Pacific/Auckland'}).id,
+        })
+        attendance = self.env['hr.attendance'].create({
+            'employee_id': employee.id,
+            'check_in': to_utc('Pacific/Auckland', 2024, 1, 8, 9),
+            'check_out': to_utc('Pacific/Auckland', 2024, 1, 8, 17),
+        })
+        self.assertEqual(attendance.worked_hours, 7)
+        self.assertEqual(progress_value(employee, 'Europe/Brussels', (2024, 1, 7), (2024, 1, 8)), 3)
+        self.assertEqual(progress_value(employee, 'Europe/Brussels', (2024, 1, 8), (2024, 1, 9)), 4)
+
+    def test_gantt_rows_exclude_archived_amployee(self):
+        emp1 = self.env['hr.employee'].create({'name': 'Employee 1'})
+        emp2 = self.env['hr.employee'].create({'name': 'Employee 2'})
+        gantt_context = {
+            'gantt_start_date': '2026-02-10',
+            'group_by': ['employee_id'],
+            'user_domain': [],
+        }
+        gantt_domain = [
+            '&',
+            ['check_in', '<', '2026-02-10 23:00:00'],
+            '|',
+            '&',
+            ['check_in', '<', '2026-02-10 12:00:30'],
+            ['check_out', '=', False],
+            ['check_out', '>', '2026-02-09 23:00:00']
+        ]
+        gantt_read_specification = {
+            'display_name': {},
+            'check_in': {},
+            'check_out': {},
+            'employee_id': {
+            'fields': {
+                'display_name': {}
+            }
+            },
+            'color': {},
+            'overtime_progress': {}
+        }
+        self.env['hr.attendance'].create({
+            'employee_id': emp1.id,
+            'check_in': datetime(2026, 1, 9, 8, 0, 0),
+            'check_out': datetime(2026, 1, 9, 17, 0, 0)
+        })
+        self.env['hr.attendance'].create({
+            'employee_id': emp2.id,
+            'check_in': datetime(2026, 1, 9, 8, 0, 0),
+            'check_out': datetime(2026, 1, 9, 17, 0, 0)
+        })
+        emp2.active = False
+        gaant_data = self.env['hr.attendance'].with_context(**gantt_context).get_gantt_data(
+            domain=gantt_domain,
+            groupby=['employee_id'],
+            read_specification=gantt_read_specification,
+            start_date='2026-02-10',
+            stop_date='2026-03-10',
+            unavailability_fields=['employee_id'],
+            scale='day',
+        )['groups']
+        rows = [employee['employee_id'][0] for employee in gaant_data]
+        self.assertIn(emp1.id, rows)
+        self.assertNotIn(emp2.id, rows)
+
+    def test_attendance_gantt_unavailabilities_flexible_employee(self):
+        employee = self.env['hr.employee'].create({
+            'name': 'Test Employee',
+            'tz': 'UTC',
+            'date_version': date(2019, 1, 1),
+            'contract_date_start': date(2019, 1, 1),
+        })
+
+        flexible_calendar = self.env['resource.calendar'].create({
+            'name': 'Flex Calendar',
+            'tz': 'UTC',
+            'flexible_hours': True,
+            'hours_per_day': 8,
+            'hours_per_week': 40,
+            'full_time_required_hours': 40,
+            'attendance_ids': [],
+        })
+        employee.resource_id.calendar_id = flexible_calendar
+
+        unavailabilities = self.env['hr.attendance']._gantt_unavailability(
+            'employee_id',
+            [employee.id],
+            datetime(2019, 1, 1),
+            datetime(2019, 1, 7),
+            'week',
+        )
+        self.assertEqual(unavailabilities[employee.id], [])
+
+        public_holiday = self.env['resource.calendar.leaves'].create({
+            'name': 'Public Holiday',
+            'date_from': datetime(2019, 1, 5, 0, 0, 0),
+            'date_to': datetime(2019, 1, 5, 23, 59, 59),
+        })
+
+        unavailabilities = self.env['hr.attendance']._gantt_unavailability(
+            'employee_id',
+            [employee.id],
+            datetime(2019, 1, 1),
+            datetime(2019, 1, 7),
+            'week',
+        )
+        self.assertEqual(unavailabilities[employee.id][0]['start'], public_holiday.date_from.astimezone(utc))
+        self.assertEqual(unavailabilities[employee.id][0]['stop'], public_holiday.date_to.astimezone(utc))
+
+    def test_gantt_unavailability_duration_based(self):
+        """
+        For an employee on a duration-based schedule, he should be available for the whole day
+        """
+
+        duration_calendar = self.env['resource.calendar'].create({
+            'name': 'Duration-based 8h Calendar',
+            'duration_based': True,
+            'hours_per_day': 8.0,
+            'tz': 'Europe/Brussels',
+            'attendance_ids': [
+                (0, 0, {'name': 'Monday Morning', 'dayofweek': '0', 'duration_hours': 4, 'day_period': 'morning'}),
+                (0, 0, {'name': 'Monday Afternoon', 'dayofweek': '0', 'duration_hours': 4, 'day_period': 'afternoon'}),
+                (0, 0, {'name': 'Tuesday', 'dayofweek': '1', 'duration_hours': 8, 'day_period': 'full_day'}),
+                (0, 0, {'name': 'Wednesday', 'dayofweek': '2', 'duration_hours': 8, 'day_period': 'full_day'}),
+                (0, 0, {'name': 'Thursday', 'dayofweek': '3', 'duration_hours': 8, 'day_period': 'full_day'}),
+                (0, 0, {'name': 'Friday', 'dayofweek': '4', 'duration_hours': 8, 'day_period': 'full_day'}),
+            ],
+        })
+
+        employee = self.env['hr.employee'].create({
+            'name': 'Duration Based Employee',
+            'date_version': date(2026, 3, 1),
+            'contract_date_start': date(2026, 3, 1),
+            'contract_date_end': date(2026, 7, 29),
+            'wage': 1000,
+            'resource_calendar_id': duration_calendar.id,
+            'tz': 'Europe/Brussels',
+        })
+        tz = timezone(duration_calendar.tz)
+        # When no leaves are taken , the whole day should be available
+        unavailabilities = self.env['hr.attendance']._gantt_unavailability(
+            'employee_id',
+            [employee.id],
+            tz.localize(datetime(2026, 3, 16, 0, 0)),
+            tz.localize(datetime(2026, 3, 20, 0, 0)),
+            'day',
+        )
+        self.assertEqual(unavailabilities[employee.id], [])
+
+    def test_gantt_flexible_part_time_schedule(self):
+        flexible_calendar = self.env['resource.calendar'].create([
+            {
+                'name': 'Test Flexible Calendar',
+                'tz': 'UTC',
+                'company_id': False,
+                'full_time_required_hours': 40.0,
+                'hours_per_day': 8.0,
+                'hours_per_week': 24.0,
+                'flexible_hours': True,
+            }])
+        employee = self.env['hr.employee'].create([{'name': 'Employee Test', 'resource_calendar_id': flexible_calendar.id}])
+
+        interval = self.env['hr.attendance']._gantt_progress_bar(
+            'employee_id',
+            [employee.id],
+            datetime(2024, 1, 8),
+            datetime(2024, 1, 15),
+        )
+
+        self.assertEqual(interval[employee.id]['max_value'], 24.0)
+
+    def test_attendances_intervals_different_timezones(self):
+        """
+        Checks that if a flexible schedule has an attendance of 40 hours per week, the expected hours for a week
+        stay at 40 hours, even if we change the timezone.
+        """
+        calendar = self.env['resource.calendar'].sudo().create({
+            'company_id': self.env.company.id,
+            'name': 'Flexible 40h/week',
+            'tz': 'Europe/Brussels',
+            'hours_per_day': 8.0,
+            'hours_per_week': 40.0,
+            'full_time_required_hours': 40.0,
+            'flexible_hours': True,
+            'schedule_type': 'flexible',
+        })
+        employee = self.env['hr.employee'].create({
+            'name': 'Test',
+            'contract_date_start': '2026-02-01',
+            'resource_calendar_id': calendar.id,
+            'tz': 'America/Recife'
+        })
+        interval_west = self.env['hr.attendance']._gantt_progress_bar(
+            'employee_id',
+            [employee.id],
+            datetime(2024, 1, 8),
+            datetime(2024, 1, 15),
+        )
+        self.assertAlmostEqual(interval_west[employee.id]['max_value'], 40)
+        employee.write({'tz': 'UTC'})
+        interval_central = self.env['hr.attendance']._gantt_progress_bar(
+            'employee_id',
+            [employee.id],
+            datetime(2024, 1, 8),
+            datetime(2024, 1, 15),
+        )
+        self.assertAlmostEqual(interval_central[employee.id]['max_value'], 40)
+        employee.write({'tz': 'Asia/Pyongyang'})
+        interval_east = self.env['hr.attendance']._gantt_progress_bar(
+            'employee_id',
+            [employee.id],
+            datetime(2024, 1, 8),
+            datetime(2024, 1, 15),
+        )
+        self.assertAlmostEqual(interval_east[employee.id]['max_value'], 40)
+
+    def test_time_off_hours_with_flex_schedule_timezone(self):
+        """
+        Checks that the start and end hours of a time off shown in the attendance calendar taken under a flexible
+        schedule with a timezone other than UTC are correct. When the schedule is flexible, the hours from midnight to
+        midnight the next day should be grayed out.
+        """
+        tz = timezone('Europe/Brussels')
+        employee = self.env['hr.employee'].create({
+            'name': 'Test Employee',
+            'tz': 'Europe/Brussels',
+            'date_version': date(2019, 1, 1),
+            'contract_date_start': date(2019, 1, 1),
+        })
+        flexible_calendar = self.env['resource.calendar'].create({
+            'name': 'Flex Calendar',
+            'tz': 'Europe/Brussels',
+            'flexible_hours': True,
+            'hours_per_day': 8,
+            'full_time_required_hours': 40,
+            'attendance_ids': [],
+        })
+        self.env['resource.calendar.leaves'].create({
+            'name': 'Time off',
+            'resource_id': employee.resource_id.id,
+            'date_from': datetime(2019, 1, 5, 8, 0, 0),
+            'date_to': datetime(2019, 1, 5, 16, 0, 0),
+        })
+        employee.resource_id.calendar_id = flexible_calendar
+        unavailabilities = self.env['hr.attendance']._gantt_unavailability(
+            'employee_id',
+            [employee.id],
+            tz.localize(datetime(2019, 1, 5, 0, 0)),
+            tz.localize(datetime(2019, 1, 5, 23, 59, 59)),
+            'day',
+        )
+        self.assertEqual(unavailabilities[employee.id][0]['start'], datetime(2019, 1, 4, 23, 0).astimezone(utc))
+        self.assertEqual(unavailabilities[employee.id][0]['stop'], datetime(2019, 1, 5, 22, 59, 59).astimezone(utc))

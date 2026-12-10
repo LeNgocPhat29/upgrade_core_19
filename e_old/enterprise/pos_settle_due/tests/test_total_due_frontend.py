@@ -156,3 +156,50 @@ class TestPointOfSaleFlow(TestPointOfSaleHttpCommon):
         with patch.object(PosConfig, 'get_limited_partners_loading', mocked_get_limited_partners_loading):
             self.main_pos_config.open_ui()
             self.start_tour("/pos/ui/%d" % self.main_pos_config.id, 'SettleDueAmountMoreCustomers', login="pos_user")
+
+    def test_pos_settling_account_resets_on_payment_screen_unmount(self):
+        """
+        Test that the variable is_settling_account resets to false
+        if payment is not completed or user returns back to product screen
+        """
+        self.main_pos_config.open_ui()
+        self.start_tour(
+            "/pos/ui/%d" % self.main_pos_config.id,
+            'test_pos_settling_account_resets_on_payment_screen_unmount',
+            login="accountman"
+        )
+
+    def test_settle_account_due_with_refund(self):
+        self.partner_test_a = self.env["res.partner"].create({"name": "A Partner"})
+        self.main_pos_config.settle_due_product_id.taxes_id = False
+        self.customer_account_payment_method = self.env['pos.payment.method'].create({
+            'name': 'Customer Account',
+            'split_transactions': True,
+        })
+        self.main_pos_config.write({'payment_method_ids': [(4, self.customer_account_payment_method.id)]})
+        self.main_pos_config.open_ui()
+        self.start_pos_tour("test_settle_account_due_with_refund", login="accountman")
+
+    def test_cached_partner_moved_to_other_company(self):
+        """ Partners cached in the PoS and later moved to a company the cashier
+        cannot access must not break the PoS boot. """
+        other_company = self.env['res.company'].create({'name': 'Other Company'})
+        partner = self.env['res.partner'].create({'name': 'AAA Partner'})
+        self.env['res.partner'].create({'name': 'AAA Child', 'parent_id': partner.id})
+
+        PosSession = self.env.registry['pos.session']
+        load_data_params = PosSession.load_data_params
+        load_count = 0
+
+        def patched_load_data_params(session):
+            nonlocal load_count
+            load_count += 1
+            if load_count == 2:  # page reloaded: move the cached partners to the other company
+                session.env['res.partner'].sudo().browse(partner.id).company_id = other_company
+                session.env.flush_all()
+            return load_data_params(session)
+
+        self.main_pos_config.with_user(self.pos_user).open_ui()
+        with patch.object(PosSession, 'load_data_params', patched_load_data_params):
+            self.start_pos_tour('pos_settle_due_cached_partner_other_company')
+        self.assertEqual(load_count, 2)

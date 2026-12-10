@@ -3,13 +3,14 @@
 # * delivery_dhl_rest
 #
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
+# "Noemi Pla Garcia (nopl)" <nopl@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server saas~18.4+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:43+0000\n"
-"PO-Revision-Date: 2025-09-18 02:43+0000\n"
-"Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
+"POT-Creation-Date: 2026-10-23 17:42+0000\n"
+"PO-Revision-Date: 2026-12-04 23:27+0000\n"
+"Last-Translator: \"Noemi Pla Garcia (nopl)\" <nopl@odoo.com>\n"
 "Language-Team: Spanish <https://translate.odoo.com/projects/odoo-19/"
 "delivery_dhl_rest/es/>\n"
 "Language: es\n"
@@ -17,7 +18,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: delivery_dhl_rest
 #: model:ir.model.fields.selection,name:delivery_dhl_rest.selection__delivery_carrier__dhl_product_code__0
@@ -152,7 +153,7 @@ msgstr "Transportista"
 #. module: delivery_dhl_rest
 #: model:ir.model.fields,help:delivery_dhl_rest.field_delivery_carrier__dhl_dutiable
 msgid "Check this if your package is dutiable."
-msgstr "Compruébelo si su paquete es imponible."
+msgstr "Marca esta opción si tu paquete está sujeto a derechos de aduana."
 
 #. module: delivery_dhl_rest
 #. odoo-python
@@ -213,6 +214,18 @@ msgid "DHL BE"
 msgstr "DHL BE"
 
 #. module: delivery_dhl_rest
+#. odoo-python
+#: code:addons/delivery_dhl_rest/models/delivery_dhl.py:0
+msgid "DHL Commercial Invoice"
+msgstr "Factura comercial de DHL"
+
+#. module: delivery_dhl_rest
+#. odoo-python
+#: code:addons/delivery_dhl_rest/models/delivery_dhl.py:0
+msgid "DHL Commercial Invoice (return)"
+msgstr "Factura comercial de DHL (devolución)"
+
+#. module: delivery_dhl_rest
 #: model_terms:ir.ui.view,arch_db:delivery_dhl_rest.view_delivery_carrier_form_with_provider_dhl
 msgid "DHL Configuration"
 msgstr "Configuración de DHL"
@@ -251,12 +264,12 @@ msgstr "Pago de impuestos DHL"
 #: model:ir.model.fields,field_description:delivery_dhl_rest.field_delivery_carrier__display_name
 #: model:ir.model.fields,field_description:delivery_dhl_rest.field_stock_package_type__display_name
 msgid "Display Name"
-msgstr "Nombre para mostrar"
+msgstr "Nombre a mostrar"
 
 #. module: delivery_dhl_rest
 #: model:ir.model.fields,field_description:delivery_dhl_rest.field_delivery_carrier__dhl_dutiable
 msgid "Dutiable Material"
-msgstr "Material imponible"
+msgstr "Material sujeto a derechos de aduana"
 
 #. module: delivery_dhl_rest
 #: model_terms:ir.ui.view,arch_db:delivery_dhl_rest.view_delivery_carrier_form_with_provider_dhl
@@ -480,6 +493,8 @@ msgid ""
 "should try with another DHL product, or select a delivery method with no "
 "insurance."
 msgstr ""
+"El seguro de envío no está disponible entre el origen y el destino. Prueba "
+"con otro producto de DHL o selecciona un método de entrega sin seguro."
 
 #. module: delivery_dhl_rest
 #: model:ir.model,name:delivery_dhl_rest.model_delivery_carrier
@@ -490,7 +505,7 @@ msgstr "Métodos de envío"
 #. odoo-python
 #: code:addons/delivery_dhl_rest/models/dhl_request.py:0
 msgid "Something went wrong, please try again later!!"
-msgstr "Ocurrió un error, vuelva a intentarlo más tarde."
+msgstr "Se ha producido un error. Vuelve a intentarlo más tarde."
 
 #. module: delivery_dhl_rest
 #: model:ir.model,name:delivery_dhl_rest.model_stock_package_type
@@ -545,12 +560,6 @@ msgid ""
 msgstr ""
 "No se puede crear el paquete porque el peso total de los productos en el "
 "albarán es 0.0 %s"
-
-#. module: delivery_dhl_rest
-#. odoo-python
-#: code:addons/delivery_dhl_rest/models/delivery_dhl.py:0
-msgid "The planned date for the shipment must be in the future."
-msgstr "La fecha planificada para el envío debe ser en el futuro."
 
 #. module: delivery_dhl_rest
 #. odoo-python
@@ -612,3 +621,15 @@ msgstr "Z - Cargos en destino"
 #: model:ir.model.fields.selection,name:delivery_dhl_rest.selection__delivery_carrier__dhl_label_image_format__zpl2
 msgid "ZPL2"
 msgstr "ZPL2"
+
+#~ msgid ""
+#~ " Extra Info: The scheduled time for the shipment was either not set or "
+#~ "was in the past, so DHL has been sent a planned shipping time of one hour "
+#~ "from now"
+#~ msgstr ""
+#~ " Información adicional: la hora programada para el envío no estaba "
+#~ "configurada o ya había pasado, por lo que se ha enviado a DHL una hora de "
+#~ "envío prevista para dentro de una hora"
+
+#~ msgid "The planned date for the shipment must be in the future."
+#~ msgstr "La fecha planificada para el envío debe ser en el futuro."

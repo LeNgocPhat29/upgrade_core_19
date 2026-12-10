@@ -1,6 +1,7 @@
 import { FormController } from '@web/views/form/form_controller';
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { useService } from "@web/core/utils/hooks";
+import { user } from "@web/core/user";
 import { _t } from "@web/core/l10n/translation";
 import { preSuperSetupFolder } from "@documents/views/hooks";
 
@@ -20,7 +21,8 @@ export class FolderFormController extends FormController {
         const { activeActions } = this.archInfo;
         return {
             duplicate: {
-                isAvailable: () => activeActions.create && activeActions.duplicate,
+                isAvailable: () =>
+                    user.isInternalUser && activeActions.create && activeActions.duplicate,
                 sequence: 30,
                 icon: "fa fa-clone",
                 description: _t("Duplicate"),

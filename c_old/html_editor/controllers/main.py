@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 from odoo import _, http, tools, SUPERUSER_ID
 from odoo.addons.html_editor.tools import get_video_url_data
 from odoo.exceptions import UserError, MissingError, AccessError
+from odoo.fields import Domain
 from odoo.http import request
 from odoo.tools.image import image_process, image_data_uri, binary_to_image, get_webp_size
 from odoo.tools.mimetypes import guess_mimetype
@@ -333,10 +334,22 @@ class HTML_Editor(http.Controller):
         if not attachment:
             # Find attachment by url. There can be multiple matches because of default
             # snippet images referencing the same image in /static/, so we limit to 1
-            attachment = request.env['ir.attachment'].search([
-                '|', ('url', '=like', src), ('url', '=like', '%s?%%' % src),
-                ('mimetype', 'in', list(SUPPORTED_IMAGE_MIMETYPES.keys())),
-            ], limit=1)
+            attachment = request.env['ir.attachment'].search(
+                Domain.AND([
+                    Domain.OR([
+                        Domain('url', '=like', src),
+                        Domain('url', '=like', '%s?%%' % src),
+                    ]),
+                    Domain.OR([
+                        Domain('mimetype', 'in', list(SUPPORTED_IMAGE_MIMETYPES.keys())),
+                        # Add mimetype with optional parameters:
+                        # e.g: `image/svg+xml; charset=utf-8`
+                        *[
+                            Domain('mimetype', '=like', image_mimetype + ';%')
+                            for image_mimetype in SUPPORTED_IMAGE_MIMETYPES
+                        ],
+                    ]),
+                ]), limit=1)
         if not attachment:
             return {
                 'attachment': False,
@@ -396,8 +409,12 @@ class HTML_Editor(http.Controller):
         Creates a modified copy of an attachment and returns its image_src to be
         inserted into the DOM.
         """
+        format_error_msg = _("Uploaded image's format is not supported. Try with: %s", ', '.join(SUPPORTED_IMAGE_MIMETYPES.values()))
+        if mimetype and mimetype not in SUPPORTED_IMAGE_MIMETYPES:
+            return {'error': format_error_msg}
         self._clean_context()
         attachment = request.env['ir.attachment'].browse(attachment.id)
+        original_attachment = attachment
         if not data and attachment.datas:
             data = attachment.datas
 
@@ -409,6 +426,7 @@ class HTML_Editor(http.Controller):
             'mimetype': mimetype or attachment.mimetype,
             'name': name or attachment.name,
             'res_id': 0,
+            'url': False,
         }
         if fields['res_model'] == 'ir.ui.view':
             fields['res_id'] = 0
@@ -418,7 +436,7 @@ class HTML_Editor(http.Controller):
             fields['name'] = re.sub(r'\.(jpe?g|png)$', '.webp', fields['name'], flags=re.I)
 
         existing_attachment = get_existing_attachment(request.env['ir.attachment'], fields)
-        if existing_attachment and not existing_attachment.url:
+        if existing_attachment:
             attachment = existing_attachment
         else:
             # Restricted editors can handle attachments related to records to
@@ -432,10 +450,15 @@ class HTML_Editor(http.Controller):
             # empty record set.
             request.env[fields['res_model']].browse(fields['res_id']).check_access('write')
 
-            # Sudo because restricted editor will not be able to copy the record
-            attachment = attachment.sudo().copy(fields).sudo(False)
+            attachment = attachment.copy(fields)
+            self._handle_modified_attachment(original_attachment, attachment)
             # Override mimetype with SUPERUSER if it was forced to plain text
             if attachment.mimetype == 'text/plain' != fields['mimetype']:
+                mimetype_exempt = any(
+                    request.env.user.has_group(group) for group in attachment._get_mimetype_exempt_groups()
+                )
+                if not mimetype_exempt:
+                    request.env['ir.ui.view'].sudo(False).check_access_rights('write')
                 attachment.with_user(SUPERUSER_ID).mimetype = fields['mimetype']
 
         if alt_data:
@@ -461,24 +484,15 @@ class HTML_Editor(http.Controller):
                         'mimetype': 'image/jpeg',
                     }])
 
-        if attachment.url:
-            # Don't keep url if modifying static attachment because static images
-            # are only served from disk and don't fallback to attachments.
-            if re.match(r'^/\w+/static/', attachment.url):
-                attachment.url = None
-            # Uniquify url by adding a path segment with the id before the name.
-            # This allows us to keep the unsplash url format so it still reacts
-            # to the unsplash beacon.
-            else:
-                url_fragments = attachment.url.split('/')
-                url_fragments.insert(-1, str(attachment.id))
-                attachment.url = '/'.join(url_fragments)
-
         if attachment.public:
             return attachment.image_src
 
         attachment.generate_access_token()
         return '%s?access_token=%s' % (attachment.image_src, attachment.access_token)
+
+    def _handle_modified_attachment(self, original_attachment, new_attachment):
+        # To be overriden
+        pass
 
     @http.route(['/web_editor/save_library_media', '/html_editor/save_library_media'], type='jsonrpc', auth='user', methods=['POST'])
     def save_library_media(self, media):
@@ -526,7 +540,7 @@ class HTML_Editor(http.Controller):
                 attachment = IrAttachment.with_user(SUPERUSER_ID).create(attachment_data)
             if media[id]['is_dynamic_svg']:
                 colorParams = werkzeug.urls.url_encode(media[id]['dynamic_colors'])
-                attachment['url'] = '/html_editor/shape/illustration/%s?%s' % (slug(attachment), colorParams)
+                attachment.sudo().url = '/html_editor/shape/illustration/%s?%s' % (slug(attachment), colorParams)
             attachments.append(attachment._get_media_info())
 
         return attachments
@@ -553,6 +567,13 @@ class HTML_Editor(http.Controller):
                 ], limit=1)
                 if not attachment:
                     raise werkzeug.exceptions.NotFound()
+
+            if not re.match(r'^image\/svg\+xml(;.*)?$', attachment.mimetype):
+                return request.make_response(attachment.raw, [
+                    ('Content-type', attachment.mimetype),
+                    ('Cache-control', 'max-age=%s' % http.STATIC_CACHE_LONG),
+                ])
+
             svg = attachment.raw.decode('utf-8')
         else:
             # Used for compatibility
@@ -622,6 +643,8 @@ class HTML_Editor(http.Controller):
 
     @http.route(["/web_editor/generate_text", "/html_editor/generate_text"], type="jsonrpc", auth="user")
     def generate_text(self, prompt, conversation_history):
+        if not request.env.user._is_internal():
+            raise AccessError(_("Only internal users can use AI text generation."))
         try:
             IrConfigParameter = request.env['ir.config_parameter'].sudo()
             olg_api_endpoint = IrConfigParameter.get_param('html_editor.olg_api_endpoint', DEFAULT_OLG_ENDPOINT)
@@ -710,14 +733,16 @@ class HTML_Editor(http.Controller):
 
             record = model.browse(record_id)
 
-            result = {}
-            if 'description' in record:
-                result['description'] = html.fromstring(record.description).text_content() if record.description else ""
+            description_field = 'description' if 'description' in record else None
+            name_field = 'link_preview_name' if 'link_preview_name' in record else 'display_name'
 
-            if 'link_preview_name' in record:
-                result['link_preview_name'] = record.link_preview_name
-            elif 'display_name' in record:
-                result['display_name'] = record.display_name
+            record.read([field for field in (description_field, name_field) if field])
+
+            result = {name_field: record[name_field]}
+
+            if description_field:
+                description = record[description_field]
+                result[description_field] = html.fromstring(description).text_content() if description else ""
 
             return result
         except (MissingError) as e:

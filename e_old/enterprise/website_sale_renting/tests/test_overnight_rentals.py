@@ -3,6 +3,7 @@
 from freezegun import freeze_time
 from unittest.mock import patch
 
+from odoo import fields
 from odoo.fields import Command
 from odoo.tests import HttpCase, tagged
 from odoo.addons.website_sale.tests.common import MockRequest
@@ -99,6 +100,24 @@ class TestOvernightRental(HttpCase, TestWebsiteSaleRentingCommon):
                     self.assertEqual(start_date.hour, 5)  # 5h (midnight in UTC-5)
                     self.assertEqual(end_date.hour, 4)  # 4h59 (midnight - 1 in UTC-5)
 
+            # Don't recompute default dates when existing
+            with MockRequest(self.env, website=self.website) as request:
+                with patch.object(request, 'cookies', {'tz': 'Europe/Brussels'}):
+                    existing_start_date = fields.Datetime.to_datetime("2025-01-01 19:19:19")
+                    existing_end_date = fields.Datetime.to_datetime("2025-01-02 11:11:11")
+                    start_date, end_date = (
+                        self.hotel_room_early_check_in.product_tmpl_id._get_default_renting_dates(
+                            start_date=existing_start_date,
+                            end_date=existing_end_date,
+                            duration=24,
+                            unit='hour',
+                            pickup_time=15,
+                            return_time=10,
+                        )
+                    )
+                    self.assertEqual(start_date, existing_start_date)
+                    self.assertEqual(end_date, existing_end_date)
+
     def test_rental_order_created_with_pickup_return_times(self):
         """Test that the hours on the rental order are correctly taking the pickup/return times."""
         with freeze_time("2025-01-01"):
@@ -114,3 +133,19 @@ class TestOvernightRental(HttpCase, TestWebsiteSaleRentingCommon):
                 ro._cart_add(product_id=self.hotel_room_early_check_in.id, quantity=1, start_date=start_date, end_date=end_date)
                 self.assertEqual(ro.rental_start_date.hour, 14)
                 self.assertEqual(ro.rental_return_date.hour, 9)
+
+    @freeze_time("2025-01-01")
+    def test_default_renting_dates_keep_utc_offset_on_product_page(self):
+        """The product page inputs are read in the browser timezone before the daterange picker
+        formats them, so the default renting dates must be rendered with their UTC offset."""
+        with (
+            MockRequest(self.env, website=self.website) as request,
+            patch.object(request, 'cookies', {'tz': 'Europe/Brussels'}),
+        ):
+            combination_info = self.bike_for_a_day.product_tmpl_id._get_combination_info()
+            self.assertEqual(
+                str(combination_info['default_start_date']), '2025-01-01 23:00:00+00:00',
+            )
+            self.assertEqual(
+                str(combination_info['default_end_date']), '2025-01-02 22:59:59+00:00',
+            )

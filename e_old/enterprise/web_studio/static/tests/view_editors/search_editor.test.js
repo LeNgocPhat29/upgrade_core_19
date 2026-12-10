@@ -367,3 +367,71 @@ test("integer field can be dropped in 'Group by' sections", async () => {
     expect.verifySteps(["edit_view"]);
     expect(".o-web-studio-search--groupbys [data-studio-xpath]").toHaveCount(1);
 });
+
+test("ignore searchpanel fields in autocompletion container", async () => {
+    Partner._fields.parent_id = fields.Many2one({ string: "Parent", relation: "partner" });
+
+    await mountViewEditor({
+        type: "search",
+        resModel: "partner",
+        arch: `
+            <search>
+                <field name="display_name"/>
+                <searchpanel>
+                    <field name="parent_id" string="Categories"/>
+                    <field name="display_name" string="Tags" select="multi"/>
+                </searchpanel>
+            </search>
+        `,
+    });
+
+    onRpc("/web_studio/edit_view", async (request) => {
+        expect.step("edit_view");
+        const { params } = await request.json();
+        expect(params.operations).toEqual([
+            {
+                type: "add",
+                target: {
+                    tag: "field",
+                    attrs: { name: "display_name" },
+                    xpath_info: [
+                        { tag: "search", indice: 1 },
+                        { tag: "field", indice: 1 },
+                    ],
+                },
+                position: "after",
+                node: {
+                    tag: "field",
+                    attrs: { name: "parent_id" },
+                },
+            },
+        ]);
+        const arch = `
+            <search>
+                <field name="display_name"/>
+                <field name="parent_id"/>
+                <searchpanel>
+                    <field name="parent_id" string="Categories"/>
+                    <field name="display_name" string="Tags" select="multi"/>
+                </searchpanel>
+            </search>
+        `;
+        return editView(params, "search", arch);
+    });
+
+    // Only top-level <search> fields appear under Autocompletion Fields
+    expect(".o_web_studio_search_autocompletion_container [data-studio-xpath]").toHaveCount(1);
+    expect(".o_web_studio_search_autocompletion_container [data-studio-xpath]").toHaveText(
+        "Display name"
+    );
+
+    // Drag an existing field to the bottom hook of Autocompletion Fields
+    await contains(
+        `.o_web_studio_sidebar .o_web_studio_existing_fields > .o-draggable[data-drop='${JSON.stringify(
+            { fieldName: "parent_id" }
+        )}']`
+    ).dragAndDrop(".o_web_studio_search_autocompletion_container .o_web_studio_hook:last");
+
+    expect.verifySteps(["edit_view"]);
+    expect(".o_web_studio_search_autocompletion_container [data-studio-xpath]").toHaveCount(2);
+});

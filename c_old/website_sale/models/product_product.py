@@ -5,6 +5,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 from odoo.http import request
 from odoo.tools import float_round
+from odoo.tools.urls import urljoin as url_join
 
 
 class ProductProduct(models.Model):
@@ -24,6 +25,9 @@ class ProductProduct(models.Model):
         string="Base Unit Count",
         help="Display base unit price on your eCommerce pages. Set to 0 to hide it for this"
              " product.",
+        # Force NUMERIC with unlimited precision, as for `uom.uom.relative_factor`,
+        # to support very small ratios, e.g. one unit in a box of 10000.
+        digits=0,
         required=True,
         default=1,
     )
@@ -164,7 +168,7 @@ class ProductProduct(models.Model):
         self.ensure_one()
 
         product_price = request.pricelist._get_product_price(
-            self, quantity=1, target_currency=website.currency_id
+            self, quantity=1, currency=website.currency_id
         )
         # Use sudo to access cross-company taxes.
         product_taxes_sudo = self.sudo().taxes_id._filter_taxes_by_company(self.env.company)
@@ -178,7 +182,7 @@ class ProductProduct(models.Model):
             '@context': 'https://schema.org',
             '@type': 'Product',
             'name': self.with_context(display_default_code=False).display_name,
-            'url': f'{base_url}{self.website_url}',
+            'url': url_join(base_url, self.env['ir.http']._url_for(self.website_url)),
             'image': f'{base_url}{website.image_url(self, "image_1920")}',
             'offers': {
                 '@type': 'Offer',
@@ -195,6 +199,10 @@ class ProductProduct(models.Model):
                 'ratingValue': self.sudo().rating_avg,
                 'reviewCount': self.rating_count,
             }
+        if self.default_code:
+            markup_data['sku'] = self.default_code
+        if self.barcode:
+            markup_data['gtin'] = self.barcode
         return markup_data
 
     def _get_image_1920_url(self):
@@ -219,7 +227,7 @@ class ProductProduct(models.Model):
         return [
             self.env['website'].image_url(extra_image, 'image_1920')
             for extra_image in self.product_variant_image_ids + self.product_template_image_ids
-            if extra_image.image_128  # only images, no video urls
+            if not extra_image.video_url  # only images, no video thumbnails
         ]
 
     def write(self, vals):
@@ -231,3 +239,31 @@ class ProductProduct(models.Model):
                 ('order_id', 'any', [('website_id', '!=', False)]),
             ]).unlink()
         return super().write(vals)
+
+    def _mail_get_operation_for_mail_message_operation(self, message_operation):
+        if (
+            message_operation == 'create'
+            and not self.env.user._is_internal()
+            and (
+                self.env.user._is_public()
+                or not self.env['website'].is_view_active('website_sale.product_comment')
+            )
+        ):
+            return dict.fromkeys(self, 'write')
+        return super()._mail_get_operation_for_mail_message_operation(message_operation)
+
+    def _get_google_analytics_item(self):
+        """Return the product identity sent in every Google Analytics ecommerce event.
+
+        All events (`view_item`, `add_to_cart`, `purchase`, ...) must use these values, otherwise
+        GA4 reports split a single product into several rows.
+
+        :return: The `item_id`, `item_name` and `item_category` of the product.
+        :rtype: dict
+        """
+        self.ensure_one()
+        return {
+            'item_id': self.default_code or self.id,
+            'item_name': self.with_context(display_default_code=False).display_name,
+            'item_category': self.categ_id.name,
+        }

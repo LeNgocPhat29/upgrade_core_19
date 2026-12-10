@@ -156,6 +156,25 @@ class WhatsAppComposerInternals(WhatsAppComposerCase, CronMixinCase):
                 })
 
     @users('user_wa_admin')
+    def test_composer_free_text_variables_ordering(self):
+        """ Test that body variables are sent in the correct order """
+        template = self.template_with_10_body_variables
+        template.invalidate_recordset(['variable_ids'])
+        template.variable_ids[0].field_type = 'user_name'
+        expected_values = [f'demo value {index}' for index in range(1, 10)] + ['WhatsApp Wasin']
+        composer = self._instanciate_wa_composer_from_records(template, from_records=self.customers[0])
+        with self.mockWhatsappGateway():
+            composer.action_send_whatsapp_template()
+            self.assertWAMessage(
+                'sent',
+                fields_values={'body': f"<p>Hello I am {' '.join(expected_values)}</p>"},
+            )
+            self.assertListEqual(
+                [parameter['text'] for parameter in self._wa_msg_sent_vals[0]['components'][0]['parameters']],
+                expected_values,
+            )
+
+    @users('user_wa_admin')
     def test_composer_free_text_with_10_body_variables(self):
         """ Test free_text with 10 body variables """
         template = self.template_with_10_body_variables
@@ -284,22 +303,88 @@ class WhatsAppComposerInternals(WhatsAppComposerCase, CronMixinCase):
 
     @users('employee')
     def test_composer_tpl_button(self):
-        """ Test adding buttons on templates """
-        for button_values in [
-            {'button_type': 'quick_reply'},
-            {'button_type': 'phone_number', 'call_number': '+91 (835) 902-5723'},
-            {'button_type': 'url', 'website_url': 'https://www.odoo.com'},
+        """Check template buttons are sent with the right values from the composer."""
+        odoocom_button = {'name': 'odoocom_button', 'button_type': 'url', 'url_type': 'dynamic', 'website_url': 'https://www.odoo.com/'}
+        odolan_button = {'name': 'odolan_button', 'button_type': 'url', 'url_type': 'dynamic', 'website_url': 'https://www.odo.lan/test?val='}
+        field_button = {'name': 'field_button', 'button_type': 'url', 'url_type': 'dynamic', 'website_url': 'https://www.odoo.com/'}
+        for buttons, url_defaults, url_inputs, exp_sent_values in [
+            ([{'name': 'quick_reply', 'button_type': 'quick_reply'}], [], [], {}),
+            ([{'name': 'phone_number', 'button_type': 'phone_number', 'call_number': '+91 (835) 902-5723'}], [], [], {}),
+            ([{'name': 'single_url', 'button_type': 'url', 'website_url': 'https://www.odoo.com'}], [], [], {}),
+            # variables are ordered by name ('odolan_button' < 'odoocom_button') but buttons by sequence (0 < 1)
+            # check the variable input matches its button
+            (
+                [{**odoocom_button, 'sequence': 0}, {**odolan_button, 'sequence': 1}],
+                ['https://www.odoo.com/???', 'https://www.odo.lan/test?val=???'],
+                ['https://www.odoo.com/dyn1', 'https://www.odo.lan/test?val=dyn2'],
+                {0: 'dyn1', 1: 'dyn2'},
+            ),
+            # same as above but order matches, sanity check
+            (
+                [{**odoocom_button, 'sequence': 1}, {**odolan_button, 'sequence': 0}],
+                ['https://www.odo.lan/test?val=???', 'https://www.odoo.com/???'],
+                ['https://www.odo.lan/test?val=dyn1', 'https://www.odoo.com/dyn2'],
+                {0: 'dyn1', 1: 'dyn2'},
+            ),
+            # button using a field has no composer input
+            (
+                [{**field_button, 'sequence': 0}, {**odolan_button, 'sequence': 1}],
+                ['https://www.odo.lan/test?val=???'],
+                ['https://www.odo.lan/test?val=dyn1'],
+                {0: self.customers[0].name, 1: 'dyn1'},
+            ),
         ]:
-            with self.subTest(button_values=button_values):
+            with self.subTest(buttons=buttons):
                 self.template_basic.write({'button_ids': [(5, 0)]})
-                self._add_button_to_template(self.template_basic, f"Test {button_values['button_type']}", **button_values)
-
+                for button_values in buttons:
+                    self._add_button_to_template(self.template_basic, **button_values)
+                self.template_basic.button_ids.filtered(lambda btn: btn.name == 'field_button').variable_ids.write({
+                    'field_type': 'field', 'field_name': 'name',
+                })
+                # invalidate cache to force fetch in right order
+                self.template_basic.invalidate_recordset()
                 template = self.template_basic.with_env(self.env)
-                composer = self._instanciate_wa_composer_from_records(template, from_records=self.customers[0])
+                composer_form = self._wa_composer_form(template, from_records=self.customers[0])
+                url_fields = ['button_dynamic_url_1', 'button_dynamic_url_2']
+                self.assertEqual(composer_form.number_of_free_text_button, len(url_defaults))
+                for field, url_default in zip(url_fields, url_defaults):
+                    self.assertEqual(composer_form[field], url_default)
+                for field, url_input in zip(url_fields, url_inputs):
+                    composer_form[field] = url_input
                 with self.mockWhatsappGateway():
-                    composer.action_send_whatsapp_template()
+                    composer_form.save().action_send_whatsapp_template()
 
+                self.assertWASentButtonValues(exp_sent_values)
                 self.assertWAMessage()
+
+    @users('employee')
+    def test_composer_tpl_button_placeholder_validation(self):
+        """ Placeholder question marks in dynamic urls block manual sending but
+        should not break automated sending (e.g. sale order confirmation). """
+        self._add_button_to_template(
+            self.template_basic, 'odoocom_button', button_type='url', url_type='dynamic', website_url='https://www.odoo.com/',
+        )
+        template = self.template_basic.with_env(self.env)
+        composer = self._instanciate_wa_composer_from_records(template, from_records=self.customers[0])
+        self.assertEqual(composer.button_dynamic_url_1, 'https://www.odoo.com/???')
+
+        for input_url, sent_value, error_message in [
+            ('https://www.odoo.com/???', '???', 'You must replace the placeholder in dynamic urls: https://www.odoo.com/???'),
+            ('https://www.odoo.com/', '', 'You must replace the placeholder in dynamic urls: https://www.odoo.com/'),
+            # only the button url is removed when sending, other values are sent as is
+            ('campaign_1', 'campaign_1', 'Button URL campaign_1 must start with https://www.odoo.com/, only replace the placeholder.'),
+        ]:
+            with self.subTest(input_url=input_url):
+                composer.button_dynamic_url_1 = input_url
+                with self.mockWhatsappGateway(), self.assertRaises(exceptions.ValidationError) as error:
+                    composer.action_send_whatsapp_template()
+                self.assertEqual(str(error.exception), error_message)
+                self.assertEqual(len(self._new_wa_msg), 0)
+
+                with self.mockWhatsappGateway():
+                    composer._send_whatsapp_template()
+                self.assertEqual(len(self._new_wa_msg), 1)
+                self.assertWASentButtonValues({0: sent_value})
 
     def test_composer_variable_evaluation(self):
         """ Test various field paths to check corner cases of evaluation """

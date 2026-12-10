@@ -3,13 +3,15 @@
 # * sale_planning
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# Bren Driesen <brdri@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:49+0000\n"
-"PO-Revision-Date: 2025-09-14 11:59+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2026-10-30 17:52+0000\n"
+"PO-Revision-Date: 2026-03-17 15:13+0000\n"
+"Last-Translator: Bren Driesen <brdri@odoo.com>\n"
 "Language-Team: Dutch <https://translate.odoo.com/projects/odoo-19/"
 "sale_planning/nl/>\n"
 "Language: nl\n"
@@ -17,7 +19,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 5.16.2\n"
 
 #. module: sale_planning
 #: model_terms:ir.ui.view,arch_db:sale_planning.planning_shift_ics_description_inherit
@@ -76,9 +78,22 @@ msgstr ""
 "resources beschikbaar om ze op dit moment op te nemen."
 
 #. module: sale_planning
+#: model_terms:ir.ui.view,arch_db:sale_planning.planning_slot_view_tree_inherit_sale_planning
+msgid "Allocated Hours"
+msgstr "Toegewezen tijd"
+
+#. module: sale_planning
 #: model:ir.model.fields,field_description:sale_planning.field_planning_slot__allocated_hours
 msgid "Allocated Time"
 msgstr "Toegewezen tijd"
+
+#. module: sale_planning
+#. odoo-javascript
+#: code:addons/sale_planning/static/src/views/sale_planning_gantt/sale_planning_gantt_renderer.js:0
+msgid ""
+"Assign your sales orders to the right people based on their roles and "
+"availability."
+msgstr ""
 
 #. module: sale_planning
 #: model_terms:ir.ui.view,arch_db:sale_planning.planning_slot_view_search_inherit_sale_planning
@@ -173,6 +188,12 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:sale_planning.planning_slot_view_search_inherit_sale_planning
 msgid "My Sales Orders"
 msgstr "Mijn verkooporders"
+
+#. module: sale_planning
+#. odoo-javascript
+#: code:addons/sale_planning/static/src/views/sale_planning_gantt/sale_planning_gantt_renderer.js:0
+msgid "No shifts found!"
+msgstr ""
 
 #. module: sale_planning
 #: model_terms:ir.actions.act_window,help:sale_planning.sale_planning_action_schedule_by_sale_order
@@ -304,10 +325,10 @@ msgid ""
 "are automatically planned, the remaining hours of the sales order item, as "
 "well as the role defined on the service, are taken into account."
 msgstr ""
-"Verkooporderregel waarvoor deze dienst zal worden uitgevoerd. Wanneer "
+"Verkooporderregel waarvoor deze shift zal worden uitgevoerd. Wanneer "
 "verkooporders automatisch worden gepland, wordt rekening gehouden met de "
-"resterende uren van het verkooporderregel en met de rol die is gedefinieerd "
-"op de service."
+"resterende uren van de verkooporderregel en met de rol die is gedefinieerd "
+"op de dienst."
 
 #. module: sale_planning
 #: model:ir.actions.act_window,name:sale_planning.sale_planning_action_schedule_by_sale_order

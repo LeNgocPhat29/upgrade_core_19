@@ -176,6 +176,14 @@ class ProjectTask(models.Model):
 
         return super(ProjectTask, self_fsm).write(vals)
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        tasks = super().create(vals_list)
+        for task in tasks:
+            if task.is_fsm and not task.partner_id and self.env.user.has_group('base.group_portal'):
+                task.partner_id = self.env.user.partner_id
+        return tasks
+
     @api.model
     def _group_expand_project_ids(self, projects, domain):
         res = super()._group_expand_project_ids(projects, domain)
@@ -373,6 +381,10 @@ class ProjectTask(models.Model):
                 'default_user_ids': default_user_ids,
                 'allow_timesheets': allow_timesheets,
             },
+            'domain': Domain.AND([
+                literal_eval(action.get('domain') or '[]'),
+                [('has_template_ancestor', '=', False)]
+            ]),
         }
 
     # ---------------------------------------------------------

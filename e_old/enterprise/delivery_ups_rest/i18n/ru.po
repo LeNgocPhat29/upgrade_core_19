@@ -4,13 +4,15 @@
 #
 # Translators:
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Anastasiia Koroleva (koan)" <koan@odoo.com>, 2025, 2026.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 17.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:43+0000\n"
-"PO-Revision-Date: 2025-09-15 21:04+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2026-10-09 17:44+0000\n"
+"PO-Revision-Date: 2026-08-10 08:52+0000\n"
+"Last-Translator: \"Anastasiia Koroleva (koan)\" <koan@odoo.com>\n"
 "Language-Team: Russian <https://translate.odoo.com/projects/odoo-19/"
 "delivery_ups_rest/ru/>\n"
 "Language: ru\n"
@@ -20,7 +22,7 @@ msgstr ""
 "Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
 "(n%100>=11 && n%100<=14)? 2 : 3);\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: delivery_ups_rest
 #: model:ir.model.fields,field_description:delivery_ups_rest.field_delivery_carrier__ups_bill_my_account
@@ -69,7 +71,7 @@ msgstr "Не удалось декодировать ответ"
 #. module: delivery_ups_rest
 #: model:ir.model,website_form_label:delivery_ups_rest.model_res_partner
 msgid "Create a Customer"
-msgstr ""
+msgstr "Создать клиента"
 
 #. module: delivery_ups_rest
 #: model_terms:ir.ui.view,arch_db:delivery_ups_rest.view_delivery_carrier_form
@@ -82,13 +84,29 @@ msgid "Create an app"
 msgstr "Создайте приложение"
 
 #. module: delivery_ups_rest
+#. odoo-python
+#: code:addons/delivery_ups_rest/models/ups_request.py:0
+msgid ""
+"Detected a problem when validating delivery %(delivery_name)s. Invoicing "
+"address of the commercial invoice has been defaulted to %(ship_to_partner)s "
+"instead of %(sold_to_partner)s to avoid the following error from UPS: \"The "
+"Sold To party's country code must be the same as the Ship To party's country "
+"code with the exception of Canada and satellite countries.\""
+msgstr ""
+"Обнаружена проблема при проверке доставки %(delivery_name)s. Адрес "
+"выставления счетов был по умолчанию установлен как %(ship_to_partner)s "
+"вместо %(sold_to_partner)s, чтобы избежать следующей ошибки от UPS: «Код "
+"страны получателя товара должен совпадать с кодом страны отправителя, за "
+"исключением Канады и стран-сателлитов»."
+
+#. module: delivery_ups_rest
 #: model:ir.model.fields,field_description:delivery_ups_rest.field_delivery_carrier__display_name
 #: model:ir.model.fields,field_description:delivery_ups_rest.field_payment_provider__display_name
 #: model:ir.model.fields,field_description:delivery_ups_rest.field_res_partner__display_name
 #: model:ir.model.fields,field_description:delivery_ups_rest.field_sale_order__display_name
 #: model:ir.model.fields,field_description:delivery_ups_rest.field_stock_package_type__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Display Name"
 
 #. module: delivery_ups_rest
 #: model_terms:ir.ui.view,arch_db:delivery_ups_rest.view_delivery_carrier_form
@@ -132,7 +150,7 @@ msgstr "Как настроить ИБП?"
 #: model:ir.model.fields,field_description:delivery_ups_rest.field_sale_order__id
 #: model:ir.model.fields,field_description:delivery_ups_rest.field_stock_package_type__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: delivery_ups_rest
 #: model:ir.model.fields,help:delivery_ups_rest.field_delivery_carrier__ups_bill_my_account
@@ -159,6 +177,8 @@ msgid ""
 "Invalid Authentication Information: Please check your credentials and "
 "configuration within UPS's system."
 msgstr ""
+"Недействительные данные для аутентификации. Пожалуйста, проверьте ваши "
+"учетные данные и настройки в системе UPS."
 
 #. module: delivery_ups_rest
 #: model:ir.model.fields.selection,name:delivery_ups_rest.selection__delivery_carrier__ups_package_weight_unit__kgs
@@ -229,7 +249,7 @@ msgstr "Пакеты %s не имеют положительного веса д
 #. module: delivery_ups_rest
 #: model:ir.model,name:delivery_ups_rest.model_payment_provider
 msgid "Payment Provider"
-msgstr ""
+msgstr "Поставщик платежей"
 
 #. module: delivery_ups_rest
 #. odoo-python
@@ -255,14 +275,13 @@ msgstr "Получатель"
 #. module: delivery_ups_rest
 #. odoo-python
 #: code:addons/delivery_ups_rest/models/ups_request.py:0
-msgid "Recipient Phone must be at least 10 alphanumeric characters."
+msgid "Recipient Phone must be between 1 and 15 alphanumeric characters."
 msgstr ""
-"Телефон получателя должен содержать не менее 10 буквенно-цифровых символов."
 
 #. module: delivery_ups_rest
 #: model:ir.model.fields,field_description:delivery_ups_rest.field_delivery_carrier__ups_require_signature
 msgid "Require Signature"
-msgstr ""
+msgstr "Требуется подпись"
 
 #. module: delivery_ups_rest
 #. odoo-python
@@ -318,10 +337,8 @@ msgstr ""
 #. module: delivery_ups_rest
 #. odoo-python
 #: code:addons/delivery_ups_rest/models/ups_request.py:0
-msgid "Shipper Phone must be at least 10 alphanumeric characters."
+msgid "Shipper Phone must be between 1 and 15 alphanumeric characters."
 msgstr ""
-"Телефон грузоотправителя должен содержать не менее 10 буквенно-цифровых "
-"символов."
 
 #. module: delivery_ups_rest
 #: model:ir.model,name:delivery_ups_rest.model_delivery_carrier
@@ -376,6 +393,9 @@ msgid ""
 "missing for the following product(s): \n"
 " %s"
 msgstr ""
+"Невозможно рассчитать примерную стоимость доставки, так как не указан вес "
+"для следующих товаров: \n"
+" %s"
 
 #. module: delivery_ups_rest
 #. odoo-python
@@ -457,9 +477,19 @@ msgid "UPS Configuration"
 msgstr "UPS конфигурация"
 
 #. module: delivery_ups_rest
+#: model:ir.model.fields.selection,name:delivery_ups_rest.selection__delivery_carrier__ups_default_service_type__74
+msgid "UPS Express Midday"
+msgstr ""
+
+#. module: delivery_ups_rest
 #: model:ir.model.fields.selection,name:delivery_ups_rest.selection__delivery_carrier__ups_default_service_type__03
 msgid "UPS Ground"
 msgstr "UPS Ground"
+
+#. module: delivery_ups_rest
+#: model:ir.model.fields.selection,name:delivery_ups_rest.selection__delivery_carrier__ups_default_service_type__75
+msgid "UPS Heavy Goods"
+msgstr ""
 
 #. module: delivery_ups_rest
 #: model:ir.model.fields,field_description:delivery_ups_rest.field_delivery_carrier__ups_label_file_type
@@ -507,6 +537,16 @@ msgid "UPS Standard"
 msgstr "Стандарт ИБП"
 
 #. module: delivery_ups_rest
+#: model:ir.model.fields.selection,name:delivery_ups_rest.selection__delivery_carrier__ups_default_service_type__72
+msgid "UPS Worldwide Economy DDP"
+msgstr ""
+
+#. module: delivery_ups_rest
+#: model:ir.model.fields.selection,name:delivery_ups_rest.selection__delivery_carrier__ups_default_service_type__17
+msgid "UPS Worldwide Economy DDU"
+msgstr ""
+
+#. module: delivery_ups_rest
 #: model:ir.model.fields.selection,name:delivery_ups_rest.selection__delivery_carrier__ups_default_service_type__08
 msgid "UPS Worldwide Expedited"
 msgstr "UPS Ускоренная доставка по всему миру"
@@ -520,6 +560,11 @@ msgstr "UPS Всемирный Экспресс"
 #: model:ir.model.fields.selection,name:delivery_ups_rest.selection__delivery_carrier__ups_default_service_type__96
 msgid "UPS Worldwide Express Freight"
 msgstr "UPS Всемирный Экспресс перевозки"
+
+#. module: delivery_ups_rest
+#: model:ir.model.fields.selection,name:delivery_ups_rest.selection__delivery_carrier__ups_default_service_type__71
+msgid "UPS Worldwide Express Freight Midday"
+msgstr ""
 
 #. module: delivery_ups_rest
 #: model:ir.model.fields.selection,name:delivery_ups_rest.selection__delivery_carrier__ups_default_service_type__54
@@ -547,6 +592,7 @@ msgstr ""
 #: code:addons/delivery_ups_rest/models/payment_provider.py:0
 msgid "UPS provider is configured to use only Collect on Delivery."
 msgstr ""
+"Служба UPS настроена только на оплату при доставке (наложенный платеж)."
 
 #. module: delivery_ups_rest
 #: model:ir.model.fields,field_description:delivery_ups_rest.field_delivery_carrier__ups_duty_payment
@@ -561,9 +607,8 @@ msgstr "Вес пакета Ups Единица измерения"
 #. module: delivery_ups_rest
 #. odoo-python
 #: code:addons/delivery_ups_rest/models/ups_request.py:0
-msgid "Warehouse Phone must be at least 10 alphanumeric characters."
+msgid "Warehouse Phone must be between 1 and 15 alphanumeric characters."
 msgstr ""
-"Телефон склада должен содержать не менее 10 буквенно-цифровых символов."
 
 #. module: delivery_ups_rest
 #. odoo-python
@@ -652,6 +697,20 @@ msgstr "ups.com"
 #: model_terms:ir.ui.view,arch_db:delivery_ups_rest.view_delivery_carrier_form
 msgid "you're ready to go!"
 msgstr "вы готовы к работе!"
+
+#~ msgid "Recipient Phone must be at least 10 alphanumeric characters."
+#~ msgstr ""
+#~ "Телефон получателя должен содержать не менее 10 буквенно-цифровых "
+#~ "символов."
+
+#~ msgid "Shipper Phone must be at least 10 alphanumeric characters."
+#~ msgstr ""
+#~ "Телефон грузоотправителя должен содержать не менее 10 буквенно-цифровых "
+#~ "символов."
+
+#~ msgid "Warehouse Phone must be at least 10 alphanumeric characters."
+#~ msgstr ""
+#~ "Телефон склада должен содержать не менее 10 буквенно-цифровых символов."
 
 #~ msgid "Collect on Delivery"
 #~ msgstr "Сбор при доставке"

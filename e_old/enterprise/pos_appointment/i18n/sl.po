@@ -3,13 +3,18 @@
 # * pos_appointment
 #
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# Žiga Trček <ziga.trcek@implex.si>, 2026.
+# Jan Zorko <jan.zorko@implex.si>, 2026.
+# NEDŽAD BEUS <nedzad.beus@implex.si>, 2026.
+# Nedžad Beus <nedzad.beus@implex.si>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:44+0000\n"
-"PO-Revision-Date: 2025-09-16 21:21+0000\n"
-"Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
+"POT-Creation-Date: 2026-04-10 18:45+0000\n"
+"PO-Revision-Date: 2026-09-14 15:33+0000\n"
+"Last-Translator: Nedžad Beus <nedzad.beus@implex.si>\n"
 "Language-Team: Slovenian <https://translate.odoo.com/projects/odoo-19/"
 "pos_appointment/sl/>\n"
 "Language: sl\n"
@@ -18,12 +23,12 @@ msgstr ""
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=4; plural=n%100==1 ? 0 : n%100==2 ? 1 : n%100==3 || "
 "n%100==4 ? 2 : 3;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_form_gantt_booking
 msgid "<span> hours</span>"
-msgstr ""
+msgstr "<span> ure</span>"
 
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_form_gantt_booking
@@ -51,6 +56,7 @@ msgid "Appointment Status"
 msgstr "Status sestanka"
 
 #. module: pos_appointment
+#: model:ir.model,name:pos_appointment.model_appointment_type
 #: model:ir.model.fields,field_description:pos_appointment.field_pos_config__appointment_type_id
 #: model:ir.model.fields,field_description:pos_appointment.field_res_config_settings__pos_appointment_type_id
 msgid "Appointment Type"
@@ -59,7 +65,7 @@ msgstr "Tip termina"
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.res_config_settings_view_form
 msgid "Appointment type"
-msgstr ""
+msgstr "Tip termina"
 
 #. module: pos_appointment
 #. odoo-javascript
@@ -82,13 +88,13 @@ msgstr "Podrobnosti rezervacije"
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_form_gantt_booking
 msgid "Booking Name"
-msgstr ""
+msgstr "Ime rezervacije"
 
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_form_gantt_booking
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_graph_pos_appointment
 msgid "Bookings"
-msgstr ""
+msgstr "Rezervacije"
 
 #. module: pos_appointment
 #: model:ir.model,name:pos_appointment.model_calendar_event
@@ -123,7 +129,7 @@ msgstr "Ustvari rezervacijo"
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_form_gantt_booking
 msgid "Date"
-msgstr ""
+msgstr "Datum"
 
 #. module: pos_appointment
 #. odoo-javascript
@@ -133,7 +139,9 @@ msgid "Delete"
 msgstr "Izbriši"
 
 #. module: pos_appointment
+#: model:ir.model.fields,field_description:pos_appointment.field_appointment_type__display_name
 #: model:ir.model.fields,field_description:pos_appointment.field_calendar_event__display_name
+#: model:ir.model.fields,field_description:pos_appointment.field_ir_ui_view__display_name
 #: model:ir.model.fields,field_description:pos_appointment.field_pos_config__display_name
 #: model:ir.model.fields,field_description:pos_appointment.field_pos_session__display_name
 #: model:ir.model.fields,field_description:pos_appointment.field_res_config_settings__display_name
@@ -143,7 +151,7 @@ msgstr "Prikazani naziv"
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_form_gantt_booking
 msgid "Duration"
-msgstr ""
+msgstr "Trajanje"
 
 #. module: pos_appointment
 #. odoo-javascript
@@ -162,13 +170,13 @@ msgstr "Uredi"
 #. odoo-python
 #: code:addons/pos_appointment/models/calendar_event.py:0
 msgid "Edit Booking"
-msgstr ""
+msgstr "Uredi rezervacijo"
 
 #. module: pos_appointment
 #. odoo-javascript
 #: code:addons/pos_appointment/static/src/app/kanban_extend/kanban_controller.xml:0
 msgid "Evening: 5:00 PM - 12:00 AM"
-msgstr ""
+msgstr "Večer: 17:00 - 00:00"
 
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_gantt_booking_resource
@@ -178,10 +186,12 @@ msgstr "Podrobnosti dogodka"
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_form_gantt_booking
 msgid "Extra Comments..."
-msgstr ""
+msgstr "Dodatni komentarji ..."
 
 #. module: pos_appointment
+#: model:ir.model.fields,field_description:pos_appointment.field_appointment_type__id
 #: model:ir.model.fields,field_description:pos_appointment.field_calendar_event__id
+#: model:ir.model.fields,field_description:pos_appointment.field_ir_ui_view__id
 #: model:ir.model.fields,field_description:pos_appointment.field_pos_config__id
 #: model:ir.model.fields,field_description:pos_appointment.field_pos_session__id
 #: model:ir.model.fields,field_description:pos_appointment.field_res_config_settings__id
@@ -192,19 +202,19 @@ msgstr "ID"
 #. odoo-javascript
 #: code:addons/pos_appointment/static/src/app/kanban_extend/kanban_controller.xml:0
 msgid "Lunch: 11:00 AM - 5:00 PM"
-msgstr ""
+msgstr "Kosilo: 11:00 - 17:00"
 
 #. module: pos_appointment
 #. odoo-python
 #: code:addons/pos_appointment/models/calendar_event.py:0
 msgid "Manage Bookings"
-msgstr ""
+msgstr "Upravljanje rezervacij"
 
 #. module: pos_appointment
 #. odoo-javascript
 #: code:addons/pos_appointment/static/src/app/kanban_extend/kanban_controller.xml:0
 msgid "Morning: 12:00 AM - 11:00 AM"
-msgstr ""
+msgstr "Dopoldne: 12:00 - 11:00"
 
 #. module: pos_appointment
 #. odoo-javascript
@@ -216,7 +226,7 @@ msgstr "Ni se pojavil/a"
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_kanban
 msgid "No show"
-msgstr ""
+msgstr "Ni se pojavil/a"
 
 #. module: pos_appointment
 #: model:ir.model.fields,field_description:pos_appointment.field_calendar_event__phone_number
@@ -227,7 +237,7 @@ msgstr "Telefonska številka"
 #. odoo-javascript
 #: code:addons/pos_appointment/static/src/app/kanban_extend/kanban_record.xml:0
 msgid "Phone:"
-msgstr ""
+msgstr "Telefon:"
 
 #. module: pos_appointment
 #: model:ir.model,name:pos_appointment.model_pos_config
@@ -242,34 +252,34 @@ msgstr "Seja POS"
 #. module: pos_appointment
 #: model:ir.model.fields,field_description:pos_appointment.field_calendar_event__answers
 msgid "Q&A answers"
-msgstr ""
+msgstr "Odgovori na vprašanja in odgovore"
 
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_form_gantt_booking
 msgid "Reservation for"
-msgstr ""
+msgstr "Rezervacija za"
 
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_form_gantt_booking
 msgid "Resources"
-msgstr ""
+msgstr "Viri"
 
 #. module: pos_appointment
 #. odoo-javascript
 #: code:addons/pos_appointment/static/src/app/kanban_extend/kanban_controller.xml:0
 msgid "Select Date"
-msgstr ""
+msgstr "Izberite datum"
 
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_form_gantt_booking
 msgid "Select Resources"
-msgstr ""
+msgstr "Izberite vire"
 
 #. module: pos_appointment
 #. odoo-javascript
 #: code:addons/pos_appointment/static/src/app/kanban_extend/kanban_controller.xml:0
 msgid "Select hour"
-msgstr ""
+msgstr "Izberite uro"
 
 #. module: pos_appointment
 #. odoo-javascript
@@ -281,11 +291,12 @@ msgstr "Začetni datum:"
 #. odoo-javascript
 #: code:addons/pos_appointment/static/src/app/gantt_overrides/gantt_renderer.xml:0
 msgid "Unassigned"
-msgstr ""
+msgstr "Nedodeljeno"
 
 #. module: pos_appointment
 #. odoo-javascript
 #: code:addons/pos_appointment/static/src/app/gantt_overrides/gantt_renderer.js:0
+#: model:ir.model,name:pos_appointment.model_ir_ui_view
 msgid "View"
 msgstr "Prikaz"
 
@@ -297,17 +308,17 @@ msgstr "V čakanju"
 #. module: pos_appointment
 #: model:ir.model.fields,field_description:pos_appointment.field_calendar_event__waiting_list_capacity
 msgid "Waiting List Capacity"
-msgstr ""
+msgstr "Kapaciteta čakalnega seznama"
 
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_form_gantt_booking
 msgid "e.g. \"John Doe\""
-msgstr ""
+msgstr "npr. \"Janez Novak\""
 
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_gantt_booking_resource
 msgid "for:"
-msgstr ""
+msgstr "za:"
 
 #. module: pos_appointment
 #. odoo-javascript
@@ -315,3 +326,11 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_gantt_booking_resource
 msgid "hours"
 msgstr "ure"
+
+#. module: pos_appointment
+#. odoo-javascript
+#: code:addons/pos_appointment/static/src/app/kanban_extend/kanban_controller.xml:0
+#: code:addons/pos_appointment/static/src/app/kanban_extend/kanban_header.xml:0
+#: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_kanban
+msgid "p"
+msgstr "p"

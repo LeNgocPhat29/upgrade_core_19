@@ -70,13 +70,14 @@ def _l10n_gt_edi_send_to_sat(company, xml_data, identification_key):
         response = requests.post(
             url="https://certificador.feel.com.gt/fel/procesounificado/transaccion/v2/xml",
             headers={
+                'Content-Type': 'application/xml',
                 'UsuarioFirma': company.l10n_gt_edi_ws_prefix,
                 'LlaveFirma': company.l10n_gt_edi_infile_token,
                 'UsuarioApi': company.l10n_gt_edi_ws_prefix,
                 'LlaveApi': company.l10n_gt_edi_infile_key,
                 'identificador': f"ODOO_{identification_key}_{datetime.now(timezone.utc):%Y_%m_%d_%H_%M_%S_%f}",
             },
-            data=xml_data,
+            data=xml_data.encode('utf-8') if isinstance(xml_data, str) else xml_data,
             timeout=60,
         )
         response.raise_for_status()
@@ -88,7 +89,14 @@ def _l10n_gt_edi_send_to_sat(company, xml_data, identification_key):
     if not res_data['resultado']:
         errors = []
         for error_vals in res_data['descripcion_errores']:
-            errors.append(error_vals['mensaje_error'])
+            if "ERROR GENERAL: El XML no puede ser firmado ID" in error_vals['mensaje_error']:
+                errors.append(company.env._("The parameter Usuario is incorrect. Please verify the credential and try again."))
+            elif "El parámetro [llave] no cumple con la estructura requerida" in error_vals['mensaje_error']:
+                errors.append(company.env._("The parameter LlaveFirma is incorrect. Please verify the credential and try again"))
+            elif "Credenciales de Autenticación Incorrectas" in error_vals['mensaje_error']:
+                errors.append(company.env._("The parameter LlaveAPI is incorrect. Please verify the credential and try again."))
+            else:
+                errors.append(error_vals['mensaje_error'])
         return {'errors': errors}
     else:  # successful result
         return {

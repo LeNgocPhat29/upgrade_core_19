@@ -6,13 +6,15 @@
 # Martin Trigaux, 2022
 # Pedro M. Baeza <pedro.baeza@tecnativa.com>, 2023
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# "Noemi Pla Garcia (nopl)" <nopl@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0beta+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:46+0000\n"
-"PO-Revision-Date: 2025-09-15 11:59+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2025-12-30 18:44+0000\n"
+"PO-Revision-Date: 2026-11-25 11:33+0000\n"
+"Last-Translator: \"Noemi Pla Garcia (nopl)\" <nopl@odoo.com>\n"
 "Language-Team: Spanish <https://translate.odoo.com/projects/odoo-19/"
 "documents_hr/es/>\n"
 "Language: es\n"
@@ -21,17 +23,17 @@ msgstr ""
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n != 0 && n % 1000000 == "
 "0) ? 1 : 2);\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: documents_hr
 #: model_terms:ir.ui.view,arch_db:documents_hr.documents_hr_portal_view
 msgid "<i class=\"fa fa-download fa-fw\"/> Download file"
-msgstr ""
+msgstr "<i class=\"fa fa-download fa-fw\"/> Descargar archivo"
 
 #. module: documents_hr
 #: model_terms:ir.ui.view,arch_db:documents_hr.res_config_settings_view_form
 msgid "<span class=\"o_form_label\">Default tags</span>"
-msgstr ""
+msgstr "<span class=\"o_form_label\">Etiquetas predeterminadas</span>"
 
 #. module: documents_hr
 #: model:documents.tag,name:documents_hr.documents_tag_absences
@@ -42,7 +44,7 @@ msgstr "Ausencias"
 #: model_terms:ir.ui.view,arch_db:documents_hr.res_config_settings_view_form
 msgid "Centralize your employees' documents (contracts, payslips, etc.)"
 msgstr ""
-"Centralice los documentos de sus empleados (contratos, recibos de nómina, "
+"Centraliza los documentos de tus empleados (contratos, recibos de nómina, "
 "etc.)"
 
 #. module: documents_hr
@@ -57,6 +59,8 @@ msgid ""
 "Comma separated list of folder names that need to be created under each "
 "employee folder."
 msgstr ""
+"Lista separada por comas de los nombres de carpetas que deben crearse dentro "
+"de la carpeta de cada empleado."
 
 #. module: documents_hr
 #: model:ir.model.fields,help:documents_hr.field_res_config_settings__employee_subfolders
@@ -64,11 +68,13 @@ msgid ""
 "Comma separated string of folder names that need to be created under each "
 "employee folder."
 msgstr ""
+"Lista separada por comas de los nombres de las carpetas que deben crearse "
+"dentro de la carpeta de cada empleado."
 
 #. module: documents_hr
 #: model:ir.model,name:documents_hr.model_res_company
 msgid "Companies"
-msgstr "Compañías"
+msgstr "Empresas"
 
 #. module: documents_hr
 #: model:ir.model,name:documents_hr.model_res_config_settings
@@ -80,12 +86,12 @@ msgstr "Ajustes de configuración"
 #: code:addons/documents_hr/models/hr_employee.py:0
 #: model:ir.model.fields,field_description:documents_hr.field_res_config_settings__documents_hr_contracts_tags
 msgid "Contracts"
-msgstr ""
+msgstr "Contratos"
 
 #. module: documents_hr
 #: model:documents.tag,name:documents_hr.documents_hr_tag_contracts
 msgid "Contracts (HR)"
-msgstr ""
+msgstr "Contratos (RR. HH.)"
 
 #. module: documents_hr
 #: model:ir.model.fields,field_description:documents_hr.field_documents_document__display_name
@@ -97,7 +103,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:documents_hr.field_res_company__display_name
 #: model:ir.model.fields,field_description:documents_hr.field_res_config_settings__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Nombre a mostrar"
 
 #. module: documents_hr
 #: model:ir.model,name:documents_hr.model_documents_document
@@ -113,7 +119,7 @@ msgstr "Número de documentos"
 #. module: documents_hr
 #: model:ir.model,name:documents_hr.model_documents_redirect
 msgid "Document Redirect"
-msgstr ""
+msgstr "Redirección de documento"
 
 #. module: documents_hr
 #: model_terms:ir.ui.view,arch_db:documents_hr.hr_employee_public_view_form
@@ -124,7 +130,7 @@ msgstr "Documentos"
 #. module: documents_hr
 #: model:ir.model.fields,field_description:documents_hr.field_res_company__documents_hr_contracts_tags
 msgid "Documents Hr Contracts Tags"
-msgstr ""
+msgstr "Etiquetas de documentos de RR. HH. sobre contratos"
 
 #. module: documents_hr
 #: model:ir.model.fields,field_description:documents_hr.field_res_company__documents_hr_settings
@@ -134,7 +140,7 @@ msgstr "Ajustes de documentos para RR. HH."
 #. module: documents_hr
 #: model_terms:ir.ui.view,arch_db:documents_hr.documents_hr_portal_view
 msgid "Download file"
-msgstr ""
+msgstr "Descargar archivo"
 
 #. module: documents_hr
 #: model:ir.model,name:documents_hr.model_hr_employee
@@ -145,51 +151,51 @@ msgstr "Empleado"
 #. module: documents_hr
 #: model:ir.model,name:documents_hr.model_hr_version
 msgid "Employee Contract"
-msgstr ""
+msgstr "Contrato del empleado"
 
 #. module: documents_hr
 #. odoo-python
 #: code:addons/documents_hr/models/res_company.py:0
 msgid "Employees - %s"
-msgstr ""
+msgstr "Empleados - %s"
 
 #. module: documents_hr
 #: model:documents.tag,name:documents_hr.documents_tag_employees
 msgid "Employees Documents"
-msgstr "Documentos de empleados"
+msgstr "Documentos de los empleados"
 
 #. module: documents_hr
 #: model:ir.model.fields,field_description:documents_hr.field_res_company__documents_employee_folder_id
 #: model:ir.model.fields,field_description:documents_hr.field_res_config_settings__documents_employee_folder_id
 #: model_terms:ir.ui.view,arch_db:documents_hr.res_config_settings_view_form
 msgid "Employees Folder"
-msgstr ""
+msgstr "Carpeta de empleados"
 
 #. module: documents_hr
 #: model:ir.model.fields,field_description:documents_hr.field_res_company__employee_subfolders
 #: model:ir.model.fields,field_description:documents_hr.field_res_config_settings__employee_subfolders
 msgid "Employees Subfolder"
-msgstr ""
+msgstr "Subcarpeta de empleados"
 
 #. module: documents_hr
 #: model_terms:ir.ui.view,arch_db:documents_hr.res_config_settings_view_form
 msgid "Employees Subfolders"
-msgstr ""
+msgstr "Subcarpetas de los empleados"
 
 #. module: documents_hr
 #: model:ir.model.fields,field_description:documents_hr.field_hr_employee__hr_employee_contract_folder_id
 msgid "HR Employee Contract Folder"
-msgstr ""
+msgstr "Carpeta de contrato del empleado"
 
 #. module: documents_hr
 #: model:ir.model.fields,field_description:documents_hr.field_hr_employee__hr_employee_folder_id
 msgid "HR Employee Folder"
-msgstr ""
+msgstr "Carpeta de RR. HH. de empleados"
 
 #. module: documents_hr
 #: model:ir.model.fields,field_description:documents_hr.field_res_config_settings__documents_hr_settings
 msgid "Human Resources"
-msgstr "Recursos Humanos"
+msgstr "Recursos humanos"
 
 #. module: documents_hr
 #: model:ir.model.fields,field_description:documents_hr.field_documents_document__id
@@ -201,44 +207,46 @@ msgstr "Recursos Humanos"
 #: model:ir.model.fields,field_description:documents_hr.field_res_company__id
 #: model:ir.model.fields,field_description:documents_hr.field_res_config_settings__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: documents_hr
 #. odoo-python
 #: code:addons/documents_hr/models/documents_document.py:0
 msgid "Impossible to delete employee folder or employee 'Contract' folder"
 msgstr ""
+"No es posible eliminar la carpeta de empleado ni la carpeta «Contrato» del "
+"empleado"
 
 #. module: documents_hr
 #: model_terms:ir.ui.view,arch_db:documents_hr.documents_hr_portal_view
 msgid "My documents"
-msgstr ""
+msgstr "Mis documentos"
 
 #. module: documents_hr
 #: model:ir.model,name:documents_hr.model_hr_employee_public
 msgid "Public Employee"
-msgstr ""
+msgstr "Empleado público"
 
 #. module: documents_hr
 #: model:documents.tag,name:documents_hr.document_tag_signature_request
 msgid "Signature Request"
-msgstr ""
+msgstr "Solicitud de firma"
 
 #. module: documents_hr
 #: model_terms:ir.ui.view,arch_db:documents_hr.documents_hr_portal_view
 msgid "Size:"
-msgstr ""
+msgstr "Tamaño:"
 
 #. module: documents_hr
 #: model:ir.model,name:documents_hr.model_documents_tag
 msgid "Tag"
-msgstr ""
+msgstr "Etiqueta"
 
 #. module: documents_hr
 #. odoo-python
 #: code:addons/documents_hr/models/hr_employee.py:0
 msgid "You cannot access the employee's folder."
-msgstr ""
+msgstr "No puedes acceder a la carpeta de empleado."
 
 #. module: documents_hr
 #. odoo-python
@@ -247,6 +255,8 @@ msgid ""
 "You cannot delete this tag as it is used to link employee contracts and "
 "signatures."
 msgstr ""
+"No puedes eliminar esta etiqueta, se usa para vincular los contratos y las "
+"firmas de los empleados."
 
 #. module: documents_hr
 #. odoo-python
@@ -255,6 +265,8 @@ msgid ""
 "You must configure the HR Employee folder in document settings to use "
 "Document's features."
 msgstr ""
+"Debes configurar la carpeta de RR. HH. de empleados en los ajustes del "
+"documento para usar las funciones de Documentos."
 
 #. module: documents_hr
 #. odoo-python
@@ -263,6 +275,8 @@ msgid ""
 "You must have a contact linked to the employee in order to use Document's "
 "features."
 msgstr ""
+"Debes vincular un contacto al empleado para poder usar las funciones de "
+"Documentos."
 
 #~ msgid ""
 #~ "<span name=\"documents_hr_tags\" class=\"o_form_label\" invisible=\"1\" "

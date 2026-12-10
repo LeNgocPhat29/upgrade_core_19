@@ -118,4 +118,30 @@
         <field name="groups" eval="[(4, ref('base.group_user')), (4, ref('base.group_portal'))]"/>
         <field name="perm_read" eval="False"/>
     </record>
+
+    <!-- COVER -->
+    <record id="rule_knowledge_cover_system" model="ir.rule">
+        <field name="name">Covers: System = CRUD on all covers</field>
+        <field name="model_id" ref="model_knowledge_cover"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('base.group_system'))]"/>
+    </record>
+
+    <record id="rule_knowledge_cover_users_read" model="ir.rule">
+        <field name="name">Covers: users: read their own unused covers and covers of readable articles</field>
+        <field name="model_id" ref="model_knowledge_cover"/>
+        <field name="domain_force">['|', '&amp;', ('article_ids', '=', False), ('create_uid', '=', user.id), ('article_ids.user_has_access', '=', True)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_knowledge_cover_users_write" model="ir.rule">
+        <field name="name">Covers: users: write their own unused covers and covers whose articles are all writable</field>
+        <field name="model_id" ref="model_knowledge_cover"/>
+        <field name="domain_force">[('article_ids', 'not any', [('user_has_write_access', '=', False)]), '|', ('article_ids', '!=', False), ('create_uid', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        <field name="perm_read" eval="False"/>
+    </record>
 </odoo>

@@ -5,6 +5,8 @@ from dateutil.rrule import MO
 
 from odoo.tests.common import TransactionCase, HttpCase
 
+from odoo.addons.mail.tests.common import mail_new_test_user
+
 
 class TestCommonPlanning(TransactionCase):
     def get_by_employee(self, employee):
@@ -37,6 +39,9 @@ class TestCommonPlanning(TransactionCase):
             'create_date': '2015-01-01 00:00:00',
         })
         cls.resource_janice = cls.employee_janice.resource_id
+        cls.planning_manager_user = mail_new_test_user(
+            cls.env, login='planning_manager_user', groups='planning.group_planning_manager', name='Planning Manager User'
+        )
 
     @classmethod
     def setUpDates(cls):
@@ -90,6 +95,7 @@ class TestUiCommon(HttpCase):
             'name': 'Flexible 40h/week',
             'tz': 'UTC',
             'hours_per_day': 8.0,
+            'hours_per_week': 40,
             'flexible_hours': True,
             'full_time_required_hours': 40,
         })
@@ -100,7 +106,10 @@ class TestUiCommon(HttpCase):
             'employee_type': 'freelance',
             'resource_calendar_id': cls.flex_40h_calendar.id,
         })
-        start = datetime.now() + relativedelta(weekday=MO(-1), hour=10, minute=0, second=0, microsecond=0)
+        # Monday of the week displayed by the gantt view, which depends on the lang's week start
+        week_start = int(cls.env['res.lang']._get_data(code=cls.env.ref('base.user_admin').lang).week_start)
+        now = datetime.now()
+        start = now + relativedelta(days=-((now.isoweekday() - week_start) % 7), weekday=MO, hour=10, minute=0, second=0, microsecond=0)
         cls.env['planning.slot'].create({
             'start_datetime': start,
             'end_datetime': start + relativedelta(hour=11),

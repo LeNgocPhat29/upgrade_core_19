@@ -2,6 +2,7 @@
 from odoo import _, api, models, fields, Command
 from odoo.addons.l10n_mx_edi.models.l10n_mx_edi_document import CANCELLATION_REASON_SELECTION, CFDI_DATE_FORMAT, USAGE_SELECTION
 from odoo.exceptions import UserError, ValidationError
+from datetime import datetime
 
 
 class PosOrder(models.Model):
@@ -111,8 +112,9 @@ class PosOrder(models.Model):
                 order['l10n_mx_edi_cfdi_to_public'] = order.get('l10n_mx_edi_cfdi_to_public', False)
                 order['l10n_mx_edi_usage'] = order.get('l10n_mx_edi_usage', False)
             else:
-                # If no invoice set usage to default value
-                order['l10n_mx_edi_usage'] = 'G03'
+                partner_id = order.get('partner_id', False)
+                # Default to 'G03' when no partner, otherwise take partner's configured usage
+                order['l10n_mx_edi_usage'] = self.env['res.partner'].browse(partner_id).l10n_mx_edi_usage or 'G03'
 
         data = super().sync_from_ui(orders)
         if len(orders) > 0:
@@ -184,6 +186,8 @@ class PosOrder(models.Model):
             raise UserError(_("You can only process orders sharing the same company."))
         if len(self.currency_id) != 1:
             raise UserError(_("You can only process orders sharing the same currency."))
+        if self.filtered(lambda x: x.state not in ('paid', 'done')):
+            raise UserError(_("Some selected orders are not paid and can not be included in a global invoice."))
 
         if not origin:
             failed_orders = orders.filtered(lambda x: (
@@ -194,6 +198,15 @@ class PosOrder(models.Model):
             if failed_orders:
                 orders_str = ", ".join(failed_orders.mapped('name'))
                 raise UserError(_("Orders %s are already sent or not eligible for CFDI.", orders_str))
+
+            # Lines withheld from the tax computation (e.g. settling a due, deposits) carry no sale to declare.
+            empty_orders = orders.filtered(lambda x: (
+                (cfdi_lines := x.lines._l10n_mx_edi_cfdi_lines())
+                and not cfdi_lines._prepare_tax_base_line_values()
+            ))
+            if empty_orders:
+                orders_str = ", ".join(empty_orders.mapped('name'))
+                raise UserError(_("Orders %s have no line to declare in a global invoice.", orders_str))
         return orders
 
     # -------------------------------------------------------------------------
@@ -220,6 +233,11 @@ class PosOrder(models.Model):
                     if doc.sat_state != 'skip':
                         order.l10n_mx_edi_cfdi_sat_state = doc.sat_state
                     order.l10n_mx_edi_cfdi_state = 'sent'
+                    order.l10n_mx_edi_cfdi_attachment_id = doc.attachment_id
+                    break
+                elif doc.state == 'invoice_cancel' and order.refunded_order_id:
+                    # Leave cfdi_state unset so the refund is re-eligible for a new global invoice.
+                    order.l10n_mx_edi_cfdi_sat_state = doc.sat_state
                     order.l10n_mx_edi_cfdi_attachment_id = doc.attachment_id
                     break
                 elif doc.state == 'ginvoice_sent':
@@ -580,6 +598,10 @@ class PosOrder(models.Model):
             )
             Document._add_tax_objected_cfdi_values(cfdi_values, base_lines)
             Document._add_base_lines_cfdi_values(cfdi_values, base_lines)
+            # Force description as this is required for refunds of global invoices
+            for base_line in cfdi_values['base_lines']:
+                base_line['l10n_mx_cfdi_values']['description'] = "Devoluciones, descuentos o bonificaciones"
+
             Document._add_payment_policy_cfdi_values(cfdi_values, payment_method=self.l10n_mx_edi_payment_method_id)
             cfdi_values['condiciones_de_pago'] = None
 
@@ -677,7 +699,10 @@ class PosOrder(models.Model):
 
         # == Check the config ==
         orders = self.filtered(lambda order: not order.refunded_order_id)
-        orders |= self.env['pos.order.line'].search([('refunded_orderline_id.order_id', 'in', orders.ids)]).order_id
+        orders |= self.env['pos.order.line'].search([
+            ('refunded_orderline_id.order_id', 'in', orders.ids),
+            ('order_id.state', '!=', 'cancel'),
+        ]).order_id
         pos_journal = self.config_id.invoice_journal_id
         errors = []
         for order in orders:
@@ -729,7 +754,10 @@ class PosOrder(models.Model):
 
                 # Find the refund lines targeting this order.
                 all_refund_order_lines = self.env['pos.order.line']\
-                    .search([('refunded_orderline_id', 'in', order_lines.ids)])\
+                    .search([
+                        ('refunded_orderline_id', 'in', order_lines.ids),
+                        ('order_id.state', '!=', 'cancel'),
+                    ])\
                     ._l10n_mx_edi_cfdi_lines()
 
                 # Manage the refunds.
@@ -768,9 +796,21 @@ class PosOrder(models.Model):
                 key=lambda x: x[0],
             )
             Document._add_payment_policy_cfdi_values(cfdi_values, payment_method=biggest_used_payment_method)
+
+            # Periodicity.
+            document_dates = []
+            for order in orders:
+                order_cfdi_values = dict(cfdi_values)
+                tz = order_cfdi_values['issued_address']._l10n_mx_edi_get_cfdi_timezone()
+                # convert the date order to the right mx timezone (it's stored in utc)
+                timezoned_date_order = order.date_order.astimezone(tz).replace(tzinfo=None)
+                Document._add_date_cfdi_values(order_cfdi_values, timezoned_date_order, journal=order.sale_journal)
+                document_dates.append(datetime.strptime(order_cfdi_values['fecha'], CFDI_DATE_FORMAT).date())
+
             Document._add_global_invoice_cfdi_values(
                 cfdi_values,
                 base_lines,
+                document_date=max(document_dates),
                 periodicity=periodicity,
                 origin=origin,
             )
@@ -798,6 +838,9 @@ class PosOrder(models.Model):
             on_failure,
             on_success,
         )
+        if origin:
+            new_doc = orders[0].l10n_mx_edi_document_ids.sorted()[0]
+            new_doc._cancel_original_document(fetch_sat_state=True)
 
     def _l10n_mx_edi_cfdi_global_invoice_try_cancel(self, document, cancel_reason):
         """ Create a CFDI global invoice for multiple pos orders.
@@ -814,8 +857,25 @@ class PosOrder(models.Model):
 
         def on_success():
             self._l10n_mx_edi_cfdi_global_invoice_document_cancel(document, cancel_reason)
+            self._l10n_mx_edi_cfdi_cancel_related_refund_documents(document.attachment_uuid, cancel_reason)
 
         document._cancel_api(self.company_id, cancel_reason, on_failure, on_success)
+
+    def _l10n_mx_edi_cfdi_cancel_related_refund_documents(self, gi_uuid, cancel_reason):
+        """ Cancel the auto-generated refund CFDIs that referenced the cancelled global invoice.
+
+        Without this cascade the refund's pos.order keeps cfdi_state='sent' and blocks
+        the creation of a new global invoice for the same chain.
+        """
+        if not gi_uuid:
+            return
+        for refund in self._l10n_mx_edi_collect_orders_in_chain() - self:
+            refund_doc = refund.l10n_mx_edi_document_ids.filtered(
+                lambda d: d.state == 'invoice_sent'
+                and d.attachment_origin == f'01|{gi_uuid}'
+            )[:1]
+            if refund_doc:
+                refund._l10n_mx_edi_cfdi_invoice_try_cancel(refund_doc, cancel_reason)
 
     def _l10n_mx_edi_cfdi_global_invoice_update_document_sat_state(self, document, sat_state, error=None):
         """ Update the SAT state of the document for the current global invoice.
@@ -829,10 +889,12 @@ class PosOrder(models.Model):
             if document.sat_state not in ('valid', 'cancelled', 'skip'):
                 document.sat_state = 'skip'
 
+            gi_uuid = document.attachment_uuid
             document = self._l10n_mx_edi_cfdi_global_invoice_document_cancel(
                 document,
                 CANCELLATION_REASON_SELECTION[1][0],  # Force '02'.
             )
+            self._l10n_mx_edi_cfdi_cancel_related_refund_documents(gi_uuid, CANCELLATION_REASON_SELECTION[1][0])
 
         document.sat_state = sat_state
         document.message = None

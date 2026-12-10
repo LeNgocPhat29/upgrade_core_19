@@ -225,7 +225,8 @@
             <field name="round_days">FULL</field>
             <field name="round_days_type">DOWN</field>
         </record>
-
+    </data>
+    <data noupdate="1">
         <function model="hr.employee" name="generate_work_entries">
             <value model="hr.employee" eval="obj().search([]).ids"/>
             <value eval="(DateTime.today() + relativedelta(day=1, months=-1))"/>

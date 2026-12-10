@@ -3,13 +3,15 @@
 # * delivery_dhl_rest
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# Odoo Translation Bot <c3p@odoo.com>, 2025.
+# Bren Driesen <brdri@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server saas~18.4+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:43+0000\n"
-"PO-Revision-Date: 2025-09-14 11:58+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2026-10-23 17:42+0000\n"
+"PO-Revision-Date: 2026-06-24 11:55+0000\n"
+"Last-Translator: Bren Driesen <brdri@odoo.com>\n"
 "Language-Team: Dutch <https://translate.odoo.com/projects/odoo-19/"
 "delivery_dhl_rest/nl/>\n"
 "Language: nl\n"
@@ -17,7 +19,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: delivery_dhl_rest
 #: model:ir.model.fields.selection,name:delivery_dhl_rest.selection__delivery_carrier__dhl_product_code__0
@@ -152,7 +154,7 @@ msgstr "Vervoerder"
 #. module: delivery_dhl_rest
 #: model:ir.model.fields,help:delivery_dhl_rest.field_delivery_carrier__dhl_dutiable
 msgid "Check this if your package is dutiable."
-msgstr "Controleer dit wanneer je verpakking belastbaar is."
+msgstr "Controleer dit wanneer je pakket belastbaar is."
 
 #. module: delivery_dhl_rest
 #. odoo-python
@@ -208,6 +210,18 @@ msgstr "DHL accountnummer"
 #: model:product.template,name:delivery_dhl_rest.product_product_delivery_dhl_be_dom_product_template
 msgid "DHL BE"
 msgstr "DHL BE"
+
+#. module: delivery_dhl_rest
+#. odoo-python
+#: code:addons/delivery_dhl_rest/models/delivery_dhl.py:0
+msgid "DHL Commercial Invoice"
+msgstr ""
+
+#. module: delivery_dhl_rest
+#. odoo-python
+#: code:addons/delivery_dhl_rest/models/delivery_dhl.py:0
+msgid "DHL Commercial Invoice (return)"
+msgstr ""
 
 #. module: delivery_dhl_rest
 #: model_terms:ir.ui.view,arch_db:delivery_dhl_rest.view_delivery_carrier_form_with_provider_dhl
@@ -476,6 +490,9 @@ msgid ""
 "should try with another DHL product, or select a delivery method with no "
 "insurance."
 msgstr ""
+"Verzendverzekering is niet beschikbaar tussen de plaats van verzending en de "
+"plaats van bestemming. Probeer het met een ander DHL-product of selecteer "
+"een verzendmethode zonder verzekering."
 
 #. module: delivery_dhl_rest
 #: model:ir.model,name:delivery_dhl_rest.model_delivery_carrier
@@ -491,7 +508,7 @@ msgstr "Er is iets misgegaan. Probeer het later opnieuw!!"
 #. module: delivery_dhl_rest
 #: model:ir.model,name:delivery_dhl_rest.model_stock_package_type
 msgid "Stock package type"
-msgstr "Verpakkingssoort"
+msgstr "Pakkettype"
 
 #. module: delivery_dhl_rest
 #: model:ir.model.fields.selection,name:delivery_dhl_rest.selection__delivery_carrier__dhl_product_code__t
@@ -538,14 +555,8 @@ msgid ""
 "The package cannot be created because the total weight of the products in "
 "the picking is 0.0 %s"
 msgstr ""
-"De verpakking kan niet worden aangemaakt omdat het totale gewicht van de "
-"producten in de picking 0,0 is %s"
-
-#. module: delivery_dhl_rest
-#. odoo-python
-#: code:addons/delivery_dhl_rest/models/delivery_dhl.py:0
-msgid "The planned date for the shipment must be in the future."
-msgstr "De geplande verzenddatum moet in de toekomst liggen."
+"Het pakket kan niet worden aangemaakt omdat het totale gewicht van de "
+"producten in de picking 0,0 %s is"
 
 #. module: delivery_dhl_rest
 #. odoo-python
@@ -608,3 +619,15 @@ msgstr "Z - Bestemmingsheffingen"
 #: model:ir.model.fields.selection,name:delivery_dhl_rest.selection__delivery_carrier__dhl_label_image_format__zpl2
 msgid "ZPL2"
 msgstr "ZPL2"
+
+#~ msgid ""
+#~ " Extra Info: The scheduled time for the shipment was either not set or "
+#~ "was in the past, so DHL has been sent a planned shipping time of one hour "
+#~ "from now"
+#~ msgstr ""
+#~ " Extra informatie: De geplande tijd voor de verzending was niet ingesteld "
+#~ "of lag in het verleden, dus is aan DHL een geplande verzendtijd van één "
+#~ "uur vanaf nu doorgegeven"
+
+#~ msgid "The planned date for the shipment must be in the future."
+#~ msgstr "De geplande verzenddatum moet in de toekomst liggen."

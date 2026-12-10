@@ -38,6 +38,14 @@ class KnowledgeCover(models.Model):
 
         return covers
 
+    def write(self, vals):
+        res = super().write(vals)
+
+        for cover in self:
+            cover.attachment_id.generate_access_token()
+
+        return res
+
     @api.autovacuum
     def _gc_unused_covers(self):
         return self.with_context(active_test=False).search([('article_ids', '=', False)]).unlink()

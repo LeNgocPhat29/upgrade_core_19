@@ -18,9 +18,6 @@ class AccountOnlineLink(models.Model):
             self.is_payment_enabled = data['is_payment_enabled']
 
         if data.get('is_payment_activated') is not None:
-            template_ref = 'account_online_payment.mail_template_account_payment_activation_success'
-            if not self.is_payment_activated and data.get('is_payment_activated') and (template := self.sudo().env.ref(template_ref, raise_if_not_found=False)):
-                template.send_mail(self.id)
             self.is_payment_activated = data['is_payment_activated']
 
     def _update_connection_status(self):
@@ -66,7 +63,7 @@ class AccountOnlineLink(models.Model):
                 return action
 
             if template := self.env.ref('account_online_payment.mail_template_account_payment_activation', raise_if_not_found=False):
-                template.with_context({'url': response['url']}).send_mail(self.id)
+                template.with_context(url=response['url']).send_mail(self.id)
 
             self.activity_schedule(
                 'mail.mail_activity_data_todo',
@@ -95,5 +92,5 @@ class AccountOnlineLink(models.Model):
                 }
             }
         except UserError as e:
-            _logger.error("Non-blocking error during payment activation: %s", e)
+            _logger.warning("Non-blocking error during payment activation: %s", e)
             return action

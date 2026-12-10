@@ -1,6 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import fields, models, _
+from odoo import Command, fields, models, _
 from odoo.tools.misc import unique
 
 
@@ -52,7 +52,17 @@ class HelpdeskStage(models.Model):
     def write(self, vals):
         if 'active' in vals and not vals['active']:
             self.env['helpdesk.ticket'].search([('stage_id', 'in', self.ids)]).write({'active': False})
-        return super().write(vals)
+        teams_before = {stage: stage.team_ids for stage in self} if 'team_ids' in vals else {}
+        res = super().write(vals)
+        for stage, teams in teams_before.items():
+            unlinked_teams = teams - stage.team_ids
+            if not unlinked_teams:
+                continue
+            self.env['helpdesk.sla'].sudo().with_context(active_test=False).search([
+                ('team_id', 'in', unlinked_teams.ids),
+                ('exclude_stage_ids', 'in', stage.id),
+            ]).write({'exclude_stage_ids': [Command.unlink(stage.id)]})
+        return res
 
     def action_unarchive(self):
         res = super().action_unarchive()

@@ -10,6 +10,7 @@ from odoo import tools, models, fields, api, _
 from odoo.addons.mail.tools import link_preview
 from odoo.exceptions import UserError
 from odoo.fields import Domain
+from odoo.tools import OrderedSet
 from odoo.tools.mail import validate_url
 
 LINK_TRACKER_UNIQUE_FIELDS = ('url', 'campaign_id', 'medium_id', 'source_id', 'label')
@@ -36,7 +37,7 @@ class LinkTracker(models.Model):
     # URL info
     url = fields.Char(string='Target URL', required=True)
     absolute_url = fields.Char("Absolute URL", compute="_compute_absolute_url")
-    short_url = fields.Char(string='Tracked URL', compute='_compute_short_url')
+    short_url = fields.Char(string='Tracked URL', compute='_compute_short_url', search='_search_short_url')
     redirected_url = fields.Char(string='Redirected URL', compute='_compute_redirected_url')
     short_url_host = fields.Char(string='Host of the short URL', compute='_compute_short_url_host')
     title = fields.Char(string='Page Title', store=True)
@@ -50,6 +51,20 @@ class LinkTracker(models.Model):
     campaign_id = fields.Many2one(ondelete='set null')
     medium_id = fields.Many2one(ondelete='set null')
     source_id = fields.Many2one(ondelete='set null')
+
+    def _search_short_url(self, operator, value):
+        """Remove the base url and the `/r/` from the given value, and only search for link trackers
+        that have a code that matches the entered value.
+        """
+        base = self.get_base_url() + '/r/'
+        if isinstance(value, str):
+            link_tracker_code = value.replace(base, '')
+        elif isinstance(value, OrderedSet):
+            link_tracker_code = [v.replace(base, '') if isinstance(v, str) else v for v in value]
+        else:
+            return NotImplemented
+
+        return [('link_code_ids.code', operator, link_tracker_code)]
 
     @api.depends("url")
     def _compute_absolute_url(self):
@@ -212,10 +227,19 @@ class LinkTracker(models.Model):
             _logger.warning("Deprecated usage of LinkTracker.search_or_create which now expects a list of dictionaries as input.")
             vals_list = [vals_list]
 
+        def _format_field_value(obj, field_name):
+            """Empty labels ('' or False) are considered equal, as in the search domain."""
+            value = obj[field_name]
+            if isinstance(value, models.BaseModel):
+                return value.id
+            if field_name == 'label' and not value:
+                return False
+            return value
+
         def _format_key(obj):
             """Generate unique 'key' of trackers, allowing to find duplicates."""
             return tuple(
-                (field_name, obj[field_name].id if isinstance(obj[field_name], models.BaseModel) else obj[field_name])
+                (field_name, _format_field_value(obj, field_name))
                 for field_name in LINK_TRACKER_UNIQUE_FIELDS
             )
 
@@ -244,7 +268,7 @@ class LinkTracker(models.Model):
         found_trackers = self.search(Domain.OR(_format_key_domain(key) for key in unique_keys))
         key_to_trackers_map = {_format_key(tracker): tracker for tracker in found_trackers}
 
-        if len(unique_keys) != len(found_trackers):
+        if any(key not in key_to_trackers_map for key in unique_keys):
             # Create trackers for values with unique keys not found
             seen_keys = set(key_to_trackers_map.keys())
             new_trackers = self.create([

@@ -8,13 +8,14 @@
 # Jan Horzinka <jan.horzinka@centrum.cz>, 2023
 # Rastislav Brencic <rastislav.brencic@azet.sk>, 2023
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0beta+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:46+0000\n"
-"PO-Revision-Date: 2025-09-15 11:59+0000\n"
-"Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
+"POT-Creation-Date: 2026-04-17 18:48+0000\n"
+"PO-Revision-Date: 2025-11-16 05:27+0000\n"
+"Last-Translator: Weblate <noreply-mt-weblate@weblate.org>\n"
 "Language-Team: Czech <https://translate.odoo.com/projects/odoo-19/"
 "documents_project/cs/>\n"
 "Language: cs\n"
@@ -33,7 +34,7 @@ msgstr "Příloha"
 #. module: documents_project
 #: model:ir.model,name:documents_project.model_res_company
 msgid "Companies"
-msgstr ""
+msgstr "Společnosti"
 
 #. module: documents_project
 #. odoo-python
@@ -45,7 +46,7 @@ msgstr ""
 #. module: documents_project
 #: model:ir.model,name:documents_project.model_res_config_settings
 msgid "Config Settings"
-msgstr ""
+msgstr "Konfigurační nastavení"
 
 #. module: documents_project
 #: model:documents.document,name:documents_project.project_1_document_1
@@ -63,6 +64,11 @@ msgid "Default Project Folder"
 msgstr ""
 
 #. module: documents_project
+#: model:ir.model.fields,field_description:documents_project.field_documents_operation__display_name
+msgid "Destination Display Name"
+msgstr ""
+
+#. module: documents_project
 #: model:ir.model.fields,field_description:documents_project.field_documents_document__display_name
 #: model:ir.model.fields,field_description:documents_project.field_documents_tag__display_name
 #: model:ir.model.fields,field_description:documents_project.field_ir_attachment__display_name
@@ -70,7 +76,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:documents_project.field_res_company__display_name
 #: model:ir.model.fields,field_description:documents_project.field_res_config_settings__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Zobrazovací název"
 
 #. module: documents_project
 #: model:ir.model,name:documents_project.model_documents_document
@@ -92,6 +98,11 @@ msgid "Documents Folder"
 msgstr ""
 
 #. module: documents_project
+#: model:ir.model,name:documents_project.model_documents_operation
+msgid "Documents Operation"
+msgstr ""
+
+#. module: documents_project
 #: model:documents.document,name:documents_project.project_1_document_3
 msgid "First Floor Plan"
 msgstr ""
@@ -99,7 +110,7 @@ msgstr ""
 #. module: documents_project
 #: model_terms:ir.ui.view,arch_db:documents_project.res_config_settings_view_form_inherit_documents_project
 msgid "Folder"
-msgstr ""
+msgstr "složka"
 
 #. module: documents_project
 #: model:ir.model.fields,help:documents_project.field_project_project__documents_folder_id
@@ -114,13 +125,14 @@ msgstr ""
 
 #. module: documents_project
 #: model:ir.model.fields,field_description:documents_project.field_documents_document__id
+#: model:ir.model.fields,field_description:documents_project.field_documents_operation__id
 #: model:ir.model.fields,field_description:documents_project.field_documents_tag__id
 #: model:ir.model.fields,field_description:documents_project.field_ir_attachment__id
 #: model:ir.model.fields,field_description:documents_project.field_project_project__id
 #: model:ir.model.fields,field_description:documents_project.field_res_company__id
 #: model:ir.model.fields,field_description:documents_project.field_res_config_settings__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: documents_project
 #: model:documents.document,name:documents_project.project_1_document_4
@@ -147,7 +159,7 @@ msgstr "Projekty"
 #. module: documents_project
 #: model:ir.model,name:documents_project.model_documents_tag
 msgid "Tag"
-msgstr ""
+msgstr "Štítek"
 
 #. module: documents_project
 #. odoo-python
@@ -173,6 +185,12 @@ msgid ""
 "following projects:\n"
 "%(projects)s\n"
 "To continue, choose different folders for these projects."
+msgstr ""
+
+#. module: documents_project
+#. odoo-python
+#: code:addons/documents_project/wizard/documents_operation.py:0
+msgid "This document belongs to %(task)s."
 msgstr ""
 
 #. module: documents_project

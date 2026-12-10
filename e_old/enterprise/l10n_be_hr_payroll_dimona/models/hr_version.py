@@ -30,10 +30,10 @@ class HrVersion(models.Model):
 
     # YTI TODO: Drop those 3 fields in master
     l10n_be_dimona_in_declaration_number = fields.Char(
-        string="Dimona Declaration Number", groups="hr_payroll.group_hr_payroll_user"
+        string="Dimona Declaration Number", groups="hr_payroll.group_hr_payroll_user", tracking=True
     )
     l10n_be_dimona_last_declaration_number = fields.Char(
-        string="Dimona Last Declaration Number", groups="hr_payroll.group_hr_payroll_user"
+        string="Dimona Last Declaration Number", groups="hr_payroll.group_hr_payroll_user", tracking=True
     )
     l10n_be_dimona_declaration_state = fields.Selection(
         string="Dimona Declaration State",
@@ -45,9 +45,8 @@ class HrVersion(models.Model):
             ('refused', 'Declared and refused'),
             ('waiting_sigedis', 'Declared and waiting Sigedis'),
             ('error', "Invalid declaration or restricted access"),
-        ], default='none', groups="hr_payroll.group_hr_payroll_user")
-
-    l10n_be_dimona_planned_hours = fields.Integer("Student Planned Hours", groups="hr_payroll.group_hr_payroll_user")
+        ], default='none', groups="hr_payroll.group_hr_payroll_user", tracking=True)
+    l10n_be_dimona_planned_hours = fields.Integer("Student Planned Hours", groups="hr_payroll.group_hr_payroll_user", tracking=True)
     l10n_be_is_student = fields.Boolean(compute='_compute_l10n_be_is_student', groups="hr_payroll.group_hr_payroll_user")
 
     @api.depends('structure_type_id')
@@ -82,6 +81,10 @@ class HrVersion(models.Model):
         expeditor_number = company.onss_expeditor_number
         if not expeditor_number:
             raise UserError(_('No expeditor number defined on the payroll settings.'))
+        if expeditor_number.isdigit():
+            expeditor = API_DATA['jwt']['user'] % (company.onss_expeditor_number)
+        else:
+            expeditor = expeditor_number
         certificate_sudo = company.sudo().onss_certificate_id
         if not certificate_sudo:
             raise UserError(_('No Certificate defined on the Payroll Configuration'))
@@ -91,9 +94,9 @@ class HrVersion(models.Model):
             # Unique jwt indentifier
             "jti": unique_id,
             # App supplying the jwt
-            "iss": API_DATA['jwt']['user'] % (company.onss_expeditor_number),
+            "iss": expeditor,
             # Main jwt subject
-            "sub": API_DATA['jwt']['user'] % (company.onss_expeditor_number),
+            "sub": expeditor,
             # jwt receiver (audience)
             "aud": API_DATA['jwt']['audiance'],
             # Expiration

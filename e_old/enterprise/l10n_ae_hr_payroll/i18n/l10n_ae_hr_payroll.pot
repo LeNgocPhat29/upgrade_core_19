@@ -4,10 +4,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server saas~18.4+e\n"
+"Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-09-10 07:31+0000\n"
-"PO-Revision-Date: 2025-09-10 07:31+0000\n"
+"POT-Creation-Date: 2026-12-04 18:16+0000\n"
+"PO-Revision-Date: 2026-12-04 18:16+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -21,6 +21,11 @@ msgid "'Payslip - %s' % (object.employee_id.name)"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
+#: model:ir.actions.report,print_report_name:l10n_ae_hr_payroll.action_salary_certificate
+msgid "'Salary Certificate - %s' % (object.name)"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
 #: model:hr.salary.rule,name:l10n_ae_hr_payroll.l10n_ae_regular_pay_sick_leave_50
 msgid "50% Paid Sick Leave"
 msgstr ""
@@ -28,7 +33,34 @@ msgstr ""
 #. module: l10n_ae_hr_payroll
 #: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_contract_template_view_form
 #: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_view_form
+msgid ""
+"<span invisible=\"not l10n_ae_is_computed_based_on_daily_salary\">/ "
+"day</span>"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_contract_template_view_form
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_view_form
 msgid "<span>/ month</span>"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.report_payslip_ae
+msgid "<span>Unpaid Days:</span>"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_contract_template_view_form
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_view_form
+msgid "<span>days</span>"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.report_payslip_ae
+msgid ""
+"<strong class=\"me-2\">\n"
+"                    <span>Entry Date:</span>\n"
+"                </strong>"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
@@ -60,6 +92,7 @@ msgid "Allowance"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_contract_template_view_form
 #: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_view_form
 msgid "Allowances"
 msgstr ""
@@ -97,11 +130,6 @@ msgid "Annual Passage Allowance"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
-#: model:hr.salary.rule,name:l10n_ae_hr_payroll.uae_salary_rule_annual_passage_allowance
-msgid "Annual Passage Allowance Input"
-msgstr ""
-
-#. module: l10n_ae_hr_payroll
 #: model:hr.salary.rule,name:l10n_ae_hr_payroll.l10n_ae_hr_payroll_uae_employee_payroll_structure_assignment_of_salary_rule
 msgid "Assignment of Salary"
 msgstr ""
@@ -109,6 +137,11 @@ msgstr ""
 #. module: l10n_ae_hr_payroll
 #: model:hr.salary.rule,name:l10n_ae_hr_payroll.l10n_ae_hr_payroll_uae_employee_payroll_structure_attachment_of_salary_rule
 msgid "Attachment of Salary"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_salary_certificate
+msgid "Aug 30, 2022"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
@@ -171,18 +204,8 @@ msgid "Config Settings"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
-#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.report_payslip_ae
-msgid "Contract Start Date:"
-msgstr ""
-
-#. module: l10n_ae_hr_payroll
 #: model:hr.payslip.input.type,name:l10n_ae_hr_payroll.l10n_ae_input_conveyance_allowance
 msgid "Conveyance Allowance"
-msgstr ""
-
-#. module: l10n_ae_hr_payroll
-#: model:hr.salary.rule,name:l10n_ae_hr_payroll.uae_salary_rule_conveyance_allowance
-msgid "Conveyance Allowance Input"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
@@ -209,6 +232,11 @@ msgid "Daman Investments End of Service Programme"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_salary_certificate
+msgid "Dear Sir/Madam,"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
 #: model:hr.payslip.input.type,name:l10n_ae_hr_payroll.l10n_ae_input_deduction
 #: model:hr.salary.rule,name:l10n_ae_hr_payroll.l10n_ae_hr_payroll_uae_employee_payroll_structure_deduction_salary_rule
 #: model:hr.salary.rule,name:l10n_ae_hr_payroll.l10n_ae_uae_instant_pay_deduction
@@ -216,9 +244,15 @@ msgid "Deduction"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_salary_certificate
+msgid "Designation"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
 #: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_hr_employee__display_name
 #: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_hr_leave_type__display_name
 #: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_hr_payroll_payment_report_wizard__display_name
+#: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_hr_payroll_structure_type__display_name
 #: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_hr_payslip__display_name
 #: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_hr_payslip_run__display_name
 #: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_hr_version__display_name
@@ -226,6 +260,46 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_res_company__display_name
 #: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_res_config_settings__display_name
 msgid "Display Name"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model:hr.salary.rule.category,name:l10n_ae_hr_payroll.rule_category_evp_allowances
+msgid "EVP Allowances"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model:hr.salary.rule,name:l10n_ae_hr_payroll.uae_salary_rule_annual_passage_allowance
+msgid "EVP Annual Passage Allowance"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model:hr.salary.rule,name:l10n_ae_hr_payroll.uae_salary_rule_conveyance_allowance
+msgid "EVP Conveyance Allowance"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model:hr.salary.rule,name:l10n_ae_hr_payroll.uae_salary_rule_input_housing_allowance
+msgid "EVP Housing Allowance"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model:hr.salary.rule,name:l10n_ae_hr_payroll.uae_salary_rule_leave_encashment
+msgid "EVP Leave Encashment"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model:hr.salary.rule,name:l10n_ae_hr_payroll.uae_salary_rule_medical_allowance
+msgid "EVP Medical Allowance"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model:hr.salary.rule,name:l10n_ae_hr_payroll.uae_salary_rule_other_allowance
+msgid "EVP Other Allowance"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model:hr.salary.rule,name:l10n_ae_hr_payroll.uae_salary_rule_overtime_allowance
+msgid "EVP Overtime Allowance"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
@@ -239,8 +313,13 @@ msgid "Employee Contract"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_salary_certificate
+msgid "Employee Name"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
 #: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_hr_payroll_payment_report_wizard__l10n_ae_employer_narrative
-msgid "Employer Reference for WPS (Optional)"
+msgid "Employer Reference"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
@@ -267,18 +346,23 @@ msgid "End of Service Provision"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
+#: model:hr.salary.rule,name:l10n_ae_hr_payroll.l10n_ae_hr_payroll_uae_employee_payroll_structure_expenses_reimbursement
+msgid "Expenses Reimbursement"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
 #: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_hr_payroll_payment_report_wizard__export_format
 msgid "Export Format"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
 #: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.report_payslip_ae
-msgid "First Contract Date:"
+msgid "From"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
-#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.report_payslip_ae
-msgid "From"
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_salary_certificate
+msgid "Full-time"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
@@ -297,6 +381,7 @@ msgid "Hours Worked"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_contract_template_view_form
 #: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_view_form
 msgid "Housing"
 msgstr ""
@@ -310,14 +395,10 @@ msgid "Housing Allowance"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
-#: model:hr.salary.rule,name:l10n_ae_hr_payroll.uae_salary_rule_input_housing_allowance
-msgid "Housing Allowance Input"
-msgstr ""
-
-#. module: l10n_ae_hr_payroll
 #: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_hr_employee__id
 #: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_hr_leave_type__id
 #: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_hr_payroll_payment_report_wizard__id
+#: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_hr_payroll_structure_type__id
 #: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_hr_payslip__id
 #: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_hr_payslip_run__id
 #: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_hr_version__id
@@ -358,8 +439,9 @@ msgid "Leave Encashment"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
-#: model:hr.salary.rule,name:l10n_ae_hr_payroll.uae_salary_rule_leave_encashment
-msgid "Leave Encashment Input"
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_contract_template_view_form
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_view_form
+msgid "Leaves"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
@@ -371,11 +453,6 @@ msgstr ""
 #. module: l10n_ae_hr_payroll
 #: model:hr.payslip.input.type,name:l10n_ae_hr_payroll.l10n_ae_input_medical_allowance
 msgid "Medical Allowance"
-msgstr ""
-
-#. module: l10n_ae_hr_payroll
-#: model:hr.salary.rule,name:l10n_ae_hr_payroll.uae_salary_rule_medical_allowance
-msgid "Medical Allowance Input"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
@@ -398,6 +475,22 @@ msgstr ""
 msgid ""
 "Missing unique Identification No. for the following employees:\n"
 "%s"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_salary_certificate
+msgid "Monthly Basic Salary"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_salary_certificate
+msgid "Nationality"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model:hr.salary.rule,name:l10n_ae_hr_payroll.l10n_ae_hr_payroll_uae_employee_payroll_structure_net_cost
+#: model:hr.salary.rule.category,name:l10n_ae_hr_payroll.l10n_ae_category_net_cost
+msgid "Net Cost"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
@@ -426,6 +519,7 @@ msgid ""
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_contract_template_view_form
 #: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_view_form
 msgid "Other"
 msgstr ""
@@ -433,11 +527,6 @@ msgstr ""
 #. module: l10n_ae_hr_payroll
 #: model:hr.payslip.input.type,name:l10n_ae_hr_payroll.l10n_ae_input_other_allowance
 msgid "Other Allowance"
-msgstr ""
-
-#. module: l10n_ae_hr_payroll
-#: model:hr.salary.rule,name:l10n_ae_hr_payroll.uae_salary_rule_other_allowance
-msgid "Other Allowance Input"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
@@ -479,13 +568,33 @@ msgid "Overtime Allowance"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
-#: model:hr.salary.rule,name:l10n_ae_hr_payroll.uae_salary_rule_overtime_allowance
-msgid "Overtime Allowance Input"
+#: model:hr.salary.rule,name:l10n_ae_hr_payroll.l10n_ae_regular_pay_overtime_offdays
+msgid "Overtime Off-days"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model:hr.salary.rule,name:l10n_ae_hr_payroll.l10n_ae_regular_pay_overtime_day
+msgid "Overtime Weekdays Daytime"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model:hr.salary.rule,name:l10n_ae_hr_payroll.l10n_ae_regular_pay_overtime_night
+msgid "Overtime Weekdays Nighttime"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
 #: model:hr.salary.rule,name:l10n_ae_hr_payroll.l10n_ae_regular_pay_paid_leave
 msgid "Paid Leave"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_res_config_settings__company_partner_id
+msgid "Partner"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_salary_certificate
+msgid "Passport Number"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
@@ -508,6 +617,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_ae_hr_payroll/wizard/hr_payroll_payment_report_wizard.py:0
 msgid "Please set the salaries bank account in the settings"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model:hr.salary.rule.category,name:l10n_ae_hr_payroll.l10n_ae_category_provision
+msgid "Provision"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
@@ -546,6 +660,11 @@ msgid "Salary Arrears"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
+#: model:ir.actions.report,name:l10n_ae_hr_payroll.action_salary_certificate
+msgid "Salary Certificate"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
 #: model:hr.salary.rule,name:l10n_ae_hr_payroll.uae_salary_deduction_salary_rule
 msgid "Salary Deduction"
 msgstr ""
@@ -556,6 +675,18 @@ msgid "Salary Deductions"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
+#: model:ir.model,name:l10n_ae_hr_payroll.model_hr_payroll_structure_type
+msgid "Salary Structure Type"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_salary_certificate
+msgid ""
+"Should you require any further information please contact our Human Resource"
+" Department on"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
 #: model:hr.salary.rule,name:l10n_ae_hr_payroll.uae_sick_leave_0_salary_rule
 msgid "Sick Leave at 0%"
 msgstr ""
@@ -563,6 +694,11 @@ msgstr ""
 #. module: l10n_ae_hr_payroll
 #: model:hr.salary.rule,name:l10n_ae_hr_payroll.uae_sick_leave_50_salary_rule
 msgid "Sick Leave at 50%"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_salary_certificate
+msgid "Sincerely,"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
@@ -583,8 +719,46 @@ msgid ""
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_salary_certificate
+msgid "Start Date"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_salary_certificate
+msgid "Subject: Salary Certificate"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
 #: model:hr.salary.rule,name:l10n_ae_hr_payroll.l10n_ae_hr_payroll_uae_employee_payroll_structure_gross_salary_rule
 msgid "Taxable Salary"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_salary_certificate
+msgid "Test 9876543210"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_salary_certificate
+msgid "Test Company"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#. odoo-python
+#: code:addons/l10n_ae_hr_payroll/models/res_company.py:0
+msgid "The Employer Unique ID must contain only letters and digits."
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_salary_certificate
+msgid "This is to that following individual is employed at"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_salary_certificate
+msgid ""
+"This letter was issued at the request of the employee and does not "
+"constitute any legal obligation or guarantee or the part of"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
@@ -598,6 +772,19 @@ msgid "Total Paid Hours"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
+#: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_hr_employee__l10n_ae_total_salary
+#: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_hr_version__l10n_ae_total_salary
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_salary_certificate
+msgid "Total Salary"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model:ir.model.fields,field_description:l10n_ae_hr_payroll.field_hr_employee__l10n_ae_total_unpaid_days
+msgid "Total Unpaid Days"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_contract_template_view_form
 #: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_view_form
 msgid "Transportation"
 msgstr ""
@@ -625,8 +812,19 @@ msgid "UAE Routing Code Agent ID"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
+#. odoo-python
+#: code:addons/l10n_ae_hr_payroll/models/res_bank.py:0
+msgid "UAE Routing Code Agent ID should be 9 digits only."
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
 #: model:ir.model.fields.selection,name:l10n_ae_hr_payroll.selection__hr_payroll_payment_report_wizard__export_format__l10n_ae_wps
-msgid "UAE WPS"
+msgid "UAE WPS (.sif)"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model:ir.model.fields.selection,name:l10n_ae_hr_payroll.selection__hr_payroll_payment_report_wizard__export_format__l10n_ae_wps_xlsx
+msgid "UAE WPS (.xlsx)"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
@@ -650,6 +848,12 @@ msgid "Unpaid Leave"
 msgstr ""
 
 #. module: l10n_ae_hr_payroll
+#: model:ir.model.fields,help:l10n_ae_hr_payroll.field_hr_employee__l10n_ae_total_salary
+#: model:ir.model.fields,help:l10n_ae_hr_payroll.field_hr_version__l10n_ae_total_salary
+msgid "Used in salary rules and on printouts"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
 #. odoo-python
 #: code:addons/l10n_ae_hr_payroll/wizard/hr_payroll_payment_report_wizard.py:0
 msgid "WPS report can only be generated for one company at a time"
@@ -663,4 +867,20 @@ msgstr ""
 #. module: l10n_ae_hr_payroll
 #: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.report_payslip_ae
 msgid "Years Worked:"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_salary_certificate
+msgid "basis."
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#. odoo-python
+#: code:addons/l10n_ae_hr_payroll/models/hr_payroll_structure_type.py:0
+msgid "month"
+msgstr ""
+
+#. module: l10n_ae_hr_payroll
+#: model_terms:ir.ui.view,arch_db:l10n_ae_hr_payroll.hr_employee_salary_certificate
+msgid "on a"
 msgstr ""

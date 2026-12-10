@@ -10,6 +10,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.http import request
 from odoo.tools import format_amount
+from odoo.tools.date_utils import localized
 
 from odoo.addons.sale_renting.models.product_pricing import PERIOD_RATIO
 
@@ -147,8 +148,8 @@ class ProductTemplate(models.Model):
             'rental_duration_unit': recurrence.unit,
             'rental_unit': recurrence._get_unit_label(recurrence.duration),
             'overnight_period': recurrence.overnight,
-            'default_start_date': start_date,
-            'default_end_date': end_date,
+            'default_start_date': localized(start_date),
+            'default_end_date': localized(end_date),
             'current_rental_duration': ceil(current_duration),
             'current_rental_unit': current_rental_unit,
             'current_rental_price': current_price,
@@ -175,7 +176,7 @@ class ProductTemplate(models.Model):
         if start_date and end_date and start_date >= end_date:
             raise UserError(_("Please choose a return date that is after the pickup date."))
 
-        if (start_date or end_date) and not (pickup_time or return_time):
+        if start_date or end_date:
             return start_date, end_date
 
         default_start_dt = self._get_default_start_date(pickup_time)
@@ -203,8 +204,8 @@ class ProductTemplate(models.Model):
             # (and without conversion, we risk changing day).
             if request and request.is_frontend and request.cookies.get('tz'):
                 client_tz = timezone(request.cookies['tz'])
-                default_start_dt = client_tz.localize(default_start_dt).astimezone(UTC)
-                default_end_dt = client_tz.localize(default_end_dt).astimezone(UTC)
+                default_start_dt = client_tz.localize(default_start_dt).astimezone(UTC).replace(tzinfo=None)
+                default_end_dt = client_tz.localize(default_end_dt).astimezone(UTC).replace(tzinfo=None)
         return default_start_dt, default_end_dt
 
     @api.model

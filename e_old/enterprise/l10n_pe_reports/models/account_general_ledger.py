@@ -44,9 +44,8 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
     def _l10n_pe_get_file_txt(self, options, data, report_number):
         txt_result = ""
         if data:
-            csv.register_dialect("pipe_separator", delimiter="|", skipinitialspace=True, lineterminator='|\n')
             output = StringIO()
-            writer = csv.DictWriter(output, dialect="pipe_separator", fieldnames=data[0].keys())
+            writer = csv.DictWriter(output, delimiter="|", skipinitialspace=True, lineterminator='\n', fieldnames=[*data[0], object()])
             writer.writerows(data)
             txt_result = output.getvalue()
 
@@ -147,6 +146,7 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                 transaction_type = line["l10n_pe_sunat_transaction_type"]
                 ple_journal_type = "M" if not transaction_type else ("A" if transaction_type == "opening" else "C" if transaction_type == "closing" else "")
                 ple_document_type = _get_ple_document_type(line["move_type"], line["document_type"], self.env.company.vat, line["partner_vat"])
+                serie = ple._get_ple_serie(serie_folio["serie"])
 
                 data.append(
                     {
@@ -160,7 +160,7 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                         "partner_type": line["partner_document_type"] or "",
                         "partner_number": line["partner_vat"] or "",
                         "document_type": line["document_type"] if ple_document_type else "00",
-                        "serie": serie_folio["serie"].replace(" ", "").replace("/", ""),
+                        "serie": serie,
                         "folio": serie_folio["folio"].replace(" ", ""),
                         "date": line["date"].strftime("%d/%m/%Y") if line["move_date"] else "",
                         "due_date": line["move_date_due"].strftime("%d/%m/%Y") if line["move_date_due"] else "",
@@ -172,7 +172,7 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                         "book": "" if ple_version == "ple_61" else "%s%s%s%s" % (
                             ple_document_type,
                             line["document_type"].zfill(2)[-2:],
-                            serie_folio["serie"].replace(" ", "").replace("/", "").zfill(4)[-4:],
+                            serie.zfill(4),
                             serie_folio["folio"].replace(" ", "").zfill(10)[-10:]
                         ) if ple_document_type else "",
                         "state": "1",

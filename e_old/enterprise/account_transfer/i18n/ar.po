@@ -1,24 +1,28 @@
 # Translation of Odoo Server.
 # This file contains the translation of the following modules:
-# 	* account_auto_transfer
+# * account_auto_transfer
 #
 # Translators:
 # Martin Trigaux, 2022
 #
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# "Malaz Siddig Elsayed Abuidris (msea)" <msea@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:45+0000\n"
-"PO-Revision-Date: 2022-09-22 05:45+0000\n"
-"Last-Translator: Martin Trigaux, 2022\n"
-"Language-Team: Arabic (https://app.transifex.com/odoo/teams/41243/ar/)\n"
+"POT-Creation-Date: 2025-12-30 18:43+0000\n"
+"PO-Revision-Date: 2026-08-20 08:09+0000\n"
+"Last-Translator: \"Malaz Siddig Elsayed Abuidris (msea)\" <msea@odoo.com>\n"
+"Language-Team: Arabic <https://translate.odoo.com/projects/odoo-19/"
+"account_transfer/ar/>\n"
 "Language: ar\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 "
-"&& n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
+"&& n%100<=10 ? 3 : n%100>=11 ? 4 : 5;\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: account_transfer
 #: model_terms:ir.ui.view,arch_db:account_transfer.view_transfer_model_form
@@ -29,24 +33,24 @@ msgstr "<span> إلى </span>"
 #. odoo-python
 #: code:addons/account_transfer/models/transfer_model_line.py:0
 msgid "A destination account must be set on each line."
-msgstr ""
+msgstr "يجب تحديد حساب الوجهة في كل بند."
 
 #. module: account_transfer
 #: model:ir.model.fields,help:account_transfer.field_account_transfer_model__conditions
 msgid ""
 "A domain to filter the accounts from which the resulting entry will transfer "
 "amounts."
-msgstr ""
+msgstr "نطاق لتصفية الحسابات التي سيتم تحويل المبالغ منها إلى القيد الناتج."
 
 #. module: account_transfer
 #: model_terms:ir.ui.view,arch_db:account_transfer.view_transfer_model_form
 msgid "Account"
-msgstr ""
+msgstr "الحساب"
 
 #. module: account_transfer
 #: model:ir.model,name:account_transfer.model_account_chart_template
 msgid "Account Chart Template"
-msgstr ""
+msgstr "نموذج مخطط الحساب"
 
 #. module: account_transfer
 #: model:ir.model,name:account_transfer.model_account_transfer_model
@@ -61,23 +65,23 @@ msgstr "بند نموذج تحويل الحساب "
 #. module: account_transfer
 #: model:ir.actions.server,name:account_transfer.ir_cron_auto_transfer_ir_actions_server
 msgid "Account transfers: Compute transfer entries"
-msgstr ""
+msgstr "تحويلات الحسابات: حساب بنود التحويل"
 
 #. module: account_transfer
 #: model_terms:ir.ui.view,arch_db:account_transfer.view_transfer_model_form
 msgid "Accounts"
-msgstr ""
+msgstr "الحسابات"
 
 #. module: account_transfer
 #: model:ir.model.fields,field_description:account_transfer.field_account_transfer_model__active
 msgid "Active"
-msgstr ""
+msgstr "نشط"
 
 #. module: account_transfer
 #: model_terms:ir.ui.view,arch_db:account_transfer.view_transfer_model_form
 #: model_terms:ir.ui.view,arch_db:account_transfer.view_transfer_model_search
 msgid "Archived"
-msgstr ""
+msgstr "مؤرشف"
 
 #. module: account_transfer
 #: model:ir.model.fields,field_description:account_transfer.field_account_transfer_model__company_id
@@ -97,7 +101,7 @@ msgstr "حساب التحويل "
 #. module: account_transfer
 #: model:ir.model.fields,field_description:account_transfer.field_account_transfer_model__conditions
 msgid "Conditions"
-msgstr ""
+msgstr "الشروط"
 
 #. module: account_transfer
 #: model:ir.model.fields,field_description:account_transfer.field_account_transfer_model__create_uid
@@ -119,7 +123,7 @@ msgstr "الوصف"
 #. module: account_transfer
 #: model_terms:ir.ui.view,arch_db:account_transfer.view_transfer_model_form
 msgid "Destination"
-msgstr ""
+msgstr "الوجهة"
 
 #. module: account_transfer
 #: model:ir.model.fields,field_description:account_transfer.field_account_transfer_model_line__account_id
@@ -159,7 +163,7 @@ msgstr "اسم العرض "
 #. module: account_transfer
 #: model_terms:ir.ui.view,arch_db:account_transfer.view_transfer_model_form
 msgid "Enable"
-msgstr ""
+msgstr "تمكين"
 
 #. module: account_transfer
 #: model:ir.model.fields,field_description:account_transfer.field_account_transfer_model__frequency
@@ -179,7 +183,7 @@ msgstr "الحركات المُنشأة "
 #. module: account_transfer
 #: model:ir.model.fields,field_description:account_transfer.field_account_transfer_model__has_draft_moves
 msgid "Has Draft Moves"
-msgstr ""
+msgstr "يحتوي على تحويلات بحالة المسودة"
 
 #. module: account_transfer
 #: model:ir.model.fields,field_description:account_transfer.field_account_chart_template__id
@@ -195,18 +199,18 @@ msgstr "المُعرف"
 #. odoo-python
 #: code:addons/account_transfer/demo/account_demo.py:0
 msgid "IFRS Transfers"
-msgstr ""
+msgstr "التحويلات وفقًا للمعايير الدولية لإعداد التقارير المالية (IFRS)"
 
 #. module: account_transfer
 #. odoo-python
 #: code:addons/account_transfer/demo/account_demo.py:0
 msgid "IFRS rent expense transfer"
-msgstr ""
+msgstr "تحويل نفقات الإيجار في IFRS"
 
 #. module: account_transfer
 #: model:ir.model.fields.selection,name:account_transfer.selection__account_transfer_model__state__in_progress
 msgid "In Progress"
-msgstr ""
+msgstr "قيد التنفيذ"
 
 #. module: account_transfer
 #: model:ir.model,name:account_transfer.model_account_journal
@@ -222,12 +226,12 @@ msgstr "قيد اليومية"
 #. module: account_transfer
 #: model:ir.model,name:account_transfer.model_account_move_line
 msgid "Journal Item"
-msgstr ""
+msgstr "عنصر اليومية"
 
 #. module: account_transfer
 #: model_terms:ir.ui.view,arch_db:account_transfer.view_transfer_model_form
 msgid "Keep Original"
-msgstr ""
+msgstr "الاحتفاظ بالأصل"
 
 #. module: account_transfer
 #: model:ir.model.fields,field_description:account_transfer.field_account_transfer_model__write_uid
@@ -306,6 +310,8 @@ msgid ""
 "Puts the transfer model in a state in which it will automatically recompute "
 "its draft entries' values every day."
 msgstr ""
+"يضع نموذج التحويل في حالة يتم فيها إعادة حساب قيم مسودات القيود تلقائيًا كل "
+"يوم."
 
 #. module: account_transfer
 #: model_terms:ir.ui.view,arch_db:account_transfer.view_transfer_model_form
@@ -313,6 +319,8 @@ msgid ""
 "Puts the transfer model in a state in which it will not automatically "
 "recompute its draft entries' values every day."
 msgstr ""
+"يضع نموذج التحويل في حالة لا يقوم فيها تلقائيًا بإعادة حساب قيم مسودات القيود "
+"كل يوم."
 
 #. module: account_transfer
 #: model:ir.model.fields.selection,name:account_transfer.selection__account_transfer_model__frequency__quarter
@@ -322,7 +330,7 @@ msgstr "ربع سنوي"
 #. module: account_transfer
 #: model_terms:ir.ui.view,arch_db:account_transfer.view_transfer_model_form
 msgid "Rate (%)"
-msgstr ""
+msgstr "المعدل (%)"
 
 #. module: account_transfer
 #: model:ir.model.fields,field_description:account_transfer.field_account_transfer_model_line__sequence
@@ -348,7 +356,7 @@ msgstr "تاريخ الإيقاف "
 #. odoo-python
 #: code:addons/account_transfer/models/transfer_model.py:0
 msgid "The total percentage (%s) should be less or equal to 100!"
-msgstr ""
+msgstr "يجب أن تكون النسبة الكلية (%s) أقل من أو تساوي 100!"
 
 #. module: account_transfer
 #: model:ir.model.fields,field_description:account_transfer.field_account_transfer_model__total_percent
@@ -359,13 +367,13 @@ msgstr "النسبة الكلية "
 #. odoo-python
 #: code:addons/account_transfer/models/transfer_model.py:0
 msgid "Transfer (%(percent)s%% from %(account)s)"
-msgstr ""
+msgstr "تحويل (%(percent)s%% من %(account)s)"
 
 #. module: account_transfer
 #. odoo-python
 #: code:addons/account_transfer/models/transfer_model.py:0
 msgid "Transfer (-%(percent)s%% to %(account)s)"
-msgstr ""
+msgstr "تحويل (-%(percent)s%% إلى %(account)s)"
 
 #. module: account_transfer
 #: model:ir.model.fields,field_description:account_transfer.field_account_transfer_model_line__transfer_model_id
@@ -388,7 +396,7 @@ msgstr "سنويًا"
 #. odoo-python
 #: code:addons/account_transfer/demo/account_demo.py:0
 msgid "Yearly liabilites auto transfers"
-msgstr ""
+msgstr "التحويلات التلقائية للالتزامات السنوية"
 
 #. module: account_transfer
 #. odoo-python
@@ -397,19 +405,21 @@ msgid ""
 "You cannot delete a transfer model that has draft moves attached ('%s'). "
 "Please delete them before deleting this transfer."
 msgstr ""
+"لا يمكنك حذف نموذج تحويل يحتوي على مسودات حركة تم إرفاقها (\"%s\"). يرجى "
+"حذفها قبل حذف هذا التحويل."
 
 #. module: account_transfer
 #. odoo-python
 #: code:addons/account_transfer/models/transfer_model.py:0
 msgid ""
 "You cannot delete a transfer model that has posted moves attached ('%s')."
-msgstr ""
+msgstr "لا يمكنك حذف نموذج تحويل يحتوي على تحويلات مسجلة مرفقة (’%s‘)."
 
 #. module: account_transfer
 #. odoo-python
 #: code:addons/account_transfer/models/account_move_line.py:0
 msgid "You cannot set Tax on computed Transfer's entries."
-msgstr ""
+msgstr "لا يمكنك تعيين ضريبة على قيود «التحويل» المحسوبة."
 
 #. module: account_transfer
 #: model_terms:ir.ui.view,arch_db:account_transfer.view_transfer_model_form
@@ -419,7 +429,7 @@ msgstr "مثال: التحويل الشهري للنفقات "
 #. module: account_transfer
 #: model_terms:ir.ui.view,arch_db:account_transfer.view_transfer_model_form
 msgid "forever"
-msgstr ""
+msgstr "للأبد"
 
 #~ msgid "Activate"
 #~ msgstr "تفعيل"

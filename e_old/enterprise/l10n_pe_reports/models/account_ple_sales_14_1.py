@@ -1,6 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import _, api, models
+from odoo import _, api, models, fields
 from odoo.exceptions import UserError
 from odoo.fields import Domain
 
@@ -12,7 +12,7 @@ class AccountReport(models.Model):
     def _get_options_all_entries_domain(self, options):
         """For sale reports, must be considered cancelled and posted documents"""
         result = super()._get_options_all_entries_domain(options)
-        if self and self != self.env.ref("l10n_pe_reports.tax_report_ple_sales_14_1"):
+        if options.get('report_id') != self.env.ref("l10n_pe_reports.tax_report_ple_sales_14_1").id:
             return result
         if options.get("all_entries"):
             return Domain.TRUE
@@ -29,16 +29,18 @@ class L10n_PeTaxPle141ReportHandler(models.AbstractModel):
 
     def export_to_txt(self, options):
         def format_float(amount):
-            """Avoid -0 on TXT report"""
-            if amount == 0:
-                return abs(amount)
-            return amount
+            """Format the amount with the two decimals SUNAT requires, avoiding -0 on TXT report"""
+            return "%.2f" % (amount or 0)
 
         options.update({"force_all_entries": True})
         lines = self._get_ple_report_data(options, "move_id")
         data = []
         period = options["date"]["date_from"].replace("-", "")
         state_error = []
+        credit_note_pe_document_types_codes = set(self.env['l10n_latam.document.type'].search([
+            ('country_id.code', '=', 'PE'),
+            ('internal_type', '=', 'credit_note'),
+        ]).mapped('code'))
         for line in lines:
             columns = line[1]
             # Ignore entries on draft
@@ -53,6 +55,18 @@ class L10n_PeTaxPle141ReportHandler(models.AbstractModel):
             serie_folio = self._get_serie_folio(columns["move_name"])
             serie_folio_related = self._get_serie_folio(columns["related_document"])
             cancelled = columns["status"] == "cancel"
+
+            # If the credit note is related to an invoice from a previous period then it should be included in col 16 and 18 instead of 15 and 17
+            if (columns['document_type'] in credit_note_pe_document_types_codes
+                and columns.get("emission_date_related")
+                and fields.Date.from_string(columns["emission_date_related"]) < fields.Date.from_string(options['date']['date_from'])
+                and not cancelled
+            ):
+                amount_discount = format_float(columns["base_igv"])
+                tax_igv_discount = format_float(columns["tax_igv"])
+            else:
+                amount_discount = tax_igv_discount = '0.00'
+
             data.append(
                 {
                     "ruc": columns["company_vat"],
@@ -69,10 +83,10 @@ class L10n_PeTaxPle141ReportHandler(models.AbstractModel):
                     "customer_vat": columns["customer_vat"] or "",
                     "customer": columns["customer"],
                     "base_exp": not cancelled and format_float(columns["base_exp"]) or "0.00",
-                    "base_igv": not cancelled and format_float(columns["base_igv"]) or "0.00",
-                    "amount_discount": "0.00",
-                    "tax_igv": not cancelled and format_float(columns["tax_igv"]) or "0.00",
-                    "tax_igv_discount": "0.00",
+                    "base_igv": not cancelled and amount_discount == '0.00' and format_float(columns["base_igv"]) or "0.00",
+                    "amount_discount": amount_discount,
+                    "tax_igv": not cancelled and tax_igv_discount == '0.00' and format_float(columns["tax_igv"]) or "0.00",
+                    "tax_igv_discount": tax_igv_discount,
                     "base_exo": not cancelled and format_float(columns["base_exo"]) or "0.00",
                     "base_ina": not cancelled and format_float(columns["base_ina"]) or "0.00",
                     "tax_isc": not cancelled and format_float(columns["tax_isc"]) or "0.00",
@@ -80,7 +94,7 @@ class L10n_PeTaxPle141ReportHandler(models.AbstractModel):
                     "tax_ivap": not cancelled and format_float(columns["tax_ivap"]) or "0.00",
                     "vat_icbper": not cancelled and format_float(columns["vat_icbper"]) or "0.00",
                     "tax_oth": "0.00",
-                    "amount_total": not cancelled and columns["amount_total"] or "0.00",
+                    "amount_total": not cancelled and format_float(columns["amount_total"]) or "0.00",
                     "currency": columns["currency"],
                     "rate": ("%.3f" % abs(columns["rate"])) if columns["currency"] != "PEN" else "",
                     "emission_date_related": columns["emission_date_related"].strftime("%d/%m/%Y") if columns[

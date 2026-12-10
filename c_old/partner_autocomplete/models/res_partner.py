@@ -4,6 +4,7 @@ import re
 from stdnum.eu.vat import check_vies
 
 from odoo import api, models, _
+from odoo.fields import Domain
 
 _logger = logging.getLogger(__name__)
 
@@ -37,6 +38,23 @@ class ResPartner(models.Model):
         if state:
             iap_data['state_id'] = {'id': state.id, 'display_name': state.display_name}
 
+        # Handle base_address_extended
+        if 'base_address_extended' in self.env['ir.module.module']._installed():
+            city_zip, city_name = iap_data.get('zip'), iap_data.get('city')
+            if (city_zip or city_name) and country and country.enforce_cities:
+                domain = Domain('country_id', '=', country.id)
+                if state:
+                    domain &= Domain('state_id', '=', state.id)
+                city = self.env['res.city']
+                if city_zip:
+                    city = self.env['res.city'].search(domain & Domain('zipcode', '=', city_zip), limit=1)
+                if not city and city_name:
+                    city = self.env['res.city'].search(domain & Domain('name', '=ilike', city_name), limit=1)
+                if city:
+                    iap_data['city_id'] = {'id': city.id, 'display_name': city.display_name}
+                    iap_data['state_id'] = {'id': city.state_id.id, 'display_name': city.state_id.display_name}
+                    iap_data.pop('city', False)
+
         return iap_data
 
     @api.model
@@ -65,6 +83,18 @@ class ResPartner(models.Model):
         return iap_data
 
     @api.model
+    def autocomplete_by_field(self, fieldName, query, query_country_id, timeout=15):
+        match fieldName:
+            case "name":
+                results = []
+                # A name that looks like a VAT number may be either: search both, the exact VAT match first
+                if len(re.findall(r'\d', query)) >= 4:
+                    results = self.autocomplete_by_vat(query, query_country_id, timeout=timeout)
+                return results + self.autocomplete_by_name(query, query_country_id, timeout=timeout)
+            case _:
+                return self.autocomplete_by_vat(query, query_country_id, timeout=timeout)
+
+    @api.model
     def autocomplete_by_name(self, query, query_country_id, timeout=15):
         if query_country_id is False:  # If it's 0, we purposely do not want to filter on the country
             query_country_id = self.env.company.country_id.id
@@ -83,8 +113,15 @@ class ResPartner(models.Model):
 
     @api.model
     def autocomplete_by_vat(self, vat, query_country_id, timeout=15):
-        query_country_id = query_country_id or self.env.company.country_id.id
-        query_country_code = self.env['res.country'].browse(query_country_id).code
+        # Without country, or searching worldwide, the VAT number may come from any country
+        query_country = self.env['res.country'].browse(query_country_id).exists() or self.env.company.country_id
+        if (
+            query_country
+            and 'base_vat' in self.env['ir.module.module']._installed()
+            and not self._run_vat_checks(query_country, vat, validation='setnull')[0]
+        ):
+            return []
+        query_country_code = query_country.code
         response, _ = self.env['iap.autocomplete.api']._request_partner_autocomplete('search_by_vat', {
             'query': vat,
             'query_country_code': query_country_code,
@@ -141,7 +178,22 @@ class ResPartner(models.Model):
                 'error': True,
                 'error_message': error
             })
-        return result
+        return self._validate_partner_autocomplete_response(result)
+
+    @api.model
+    def _validate_partner_autocomplete_response(self, autocomplete_response):
+        company_data = self.env.context.get('enriched_company_data')
+        if not company_data or 'base_vat' not in self.env['ir.module.module']._installed():
+            return autocomplete_response
+        country = self.env['res.country'].browse((company_data.get('country_id') or {}).get('id')).exists()
+        if vat_number := autocomplete_response.get('vat'):
+            autocomplete_response['vat'] = self._run_vat_checks(country, vat_number, validation='setnull')[0]
+        elif (query := company_data.get('query')) and country and self._get_vat_validation_method(country.code):
+            # The company may have been found from its VAT number, which the enrichment data does not hold.
+            vat_number, vat_country_code = self._run_vat_checks(country, query, validation='setnull')
+            if vat_number and vat_country_code == country.code:
+                autocomplete_response['vat'] = vat_number
+        return autocomplete_response
 
     @api.model
     def enrich_by_duns(self, duns, timeout=15):
@@ -164,10 +216,11 @@ class ResPartner(models.Model):
         }, timeout=timeout)
         return self._process_enriched_response(response, error)
 
+    # TODO remove in master
     def iap_partner_autocomplete_get_tag_ids(self, unspsc_codes):
         """Called by JS to create the activity tags from the UNSPSC codes"""
         # If the UNSPSC module is installed, we might have a translation, so let's use it
-        if self.env['ir.module.module']._get('product_unspsc').state == 'installed':
+        if 'product_unspsc' in self.env['ir.module.module']._installed():
             tag_names = self.env['product.unspsc.code']\
                             .with_context(active_test=False)\
                             .search([('code', 'in', [unspsc_code for unspsc_code, __ in unspsc_codes])])\
@@ -193,3 +246,32 @@ class ResPartner(models.Model):
                 node.set('widget', 'field_partner_autocomplete')
 
         return arch, view
+
+    def enrich_company_message_post(self, data):
+        """
+         Post a chatter note containing company enrichment data received from IAP
+        """
+        template = self.env.ref('iap_mail.enrich_company_by_dnb', raise_if_not_found=False)
+        if not template:
+            return
+        company = {
+            'phone': self.phone,
+            'name': self.name,
+            'email': self.email,
+            'company_type': data.get('entity_type', ''),
+            'vat': self.vat or self.company_registry,
+            'website': self.website,
+            'logo': self.image_1920,
+            'street': self.street,
+            'street2': self.street2,
+            'zip_code': self.zip,
+            'city': self.city,
+            'country': self.country_id.name,
+            'state': self.state_id.code,
+            'tags': data.get('unspsc_codes', ''),
+        }
+        self.message_post_with_source(
+            'iap_mail.enrich_company_by_dnb',
+            render_values=company,
+            subtype_xmlid='mail.mt_note',
+        )

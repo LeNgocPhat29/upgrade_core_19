@@ -4,7 +4,6 @@ from datetime import timedelta
 
 from dateutil.relativedelta import relativedelta
 from freezegun import freeze_time
-from unittest import skip
 
 from odoo.fields import Command, Date, Datetime
 from odoo.tests import Form, tagged
@@ -140,7 +139,6 @@ class TestRentalWizard(TestRentalCommon):
 
         self.assertEqual(self.product_id._get_unavailable_lots(from_date, to_date), lot1 + lot3)
 
-    @skip('Temporary to fast merge new valuation')
     def test_rental_product_flow(self):
 
         self.assertEqual(
@@ -189,7 +187,7 @@ class TestRentalWizard(TestRentalCommon):
 
         """ In company stock valuation """
         self.assertEqual(
-            self.product_id.quantity_svl,
+            self.product_id._with_valuation_context().qty_available,
             4
         )
 
@@ -235,7 +233,7 @@ class TestRentalWizard(TestRentalCommon):
 
         """ In company stock valuation """
         self.assertEqual(
-            self.product_id.quantity_svl,
+            self.product_id._with_valuation_context().qty_available,
             4
         )
 
@@ -732,6 +730,331 @@ class TestRentalWizard(TestRentalCommon):
         # Virtual availability should remain correct for Order B
         self.assertEqual(so2.order_line.virtual_available_at_date, 1)
 
+    def test_rental_virtual_available_multiple_lines_partial_returned(self):
+        """
+        Ensure correct virtual availability calculation when rental
+        order consists of mutiple lines but some are returned.
+        Scenario:
+        - Create a storable rental product with 10 units in stock.
+        - Enable the 'Rental Transfer' setting.
+        - Create a rental order with two lines:
+            * line 1: 4 units
+            * line 2: 1 unit
+        - Confirm and pick up order lines
+        - Return the line with 1 unit
+        - Create another rental order: it must show 6 available
+        """
+        self.env['res.config.settings'].create({'group_rental_stock_picking': True}).execute()
+        rental_product = self.product_id
+        # There are 4 already available so we add 6 to get 10 total
+        self.env['stock.quant']._update_available_quantity(rental_product, self.warehouse_id.lot_stock_id, 6)
+        start = Datetime.now()
+        end = start + timedelta(days=1)
+        so = self.env['sale.order'].create({
+            'partner_id': self.cust1.id,
+            'rental_start_date': start,
+            'rental_return_date': end,
+            'order_line': [Command.create({
+                'product_id': rental_product.id,
+                'product_uom_qty': qty,
+                'is_rental': True,
+            }) for qty in (4.0, 1.0)],
+        })
+        self.assertEqual(so.order_line.mapped('virtual_available_at_date'), [10.0, 10.0])
+        so.order_line.update({'is_rental': True})
+        so.action_confirm()
+        pickup_action = so.action_open_pickup()
+        wizard = Form.from_action(self.env, pickup_action).save()
+        wizard.button_validate()
+        return_action = so.action_open_return()
+        return_wizard = Form.from_action(self.env, return_action).save()
+        return_wizard.move_ids.filtered(
+            lambda move_id: move_id.product_uom_qty == 4
+        ).write({'product_uom_qty': 0})
+        return_wizard.button_validate()
+        so2 = so.copy({
+            'rental_start_date': start + timedelta(hours=1),
+            'order_line': [Command.create({'product_id': rental_product.id, 'is_rental': True})],
+        })
+        self.assertEqual(so2.order_line.virtual_available_at_date, 6.0)
+
+    def test_return_after_partial_return_without_backorder(self):
+        """
+        Ensure a rental return can still be processed after a partial return without backorder.
+        """
+        self.env['res.config.settings'].create({'group_rental_stock_picking': True}).execute()
+        so = self.env['sale.order'].create({
+            'partner_id': self.cust1.id,
+            'order_line': [Command.create({
+                'product_id': self.tracked_product_id.id,
+                'product_uom_qty': 3.0,
+                'is_rental': True,
+            })],
+        })
+        so.action_confirm()
+
+        delivery = Form.from_action(self.env, so.action_open_pickup()).save()
+        delivery.button_validate()
+
+        receipt = Form.from_action(self.env, so.action_open_return()).save()
+        receipt.move_ids.quantity = 1
+        Form.from_action(self.env, receipt.button_validate()).save().process_cancel_backorder()
+
+        self._return_so(so)
+        self.assertEqual(so.order_line.qty_returned, 3)
+
+        returned_lots = so.order_line.returned_lot_ids
+        returned_quants = self.env['stock.quant'].browse(
+            returned_lots.quant_ids.filtered(lambda q: q.quantity == 1).ids
+        )
+        self.assertRecordValues(returned_quants, [
+            {'lot_id': lot.id, 'location_id': self.warehouse_id.lot_stock_id.id}
+            for lot in returned_lots
+        ])
+
+    @freeze_time('2020-01-01')
+    def test_rental_forecast_without_rental_transfers_after_pickup(self):
+        """
+        Checks that units picked up by a rental are available after the renting period
+        when rental transfers are disabled.
+        """
+        self.env['res.config.settings'].create({'group_rental_stock_picking': False}).execute()
+        today = Datetime.today()
+        rental_order = self._create_so_with_sol(
+            today, today + timedelta(days=5), product_uom_qty=4
+        )
+        self._pickup_so(rental_order)
+
+        new_order = self.env['sale.order'].with_context(in_rental_app=True).create({
+            'partner_id': self.cust1.id,
+            'rental_start_date': today + timedelta(days=30),
+            'rental_return_date': today + timedelta(days=31),
+            'order_line': [Command.create({'product_id': self.product_id.id})],
+        })
+
+        self.assertEqual(new_order.order_line.virtual_available_at_date, 4)
+
+    @freeze_time('2020-01-01')
+    def test_reschedule_rental_order_with_rental_transfers(self):
+        """
+        Ensures that rescheduling a rental order will propagate the new
+        schedule to the associated rental pickings.
+        """
+        # Enable "rental transfers" and rely on the qty_in_rent fot the forecast
+        self.env['res.config.settings'].create({'group_rental_stock_picking': True}).execute()
+        self.assertTrue(self.env.user.has_group('sale_stock_renting.group_rental_stock_picking'))
+        self.warehouse_id.write({
+            'reception_steps': 'two_steps',
+            'delivery_steps': 'pick_ship',
+        })
+        self.product_id.preparation_time = 24  # Add one day of preparation_time
+        self.env['stock.quant']._update_available_quantity(self.product_id, self.warehouse_id.lot_stock_id, 10)
+        today = Datetime.today()
+        rental_order = self.env['sale.order'].with_context(in_rental_app=True).create({
+            'partner_id': self.cust1.id,
+            'rental_start_date': today,
+            'rental_return_date': today + timedelta(days=5),
+            'order_line': [Command.create({
+                'product_id': self.product_id.id,
+                'product_uom_qty': 5.0,
+            })],
+            'warehouse_id': self.warehouse_id.id,
+        })
+        rental_order.action_confirm()
+        start_date, return_date = rental_order.rental_start_date, rental_order.rental_return_date
+        self.assertRecordValues(rental_order.picking_ids.move_ids.sorted('date'), [
+            {'location_id': self.warehouse_id.lot_stock_id.id, 'date': start_date, 'date_deadline': start_date},
+            {'location_id': self.warehouse_id.company_id.rental_loc_id.id, 'date': return_date, 'date_deadline': return_date},
+        ])
+        pick_picking = rental_order.picking_ids.filtered(lambda p: p.picking_type_id == self.warehouse_id.pick_type_id)
+        pick_picking.move_ids.quantity = 3.0
+        self.warehouse_id.pick_type_id.create_backorder = "always"
+        pick_picking.button_validate()
+        self.assertRecordValues(rental_order.picking_ids.move_ids.sorted(lambda m: (m.date, m.location_id.id, m.id)), [
+            {'location_id': self.warehouse_id.lot_stock_id.id, 'date': start_date, 'date_deadline': start_date, 'state': 'done'},  # done pick for 3 units
+            {'location_id': self.warehouse_id.lot_stock_id.id, 'date': start_date, 'date_deadline': start_date, 'state': 'assigned'},  # pick for 2 units
+            {'location_id': self.warehouse_id.wh_output_stock_loc_id.id, 'date': start_date, 'date_deadline': start_date, 'state': 'assigned'},  # ship for 3 units
+            {'location_id': self.warehouse_id.company_id.rental_loc_id.id, 'date': return_date, 'date_deadline': return_date, 'state': 'waiting'},  # return for 5 units
+        ])
+        new_start_date = rental_order.rental_start_date + timedelta(days=8)
+        new_return_date = rental_order.rental_return_date + timedelta(days=10)
+        rental_order.write({
+            'rental_start_date': new_start_date,
+            'rental_return_date': new_return_date,
+        })
+        self.assertRecordValues(rental_order.picking_ids.move_ids.sorted(lambda m: (m.date, m.location_id.id, m.id)), [
+            {'location_id': self.warehouse_id.lot_stock_id.id, 'date': start_date, 'date_deadline': start_date, 'state': 'done'},  # done pick for 3 units
+            {'location_id': self.warehouse_id.lot_stock_id.id, 'date': new_start_date, 'date_deadline': new_start_date, 'state': 'assigned'},  # pick for 2 units
+            {'location_id': self.warehouse_id.wh_output_stock_loc_id.id, 'date': new_start_date, 'date_deadline': new_start_date, 'state': 'assigned'},  # ship for 3 units
+            {'location_id': self.warehouse_id.company_id.rental_loc_id.id, 'date': new_return_date, 'date_deadline': new_return_date, 'state': 'waiting'},  # return for 5 units
+        ])
+
+    @freeze_time('2020-01-01')
+    def test_rental_forecast_after_partial_return(self):
+        """
+        Check that returning part of a picked up rental order makes the returned units
+        rentable again when rental transfers are disabled.
+        """
+        self.env['res.config.settings'].create({'group_rental_stock_picking': False}).execute()
+        self.env['stock.quant']._update_available_quantity(
+            self.product_id, self.warehouse_id.lot_stock_id, 6
+        )  # 4 units are already in stock for a 10 unit total
+        today = Datetime.today()
+        rental_order = self._create_so_with_sol(
+            today, today + timedelta(days=5), product_uom_qty=5
+        )
+        self._pickup_so(rental_order)
+        self._return_so(rental_order, qty_returned=2)
+
+        new_order = self.env['sale.order'].with_context(in_rental_app=True).create({
+            'partner_id': self.cust1.id,
+            'rental_start_date': today + timedelta(days=1),
+            'rental_return_date': today + timedelta(days=2),
+            'warehouse_id': self.warehouse_id.id,
+            'order_line': [Command.create({'product_id': self.product_id.id})],
+        })
+        self.product_id.invalidate_recordset()
+        self.assertEqual(new_order.order_line.virtual_available_at_date, 7)
+
+    @freeze_time('2020-01-01')
+    def test_rental_forecast_with_undelivered_service_line(self):
+        """
+        Check rentable storable product forecast with undelivered services.
+        """
+        self.env['res.config.settings'].create({'group_rental_stock_picking': False}).execute()
+        self.env['stock.quant']._update_available_quantity(
+            self.product_id, self.warehouse_id.lot_stock_id, 6
+        )  # 4 units are already in stock for a 10 unit total
+        insurance = self.env['product.product'].create({
+            'name': 'Rental insurance',
+            'type': 'service',
+            'rent_ok': True,
+        })
+        today = Datetime.today()
+        rental_order = self.env['sale.order'].with_context(in_rental_app=True).create({
+            'partner_id': self.cust1.id,
+            'rental_start_date': today,
+            'rental_return_date': today + timedelta(days=5),
+            'warehouse_id': self.warehouse_id.id,
+            'order_line': [
+                Command.create({'product_id': self.product_id.id, 'product_uom_qty': 5}),
+                Command.create({'product_id': insurance.id}),
+            ],
+        })
+        rental_order.action_confirm()
+        wizard = Form.from_action(self.env, rental_order.action_open_pickup()).save()
+        wizard.rental_wizard_line_ids.filtered(
+            lambda line: line.product_id == insurance
+        ).qty_delivered = 0
+        wizard.apply()
+        self.assertTrue(rental_order.has_pickable_lines)
+
+        new_order = self.env['sale.order'].with_context(in_rental_app=True).create({
+            'partner_id': self.cust1.id,
+            'rental_start_date': today + timedelta(days=1),
+            'rental_return_date': today + timedelta(days=2),
+            'warehouse_id': self.warehouse_id.id,
+            'order_line': [Command.create({'product_id': self.product_id.id})],
+        })
+        self.product_id.invalidate_recordset()
+        self.assertEqual(new_order.order_line.virtual_available_at_date, 5)
+
+    @freeze_time('2020-01-01')
+    def test_forecast_rental_quantities_with_partially_picked_up_line(self):
+        """
+        Check that partially picking up a rental keeps the whole reservation unavailable and that
+        units brought back early become rentable again when rental transfers are disabled.
+        """
+        self.env['res.config.settings'].create({'group_rental_stock_picking': False}).execute()
+        self.env['stock.quant']._update_available_quantity(
+            self.product_id, self.warehouse_id.lot_stock_id, 6
+        )  # 4 units are already in stock for a 10 unit total
+        today = Datetime.today()
+        rental_order = self._create_so_with_sol(
+            today, today + timedelta(days=6), product_uom_qty=4
+        )
+        # The customer picks up 3 of his 4 units, the last one waits in stock
+        wizard = Form.from_action(self.env, rental_order.action_open_pickup()).save()
+        wizard.rental_wizard_line_ids.write({'qty_delivered': 3})
+        wizard.apply()
+
+        new_order = self.env['sale.order'].with_context(in_rental_app=True).create({
+            'partner_id': self.cust1.id,
+            'rental_start_date': today + timedelta(days=2),
+            'rental_return_date': today + timedelta(days=5),
+            'warehouse_id': self.warehouse_id.id,
+            'order_line': [Command.create({'product_id': self.product_id.id})],
+        })
+        # Check that the 4 units are booked until the sixth day
+        self.product_id.invalidate_recordset()
+        self.assertEqual(new_order.order_line.virtual_available_at_date, 6)
+
+        # Check that an early return would adapt the rentable availability
+        self._return_so(rental_order, qty_returned=1)
+        self.product_id.invalidate_recordset()
+        new_order.order_line.invalidate_recordset()
+        self.assertEqual(new_order.order_line.virtual_available_at_date, 7)
+
+    @freeze_time('2020-01-01')
+    def test_rental_forecast_with_rental_line_in_another_uom(self):
+        """
+        Check that renting a product in another unit of measure than its own books, moves and
+        forecasts the converted quantity when rental transfers are disabled.
+        """
+        self.env['res.config.settings'].create({'group_rental_stock_picking': False}).execute()
+        self.env['stock.quant']._update_available_quantity(
+            self.product_id, self.warehouse_id.lot_stock_id, 20
+        )  # 4 units are already in stock for a 24 unit total
+        uom_dozen = self.env.ref('uom.product_uom_dozen')
+        today = Datetime.today()
+        rental_order = self._create_so_with_sol(
+            today, today + timedelta(days=5), product_uom_qty=1, product_uom_id=uom_dozen.id
+        )
+        new_order = self.env['sale.order'].with_context(in_rental_app=True).create({
+            'partner_id': self.cust1.id,
+            'rental_start_date': today + timedelta(days=1),
+            'rental_return_date': today + timedelta(days=2),
+            'warehouse_id': self.warehouse_id.id,
+            'order_line': [
+                Command.create({'product_id': self.product_id.id}),
+                Command.create({'product_id': self.product_id.id, 'product_uom_id': uom_dozen.id}),
+            ],
+        })
+        self.assertEqual(new_order.order_line.mapped('virtual_available_at_date'), [12, 1])
+
+        self._pickup_so(rental_order)
+        self.product_id.invalidate_recordset()
+        new_order.order_line.invalidate_recordset()
+        self.assertEqual(self.product_id.qty_available, 12)
+        self.assertEqual(self.product_id.qty_in_rent, 12)
+        self.assertEqual(new_order.order_line.mapped('virtual_available_at_date'), [12, 1])
+
+        self._return_so(rental_order, qty_returned=0.5)
+        self.product_id.invalidate_recordset()
+        new_order.order_line.invalidate_recordset()
+        self.assertEqual(self.product_id.qty_available, 18)
+        self.assertEqual(self.product_id.qty_in_rent, 6)
+        self.assertEqual(new_order.order_line.mapped('virtual_available_at_date'), [18, 1.5])
+
+    def test_schedule_warns_on_stock_inconsistency_in_another_uom(self):
+        """
+        Check that rescheduling a rental booked in another unit of measure than the product's
+        warns when the converted quantity exceeds the stock.
+        """
+        rental_order = self._create_so_with_sol(
+            self.rental_start_date, self.rental_return_date,
+            product_uom_qty=1, product_uom_id=self.env.ref('uom.product_uom_dozen').id,
+        )  # 12 units booked for the 4 units in stock
+
+        result = rental_order.order_line.web_gantt_write({
+            'start_date': self.rental_start_date + timedelta(days=1),
+            'return_date': self.rental_return_date + timedelta(days=1),
+        })
+
+        self.assertTrue(
+            any(notif['code'] == 'stock_inconsistency' for notif in result['notifications'])
+        )
+
     ###############################
     #       PRIVATE METHODS       #
     ###############################
@@ -763,9 +1086,12 @@ class TestRentalWizard(TestRentalCommon):
         pickup_action = so.action_open_pickup()
         Form(self.env['rental.order.wizard'].with_context(pickup_action['context'])).save().apply()
 
-    def _return_so(self, so):
+    def _return_so(self, so, qty_returned=None):
         return_action = so.action_open_return()
-        Form(self.env['rental.order.wizard'].with_context(return_action['context'])).save().apply()
+        wizard = Form(self.env['rental.order.wizard'].with_context(return_action['context'])).save()
+        if qty_returned is not None:
+            wizard.rental_wizard_line_ids.write({'qty_returned': qty_returned})
+        wizard.apply()
 
 
 @tagged('post_install', '-at_install')
@@ -915,7 +1241,33 @@ class TestRentalPicking(TestRentalCommon):
         self.assertEqual(final_picking.location_dest_id, self.warehouse_id.lot_stock_id)
         final_picking.button_validate()
 
+    def test_flow_multisteps_2(self):
+        """ Checks that if a rental SO line quantity is changed multiple times, the expected return stays correct
+        """
+        self.warehouse_id.delivery_steps = 'pick_ship'
+        self.warehouse_id.reception_steps = 'two_steps'
+
+        rental_order_1 = self.sale_order_id.copy()
+        rental_order_1.order_line.write({'product_uom_qty': 4, 'is_rental': True})
+        rental_order_1.rental_start_date = self.rental_start_date
+        rental_order_1.rental_return_date = self.rental_return_date
+        rental_order_1.action_confirm()
+
+        # Validate the PICK, so it will create a return when reducing the quantity
+        self.assertEqual(len(rental_order_1.picking_ids), 2)
+        pick_picking = rental_order_1.picking_ids.filtered(lambda p: p.state == 'assigned')
+        pick_picking.button_validate()
+        self.assertEqual(len(rental_order_1.picking_ids), 3)
+
+        # Reduce then increase the rental quantity and checks that the expected qty to return remains correct
+        incoming_picking = rental_order_1.picking_ids.filtered(lambda p: p.picking_type_code == 'incoming')
+        rental_order_1.order_line.product_uom_qty = 2
+        self.assertEqual(incoming_picking.move_ids.product_uom_qty, 2)
+        rental_order_1.order_line.product_uom_qty = 3
+        self.assertEqual(incoming_picking.move_ids.product_uom_qty, 3)
+
     def test_flow_serial(self):
+        self.env.user.group_ids += self.env.ref('stock.group_production_lot')
         empty_lot = self.env['stock.lot'].create({
             'product_id': self.tracked_product_id.id,
             'name': "Dofus Ocre",
@@ -979,12 +1331,31 @@ class TestRentalPicking(TestRentalCommon):
         incoming_picking = rental_order_1.picking_ids.filtered(lambda p: p.state == 'assigned')
         self.assertEqual(len(incoming_picking.move_ids.move_line_ids), 3)
         self.assertEqual(incoming_picking.move_ids.move_line_ids.lot_id, self.lot_id2 + self.lot_id3 + available_lot)
+        self.assertRecordValues(incoming_picking.move_ids, [{'show_lots_text': False, 'show_lots_m2o': True, 'display_assign_serial': False, 'display_import_lot': False}])
+        self.assertFalse(incoming_picking.show_lots_text)
 
         incoming_picking.button_validate()
         self.assertEqual(rental_order_1.order_line.qty_returned, 3)
         self.assertEqual(available_lot.quant_ids.filtered(lambda q: q.quantity == 1).location_id, self.warehouse_id.lot_stock_id)
         self.assertEqual(self.lot_id2.quant_ids.filtered(lambda q: q.quantity == 1).location_id, self.warehouse_id.lot_stock_id)
         self.assertEqual(self.lot_id3.quant_ids.filtered(lambda q: q.quantity == 1).location_id, self.warehouse_id.lot_stock_id)
+
+    def test_rental_location_not_overwritten_on_partner_change(self):
+        """Changing the partner on a rental outgoing picking should not reset its destination location."""
+        other_partner = self.env['res.partner'].create({
+            'name': 'The other one',
+            'email': 'other@one.example.com',
+        })
+        rental_order = self.sale_order_id.copy()
+        rental_order.order_line.write({'product_uom_qty': 3, 'is_rental': True})
+        rental_order.action_confirm()
+        outgoing_picking = rental_order.picking_ids.filtered(lambda p: p.picking_type_code == 'outgoing')
+        self.assertEqual(outgoing_picking.state, 'assigned')
+        self.assertEqual(outgoing_picking.location_dest_id, self.env.company.rental_loc_id)
+
+        outgoing_picking.partner_id = other_partner
+        self.assertEqual(outgoing_picking.state, 'assigned')
+        self.assertEqual(outgoing_picking.location_dest_id, self.env.company.rental_loc_id)
 
     def test_late_fee(self):
         rental_order_1 = self.sale_order_id.copy()
@@ -1042,7 +1413,14 @@ class TestRentalPicking(TestRentalCommon):
         computation. """
         self.product_id.stock_quant_ids.sudo().unlink()
         date = Date.today() + timedelta(days=7)
+        self.partner_1 = self.env['res.partner'].create({
+            'name': 'Julia Agrolait',
+            'email': 'julia@agrolait.example.com',
+        })
 
+        self.product_id.write({
+            'seller_ids': [Command.create({'partner_id': self.partner_1.id, 'delay': 0})],
+        })
         rental_order_1 = self.sale_order_id.copy()
         rental_order_1.order_line.write({'product_uom_qty': 1, 'is_rental': True})
         rental_order_1.rental_start_date = Datetime.now() + timedelta(days=2)
@@ -1197,29 +1575,40 @@ class TestRentalPicking(TestRentalCommon):
 
     def test_rental_transfer_custom_route(self):
         """
-        Check that custom rental routes are used if set on the orde line.
+        Check that custom rental routes are used if set on the orde line
+        and that the return is generated with the default route if not applicable.
         """
-        # Enable rental transfers -> nrachive rental route
+        # Enable rental transfers -> unrachive rental route
         self.env['res.config.settings'].write({
             "group_rental_stock_picking": True,
         })
         warehouse = self.warehouse_id
         warehouse_rental_route = self.env.ref('sale_stock_renting.route_rental')
+        mto_route = self.env.ref('stock.route_warehouse0_mto')
+        mto_route.active = True
+        mto_route.rule_ids.procure_method = 'mts_else_mto'
         custom_rental_route = warehouse_rental_route.copy()
         custom_rental_route.sale_selectable = True
-        custom_location = self.env['stock.location'].create({
-            'name': 'Lovely location',
-            'location_id': warehouse.lot_stock_id.id,
-        })
+        custom_location, custom_rental_location = self.env['stock.location'].create([
+            {
+                'name': 'Lovely location',
+                'location_id': warehouse.lot_stock_id.id,
+            },
+            {
+                'name': 'Lovely rental location',
+                'location_id': warehouse.company_id.rental_loc_id.id,
+            },
+        ])
+        custom_rental_route.rule_ids.filtered(lambda rule: rule.company_id == warehouse.company_id).location_src_id = custom_rental_location
         self.env['stock.rule'].create({
-                'name': 'Custom rental delivery',
-                'route_id': custom_rental_route.id,
-                'location_dest_id': warehouse.company_id.rental_loc_id.id,
-                'location_src_id': custom_location.id,
-                'action': 'pull',
-                'procure_method': 'make_to_stock',
-                'picking_type_id': warehouse.out_type_id.id,
-            })
+            'name': 'Custom rental delivery',
+            'route_id': custom_rental_route.id,
+            'location_dest_id': warehouse.company_id.rental_loc_id.id,
+            'location_src_id': custom_location.id,
+            'action': 'pull',
+            'procure_method': 'make_to_stock',
+            'picking_type_id': warehouse.out_type_id.id,
+        })
         rental_order = self.sale_order_id.copy()
         rental_order.order_line.product_id.rent_ok = True
         rental_order.order_line.write({'product_uom_qty': 1, 'is_rental': True, 'route_ids': [Command.link(custom_rental_route.id)]})
@@ -1230,12 +1619,30 @@ class TestRentalPicking(TestRentalCommon):
         self.assertRecordValues(picking_out.move_ids, [{
             'location_id': custom_location.id,
             'location_dest_id': warehouse.company_id.rental_loc_id.id,
-            'route_ids': custom_rental_route.ids,
+            'route_ids': [custom_rental_route.id, warehouse_rental_route.id],
+        }])
+        self.assertRecordValues(picking_in.move_ids, [{
+            'location_id': custom_rental_location.id,
+            'location_dest_id': warehouse.lot_stock_id.id,
+            'route_ids': [custom_rental_route.id, warehouse_rental_route.id],
+        }])
+
+        # The mtso route does not provide rules for the return but should generate it nonetheless
+        rental_order_mtso = self.sale_order_id.copy()
+        rental_order_mtso.order_line.write({'product_uom_qty': 1, 'is_rental': True, 'route_ids': [Command.set(mto_route.ids)]})
+        rental_order_mtso.action_confirm()
+        picking_out = rental_order_mtso.picking_ids.filtered(lambda p: p.picking_type_code == 'outgoing')
+        picking_in = rental_order_mtso.picking_ids - picking_out
+        self.assertEqual([len(picking_out), len(picking_in)], [1, 1])
+        self.assertRecordValues(picking_out.move_ids, [{
+            'location_id': warehouse.lot_stock_id.id,
+            'location_dest_id': warehouse.company_id.rental_loc_id.id,
+            'route_ids': [mto_route.id, warehouse_rental_route.id],
         }])
         self.assertRecordValues(picking_in.move_ids, [{
             'location_id': warehouse.company_id.rental_loc_id.id,
             'location_dest_id': warehouse.lot_stock_id.id,
-            'route_ids': custom_rental_route.ids,
+            'route_ids': [mto_route.id, warehouse_rental_route.id],
         }])
 
     def _test_rental_order_with_mixed_lines(self, rental_first=True):
@@ -1299,6 +1706,20 @@ class TestRentalPicking(TestRentalCommon):
             ).location_dest_id,
             self.env.company.rental_loc_id
         )
+
+        return_wizard = Form(self.env['stock.return.picking'].with_context(
+            active_id=outgoing_picking.id,
+            active_ids=outgoing_picking.ids,
+            active_model='stock.picking'
+        ))
+
+        wizard = return_wizard.save()
+        wizard.product_return_moves.quantity = 1
+        res = wizard.action_create_returns()
+        picking = self.env['stock.picking'].browse(res["res_id"])
+
+        picking.button_validate()
+        self.assertEqual(sales_line.qty_delivered, 4)
 
     def test_rental_order_containing_mixed_lines_1(self):
         """
@@ -1377,54 +1798,124 @@ class TestRentalPicking(TestRentalCommon):
             'move_dest_ids': rental_order.picking_ids.move_ids[0].ids
         }])
 
-    def test_no_cogs_for_rental_invoice_anglo_saxon(self):
-        """Ensure no COGS or inventory valuation journal entries are created for rental products in Anglo-Saxon mode."""
-
-        # Setup: Anglo-Saxon mode and real-time inventory valuation
-        self.env.company.anglo_saxon_accounting = True
-        self.product_id.valuation = 'real_time'
-        self.product_id.standard_price = 100.0
-
-        sale_order = self.env['sale.order'].create({
+    @freeze_time('2025-01-01 00:00:00')
+    def test_rental_pickup_reference(self):
+        """
+        Check that move and move lines created with respect to pickup and returns
+        of a rental order have a set reference.
+        """
+        # Disable "rental transfers" and rely on the qty_in_rent fot the forecast
+        self.env['res.config.settings'].create({'group_rental_stock_picking': False}).execute()
+        self.assertFalse(self.env.user.has_group('sale_stock_renting.group_rental_stock_picking'))
+        rental_order = self.env['sale.order'].with_context(in_rental_app=True).create({
             'partner_id': self.cust1.id,
-            'rental_start_date': Datetime.now(),
-            'rental_return_date': Datetime.now() + timedelta(days=3),
+            'rental_start_date': Datetime.today(),
+            'rental_return_date': Datetime.today() + timedelta(days=2),
             'order_line': [
                 Command.create({
                     'product_id': self.product_id.id,
-                    'product_uom_qty': 2,
-                    'price_unit': 1000.0,
-                    'is_rental': True,
+                    'product_uom_qty': 1.0,
                 }),
                 Command.create({
-                    'product_id': self.product_id.id,
-                    'product_uom_qty': 1,
-                    'price_unit': 1000.0,
+                    'product_id': self.tracked_product_id.id,
+                    'product_uom_qty': 1.0,
+                    'reserved_lot_ids': [Command.set(self.lot_id1.ids)],
                 }),
             ],
         })
+        rental_order.action_confirm()
+        pickup_action = Form.from_action(self.env, rental_order.action_open_pickup()).save()
+        pickup_action.apply()
+        self.assertRecordValues(rental_order.order_line.move_ids.sorted(lambda m: m.product_id.id), [
+            {'product_id': self.product_id.id, 'reference': f"Rental move: {rental_order.name}"},
+            {'product_id': self.tracked_product_id.id, 'reference': f"Rental move: {rental_order.name}"},
+        ])
+        return_action = Form.from_action(self.env, rental_order.action_open_return()).save()
+        return_action.apply()
+        stock, rental = self.warehouse_id.lot_stock_id.id, self.env.company.rental_loc_id.id
+        self.assertRecordValues(rental_order.order_line.move_ids.sorted(lambda m: (m.product_id.id, m.id)), [
+            {'product_id': self.product_id.id, 'reference': f"Rental move: {rental_order.name}", 'location_id': stock, 'location_dest_id': rental},
+            {'product_id': self.product_id.id, 'reference': f"Rental move: {rental_order.name}", 'location_id': rental, 'location_dest_id': stock},
+            {'product_id': self.tracked_product_id.id, 'reference': f"Rental move: {rental_order.name}", 'location_id': stock, 'location_dest_id': rental},
+            {'product_id': self.tracked_product_id.id, 'reference': f"Rental move: {rental_order.name}", 'location_id': rental, 'location_dest_id': stock},
+        ])
 
-        sale_order.action_confirm()
-        invoice = sale_order._create_invoices()
-        invoice.action_post()
+    def test_virtual_available_at_date_current_window(self):
+        """
+        Test that virtual_available_at_date is correct on rental lines with reservation
+        periods where the reservation window starts immediately or in the past
+        """
+        self.product_id.stock_quant_ids.sudo().unlink()
+        self.env['stock.quant'].sudo().create({
+            'product_id': self.product_id.id,
+            'inventory_quantity': 2,
+            'location_id': self.warehouse_id.lot_stock_id.id,
+        }).action_apply_inventory()
 
-        # Get the invoice lines
-        rental_lines = invoice.line_ids.filtered(lambda l: any(sl.is_rental for sl in l.sale_line_ids))
-        non_rental_lines = invoice.line_ids.filtered(lambda l: all(not sl.is_rental for sl in l.sale_line_ids))
+        now = Datetime.now()
 
-        # Fetch valuation-related journal lines from the invoice's journal entry
-        move_lines = invoice.line_ids
+        # Order 1: picked up, still ongoing (covers "now")
+        rental_order_1 = self.sale_order_id.copy()
+        rental_order_1.order_line.write({'product_uom_qty': 1, 'is_rental': True})
+        rental_order_1.rental_start_date = now - timedelta(days=1)
+        rental_order_1.rental_return_date = now + timedelta(days=1)
+        rental_order_1.action_confirm()
+        outgoing_picking_1 = rental_order_1.picking_ids.filtered(lambda p: p.picking_type_code == 'outgoing')
+        outgoing_picking_1.button_validate()
+        self.assertEqual(rental_order_1.rental_status, 'return')
+        # Sanity check: physical stock has been decremented by the pickup
+        self.assertEqual(self.product_id.qty_available, 1)
 
-        valuation_lines = move_lines.filtered(lambda line: line.cogs_origin_id.id)
+        # Order 2: not yet confirmed, starts earlier today
+        rental_order_2 = self.sale_order_id.copy()
+        rental_order_2.order_line.write({'product_uom_qty': 1, 'is_rental': True})
+        rental_order_2.rental_start_date = now - timedelta(hours=1)
+        rental_order_2.rental_return_date = now + timedelta(days=1)
+        rental_order_2.order_line._compute_qty_at_date()
 
-        # Check: No valuation entries tied to rental lines
-        for rental_line in rental_lines:
-            self.assertFalse(
-                valuation_lines.filtered(lambda l: l.cogs_origin_id == rental_line),
-                "Rental invoice line should not generate COGS or inventory valuation journal entries."
-            )
-
-        self.assertTrue(
-            valuation_lines.filtered(lambda l: l.cogs_origin_id == non_rental_lines[0]),
-            "Non-rental invoice line should generate COGS or valuation entry."
+        self.assertEqual(
+            rental_order_2.order_line.virtual_available_at_date, 1,
+            "The unit already picked up on order 1 should not be double-counted "
+            "against order 2's availability."
         )
+
+    def test_rental_with_non_rental(self):
+        """Test that a rental order with a non rental product will correctly handle
+        a return """
+
+        self.warehouse_id.write({'delivery_steps': 'pick_ship'})
+        non_rental_product = self.env['product.product'].create({
+            'name': 'Test',
+            'rent_ok': False,
+            'is_storable': True,
+        })
+        self.env['stock.quant']._update_available_quantity(non_rental_product, self.warehouse_id.lot_stock_id, 2)
+        rental_order = self.env['sale.order'].with_context(in_rental_app=True).create({
+            'partner_id': self.cust1.id,
+            'rental_start_date': Datetime.today(),
+            'rental_return_date': Datetime.today() + timedelta(days=3),
+            'order_line': [
+                Command.create({'product_id': self.product_id.id, 'product_uom_qty': 1.0}),
+                Command.create({'product_id': non_rental_product.id, 'product_uom_qty': 2.0})
+            ]
+        })
+
+        rental_order.action_confirm()
+        rental_order.picking_ids.filtered(lambda p: p.picking_type_id == self.warehouse_id.pick_type_id).button_validate()
+        delivery = rental_order.picking_ids.filtered(lambda p: p.picking_type_id == self.warehouse_id.out_type_id)
+        delivery.button_validate()
+
+        return_form = Form(self.env['stock.return.picking'].with_context(active_id=delivery.id, active_model='stock.picking'))
+        with return_form.product_return_moves.edit(0) as return_line:
+            self.assertEqual(return_line.product_id.id, non_rental_product.id)
+            return_line.quantity = 1
+        res = return_form.save().action_create_returns()
+        return_picking = self.env['stock.picking'].browse(res["res_id"])
+        self.assertEqual(return_picking.location_id, self.env.ref('stock.stock_location_customers'))
+        return_picking.button_validate()
+
+        picks = rental_order.picking_ids
+        non_rental_line = rental_order.order_line.filtered(lambda sol: sol.product_id.id == non_rental_product.id)
+        non_rental_line.product_uom_qty = 1
+        self.assertEqual(non_rental_line.qty_delivered, 1)
+        self.assertEqual(rental_order.picking_ids, picks)

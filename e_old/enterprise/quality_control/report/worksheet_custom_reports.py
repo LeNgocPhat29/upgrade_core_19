@@ -10,7 +10,9 @@ class ReportQuality_ControlQuality_Worksheet(models.AbstractModel):
 
     @api.model
     def _get_report_values(self, docids, data=None):
-        docs = self.env['quality.check'].browse(docids).sudo()
+        docs = self.env['quality.check'].browse(docids)
+        docs.check_access('read')
+        docs = docs.sudo()
 
         return {
             'doc_ids': docids,

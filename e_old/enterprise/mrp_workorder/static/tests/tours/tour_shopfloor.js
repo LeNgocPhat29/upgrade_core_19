@@ -70,9 +70,23 @@ registry.category("web_tour.tours").add("test_shop_floor", {
         },
         // Handle mrp.production.serials wizard
         {
+            content: "Edit the quantity produced",
+            trigger: ".o_mrp_register_production_dialog input.o_input",
+            run: "edit 1.00",
+        },
+        {
             content: "Register production: Giraffe",
             trigger: ".o_workorder_bar_content:contains('Generate Lot') .btn-primary",
             run: "click",
+        },
+        {
+            content: "Check if the button clear is visible",
+            trigger: ".o_mrp_register_production_dialog .btn-secondary:contains('Clear')",
+        },
+        {
+            content: "Check that the value is still 1.00 then Edit the quantity produced",
+            trigger: ".o_mrp_register_production_dialog input.o_input:value(1.00)",
+            run: "edit 2.00",
         },
         {
             trigger: ".btn-primary:contains('Validate')",
@@ -98,6 +112,21 @@ registry.category("web_tour.tours").add("test_shop_floor", {
         {
             content: "Mark the instruction as read",
             trigger: ".o_web_client:not(.modal-open) .o_mrp_record_line:nth-child(2) .fa-check",
+            run: "click",
+        },
+        {
+            content: "Uncheck the instruction and reload the page",
+            trigger: ".o_mrp_record_line:nth-child(2) .fa-undo",
+            run: "click",
+        },
+        {
+            trigger: ".o_mrp_record_line:nth-child(2) .fa-check",
+            run: () => window.location.reload(),
+            expectUnloadPage: true,
+        },
+        {
+            content: "Mark the instruction as read again",
+            trigger: ".o_mrp_record_line:nth-child(2) .fa-check",
             run: "click",
         },
         {
@@ -304,6 +333,85 @@ registry.category("web_tour.tours").add("test_shop_floor", {
     ],
 });
 
+registry.category("web_tour.tours").add("test_shop_floor_deselect_overflowed_workcenters", {
+    steps: () => [
+        // Force the work centers bar to overflow regardless of the test browser's window size.
+        {
+            trigger: ".o_mrp_display_onboarding_button_container button.btn-primary",
+            run() {
+                const style = document.createElement("style");
+                style.textContent = ".o_work_centers_container { max-width: 150px !important; }";
+                document.head.appendChild(style);
+            },
+        },
+        ...stepUtils.openWorkcentersSelector(),
+        ...Array.from({ length: 5 }, (_, index) =>
+            stepUtils.addWorkcenterToDisplay(`Overflow Regression ${index}`)
+        ).flat(),
+        ...stepUtils.confirmWorkcentersSelection(),
+        { trigger: ".o_work_centers_container .dropdown:not(.d-none) .o_work_center_dropdown_toggle" },
+        {
+            trigger: ".o_work_centers_container .o_work_center_dropdown_toggle",
+            run: "click",
+        },
+        {
+            trigger: ".o_work_centers_container .dropdown-menu.show .o_work_center_add",
+            run: "click",
+        },
+        // Deselect the 1st and 3rd work centers (non-adjacent), matching the pattern that
+        // forces Owl to move an already-relocated overflow button during the keyed diff.
+        ...stepUtils.removeWorkcenterFromDisplay("Overflow Regression 0"),
+        ...stepUtils.removeWorkcenterFromDisplay("Overflow Regression 2"),
+        ...stepUtils.confirmWorkcentersSelection(),
+        { trigger: '.o_work_centers_container:not(:has(.o_work_center_btn:contains("Overflow Regression 0")))' },
+        { trigger: '.o_work_centers_container:not(:has(.o_work_center_btn:contains("Overflow Regression 2")))' },
+        // Open the overflow dropdown so its hidden buttons become visible for the checks below.
+        {
+            trigger: ".o_work_centers_container .dropdown:not(.d-none) .o_work_center_dropdown_toggle",
+            run: "click",
+        },
+        ...Array.from({ length: 5 }, (_, index) => index)
+            .filter((index) => ![0, 2].includes(index))
+            .map((index) => ({
+                trigger: `.o_work_centers_container .o_work_center_btn:contains("Overflow Regression ${index}")`,
+            })),
+    ],
+});
+
+registry.category("web_tour.tours").add("test_shop_floor_disable_serial_create", {
+    steps: () => [
+        ...stepUtils.openWorkcentersSelector(),
+        ...stepUtils.confirmWorkcentersSelection(),
+        {
+            trigger: ".o_mrp_record_line:contains('Product 2') .btn-outline-secondary .fa-plus",
+            run: "click",
+        },
+        {
+            trigger: ".modal-dialog:has(.modal-title:contains('Add line: Product 2')) .o_create_button:contains(New)",
+            run: "click",
+        },
+        {
+            trigger: ".modal-dialog:has(.modal-title:contains('Create Move Line for Product 2')) .o_field_many2one_selection input",
+            run: "edit 00001",
+        },
+        {
+            trigger: "li.o_m2o_dropdown_option_create a:contains('00001')",
+            run: "click",
+        },
+        {
+            trigger: ".modal-dialog:has(.modal-body:contains('You are not allowed to create or edit')) .btn:contains(Close)",
+            run: "click",
+        },
+        {
+            trigger: ".modal-dialog:has(.modal-title:contains('Create Move Line for Product 2')) .btn:contains(Discard)",
+            run: "click",
+        },
+        {
+            trigger: "body:not(:has(.modal-dialog))",
+        },
+    ],
+});
+
 registry.category("web_tour.tours").add("test_shop_floor_auto_select_workcenter", {
     steps: () => [
         // Select 3 available Work Centers.
@@ -343,8 +451,10 @@ registry.category("web_tour.tours").add("test_shop_floor_auto_select_workcenter"
         ...stepUtils.clickOnWorkcenterButton("Furnace"),
         { trigger: ".o_mrp_display_record .card-footer button.o_btn_icon", run: "click" },
         { trigger: 'button[name="openMO"]', run: "click" },
+        // In the MO form view, click the breadcrumb “Shop Floor”, to go back to ShopFloor
         { trigger: ".o_breadcrumb a:contains('Shop Floor')", run: "click" },
         {
+            content: "Check the active Work-Center is Furnace",
             trigger: ".o_work_centers",
             run: () => {
                 helper.assertWorkcenterButtons([
@@ -368,6 +478,33 @@ registry.category("web_tour.tours").add("test_shop_floor_auto_select_workcenter"
             trigger: ".o_action.o_mrp_display",
             run: () => {
                 helper.assertWorkcenterButtons([{ name: "Furnace", count: 1, active: true }]);
+            },
+        },
+        {
+            content: "Start the workorder",
+            trigger:
+                ".o_mrp_display_record:contains(TWH/MO/00001):not(:has(.o_active)) .o_mrp_display_record_start_btn",
+            run: "click",
+        },
+        {
+            content: "Check that the default search filter is set to the current MO",
+            trigger: ".o_mrp_display_record:contains(TWH/MO/00001).o_active",
+            run() {
+                helper.assertSearchFacets([
+                    { label: "Manufacturing Order", value: "TWH/MO/00001" },
+                ]);
+            },
+        },
+        {
+            content: "Scan the operation",
+            trigger: ".o_mrp_display_records",
+            run: "scan bake it lovely",
+        },
+        {
+            content: "Check the default search filter has been removed",
+            trigger: ".o_mrp_display_record:contains(TWH/MO/00002)",
+            run() {
+                helper.assertSearchFacets([]);
             },
         },
     ],
@@ -417,7 +554,8 @@ registry.category("web_tour.tours").add("test_shop_floor_my_wo_filter_with_pin_u
         ...stepUtils.clickOnWorkcenterButton("My WO"),
         // Check the right WO is displayed.
         {
-            trigger: ".o_mrp_display_content",
+            trigger:
+                ".o_mrp_display_content:not(:has(.o_mrp_display_record:contains(TWH/MO/00001)))",
             run: () => {
                 const currentEmployeeEl = document.querySelector(".o_admin_user div span.fw-bold");
                 assert(currentEmployeeEl.innerText, "John Snow");
@@ -439,8 +577,9 @@ registry.category("web_tour.tours").add("test_shop_floor_my_wo_filter_with_pin_u
         // Select the second employee and check only the right WO is shown.
         { trigger: ".o_mrp_employees_panel li:contains(Queen Elsa)", run: "click" },
         ...stepUtils.enterPIN("41213"),
+        { trigger: ".o_admin_user:contains(Queen Elsa)" },
         {
-            trigger: ".o_admin_user:contains(Queen Elsa)",
+            trigger: ".o_mrp_display_record:contains(TWH/MO/00001)",
             run: () => {
                 const currentEmployeeEl = document.querySelector(".o_admin_user div span.fw-bold");
                 assert(currentEmployeeEl.innerText, "Queen Elsa");
@@ -461,8 +600,9 @@ registry.category("web_tour.tours").add("test_shop_floor_my_wo_filter_with_pin_u
         },
         // Select again the first employee and check again only its WO is displayed.
         { trigger: ".o_mrp_employees_panel li:contains(John Snow)", run: "click" },
+        { trigger: ".o_admin_user:contains(John Snow)" },
         {
-            trigger: ".o_admin_user:contains(John Snow)",
+            trigger: ".o_mrp_display_record:contains(TWH/MO/00002)",
             run: () => {
                 const currentEmployeeEl = document.querySelector(".o_admin_user div span.fw-bold");
                 assert(currentEmployeeEl.innerText, "John Snow");
@@ -486,18 +626,135 @@ registry.category("web_tour.tours").add("test_shop_floor_my_wo_filter_with_pin_u
 
 registry.category("web_tour.tours").add("test_generate_serials_in_shopfloor", {
     steps: () => [
+        ...stepUtils.openWorkcentersSelector(),
+        ...stepUtils.addWorkcenterToDisplay("Assembly Line"),
+        ...stepUtils.confirmWorkcentersSelection(),
+        ...stepUtils.clickOnWorkcenterButton("Assembly Line"),
         {
-            content: "Make sure workcenter is available",
-            trigger: '.form-check:has(input[name="Assembly Line"])',
+            content: "Start the workorder",
+            trigger: ".o_mrp_display_record:not(o_active) .card-header",
+            run: "click",
+        },
+        { trigger: ".o_mrp_display_record.o_active" },
+        {
+            content: "Open the by-product wizard",
+            trigger: ".o_mrp_record_line:contains('By-product: byprod')",
             run: "click",
         },
         {
-            trigger: '.form-check:has(input[name="Assembly Line"]:checked)',
+            content: "Input a serial",
+            trigger: ".o_field_many2one[name='lot_id'] input",
+            run: "edit 00001",
         },
         {
-            content: "Confirm workcenter",
-            trigger: 'button:contains("Confirm")',
+            content: "Generate the serials",
+            trigger: "li.o_m2o_dropdown_option_create a",
             run: "click",
+        },
+        {
+            content: "Save and close the wizard",
+            trigger: ".modal-footer button.o_form_button_save",
+            run: "click",
+        },
+        {
+            trigger:
+                ".o_mrp_display_record .o_mrp_record_line .o_line_label.text-decoration-line-through:contains('By-product: byprod')",
+        },
+        {
+            trigger: ".o_mrp_record_line:contains('By-product: By Product 1')",
+            run: "click",
+        },
+        {
+            trigger: ".o_field_many2one[name='lot_id'] input",
+            run: "edit 00002",
+        },
+        {
+            trigger: "li.o_m2o_dropdown_option_create a",
+            run: "click",
+        },
+        {
+            trigger: ".modal-footer button.o_form_button_save",
+            run: "click",
+        },
+        {
+            trigger:
+                ".o_mrp_display_record .o_mrp_record_line .o_line_label.text-decoration-line-through:contains('By-product: By Product 1')",
+        },
+        {
+            content: "Set production as done",
+            trigger: ".card-footer button.btn-primary[barcode_trigger='CLMO']",
+            run: "click",
+        },
+        { trigger: ".o_view_nocontent" },
+    ],
+});
+
+registry.category("web_tour.tours").add("test_byproduct_serial_with_prefill_lots", {
+    steps: () => [
+        ...stepUtils.openWorkcentersSelector(),
+        ...stepUtils.addWorkcenterToDisplay("Assembly Line"),
+        ...stepUtils.confirmWorkcentersSelection(),
+        ...stepUtils.clickOnWorkcenterButton("Assembly Line"),
+        {
+            content: "Start the workorder",
+            trigger: ".o_mrp_display_record:not(o_active) .card-header",
+            run: "click",
+        },
+        { trigger: ".o_mrp_display_record.o_active" },
+        {
+            content: "Check that the by-product has no pre-filled indented lines",
+            trigger:
+                ".o_mrp_record_line:last-child:not(.o_mrp_record_line_indented):contains('By-product: byprod')",
+        },
+        {
+            content: "Open the by-product wizard",
+            trigger: ".o_mrp_record_line:contains('By-product: byprod')",
+            run: "click",
+        },
+        {
+            content: "Input a serial",
+            trigger: ".o_field_many2one[name='lot_id'] input",
+            run: "edit 00001",
+        },
+        {
+            content: "Generate the serials",
+            trigger: "li.o_m2o_dropdown_option_create a",
+            run: "click",
+        },
+        {
+            content: "Save and close the wizard",
+            trigger: ".modal-footer button.o_form_button_save",
+            run: "click",
+        },
+        {
+            trigger:
+                ".o_mrp_display_record .o_mrp_record_line .o_line_label.text-decoration-line-through:contains('By-product: byprod')",
+        },
+        {
+            content: "Set production as done",
+            trigger: ".card-footer button.btn-primary[barcode_trigger='CLMO']",
+            run: "click",
+        },
+        { trigger: ".o_view_nocontent" },
+    ],
+});
+
+registry.category("web_tour.tours").add("test_partial_backorder_with_multiple_operations", {
+    steps: () => [
+        {
+            trigger: ".o_data_row:contains('MOBACK-002') td.o_data_cell",
+            run: "click",
+        },
+        {
+            trigger: 'button[name="action_open_shop_floor"]',
+            run: "click",
+        },
+        // Make sure workcenter is available.
+        ...stepUtils.openWorkcentersSelector(),
+        ...stepUtils.addWorkcenterToDisplay("Assembly Line"),
+        ...stepUtils.confirmWorkcentersSelection(),
+        {
+            trigger: ".o_searchview_facet:last:contains(MOBACK-002)",
         },
         {
             content: "Select workcenter",
@@ -505,55 +762,44 @@ registry.category("web_tour.tours").add("test_generate_serials_in_shopfloor", {
             run: "click",
         },
         {
-            content: "Open the wizard",
-            trigger: '.o_mrp_record_line .text-truncate:contains("Register byprod")',
-            run: "click",
+            trigger:
+                ".o_mrp_display_record:has(.card-title:contains(MOBACK-002)) .o_quantity:contains(3 Units)",
         },
         {
-            content: "Open the serials generation wizard",
-            trigger: ".o_widget_generate_serials button",
-            run: "click",
-        },
-        {
-            content: "Input a serial",
-            trigger: "#next_serial_0",
-            run: "edit 00001",
-        },
-        {
-            content: "Generate the serials",
-            trigger: 'button.btn-primary:contains("Generate")',
-            run: "click",
-        },
-        {
-            content: "Save and close the wizard",
-            trigger: '.o_form_button_save:contains("Save")',
+            trigger:
+                ".o_mrp_display_record:has(.card-title:contains(MOBACK-002)) button:contains(Mark as Done)",
             run: "click",
         },
         {
             trigger:
-                ".o_mrp_display_record:first .o_mrp_record_line.text-muted:contains(Register byprod)",
+                ".o_mrp_display_record:has(.card-title:contains(MOBACK-002)) .o_quantity:contains(5 Units)",
         },
         {
-            content: "Set production as done",
-            trigger: 'button.btn-primary:contains("Close Production")',
+            trigger:
+                ".o_mrp_display_record:has(.card-title:contains(MOBACK-002)) button:contains(Close Production)",
+        },
+        // Refresh the view to make sure the filter is updated.
+        {
+            trigger: 'button.btn-light:contains("Overview")',
             run: "click",
         },
-    ],
-});
-
-registry.category("web_tour.tours").add("test_canceled_wo", {
-    steps: () => [
-        // Make sure workcenter is available.
-        ...stepUtils.openWorkcentersSelector(),
-        ...stepUtils.addWorkcenterToDisplay("Assembly Line"),
-        ...stepUtils.confirmWorkcentersSelection(),
         {
-            content: "Check MO",
-            trigger: 'button.btn-light:contains("Assembly Line")',
-            run: () => {
-                const mo = helper.getRecord();
-                helper.assertProductionWorkorderCount(mo, 1);
-            },
+            trigger: '.o_mrp_record_line:has(.o_tag:contains("Assembly Line"))',
+        },
+        {
+            trigger: 'button.btn-light:contains("Assembly Line"):has(span:contains("1"))',
+            run: "click",
+        },
+        {
+            trigger: ".o_mrp_display_record_start_btn",
+        },
+        {
+            trigger: ".o_searchview_facet:last:contains(MOBACK-002)",
+        },
+        {
+            trigger:
+                ".o_mrp_display_record:has(.card-title:contains(MOBACK-002)) button:contains(Close Production)",
+            run: "click",
         },
     ],
 });
@@ -645,6 +891,89 @@ registry.category("web_tour.tours").add("test_mrp_manual_consumption_in_shopfloo
         },
         {
             trigger: ".o_mrp_record_line:not(.text-muted) span:contains('Component')",
+        },
+    ],
+});
+
+registry.category("web_tour.tours").add("test_mrp_lot_not_assigned_manual_consumption", {
+    steps: () => [
+        ...stepUtils.openWorkcentersSelector(),
+        ...stepUtils.addWorkcenterToDisplay("Workcenter1"),
+        ...stepUtils.confirmWorkcentersSelection(),
+        ...stepUtils.clickOnWorkcenterButton("Workcenter1"),
+        {
+            trigger: ".o_mrp_display_record:contains('MANUALLOT')",
+        },
+        {
+            trigger: ".o_mrp_record_line:contains('Component') .o_btn_icon .fa-plus",
+            run: "click",
+        },
+        {
+            trigger: ".o_data_row .o_data_cell:contains('WH/Stock')",
+            run: "click",
+        },
+        {
+            trigger: ".o_line_label.text-decoration-line-through:contains('Component')",
+        },
+        {
+            trigger: ".btn-primary:contains('Close Production')",
+            run: "click",
+        },
+        {
+            trigger: `.o_error_dialog:contains("You need to supply a Lot/Serial Number for product:")`,
+        },
+        {
+            trigger: ".modal-content button.btn-close",
+            run: "click",
+        },
+        {
+            trigger: ".o_mrp_display_record:contains('MANUALLOT'):not(.o_disabled)",
+        },
+        {
+            trigger: ".o_mrp_display_record:contains('MANUALLOT') .o_mrp_display_record_start_btn",
+            run: "click",
+        },
+        {
+            trigger:
+                ".o_mrp_display_record:contains('MANUALLOT'):not(:has(.o_mrp_display_record_start_btn))",
+        },
+        {
+            trigger: ".o_mrp_record_line:nth-child(2) .o_btn_icon .fa-pencil",
+            run: "click",
+        },
+        {
+            trigger: ".btn:contains('Remove')",
+            run: "click",
+        },
+        {
+            trigger: ".o_mrp_record_line:contains('Component') .o_btn_icon .fa-plus",
+            run: "click",
+        },
+        {
+            trigger: ".btn.o_create_button",
+            run: "click",
+        },
+        {
+            trigger: 'div.o_field_widget[name="lot_id"] input',
+            run: "edit MANUALLOT",
+        },
+        {
+            trigger: ".modal-content .dropdown-item:contains('MANUALLOT01')",
+            run: "click",
+        },
+        {
+            trigger: 'div.o_field_widget[name="lot_id"] input:value("MANUALLOT01")',
+        },
+        {
+            trigger: ".btn.o_form_button_save",
+            run: "click",
+        },
+        {
+            trigger: ".btn-primary:contains('Close Production')",
+            run: "click",
+        },
+        {
+            trigger: ".o_nocontent_help",
         },
     ],
 });
@@ -952,6 +1281,378 @@ registry.category("web_tour.tours").add("test_shop_floor_unsynced_bom", {
         {
             content: "Check that there are no open work orders",
             trigger: ".o_nocontent_help",
+        },
+    ],
+});
+
+registry.category("web_tour.tours").add("test_prefilled_lot_consumption", {
+    steps: () => [
+        ...stepUtils.openWorkcentersSelector(),
+        ...stepUtils.addWorkcenterToDisplay("Lovecenter"),
+        ...stepUtils.confirmWorkcentersSelection(),
+        ...stepUtils.clickOnWorkcenterButton("Lovecenter"),
+        // Edit the Comp 1 prefilled line from 5 to 6.
+        { trigger: ".o_mrp_record_line_indented:contains('C1-L1')", run: "click" },
+        { trigger: ".o_tablet_popups input.o_input:value(5)", run: "edit 6" },
+        { trigger: ".o_tablet_popups button:contains('Apply')", run: "click" },
+        {
+            content: "Check that Comp 1 consumes 6 out of 5",
+            trigger: ".o_mrp_record_line:contains('Comp 1') .o_mrp_record_line_qty:contains('6 / 5')",
+        },
+        // Remove one of the two Comp 2 prefilled lines.
+        { trigger: ".o_mrp_record_line_indented:contains('C2-L1')", run: "click" },
+        { trigger: ".o_tablet_popups input.o_input:value(3)" },
+        { trigger: ".o_tablet_popups button:contains('Remove')", run: "click" },
+        {
+            content: "Check that Comp 2 consumes 2 out of 5",
+            trigger: ".o_mrp_record_line:contains('Comp 2') .o_mrp_record_line_qty:contains('2 / 5')",
+        },
+        // Apply one of the two Comp 3 prefilled lines unchanged.
+        { trigger: ".o_mrp_record_line_indented:contains('C3-L1')", run: "click" },
+        { trigger: ".o_tablet_popups input.o_input:value(3)" },
+        { trigger: ".o_tablet_popups button:contains('Apply')", run: "click" },
+        {
+            content: "Wait for Comp 3 to be marked as consumed",
+            trigger: ".o_line_label.text-decoration-line-through:contains('Comp 3')",
+        },
+        {
+            content: "Check that Comp 3 consumes 5 out of 5",
+            trigger: ".o_mrp_record_line:contains('Comp 3') .o_mrp_record_line_qty:text('5')",
+        },
+        {
+            content: "Mark the work order as done",
+            trigger: ".o_mrp_display_record:has(.card-header:contains('Consume')) button:contains('Mark as Done')",
+            run: "click",
+        },
+        {
+            content: "Check that the done work order left the workcenter",
+            trigger: ".o_mrp_display_records:not(:has(.card-header:contains('Consume')))",
+        },
+    ],
+});
+
+registry.category("web_tour.tours").add("test_product_consumption", {
+    steps: () => [
+        ...stepUtils.openWorkcentersSelector(),
+        ...stepUtils.addWorkcenterToDisplay("Workcenter1"),
+        ...stepUtils.confirmWorkcentersSelection(),
+        ...stepUtils.clickOnWorkcenterButton("Workcenter1"),
+        {
+            content: "Click on consumption button",
+            trigger: ".o_mrp_record_line button.btn .fa-plus",
+            run: "click",
+        },
+        {
+            content: "Check lot from TWH2 warehouse is not visible in the list",
+            trigger: "table.o_list_table:not(:has([data-tooltip='TWH2/Stock']))",
+        },
+        {
+            content: "Select first lot",
+            trigger: '.o_data_row .o_data_cell[data-tooltip="Lot 1"]',
+            run: "click",
+        },
+        {
+            content: "Close the production order",
+            trigger: 'button.btn-primary:contains("Close Production")',
+            run: "click",
+        },
+        {
+            content: "Check that there are no open work orders",
+            trigger: ".o_nocontent_help",
+        },
+    ],
+});
+
+registry.category("web_tour.tours").add("test_add_component_from_shop_floor", {
+    steps: () => [
+        ...stepUtils.openWorkcentersSelector(),
+        ...stepUtils.addWorkcenterToDisplay("Lovecenter"),
+        ...stepUtils.confirmWorkcentersSelection(),
+        {
+            content: "Check that we are in the MO view",
+            trigger:
+                ".o_mrp_display_record:contains('First Love') .o_mrp_record_line:contains(Lovecenter)",
+        },
+        {
+            content: "Add Product 1 to the MO components",
+            trigger: ".o_mrp_display_record:contains('First Love') .card-footer button.o_btn_icon",
+            run: "click",
+        },
+        {
+            trigger: ".modal:not(.o_inactive_modal) button[name=addComponent]",
+            run: "click",
+        },
+        {
+            content: "Ensure the catalog is opened",
+            trigger: ".modal:not(.o_inactive_modal) .o_product_kanban_catalog_view",
+        },
+        {
+            trigger: ".modal-content .o_kanban_record:contains('Product 1')",
+            run: "click",
+        },
+        {
+            content: "Await for the Component to be added",
+            trigger: ".modal-content .o_kanban_record:contains('Product 1') .fa-trash",
+        },
+        {
+            trigger: ".modal-content button.btn-close",
+            run: "click",
+        },
+        {
+            content: "Check that the Product 1 are visible on the MO",
+            trigger:
+                ".o_mrp_display_record:contains('First Love') .o_mrp_record_line:contains('Product 1')",
+        },
+        {
+            content: "Swap to the WO view of the Lovecenter",
+            trigger:
+                ".o_mrp_display_record:contains('First Love') .o_mrp_record_line:contains(Lovecenter)",
+            run: "click",
+        },
+        {
+            content: "Check that we are in the WO view",
+            trigger: ".o_mrp_display_record:contains('First Love') .o_mrp_display_record_start_btn",
+        },
+        {
+            content: "Add Product 2 to the WO components",
+            trigger: ".o_mrp_display_record:contains('First Love') .card-footer button.o_btn_icon",
+            run: "click",
+        },
+        {
+            trigger: ".modal:not(.o_inactive_modal) button[name=addComponent]",
+            run: "click",
+        },
+        {
+            content: "Ensure the catalog is opened",
+            trigger: ".modal:not(.o_inactive_modal) .o_product_kanban_catalog_view",
+        },
+        {
+            trigger: ".modal-content .o_kanban_record:contains('Product 2')",
+            run: "click",
+        },
+        {
+            content: "Await for the Component to be added",
+            trigger: ".modal-content .o_kanban_record:contains('Product 2') .fa-trash",
+        },
+        {
+            content: "Add some Product 1 once more",
+            trigger: ".modal-content .o_kanban_record:contains('Product 1')",
+            run: "click",
+        },
+        {
+            trigger:
+                ".modal-content .o_kanban_record:contains('Product 1') div[name=o_kanban_qty_available_and_on_hand]:contains(8)",
+        },
+        {
+            trigger: ".modal-content button.btn-close",
+            run: "click",
+        },
+        {
+            content: "Check that the Product 2 are visible on the WO",
+            trigger:
+                ".o_mrp_display_record:contains('First Love') .o_mrp_record_line:contains('Product 2')",
+        },
+    ],
+});
+
+registry.category("web_tour.tours").add("test_barcode_scan_returns_stock_quant_not_vendor_quant", {
+    steps: () => [
+        ...stepUtils.openWorkcentersSelector(),
+        ...stepUtils.addWorkcenterToDisplay("Assembly"),
+        ...stepUtils.confirmWorkcentersSelection(),
+        ...stepUtils.clickOnWorkcenterButton("Assembly"),
+        {
+            content: "Start the workorder",
+            trigger: ".o_mrp_display_record:not(.o_active) .card-header",
+            run: "click",
+        },
+        {
+            content: "Open the Hand Piece component registration dialog",
+            trigger:
+                ".o_mrp_display_record.o_active .o_mrp_record_line:contains('Hand Piece') .o_btn_icon .fa-plus",
+            run: "click",
+        },
+        {
+            content: "Scan serial number barcode SN-TEST-001",
+            trigger: ".o_dialog .o_list_table",
+            run: "scan SN-TEST-001",
+        },
+        {
+            content: "Verify Hand Piece component is marked as consumed",
+            trigger:
+                ".o_mrp_display_record.o_active .o_mrp_record_line:contains('Hand Piece') .o_line_label.text-decoration-line-through",
+        },
+    ],
+});
+
+registry.category("web_tour.tours").add("test_barcode_scan_serial", {
+    steps: () => [
+        ...stepUtils.openWorkcentersSelector(),
+        ...stepUtils.addWorkcenterToDisplay("Assembly"),
+        ...stepUtils.confirmWorkcentersSelection(),
+        ...stepUtils.clickOnWorkcenterButton("Assembly"),
+        {
+            content: "Scan serial number SN1",
+            trigger: ".o_mrp_display_record .o_mrp_record_line:contains('Hand Piece')",
+            run: "scan SN1",
+        },
+        {
+            content: "Scan serial number SN2",
+            trigger: ".o_mrp_record_line:contains('SN1')",
+            run: "scan SN2",
+        },
+        {
+            content: "Both serial numbers are consumed",
+            trigger: ".o_mrp_record_line:contains('SN2')",
+        },
+        {
+            content: "Each work order consumed its component",
+            trigger:
+                ".o_mrp_display_records:not(:has(.o_mrp_record_line:contains('Hand Piece') .o_line_label:not(.text-decoration-line-through)))",
+        },
+    ],
+});
+
+registry.category("web_tour.tours").add("test_shop_floor_workorders_sorting", {
+    steps: () => [
+        {
+            trigger: "body",
+            run: () => {
+                // remove MOs from cache to force load and sort
+                localStorage.clear();
+            }
+        },
+        ...stepUtils.openWorkcentersSelector(),
+        ...stepUtils.addWorkcenterToDisplay("WC Sorting"),
+        ...stepUtils.confirmWorkcentersSelection(),
+        ...stepUtils.clickOnWorkcenterButton("WC Sorting"),
+        {
+            trigger: ".o_work_centers",
+            run: () => {
+                const workorders = Array.from(document.querySelectorAll('.o_mrp_display_record'));
+                const names = workorders.map(el => el.querySelector('.card-header h4').innerText);
+                if (names[0] !== 'MO_PLANNED' || names[1] !== 'MO_UNPLANNED') {
+                    console.error("Wrong sorting, got " + names.join(", "));
+                } else {
+                    document.body.classList.add('sort-test-passed');
+                }
+            }
+        },
+        {
+            trigger: "body.sort-test-passed",
+        }
+    ]
+});
+
+registry.category("web_tour.tours").add("test_barcode_scan_product", {
+    steps: () => [
+        ...stepUtils.openWorkcentersSelector(),
+        ...stepUtils.addWorkcenterToDisplay("Assembly"),
+        ...stepUtils.confirmWorkcentersSelection(),
+        ...stepUtils.clickOnWorkcenterButton("Assembly"),
+        {
+            content: "Start the workorder",
+            trigger: ".o_mrp_display_record:not(.o_active) .card-header",
+            run: "click",
+        },
+        {
+            content: "Scan product barcode 1234567890123",
+            trigger: "body",
+            run: "scan 1234567890123",
+        },
+        {
+            content: "Verify quantity popup is opened",
+            trigger: ".o_dialog .modal-title:contains('Quantity')",
+        },
+    ],
+});
+
+registry.category("web_tour.tours").add("test_gear_disabled_during_open_mo", {
+    steps: () => [
+        ...stepUtils.openWorkcentersSelector(),
+        ...stepUtils.addWorkcenterToDisplay("Nuclear Workcenter"),
+        ...stepUtils.confirmWorkcentersSelection(),
+        {
+            content: "Wait for two WO cards to appear",
+            trigger: ".o_mrp_display_records:has(.o_mrp_display_record:nth-child(2))",
+        },
+        {
+            content: "Open gear menu on the first WO card",
+            trigger: ".o_mrp_display_record:nth-child(1) .card-footer button.o_btn_icon",
+            run: "click",
+        },
+        {
+            content: "Click Open Manufacturing Order",
+            trigger: 'button[name="openMO"]',
+            run: "click",
+        },
+        {
+            content: "Click gear on the other WO card while navigation is pending",
+            trigger: ".o_mrp_display_record:nth-child(2) .card-footer button.o_btn_icon",
+            run: "click",
+        },
+        {
+            content: "Verify the gear menu did not open on the other card while navigation was pending",
+            trigger: "body:not(:has(.o_mrp_menu_dialog)) .o_mrp_display_record:nth-child(2)",
+        },
+        {
+            content: "Verify navigation completed and MO form view is loaded",
+            trigger: ".o_form_view .o_field_widget[name='product_id']",
+        },
+    ],
+});
+
+registry.category("web_tour.tours").add("test_validate_check_started_workorder_blocked_workcenter", {
+    steps: () => [
+        ...stepUtils.openWorkcentersSelector(),
+        ...stepUtils.addWorkcenterToDisplay("Assembly"),
+        ...stepUtils.confirmWorkcentersSelection(),
+        ...stepUtils.clickOnWorkcenterButton("Assembly"),
+        {
+            content: "Start the workorder",
+            trigger: ".o_mrp_display_record:not(.o_active) .card-header",
+            run: "click",
+        },
+        { trigger: ".o_mrp_display_record.o_active" },
+        {
+            trigger: ".card-footer button",
+            run: "click",
+        },
+        {
+            content: "Block the workcenter",
+            trigger: "button[name='block']",
+            run: "click",
+        },
+        {
+            trigger: "div[name='loss_id'] input",
+            run: "click",
+        },
+        {
+            trigger: ".o-autocomplete--dropdown-item:contains('Material Availability')",
+            run: "click",
+        },
+        {
+            trigger: "button:contains('Block')",
+            run: "click",
+        },
+        {
+            trigger: "li:contains('A') button",
+            run: "click",
+        },
+        {
+            content: "Validating an instruction of a started workorder is allowed",
+            trigger: "body:not(:has(.o_error_dialog))",
+        },
+        {
+            // a second validation catches a late error dialog of the first one
+            trigger: "li:contains('B') button",
+            run: "click",
+        },
+        {
+            trigger: "body:not(:has(.o_error_dialog))",
+        },
+        {
+            trigger: "button:contains('Close Production')",
         },
     ],
 });

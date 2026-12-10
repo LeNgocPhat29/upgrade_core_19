@@ -3,13 +3,15 @@
 # * pos_urban_piper
 #
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# "Anastasiia Koroleva (koan)" <koan@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:48+0000\n"
-"PO-Revision-Date: 2025-09-18 02:42+0000\n"
-"Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
+"POT-Creation-Date: 2026-11-20 17:44+0000\n"
+"PO-Revision-Date: 2026-07-21 13:09+0000\n"
+"Last-Translator: \"Anastasiia Koroleva (koan)\" <koan@odoo.com>\n"
 "Language-Team: Russian <https://translate.odoo.com/projects/odoo-19/"
 "pos_urban_piper/ru/>\n"
 "Language: ru\n"
@@ -18,7 +20,7 @@ msgstr ""
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: pos_urban_piper
 #. odoo-javascript
@@ -31,6 +33,22 @@ msgstr " не в сети"
 #: code:addons/pos_urban_piper/static/src/point_of_sale_overrirde/app/services/pos_store.js:0
 msgid " is online on ."
 msgstr " в сети"
+
+#. module: pos_urban_piper
+#. odoo-python
+#: code:addons/pos_urban_piper/models/product.py:0
+msgid ""
+"\"%s\" is not synchronized with the UrbanPiper. Please sync it before "
+"proceeding."
+msgstr ""
+"\"%s\" is not synchronized with the UrbanPiper. Please sync it before "
+"proceeding."
+
+#. module: pos_urban_piper
+#. odoo-javascript
+#: code:addons/pos_urban_piper/static/src/point_of_sale_overrirde/app/services/pos_store.js:0
+msgid "%s is %s online food delivery for all platform in this locations."
+msgstr "%s is %s online food delivery for all platform in this locations."
 
 #. module: pos_urban_piper
 #. odoo-python
@@ -70,6 +88,12 @@ msgid "Api Key"
 msgstr "API-ключ"
 
 #. module: pos_urban_piper
+#. odoo-javascript
+#: code:addons/pos_urban_piper/static/src/point_of_sale_overrirde/app/components/popups/product_info_popup/product_info_popup.xml:0
+msgid "Available"
+msgstr "Доступно"
+
+#. module: pos_urban_piper
 #: model:ir.model.fields,field_description:pos_urban_piper.field_pos_delivery_provider__available_country_ids
 msgid "Available Countries"
 msgstr "Доступные страны"
@@ -78,7 +102,7 @@ msgstr "Доступные страны"
 #: model:ir.model.fields,field_description:pos_urban_piper.field_product_product__urbanpiper_pos_platform_ids
 #: model:ir.model.fields,field_description:pos_urban_piper.field_product_template__urbanpiper_pos_platform_ids
 msgid "Available on"
-msgstr ""
+msgstr "Available on"
 
 #. module: pos_urban_piper
 #: model:ir.model.fields,field_description:pos_urban_piper.field_product_product__urbanpiper_pos_config_ids
@@ -96,12 +120,18 @@ msgstr "Назад"
 #. module: pos_urban_piper
 #: model_terms:ir.ui.view,arch_db:pos_urban_piper.pos_urban_piper_test_order_wizard_view_form
 msgid "Cancel"
-msgstr ""
+msgstr "Отменить"
 
 #. module: pos_urban_piper
 #: model:ir.model.fields.selection,name:pos_urban_piper.selection__pos_order__delivery_status__cancelled
 msgid "Cancelled"
 msgstr "Отменен"
+
+#. module: pos_urban_piper
+#. odoo-python
+#: code:addons/pos_urban_piper/models/pos_urban_piper_request.py:0
+msgid "Cannot reach the server. Please try again later."
+msgstr "Cannot reach the server. Please try again later."
 
 #. module: pos_urban_piper
 #. odoo-javascript
@@ -125,7 +155,7 @@ msgstr "Канал"
 #: model:ir.model.fields,help:pos_urban_piper.field_product_product__urbanpiper_pos_platform_ids
 #: model:ir.model.fields,help:pos_urban_piper.field_product_template__urbanpiper_pos_platform_ids
 msgid "Check this if the product is available for following platform."
-msgstr ""
+msgstr "Check this if the product is available for following platform."
 
 #. module: pos_urban_piper
 #: model:ir.model.fields,help:pos_urban_piper.field_product_product__urbanpiper_pos_config_ids
@@ -147,7 +177,7 @@ msgstr "Закрыть"
 #. module: pos_urban_piper
 #: model:ir.model,name:pos_urban_piper.model_res_company
 msgid "Companies"
-msgstr ""
+msgstr "Компании"
 
 #. module: pos_urban_piper
 #. odoo-javascript
@@ -235,7 +265,7 @@ msgstr "Канал доставки"
 #. module: pos_urban_piper
 #: model:ir.model.fields,field_description:pos_urban_piper.field_pos_urbanpiper_test_order_wizard__delivery_charge
 msgid "Delivery Charge"
-msgstr ""
+msgstr "Delivery Charge"
 
 #. module: pos_urban_piper
 #: model:product.template,name:pos_urban_piper.product_delivery_charges_product_template
@@ -250,7 +280,7 @@ msgstr "ID доставки"
 #. module: pos_urban_piper
 #: model:ir.model.fields,field_description:pos_urban_piper.field_pos_urbanpiper_test_order_wizard__delivery_instruction
 msgid "Delivery Instructions"
-msgstr ""
+msgstr "Delivery Instructions"
 
 #. module: pos_urban_piper
 #: model:ir.model.fields,field_description:pos_urban_piper.field_pos_order__delivery_json
@@ -305,7 +335,7 @@ msgstr "Время доставки / временной интервал"
 #. module: pos_urban_piper
 #: model:ir.model.fields,help:pos_urban_piper.field_pos_urbanpiper_test_order_wizard__delivery_charge
 msgid "Delivery charges for test order."
-msgstr ""
+msgstr "Delivery charges for test order."
 
 #. module: pos_urban_piper
 #. odoo-javascript
@@ -332,6 +362,7 @@ msgstr "Отправлен"
 
 #. module: pos_urban_piper
 #: model:ir.model.fields,field_description:pos_urban_piper.field_ir_config_parameter__display_name
+#: model:ir.model.fields,field_description:pos_urban_piper.field_pos_category__display_name
 #: model:ir.model.fields,field_description:pos_urban_piper.field_pos_config__display_name
 #: model:ir.model.fields,field_description:pos_urban_piper.field_pos_delivery_provider__display_name
 #: model:ir.model.fields,field_description:pos_urban_piper.field_pos_order__display_name
@@ -369,12 +400,12 @@ msgstr "Содержит яйца"
 #. module: pos_urban_piper
 #: model_terms:ir.ui.view,arch_db:pos_urban_piper.res_config_settings_view_form_pos_urban_piper
 msgid "Enter your API Key"
-msgstr ""
+msgstr "Enter your API Key"
 
 #. module: pos_urban_piper
 #: model_terms:ir.ui.view,arch_db:pos_urban_piper.res_config_settings_view_form_pos_urban_piper
 msgid "Enter your username"
-msgstr ""
+msgstr "Enter your username"
 
 #. module: pos_urban_piper
 #. odoo-javascript
@@ -395,6 +426,18 @@ msgid "Error to send in preparation display."
 msgstr "Ошибка при передаче данных на кухонный дисплей."
 
 #. module: pos_urban_piper
+#. odoo-python
+#: code:addons/pos_urban_piper/models/pos_urban_piper_request.py:0
+msgid "Failed to parse server response."
+msgstr "Failed to parse server response."
+
+#. module: pos_urban_piper
+#. odoo-javascript
+#: code:addons/pos_urban_piper/static/src/point_of_sale_overrirde/app/components/popups/product_info_popup/product_info_popup.js:0
+msgid "Failed to update food delivery availability."
+msgstr "Failed to update food delivery availability."
+
+#. module: pos_urban_piper
 #: model_terms:ir.ui.view,arch_db:pos_urban_piper.res_config_settings_view_form_pos_urban_piper
 msgid "Fill this form to get Username &amp; Api key"
 msgstr "Заполните эту форму, чтобы получить логин и API-ключ"
@@ -412,17 +455,17 @@ msgstr "Фискальная позиция для синхронизации м
 #. module: pos_urban_piper
 #: model:ir.model.fields,field_description:pos_urban_piper.field_pos_urbanpiper_test_order_wizard__discount_amount
 msgid "Fixed Discount Amount"
-msgstr ""
+msgstr "Fixed Discount Amount"
 
 #. module: pos_urban_piper
 #: model:ir.model.fields,help:pos_urban_piper.field_pos_urbanpiper_test_order_wizard__discount_amount
 msgid "Fixed discount value for test order."
-msgstr ""
+msgstr "Fixed discount value for test order."
 
 #. module: pos_urban_piper
 #: model_terms:ir.ui.view,arch_db:pos_urban_piper.product_template_search_view_inherit_pos_urban_piper
 msgid "Food Delivery Location"
-msgstr ""
+msgstr "Food Delivery Location"
 
 #. module: pos_urban_piper
 #: model_terms:ir.ui.view,arch_db:pos_urban_piper.res_config_settings_view_form_pos_urban_piper
@@ -469,6 +512,7 @@ msgstr "Код HungerStation"
 
 #. module: pos_urban_piper
 #: model:ir.model.fields,field_description:pos_urban_piper.field_ir_config_parameter__id
+#: model:ir.model.fields,field_description:pos_urban_piper.field_pos_category__id
 #: model:ir.model.fields,field_description:pos_urban_piper.field_pos_config__id
 #: model:ir.model.fields,field_description:pos_urban_piper.field_pos_delivery_provider__id
 #: model:ir.model.fields,field_description:pos_urban_piper.field_pos_order__id
@@ -495,7 +539,7 @@ msgstr "Указывает, содержит ли товар алкоголь."
 #. module: pos_urban_piper
 #: model:ir.model.fields,help:pos_urban_piper.field_pos_urbanpiper_test_order_wizard__delivery_instruction
 msgid "Instructions for test order."
-msgstr ""
+msgstr "Instructions for test order."
 
 #. module: pos_urban_piper
 #. odoo-javascript
@@ -589,7 +633,7 @@ msgstr "Мин"
 #. odoo-javascript
 #: code:addons/pos_urban_piper/static/src/point_of_sale_overrirde/override/components/order_display/order_display.xml:0
 msgid "Min(s)"
-msgstr ""
+msgstr "Min(s)"
 
 #. module: pos_urban_piper
 #: model:ir.model.fields.selection,name:pos_urban_piper.selection__product_template__urbanpiper_meal_type__4
@@ -628,6 +672,12 @@ msgstr "Невегетарианский"
 
 #. module: pos_urban_piper
 #. odoo-javascript
+#: code:addons/pos_urban_piper/static/src/point_of_sale_overrirde/app/components/popups/product_info_popup/product_info_popup.xml:0
+msgid "Not Available"
+msgstr "Недоступно"
+
+#. module: pos_urban_piper
+#. odoo-javascript
 #: code:addons/pos_urban_piper/static/src/point_of_sale_overrirde/app/components/popups/order_info_popup/order_info_popup.js:0
 msgid "Not Specified"
 msgstr "Не указано"
@@ -640,7 +690,7 @@ msgstr "Недоступно для онлайн-заказов."
 #. module: pos_urban_piper
 #: model_terms:ir.ui.view,arch_db:pos_urban_piper.product_template_only_form_view_inherit_pos_urban_piper
 msgid "Not available on any platforms."
-msgstr ""
+msgstr "Not available on any platforms."
 
 #. module: pos_urban_piper
 #. odoo-javascript
@@ -658,6 +708,30 @@ msgstr "Методы оплаты для онлайн-доставки"
 #: model:ir.model.fields,field_description:pos_urban_piper.field_res_config_settings__pos_urbanpiper_delivery_provider_ids
 msgid "Online Delivery Providers"
 msgstr "Поставщики услуг по доставке еды"
+
+#. module: pos_urban_piper
+#. odoo-javascript
+#: code:addons/pos_urban_piper/static/src/point_of_sale_overrirde/app/components/popups/product_info_popup/product_info_popup.xml:0
+msgid "Online Food Delivery:"
+msgstr "Online Food Delivery:"
+
+#. module: pos_urban_piper
+#. odoo-javascript
+#: code:addons/pos_urban_piper/static/src/point_of_sale_overrirde/app/services/pos_store.js:0
+msgid "Online Order"
+msgstr "Online Order"
+
+#. module: pos_urban_piper
+#. odoo-javascript
+#. odoo-python
+#: code:addons/pos_urban_piper/models/pos_order.py:0
+#: code:addons/pos_urban_piper/static/src/point_of_sale_overrirde/app/services/pos_store.js:0
+msgid ""
+"Online orders cannot be deleted. If needed, reject the order instead or "
+"contact the food delivery provider."
+msgstr ""
+"Online orders cannot be deleted. If needed, reject the order instead or "
+"contact the food delivery provider."
 
 #. module: pos_urban_piper
 #. odoo-javascript
@@ -680,7 +754,7 @@ msgstr "OTP-код заказа"
 #. module: pos_urban_piper
 #: model:ir.model.fields,field_description:pos_urban_piper.field_pos_prep_order__order_otp
 msgid "Order Otp"
-msgstr ""
+msgstr "Order Otp"
 
 #. module: pos_urban_piper
 #. odoo-javascript
@@ -726,12 +800,12 @@ msgstr "ID POS"
 #. odoo-python
 #: code:addons/pos_urban_piper/wizard/pos_urban_piper_test_order.py:0
 msgid "POS ID is required to place test order.\n"
-msgstr ""
+msgstr "POS ID is required to place test order.\n"
 
 #. module: pos_urban_piper
 #: model:ir.model.fields,field_description:pos_urban_piper.field_pos_urbanpiper_test_order_wizard__packaging_charge
 msgid "Packaging Charge"
-msgstr ""
+msgstr "Packaging Charge"
 
 #. module: pos_urban_piper
 #: model:product.template,name:pos_urban_piper.product_packaging_charges_product_template
@@ -741,7 +815,7 @@ msgstr "Стоимость упаковки"
 #. module: pos_urban_piper
 #: model:ir.model.fields,help:pos_urban_piper.field_pos_urbanpiper_test_order_wizard__packaging_charge
 msgid "Packaging charge for test order."
-msgstr ""
+msgstr "Packaging charge for test order."
 
 #. module: pos_urban_piper
 #. odoo-javascript
@@ -775,7 +849,7 @@ msgstr "Телефон"
 #. module: pos_urban_piper
 #: model_terms:ir.ui.view,arch_db:pos_urban_piper.pos_urban_piper_test_order_wizard_view_form
 msgid "Place Order"
-msgstr ""
+msgstr "Оформить заказ"
 
 #. module: pos_urban_piper
 #: model:ir.model.fields.selection,name:pos_urban_piper.selection__pos_order__delivery_status__placed
@@ -786,12 +860,17 @@ msgstr "Размещен"
 #. odoo-python
 #: code:addons/pos_urban_piper/wizard/pos_urban_piper_test_order.py:0
 msgid "Please start a POS session first.\n"
-msgstr ""
+msgstr "Please start a POS session first.\n"
 
 #. module: pos_urban_piper
 #: model:ir.model.fields,field_description:pos_urban_piper.field_pos_config__name
 msgid "Point of Sale"
 msgstr "Торговая точка"
+
+#. module: pos_urban_piper
+#: model:ir.model,name:pos_urban_piper.model_pos_category
+msgid "Point of Sale Category"
+msgstr "Категория в POS"
 
 #. module: pos_urban_piper
 #: model:ir.model,name:pos_urban_piper.model_pos_config
@@ -826,12 +905,12 @@ msgstr "ID POS из Urban Piper (Atlas)"
 #. module: pos_urban_piper
 #: model:ir.model,name:pos_urban_piper.model_pos_prep_display
 msgid "Pos Preparation Display"
-msgstr ""
+msgstr "Pos Preparation Display"
 
 #. module: pos_urban_piper
 #: model:ir.model,name:pos_urban_piper.model_pos_prep_order
 msgid "Pos Preparation Order"
-msgstr ""
+msgstr "Pos Preparation Order"
 
 #. module: pos_urban_piper
 #. odoo-javascript
@@ -903,7 +982,7 @@ msgstr "Название поставщика должно быть уникал
 #. module: pos_urban_piper
 #: model:ir.model.fields,field_description:pos_urban_piper.field_pos_urbanpiper_test_order_wizard__quantity
 msgid "Quantity"
-msgstr ""
+msgstr "Количество"
 
 #. module: pos_urban_piper
 #: model:ir.model.fields,help:pos_urban_piper.field_product_product__is_recommended_on_urbanpiper
@@ -954,7 +1033,7 @@ msgstr ""
 #. module: pos_urban_piper
 #: model:ir.model.fields,help:pos_urban_piper.field_pos_urbanpiper_test_order_wizard__delivery_provider_id
 msgid "Responsible delivery provider for test order, e.g., UberEats, Zomato."
-msgstr ""
+msgstr "Responsible delivery provider for test order, e.g., UberEats, Zomato."
 
 #. module: pos_urban_piper
 #. odoo-javascript
@@ -971,17 +1050,17 @@ msgstr "Курьер недоступен"
 #. module: pos_urban_piper
 #: model_terms:ir.ui.view,arch_db:pos_urban_piper.res_config_settings_view_form_pos_urban_piper
 msgid "Select Delivery Platform"
-msgstr ""
+msgstr "Select Delivery Platform"
 
 #. module: pos_urban_piper
 #: model_terms:ir.ui.view,arch_db:pos_urban_piper.res_config_settings_view_form_pos_urban_piper
 msgid "Select Fiscal Position"
-msgstr ""
+msgstr "Выберите фискальную позицию"
 
 #. module: pos_urban_piper
 #: model_terms:ir.ui.view,arch_db:pos_urban_piper.res_config_settings_view_form_pos_urban_piper
 msgid "Select Pricelist"
-msgstr ""
+msgstr "Select Pricelist"
 
 #. module: pos_urban_piper
 #: model_terms:ir.ui.view,arch_db:pos_urban_piper.res_config_settings_view_form_pos_urban_piper
@@ -1069,28 +1148,28 @@ msgstr "Техническое название поставщика услуг,
 #. odoo-python
 #: code:addons/pos_urban_piper/models/res_config_settings.py:0
 msgid "Test Food Delivery Order"
-msgstr ""
+msgstr "Test Food Delivery Order"
 
 #. module: pos_urban_piper
 #: model_terms:ir.ui.view,arch_db:pos_urban_piper.res_config_settings_view_form_pos_urban_piper
 msgid "Test Order"
-msgstr ""
+msgstr "Test Order"
 
 #. module: pos_urban_piper
 #. odoo-python
 #: code:addons/pos_urban_piper/wizard/pos_urban_piper_test_order.py:0
 msgid "Test order generated successfully."
-msgstr ""
+msgstr "Test order generated successfully."
 
 #. module: pos_urban_piper
 #: model:ir.model.fields,help:pos_urban_piper.field_pos_urbanpiper_test_order_wizard__product_id
 msgid "Test order product"
-msgstr ""
+msgstr "Test order product"
 
 #. module: pos_urban_piper
 #: model:ir.model.fields,help:pos_urban_piper.field_pos_urbanpiper_test_order_wizard__quantity
 msgid "Test order quantity"
-msgstr ""
+msgstr "Test order quantity"
 
 #. module: pos_urban_piper
 #: model:ir.model.fields,help:pos_urban_piper.field_res_company__pos_urbanpiper_apikey
@@ -1135,7 +1214,7 @@ msgstr "Прайс-лист для заказов, оформленных чер
 #: model:ir.model.fields,help:pos_urban_piper.field_res_company__pos_urbanpiper_username
 #: model:ir.model.fields,help:pos_urban_piper.field_res_config_settings__urbanpiper_username
 msgid "The username of the UrbanPiper api account."
-msgstr ""
+msgstr "The username of the UrbanPiper api account."
 
 #. module: pos_urban_piper
 #. odoo-javascript
@@ -1144,10 +1223,19 @@ msgid "There are no active delivery providers(s)."
 msgstr "Нет активных поставщиков услуг по доставке еды."
 
 #. module: pos_urban_piper
+#: model_terms:ir.ui.view,arch_db:pos_urban_piper.res_config_settings_view_form_pos_urban_piper
+msgid ""
+"This action will flush(delete) the entire menu from Atlas for this store and "
+"re-sync it if any menu data is available."
+msgstr ""
+"This action will flush(delete) the entire menu from Atlas for this store and "
+"re-sync it if any menu data is available."
+
+#. module: pos_urban_piper
 #. odoo-javascript
 #: code:addons/pos_urban_piper/static/src/point_of_sale_overrirde/override/screens/ticket_screen/ticket_screen.js:0
 msgid "Today"
-msgstr ""
+msgstr "Сегодня"
 
 #. module: pos_urban_piper
 #. odoo-javascript
@@ -1201,7 +1289,7 @@ msgstr "Прайс-лист Urban Piper"
 #. module: pos_urban_piper
 #: model:ir.model.fields,field_description:pos_urban_piper.field_pos_prep_order__urban_piper_test
 msgid "Urban Piper Test"
-msgstr ""
+msgstr "Urban Piper Test"
 
 #. module: pos_urban_piper
 #: model:ir.model.fields,field_description:pos_urban_piper.field_res_config_settings__pos_urbanpiper_webhook_url
@@ -1278,7 +1366,7 @@ msgstr "Urbanpiper"
 #. module: pos_urban_piper
 #: model:ir.model,name:pos_urban_piper.model_pos_urbanpiper_test_order_wizard
 msgid "Urbanpiper test order wizard"
-msgstr ""
+msgstr "Urbanpiper test order wizard"
 
 #. module: pos_urban_piper
 #: model_terms:ir.ui.view,arch_db:pos_urban_piper.res_config_settings_view_form_pos_urban_piper
@@ -1304,9 +1392,25 @@ msgstr "Оплата с кошелька"
 
 #. module: pos_urban_piper
 #. odoo-python
+#: code:addons/pos_urban_piper/models/pos_payment_method.py:0
+msgid ""
+"You cannot archive this payment method because it is linked to a delivery "
+"provider that is configured in a POS."
+msgstr ""
+
+#. module: pos_urban_piper
+#. odoo-python
 #: code:addons/pos_urban_piper/models/ir_config_parameter.py:0
 msgid "You cannot change the pos_urban_piper.uuid."
 msgstr "Нельзя изменить pos_urban_piper.uuid."
+
+#. module: pos_urban_piper
+#. odoo-python
+#: code:addons/pos_urban_piper/models/pos_payment_method.py:0
+msgid ""
+"You cannot delete this payment method because it is linked to a delivery "
+"provider that is configured in a POS."
+msgstr ""
 
 #. module: pos_urban_piper
 #. odoo-python
@@ -1314,3 +1418,15 @@ msgstr "Нельзя изменить pos_urban_piper.uuid."
 msgid "Your company %s needs to have a correct city in order create the store."
 msgstr ""
 "У вашей компании %s должен быть корректно указан город для создания магазина."
+
+#. module: pos_urban_piper
+#. odoo-javascript
+#: code:addons/pos_urban_piper/static/src/point_of_sale_overrirde/app/services/pos_store.js:0
+msgid "disabled"
+msgstr "disabled"
+
+#. module: pos_urban_piper
+#. odoo-javascript
+#: code:addons/pos_urban_piper/static/src/point_of_sale_overrirde/app/services/pos_store.js:0
+msgid "enabled"
+msgstr "enabled"

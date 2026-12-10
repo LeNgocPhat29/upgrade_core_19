@@ -1,24 +1,27 @@
 # Translation of Odoo Server.
 # This file contains the translation of the following modules:
-# 	* sale_subscription_stock
+# * sale_subscription_stock
 #
 # Translators:
 # Wil Odoo, 2025
 #
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# "Tony Ng (ngto)" <ngto@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server saas~18.3+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:49+0000\n"
-"PO-Revision-Date: 2025-05-06 11:01+0000\n"
-"Last-Translator: Wil Odoo, 2025\n"
-"Language-Team: Chinese (Taiwan) (https://app.transifex.com/odoo/teams/41243/"
-"zh_TW/)\n"
+"POT-Creation-Date: 2026-12-04 18:00+0000\n"
+"PO-Revision-Date: 2026-11-02 07:33+0000\n"
+"Last-Translator: \"Tony Ng (ngto)\" <ngto@odoo.com>\n"
+"Language-Team: Chinese (Traditional Han script) <https://translate.odoo.com/"
+"projects/odoo-19/sale_subscription_stock/zh_Hant/>\n"
 "Language: zh_TW\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: sale_subscription_stock
 #. odoo-python
@@ -35,7 +38,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/sale_subscription_stock/models/stock_picking.py:0
 msgid "Delivered Product(s) (Already Invoiced)"
-msgstr ""
+msgstr "已送貨產品（已開立發票）"
 
 #. module: sale_subscription_stock
 #. odoo-python
@@ -46,13 +49,15 @@ msgstr "送貨建立失敗"
 #. module: sale_subscription_stock
 #: model:product.template,name:sale_subscription_stock.product_recurring_detergent_product_template
 msgid "Detergent (SUB)"
-msgstr ""
+msgstr "清潔劑（定期訂購）"
 
 #. module: sale_subscription_stock
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_sale_order__display_name
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_sale_order_line__display_name
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_forecasted_product_product__display_name
+#: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_move__display_name
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_picking__display_name
+#: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_return_picking_line__display_name
 msgid "Display Name"
 msgstr "顯示名稱"
 
@@ -65,7 +70,9 @@ msgstr "顯示定期庫存送貨警告"
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_sale_order__id
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_sale_order_line__id
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_forecasted_product_product__id
+#: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_move__id
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_picking__id
+#: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_return_picking_line__id
 msgid "ID"
 msgstr "識別號"
 
@@ -78,7 +85,19 @@ msgstr ""
 #. module: sale_subscription_stock
 #: model_terms:ir.ui.view,arch_db:sale_subscription_stock.product_template_form_view
 msgid ""
+"Recurring order with this product will be invoiced at the beginning of the "
+"period."
+msgstr "此產品的重複訂單，會在期初開立發票。"
+
+#. module: sale_subscription_stock
+#: model_terms:ir.ui.view,arch_db:sale_subscription_stock.product_template_form_view
+msgid ""
 "Recurring order with this product will be invoiced at the end of the period."
+msgstr ""
+
+#. module: sale_subscription_stock
+#: model:ir.model,name:sale_subscription_stock.model_stock_return_picking_line
+msgid "Return Picking Line"
 msgstr ""
 
 #. module: sale_subscription_stock
@@ -90,6 +109,11 @@ msgstr "銷售訂單"
 #: model:ir.model,name:sale_subscription_stock.model_sale_order_line
 msgid "Sales Order Line"
 msgstr "銷售訂單資料行"
+
+#. module: sale_subscription_stock
+#: model:ir.model,name:sale_subscription_stock.model_stock_move
+msgid "Stock Move"
+msgstr ""
 
 #. module: sale_subscription_stock
 #: model:ir.model,name:sale_subscription_stock.model_stock_forecasted_product_product
@@ -121,8 +145,3 @@ msgstr ""
 #: model:ir.model,name:sale_subscription_stock.model_stock_picking
 msgid "Transfer"
 msgstr "轉移"
-
-#~ msgid ""
-#~ "Recurring order with this product will be invoiced at the beginning of "
-#~ "the period."
-#~ msgstr "此產品的重複訂單，會在期初開立發票。"

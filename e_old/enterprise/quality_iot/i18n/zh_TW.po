@@ -6,13 +6,14 @@
 # Wil Odoo, 2025
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server saas~18.3+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:48+0000\n"
-"PO-Revision-Date: 2025-09-16 12:12+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2026-04-03 18:48+0000\n"
+"PO-Revision-Date: 2025-11-08 19:45+0000\n"
+"Last-Translator: Weblate <noreply-mt-weblate@weblate.org>\n"
 "Language-Team: Chinese (Traditional Han script) <https://translate.odoo.com/"
 "projects/odoo-19/quality_iot/zh_Hant/>\n"
 "Language: zh_TW\n"
@@ -24,28 +25,15 @@ msgstr ""
 
 #. module: quality_iot
 #. odoo-javascript
-#: code:addons/quality_iot/static/src/iot_picture/iot_picture.js:0
-msgid "Camera configuration error"
-msgstr "相機配置錯誤"
-
-#. module: quality_iot
-#. odoo-javascript
-#: code:addons/quality_iot/static/src/iot_picture/iot_picture.js:0
+#: code:addons/quality_iot/static/src/iot_picture_button.js:0
 msgid "Capturing image..."
 msgstr "正在擷取圖像⋯"
 
 #. module: quality_iot
 #. odoo-javascript
-#: code:addons/quality_iot/static/src/iot_picture/iot_picture.xml:0
-msgid "Close"
+#: code:addons/quality_iot/static/src/iot_measure_button.js:0
+msgid "Could not get measurement from device"
 msgstr ""
-
-#. module: quality_iot
-#. odoo-javascript
-#: code:addons/quality_iot/static/src/iot_measure.js:0
-#: code:addons/quality_iot/static/src/iot_picture/iot_picture.js:0
-msgid "Connection to device failed"
-msgstr "未能連線至裝置"
 
 #. module: quality_iot
 #: model:ir.model.fields,field_description:quality_iot.field_quality_point__device_id
@@ -71,15 +59,9 @@ msgstr "網域地址"
 
 #. module: quality_iot
 #. odoo-javascript
-#: code:addons/quality_iot/static/src/iot_measure.xml:0
-msgid "Get Measurement"
-msgstr "取得量度值"
-
-#. module: quality_iot
-#. odoo-javascript
-#: code:addons/quality_iot/static/src/iot_measure.js:0
-msgid "Getting measurement..."
-msgstr "正在取得量度值⋯"
+#: code:addons/quality_iot/static/src/iot_picture_button.js:0
+msgid "Failed to take a picture using the IoT Camera"
+msgstr ""
 
 #. module: quality_iot
 #: model:ir.model.fields,field_description:quality_iot.field_iot_device__id
@@ -100,35 +82,27 @@ msgstr "識別碼"
 
 #. module: quality_iot
 #. odoo-javascript
-#: code:addons/quality_iot/static/src/iot_measure.js:0
-msgid "Measurement device configuration error"
-msgstr "量度裝置配置錯誤"
+#: code:addons/quality_iot/static/src/iot_picture_button.js:0
+msgid "Image captured successfully"
+msgstr ""
+
+#. module: quality_iot
+#: model:ir.model.fields,field_description:quality_iot.field_quality_check__iot_box_id
+msgid "IoT Box"
+msgstr "IoT Box 物聯網盒子"
 
 #. module: quality_iot
 #. odoo-javascript
-#: code:addons/quality_iot/static/src/iot_measure.js:0
-#: code:addons/quality_iot/static/src/iot_picture/iot_picture.js:0
-msgid "Please check if the device is still connected."
-msgstr "請檢查裝置是否仍有連線。"
+#: code:addons/quality_iot/static/src/iot_measure_button.js:0
+msgid "No IoT device configured for this quality check."
+msgstr ""
 
 #. module: quality_iot
 #. odoo-javascript
-#: code:addons/quality_iot/static/src/iot_picture/iot_picture.js:0
-msgid "Please link the corresponding Quality Control Point to the camera."
-msgstr "請將相應的品質控制點，連結至相機。"
-
-#. module: quality_iot
-#. odoo-javascript
-#: code:addons/quality_iot/static/src/iot_measure.js:0
+#: code:addons/quality_iot/static/src/iot_picture_button.js:0
 msgid ""
-"Please link the corresponding Quality Control Point to the measurement "
-"device."
-msgstr "請將相應的品質控制點，連結至測量裝置。"
-
-#. module: quality_iot
-#. odoo-javascript
-#: code:addons/quality_iot/static/src/iot_picture/iot_picture.xml:0
-msgid "Preview"
+"No IoT device set on this quality check. Add one or use the edit button to "
+"upload a picture."
 msgstr ""
 
 #. module: quality_iot
@@ -156,14 +130,37 @@ msgstr "品質控制點"
 msgid "Quality Point"
 msgstr "品質點"
 
-#. module: quality_iot
-#. odoo-javascript
-#: code:addons/quality_iot/static/src/iot_picture/iot_picture.xml:0
-msgid "Take a Picture"
-msgstr ""
+#~ msgid "Close"
+#~ msgstr "關閉"
 
-#. module: quality_iot
-#. odoo-javascript
-#: code:addons/quality_iot/static/src/iot_picture/iot_picture.xml:0
-msgid "Viewer"
-msgstr ""
+#~ msgid "Please check if the device is still connected."
+#~ msgstr "請檢查裝置是否仍有連線。"
+
+#~ msgid "Preview"
+#~ msgstr "預覽"
+
+#~ msgid "Viewer"
+#~ msgstr "查看者"
+
+#~ msgid "Camera configuration error"
+#~ msgstr "相機配置錯誤"
+
+#~ msgid "Connection to device failed"
+#~ msgstr "未能連線至裝置"
+
+#~ msgid "Get Measurement"
+#~ msgstr "取得量度值"
+
+#~ msgid "Getting measurement..."
+#~ msgstr "正在取得量度值⋯"
+
+#~ msgid "Measurement device configuration error"
+#~ msgstr "量度裝置配置錯誤"
+
+#~ msgid "Please link the corresponding Quality Control Point to the camera."
+#~ msgstr "請將相應的品質控制點，連結至相機。"
+
+#~ msgid ""
+#~ "Please link the corresponding Quality Control Point to the measurement "
+#~ "device."
+#~ msgstr "請將相應的品質控制點，連結至測量裝置。"

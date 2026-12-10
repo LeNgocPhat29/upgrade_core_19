@@ -10,8 +10,6 @@ WSFE_ERRORS = {
     '602': _lt('The number or date of the document does not correspond to the next one to be authorized.\n * The invoice date not be after the last invoice validated in ARCA.\n * Verify that the next invoice number in the Journal corresponds with the next one in ARCA\n * If ARCA Concept "Services" or "Products and Services" could be due to the Invoice Date: this one could be null or need to be in the range N-10 and N+10 days being N the date of dispatch of the authorization request.\n\nYou can go to "Consult invoice in ARCA" menu and get the information about the last invoice.'),
     '1006': _lt('It solved using "round globally" method in the company'),
     '10016': _lt("Please note that if you are trying to validate an invoice with a date other than today, you must verify if it falls within the date range according to the ARCA concept or document type:\n a) If it is Product: N+5 or N-5 with N being today's date.\n b) If it is Services or Products and Services: N+10 or N-10 with N being today's date.\n c) If it is a MiPyme Invoice: N-5 or N+1 with N being today's date. For Debit Note or Credit Note only N-5\n\nYou can go to 'Consult invoice in ARCA' menu and get the information about the last invoice.\n"),
-    '10016-1': _lt('The invoice date cannot be after the last invoice validated in ARCA.'),
-    '10016-2': _lt('There may have been a mismatch in the numbering of this type of document between Odoo and ARCA.'),
     '10018': _lt('This error is usually given if the decimal precision of product prices is greater than currency precision. The alternatives are: a) use the lowest decimal precision for product price. b) raise the decimal precision of the currency in question.\n\nAfter updating the precisions you must change the quantities or prices on all invoice lines in order to recomputed the amounts, save and then reset'),
     '10040': _lt('You are trying to create a debit or credit note but the document type you selected does not match with the original one'),
     '10048': _lt('This error is usually given if the decimal precision of product prices is greater than currency precision. The alternatives are: a) use the lowest decimal precision for product price. b) raise the decimal precision of the currency in question.\n\nAfter updating the precisions you must change the quantities or prices on all invoice lines in order to recomputed the amounts, save and then reset'),
@@ -30,6 +28,12 @@ WSFE_ERRORS = {
     '10216': _lt('The new RG 4919/2021 define that MiPYME document requires to inform the FCE Transmission Option. Set this one in your Accounting Settings in order to continue. Possible values are: SCA or ADC. These options means:\n * SCA - TRANSFERENCIA AL SISTEMA DE CIRCULACION ABIERTA\n * ADC - AGENTE DE DEPOSITO COLECTIVO'),
     '10164': _lt('The due date should not be earlier than the invoice date. Please verify the invoice dates and payment terms.'),
     '10242': _lt('Recently ARCA changed the types VAT Conditions available. Please verify the ARCA Responsibility in the partner is Deprecated and set a valid one.'),
+}
+
+# Reasons found in ARCA when it refuses the number of a document (all the webservices)
+NUMBER_REFUSED_HINTS = {
+    'date_before_last': _lt('The invoice date cannot be before the last invoice validated in ARCA.'),
+    'number_mismatch': _lt('There may have been a mismatch in the numbering of this type of document between Odoo and ARCA.'),
 }
 
 WSFEX_ERRORS = {
@@ -84,6 +88,9 @@ def _hint_msg(env, error_code: str, afipws: Literal['wsfe', 'wsfex', 'wsbfe']):
 
     elif afipws == 'wsbfe' and error_code in WBSFE_ERRORS:
         return env._(WBSFE_ERRORS.get(error_code, ''))  # pylint: disable=gettext-variable
+
+    elif error_code in NUMBER_REFUSED_HINTS:
+        return env._(NUMBER_REFUSED_HINTS[error_code])  # pylint: disable=gettext-variable
 
     elif error_code in ERRORS:
         return env._(ERRORS.get(error_code, ''))  # pylint: disable=gettext-variable

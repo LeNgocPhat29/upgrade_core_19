@@ -227,11 +227,10 @@ class MrpReport(models.Model):
                         CASE
                             WHEN wo.duration_expected != 0.0 AND wo.duration_expected IS NOT NULL AND wo.cost_mode = 'estimated'
                             THEN wo.duration_expected
-                            ELSE COALESCE(SUM(t.duration), 0.0) END                                     AS op_duration
+                            ELSE COALESCE(wo.duration, 0.0) END                                         AS op_duration
                     FROM mrp_production AS mo
                     LEFT JOIN mrp_workorder wo ON wo.production_id = mo.id
-                    LEFT JOIN mrp_workcenter_productivity t ON t.workorder_id = wo.id
-                    LEFT JOIN mrp_workcenter wc ON wc.id = t.workcenter_id
+                    LEFT JOIN mrp_workcenter wc ON wc.id = wo.workcenter_id
                     WHERE mo.state = 'done'
                     GROUP BY
                         mo.id,
@@ -266,8 +265,8 @@ class MrpReport(models.Model):
                 SELECT
                     mo.id AS mo_id,
                     mo.name,
-                    SUM(sm.quantity / uom.factor * uom_prod.factor) AS product_qty,
-                    SUM(sm.product_uom_qty / uom.factor * uom_prod.factor) AS qty_demanded
+                    SUM(sm.quantity * uom.factor / uom_prod.factor) AS product_qty,
+                    SUM(sm.product_uom_qty * uom.factor / uom_prod.factor) AS qty_demanded
                 FROM stock_move AS sm
                 JOIN mrp_production AS mo ON sm.production_id = mo.id
                 JOIN uom_uom AS uom ON uom.id = sm.product_uom

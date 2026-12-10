@@ -1,4 +1,5 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
+from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models
 
@@ -108,6 +109,7 @@ class HrPayslip(models.Model):
 
         for payslip in self:
             employee_id = payslip.employee_id
+            bank_account = employee_id.primary_bank_account_id
 
             net = all_line_values['NET'][payslip.id]['total']
             basic = all_line_values['BASIC'][payslip.id]['total']
@@ -119,9 +121,11 @@ class HrPayslip(models.Model):
 
             rows.append([
                 self._l10n_sa_format_float(net),
-                employee_id.primary_bank_account_id.acc_number or "",
-                employee_id.name or "",
-                (employee_id.primary_bank_account_id.bank_id.l10n_sa_sarie_code or "") if employee_id.primary_bank_account_id.bank_id != payslip.company_id.l10n_sa_bank_account_id.bank_id else "",
+                bank_account.sanitized_acc_number or "",
+                bank_account.acc_holder_name or employee_id.name or "",
+                bank_account.bank_id.l10n_sa_sarie_code or ""
+                if bank_account.bank_id.country_code == 'SA' or not bank_account.bank_id.country_code
+                else bank_account.bank_bic or "",
                 employee_id.version_id.l10n_sa_wps_description or "",
                 '',  # [RET-CODE]: Required blank cell
                 self._l10n_sa_format_float(basic),
@@ -135,17 +139,31 @@ class HrPayslip(models.Model):
             ])
         return [header, *rows]
 
+    def _l10n_sa_get_eos_benefit(self):
+        return "The method _l10n_sa_get_eos_benefit is deprecated because the logic is moved to the salary rule"
+
+    def _l10n_sa_get_eos_provision(self):
+        return "The method _l10n_sa_get_eos_provision is deprecated because the logic is moved to the salary rule"
+
+    def _l10n_sa_get_number_of_years(self, start_date, end_date):
+        worked_duration = relativedelta(end_date, start_date)
+        # 1 Day to be added as per the calculation in the QIWA calculator
+        worked_duration += relativedelta(days=1)
+        # last day of month is calculated to get the actual duration that the employee spent as years
+        # without a need to approximate the days in a year.
+        next_month = (end_date + relativedelta(months=1)).replace(day=1)
+        last_day_of_month = (next_month - end_date.replace(day=1)).days
+        total_years = worked_duration.years + (worked_duration.months / 12) + ((worked_duration.days / last_day_of_month) / 12)
+        return total_years
+
     def action_payslip_payment_report(self, export_format='l10n_sa_wps'):
-        self.ensure_one()
-        return {
-            'type': 'ir.actions.act_window',
-            'res_model': 'hr.payroll.payment.report.wizard',
-            'view_mode': 'form',
-            'views': [(False, 'form')],
-            'target': 'new',
+        action = super().action_payslip_payment_report()
+        if self.company_id.country_code != 'SA':
+            return action
+        action.update({
             'context': {
-                'default_payslip_ids': self.ids,
-                'default_payslip_run_id': self.payslip_run_id.id,
+                **action['context'],
                 'default_export_format': export_format,
             },
-        }
+        })
+        return action

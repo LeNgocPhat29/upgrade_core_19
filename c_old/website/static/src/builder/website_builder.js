@@ -16,6 +16,10 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { useSetupAction } from "@web/search/action_hook";
 import { HighlightPlugin } from "./plugins/highlight/highlight_plugin";
+import { RepeatTranslationStatePlugin } from "./plugins/translation/repeat_translation_state_plugin";
+import { BadgeTranslationPlugin } from "./plugins/translation/badge_translation_plugin";
+import { ButtonTranslationPlugin } from "./plugins/options/button_option_plugin";
+import { NavTabsTranslationPlugin } from "./plugins/options/navtabs_style_option_plugin";
 import { PopupVisibilityPlugin } from "./plugins/popup_visibility_plugin";
 import { SaveTranslationPlugin } from "./plugins/save_translation_plugin";
 import { TranslateAnnouncementScrollPlugin } from "./plugins/translate_announcement_scroll_plugin";
@@ -40,6 +44,7 @@ import { FieldChangeReplicationPlugin } from "@html_builder/core/field_change_re
 import { BuilderContentEditablePlugin } from "@html_builder/core/builder_content_editable_plugin";
 import { ImageFieldPlugin } from "@html_builder/plugins/image_field_plugin";
 import { MonetaryFieldPlugin } from "@html_builder/plugins/monetary_field_plugin";
+import { DateTimeFieldPlugin } from "@html_builder/plugins/date_time_field_plugin";
 import { Many2OneOptionPlugin } from "@html_builder/plugins/many2one_option_plugin";
 import { CustomizeTranslationTab } from "@website/builder/plugins/translation_tab/customize_translation_tab";
 import { CustomizeTranslationTabPlugin } from "./plugins/translation_tab/customize_translation_tab_plugin";
@@ -52,6 +57,7 @@ import {
     localStorageNoDialogKey,
     TranslatorInfoDialog,
 } from "./translation_components/translatorInfoDialog";
+import { ValueHistoryPlugin } from "./plugins/value_history_plugin";
 
 const TRANSLATION_PLUGINS = [
     BuilderOptionsTranslationPlugin,
@@ -72,6 +78,10 @@ const TRANSLATION_PLUGINS = [
     WebsiteVisibilityPlugin,
     AnimateOptionPlugin,
     HighlightPlugin,
+    RepeatTranslationStatePlugin,
+    BadgeTranslationPlugin,
+    ButtonTranslationPlugin,
+    NavTabsTranslationPlugin,
     OperationPlugin,
     EditInteractionPlugin,
     TranslateTableOfContentOptionPlugin,
@@ -80,7 +90,9 @@ const TRANSLATION_PLUGINS = [
     BuilderContentEditablePlugin,
     ImageFieldPlugin,
     MonetaryFieldPlugin,
+    DateTimeFieldPlugin,
     Many2OneOptionPlugin,
+    ValueHistoryPlugin,
     CustomizeTranslationTabPlugin,
     // Those plugin are depended by other Plugin but not used in translation
     // mode.
@@ -104,6 +116,8 @@ export class WebsiteBuilder extends Component {
     setup() {
         this.websiteService = useService("website");
         this.dialog = useService("dialog");
+        this.websiteEditService =
+            this.websiteService.websiteRootInstance?.bindService("website_edit");
         useSetupAction({
             beforeUnload: (ev) => this.onBeforeUnload(ev),
             beforeLeave: () => this.onBeforeLeave(),
@@ -117,7 +131,16 @@ export class WebsiteBuilder extends Component {
             if (this.props.translation && !browser.localStorage.getItem(localStorageNoDialogKey)) {
                 this.dialog.add(TranslatorInfoDialog);
             }
+            this.websiteEditService?.clearRpcCache();
+            this.pushHistoryState();
         });
+    }
+
+    pushHistoryState() {
+        const state = { skipRouteChange: true };
+        history.state?.skipRouteChange
+            ? history.replaceState(state, "")
+            : history.pushState(state, "");
     }
 
     async discard() {
@@ -154,19 +177,24 @@ export class WebsiteBuilder extends Component {
             return true;
         }
         if (this.editor.shared.history.canUndo()) {
-            let continueProcess = true;
+            let shouldCloseEditor = true;
             await new Promise((resolve) => {
                 this.dialog.add(ConfirmationDialog, {
                     body: _t("If you proceed, your changes will be lost"),
                     confirmLabel: _t("Continue"),
                     confirm: () => resolve(),
                     cancel: () => {
-                        continueProcess = false;
+                        shouldCloseEditor = false;
                         resolve();
                     },
                 });
             });
-            return continueProcess;
+            if (shouldCloseEditor) {
+                this.props.builderProps.closeEditor();
+            } else {
+                this.pushHistoryState();
+            }
+            return false;
         }
         return true;
     }

@@ -124,6 +124,64 @@ class TestSalePlanning(TestCommonSalePlanning):
         slot = so.order_line.planning_slot_ids.filtered('start_datetime')
         self.assertEqual(slot.employee_id, self.employee_wout, 'Planning should be assigned to the employee with one of its role equal to sol\'s product role')
 
+    def test_planning_plan_order_roles_without_hr_rights(self):
+        self.assertFalse(self.planning_manager_user.has_group("hr.group_hr_user"))
+        so = self.env["sale.order"].create({
+            "partner_id": self.planning_partner.id,
+            "order_line": [Command.create({
+                "product_id": self.plannable_product.id,
+                "product_uom_qty": 50,
+            })],
+        })
+        so.action_confirm()
+        self.employee_wout.planning_role_ids = [Command.link(self.planning_role_junior.id)]
+        self.employee_wout.default_planning_role_id = False
+        Slot = self.env["planning.slot"].with_user(self.planning_manager_user).with_context(
+            default_start_datetime="2021-07-25 00:00:00",
+            default_end_datetime="2021-07-31 23:59:59",
+            scale="week",
+            focus_date="2021-07-31 00:00:00",
+            planning_gantt_active_sale_order_id=so.id,
+        )
+        with freeze_time("2021-07-26"):
+            Slot.auto_plan_ids(view_domain=[
+                ("start_datetime", "=", "2021-07-25 00:00:00"),
+                ("end_datetime", "=", "2021-07-31 23:59:59"),
+            ])
+        slot = so.order_line.planning_slot_ids.filtered("start_datetime")
+        self.assertEqual(slot.employee_id, self.employee_wout)
+
+    def test_planning_plan_order_default_role_other_company(self):
+        so = self.env["sale.order"].create({
+            "partner_id": self.planning_partner.id,
+            "order_line": [Command.create({
+                "product_id": self.plannable_product.id,
+                "product_uom_qty": 50,
+            })],
+        })
+        so.action_confirm()
+        other_company = self.env["res.company"].create({"name": "Other Company"})
+        self.env["hr.employee"].create({
+            "name": "Ann",
+            "company_id": other_company.id,
+            "default_planning_role_id": self.planning_role_junior.id,
+        })
+        self.employee_wout.default_planning_role_id = self.planning_role_junior
+        Slot = self.env["planning.slot"].with_user(self.planning_manager_user).with_context(
+            default_start_datetime="2021-07-25 00:00:00",
+            default_end_datetime="2021-07-31 23:59:59",
+            scale="week",
+            focus_date="2021-07-31 00:00:00",
+            planning_gantt_active_sale_order_id=so.id,
+        )
+        with freeze_time("2021-07-26"):
+            Slot.auto_plan_ids(view_domain=[
+                ("start_datetime", "=", "2021-07-25 00:00:00"),
+                ("end_datetime", "=", "2021-07-31 23:59:59"),
+            ])
+        slot = so.order_line.planning_slot_ids.filtered("start_datetime")
+        self.assertEqual(slot.employee_id, self.employee_wout)
+
     def test_planning_undo_plan_order(self):
         so_form = Form(self.env['sale.order'])
         so_form.partner_id = self.planning_partner

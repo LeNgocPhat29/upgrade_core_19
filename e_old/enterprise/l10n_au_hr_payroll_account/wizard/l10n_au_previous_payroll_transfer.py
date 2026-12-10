@@ -1,7 +1,8 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import api, Command, fields, models, _
+from odoo import api, Command, fields, models
 from odoo.addons.l10n_au_hr_payroll.models.hr_version import INCOME_STREAM_TYPES
+from odoo.exceptions import UserError
 
 
 class L10n_AuPreviousPayrollTransfer(models.TransientModel):
@@ -12,6 +13,8 @@ class L10n_AuPreviousPayrollTransfer(models.TransientModel):
         return self.env["l10n_au.payslip.ytd"]._get_start_date(fields.Date.today())
 
     company_id = fields.Many2one("res.company", default=lambda self: self.env.company, required=True, domain=[("country_code", "=", "AU")])
+    zeroed_previous_payroll = fields.Boolean(string="Zeroed Previous Payroll", default=False, compute="_compute_zeroed_previous_payroll", store=False,
+        help="Check this box, if the previous payroll system has been zeroed (Option 3) or if there is no previous payroll system.")
     previous_bms_id = fields.Char(string="Previous BMS ID", required=False,
                                   default=lambda self: self.env.company.l10n_au_previous_bms_id,
                                   help="Enter the ID of the employee in the previous payroll system.")
@@ -24,8 +27,20 @@ class L10n_AuPreviousPayrollTransfer(models.TransientModel):
 
     def write(self, vals):
         if "fiscal_year_start_date" in vals:
-            vals["fiscal_year_start_date"] = self.env["l10n_au.payslip.ytd"]._get_start_date(vals["fiscal_year_start_date"])
+            vals["fiscal_year_start_date"] = self.env["l10n_au.payslip.ytd"]._get_start_date(fields.Date.to_date(vals["fiscal_year_start_date"]))
         return super().write(vals)
+
+    @api.depends("previous_bms_id")
+    def _compute_zeroed_previous_payroll(self):
+        for rec in self:
+            rec.zeroed_previous_payroll = not bool(rec.previous_bms_id)
+
+    @api.onchange("zeroed_previous_payroll")
+    def _onchange_zeroed_previous_payroll(self):
+        for rec in self:
+            if rec.zeroed_previous_payroll:
+                rec.previous_bms_id = False
+                rec.l10n_au_previous_payroll_transfer_employee_ids.previous_payroll_id = "0"
 
     @api.depends("company_id")
     def _compute_all_employees(self):
@@ -79,8 +94,14 @@ class L10n_AuPreviousPayrollTransfer(models.TransientModel):
                 }
             )
             return created_ytd.with_context(search_default_filter_group_employee_id=1, search_default_filter_group_income_stream=1)\
-                ._get_records_action(name=_("Opening Balances"))
+                ._get_records_action(name=self.env._("Opening Balances"))
         return {"type": "ir.actions.act_window_close"}
+
+    @api.model
+    def default_get(self, fields):
+        if self.env.company.country_id.code != "AU":
+            raise UserError(self.env._("You must be logged in an Australian company to use that feature."))
+        return super().default_get(fields)
 
 
 class L10n_AuPreviousPayrollTransferEmployee(models.TransientModel):

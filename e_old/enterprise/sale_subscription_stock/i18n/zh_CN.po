@@ -3,13 +3,14 @@
 # * sale_subscription_stock
 #
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
+# "Chloe Wang (chwa)" <chwa@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:49+0000\n"
-"PO-Revision-Date: 2025-09-16 15:28+0000\n"
-"Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
+"POT-Creation-Date: 2026-12-04 18:00+0000\n"
+"PO-Revision-Date: 2026-01-13 21:59+0000\n"
+"Last-Translator: \"Chloe Wang (chwa)\" <chwa@odoo.com>\n"
 "Language-Team: Chinese (Simplified Han script) <https://translate.odoo.com/"
 "projects/odoo-19/sale_subscription_stock/zh_Hans/>\n"
 "Language: zh_CN\n"
@@ -17,7 +18,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 5.14.3\n"
 
 #. module: sale_subscription_stock
 #. odoo-python
@@ -34,7 +35,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/sale_subscription_stock/models/stock_picking.py:0
 msgid "Delivered Product(s) (Already Invoiced)"
-msgstr ""
+msgstr "已交付产品（已开具发票"
 
 #. module: sale_subscription_stock
 #. odoo-python
@@ -51,7 +52,9 @@ msgstr "清洁剂（定期订购）"
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_sale_order__display_name
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_sale_order_line__display_name
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_forecasted_product_product__display_name
+#: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_move__display_name
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_picking__display_name
+#: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_return_picking_line__display_name
 msgid "Display Name"
 msgstr "显示名称"
 
@@ -64,7 +67,9 @@ msgstr "显示定期库存送货警告"
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_sale_order__id
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_sale_order_line__id
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_forecasted_product_product__id
+#: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_move__id
 #: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_picking__id
+#: model:ir.model.fields,field_description:sale_subscription_stock.field_stock_return_picking_line__id
 msgid "ID"
 msgstr "ID"
 
@@ -77,8 +82,20 @@ msgstr ""
 #. module: sale_subscription_stock
 #: model_terms:ir.ui.view,arch_db:sale_subscription_stock.product_template_form_view
 msgid ""
+"Recurring order with this product will be invoiced at the beginning of the "
+"period."
+msgstr "此产品的重复订单，会在期初开立发票。"
+
+#. module: sale_subscription_stock
+#: model_terms:ir.ui.view,arch_db:sale_subscription_stock.product_template_form_view
+msgid ""
 "Recurring order with this product will be invoiced at the end of the period."
 msgstr "使用该产品的周期性订单将在周期结束时开具发票。"
+
+#. module: sale_subscription_stock
+#: model:ir.model,name:sale_subscription_stock.model_stock_return_picking_line
+msgid "Return Picking Line"
+msgstr ""
 
 #. module: sale_subscription_stock
 #: model:ir.model,name:sale_subscription_stock.model_sale_order
@@ -89,6 +106,11 @@ msgstr "销售订单"
 #: model:ir.model,name:sale_subscription_stock.model_sale_order_line
 msgid "Sales Order Line"
 msgstr "销售订单明细"
+
+#. module: sale_subscription_stock
+#: model:ir.model,name:sale_subscription_stock.model_stock_move
+msgid "Stock Move"
+msgstr ""
 
 #. module: sale_subscription_stock
 #: model:ir.model,name:sale_subscription_stock.model_stock_forecasted_product_product

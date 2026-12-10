@@ -1,5 +1,8 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+from functools import reduce
+from operator import getitem
+
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 from odoo.tools import _
@@ -30,4 +33,12 @@ class IrActionsServer(models.Model):
         records = self._ai_get_records(eval_context)
         for action in ai_actions:
             field = action.update_field_id
-            records._fill_ai_field(self.env[field.model]._fields.get(field.name), action.ai_update_prompt)
+            # resolve the target record(s) through update_path (e.g. 'partner_id.vat')
+            relation_path = (action.update_path or field.name).split('.')[:-1]
+            record_ids, target_ids = [], []
+            for record in records:
+                for target in reduce(getitem, relation_path, record):
+                    record_ids.append(record.id)
+                    target_ids.append(target.id)
+            context_records = records.browse(record_ids).with_context(ai_fill_target_ids=tuple(target_ids))
+            context_records._fill_ai_field(self.env[field.model]._fields.get(field.name), action.ai_update_prompt)

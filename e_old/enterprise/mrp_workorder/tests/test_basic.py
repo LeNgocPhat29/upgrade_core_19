@@ -1,9 +1,12 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+import json
+
 from datetime import datetime, timedelta
-from odoo import Command
+from odoo import Command, fields
 from odoo.tests import Form
+from odoo.tools import json_default
 from odoo.tests.common import TransactionCase
 from odoo.addons.mrp_workorder.tests.common import TestMrpWorkorderCommon
 from odoo.exceptions import ValidationError, UserError
@@ -1789,6 +1792,7 @@ class TestWorkOrderProcess(TestWorkOrderProcessCommon):
         """ Plan a workorder and edit the scheduled start date, when we start
         the workorder, the scheduled finish date should be updated"""
         self.env.ref('base.group_user').write({'implied_ids': [(4, self.env.ref('mrp.group_mrp_routings').id)]})
+        self.workcenter_1.resource_id.tz = 'Europe/Brussels'
         mo_form = Form(self.env['mrp.production'])
         mo_form.product_id = self.product_4
         mo_form.bom_id = self.planning_bom
@@ -1854,6 +1858,41 @@ class TestWorkOrderProcess(TestWorkOrderProcessCommon):
         mo.button_plan()
         self.assertAlmostEqual(mo.date_start, date, delta=timedelta(seconds=10))
         self.assertAlmostEqual(mo.date_start, mo.workorder_ids.date_start, delta=timedelta(seconds=10))
+
+    @freeze_time('2022-08-10 08:00:00.123456')
+    def test_planning_gantt_undo_resize(self):
+        """ Shorten a planned workorder in the gantt view, then undo it. The
+        workorder should get back its initial end date and duration, with both
+        manual and automatic rescheduling."""
+        self.full_availability()
+        mo_form = Form(self.env['mrp.production'])
+        mo_form.product_id = self.product_4
+        mo_form.bom_id = self.planning_bom
+        mo_form.product_qty = 1
+        mo_form.date_start = datetime(2022, 8, 10, 8, 0, 0)
+        mo = mo_form.save()
+        mo.action_confirm()
+        # Planned from now, so the dates have microseconds that the gantt view does not send back
+        mo.button_plan()
+        wo = mo.workorder_ids
+        date_start, date_finished = fields.Datetime.to_string(wo.date_start), fields.Datetime.to_string(wo.date_finished)
+        duration_expected = wo.duration_expected
+
+        # Manual rescheduling: the resize only writes the new end date, the undo writes both initial dates
+        wo.write({'date_finished': fields.Datetime.to_string(wo.date_finished - timedelta(minutes=10))})
+        wo.gantt_undo_drag_drop('reschedule', {'date_start': date_start, 'date_finished': date_finished})
+        self.assertEqual(fields.Datetime.to_string(wo.date_finished), date_finished)
+        self.assertAlmostEqual(wo.duration_expected, duration_expected, places=2)
+
+        # Automatic rescheduling
+        res = self.env['mrp.workorder'].web_gantt_reschedule(
+            {'date_finished': fields.Datetime.to_string(wo.date_finished - timedelta(minutes=10))},
+            wo._WEB_GANTT_RESCHEDULE_CONSUME_BUFFER, wo.id,
+            'blocked_by_workorder_ids', 'needed_by_workorder_ids', 'date_start', 'date_finished',
+        )
+        wo.action_rollback_scheduling(json.loads(json.dumps(res['old_vals_per_pill_id'], default=json_default)))
+        self.assertEqual(fields.Datetime.to_string(wo.date_finished), date_finished)
+        self.assertAlmostEqual(wo.duration_expected, duration_expected, places=2)
 
     def test_kit_planning(self):
         """ Bom made of component 1 and component 2 which is a kit made of

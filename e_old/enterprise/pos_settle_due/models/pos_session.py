@@ -29,18 +29,29 @@ class PosSession(models.Model):
             for move_line in pay_later_move_lines:
                 key = (move_line.partner_id.id, move_line.account_id.id)
                 partner_account_lines[key] += move_line
-            all_session_move_lines = self.order_ids.lines.settled_order_id.session_id.move_id.line_ids
+            settled_orders = self.order_ids.lines.settled_order_id
             all_invoice_move_lines = self.order_ids.lines.settled_invoice_id.line_ids
 
+            # The entries of the plan are reconciled independently and in order, as if
+            # done one by one, but the recompute cascade of the ORM runs only once.
+            reconciliation_plan = []
             for (partner_id, account_id), move_lines in partner_account_lines.items():
-                session_move_lines = all_session_move_lines.filtered(
+                partner_settled_orders = settled_orders.filtered(lambda o: o.commercial_partner_id.id == partner_id)
+                session_move_lines = partner_settled_orders.session_id.move_id.line_ids.filtered(
                     lambda l: l.partner_id.id == partner_id
                     and l.account_id.id == account_id
                     and not l.reconciled
                     and l.parent_state == 'posted'
                 )
                 invoice_move_lines = all_invoice_move_lines.filtered(
-                    lambda l: l.account_id.id == account_id and not l.reconciled and l.parent_state == 'posted'
+                    lambda l: l.partner_id.id == partner_id
+                    and l.account_id.id == account_id
+                    and not l.reconciled
+                    and l.parent_state == 'posted'
                 )
-                (self.env['account.move.line'].browse([l.id for l in move_lines]) | session_move_lines | invoice_move_lines).reconcile()
+                reconciliation_plan.append(
+                    self.env['account.move.line'].browse([l.id for l in move_lines]) | session_move_lines | invoice_move_lines
+                )
+            if reconciliation_plan:
+                self.env['account.move.line']._reconcile_plan(reconciliation_plan)
         return data

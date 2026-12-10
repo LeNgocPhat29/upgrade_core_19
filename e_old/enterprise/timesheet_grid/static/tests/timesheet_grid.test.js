@@ -1,13 +1,15 @@
 import { beforeEach, expect, test } from "@odoo/hoot";
-import { click, queryAll, queryAllTexts, queryFirst } from "@odoo/hoot-dom";
+import { click, queryAll, queryAllAttributes, queryAllTexts, queryFirst } from "@odoo/hoot-dom";
 import { animationFrame, mockDate } from "@odoo/hoot-mock";
 import {
     getService,
     mountView,
     mountWithCleanup,
+    patchWithCleanup,
     onRpc,
     removeFacet,
 } from "@web/../tests/web_test_helpers";
+import { user } from "@web/core/user";
 import { WebClient } from "@web/webclient/webclient";
 
 import { patchSession } from "@hr_timesheet/../tests/hr_timesheet_models";
@@ -459,5 +461,143 @@ test("test timesheet grid when grouped by employees shows color code on timeshee
     });
     expect(queryFirst(".o_grid_row.o_grid_row_total span:contains(5:30)").closest(".o_grid_row")).toHaveClass("text-bg-success", {
         message: "The total cell should be green as that employee has working period of 5.5 and has timesheet of 5.5 hours",
+    });
+});
+
+test("hr.timesheet (grid): should display public employee avatars", async () => {
+    patchWithCleanup(user, {
+        hasGroup: () => false,
+    });
+    const publicEmployeeIds = [...new Set(HRTimesheet._records.map((timesheet) => timesheet.employee_id))];
+
+    await mountView({
+        type: "grid",
+        resModel: "account.analytic.line",
+        groupBy: ["employee_id"],
+    });
+    expect(
+        queryAllAttributes(".o_m2o_avatar > img", "data-src").sort()
+    ).toEqual(
+        publicEmployeeIds
+            .map((employeeId) => `/web/image/hr.employee.public/${employeeId}/avatar_128`)
+            .sort()
+    );
+});
+
+test("hr.timesheet (grid): employee overtime indication should be displayed in non-working days if timesheet recorded", async () => {
+    mockDate("2017-01-31 00:00:00", 0);
+
+    onRpc(({ method }) => {
+        if (method === "get_timesheet_and_working_hours_for_employees") {
+            return {
+                1: { units_to_work: 0, uom: "hours", worked_hours: 2 },
+                3: { units_to_work: 8, uom: "hours", worked_hours: 5.5 },
+            };
+        }
+    });
+
+    await mountView({
+        type: "grid",
+        resModel: "account.analytic.line",
+        domain: [["employee_id", "in", [1, 3]]],
+        context: { group_by: [], grid_anchor: "2017-01-25" },
+        arch: `<grid js_class="timesheet_grid" barchart_total="1" create_inline="1">
+            <field name="employee_id" type="row" section="1" widget="timesheet_many2one_avatar_employee"/>
+            <field name="project_id" type="row" widget="timesheet_many2one"/>
+            <field name="task_id" type="row" widget="timesheet_many2one"/>
+            <field name="date" type="col">
+                <range name="day" string="Day" span="day" step="day"/>
+            </field>
+            <field name="unit_amount" type="measure" widget="float_time"/>
+        </grid>`,
+    });
+
+    expect(
+        ".o_grid_section_title .o_grid_component_timesheet_many2one_avatar_employee"
+    ).toHaveCount(2, {
+        message: "There should be 2 sections with employee avatar",
+    });
+    expect(".o_grid_section_title .o_timesheet_overtime_indication").toHaveCount(2, {
+        message: "Both employees should have a timesheet overtime indication displayed",
+    });
+
+    const sectionWithDangerOvertimeTextContents = [];
+    const sectionWithSuccessOvertimeTextContents = [];
+    const sectionWithoutOvertimeTextContents = [];
+    for (const node of queryAll(".o_grid_section_title")) {
+        const overtimeNode = queryFirst(".o_timesheet_overtime_indication", { root: node });
+        if (overtimeNode) {
+            if (overtimeNode.classList.contains("text-danger")) {
+                sectionWithDangerOvertimeTextContents.push(node.textContent);
+            } else {
+                sectionWithSuccessOvertimeTextContents.push(node.textContent);
+            }
+        } else {
+            sectionWithoutOvertimeTextContents.push(node.textContent);
+        }
+    }
+
+    expect(sectionWithDangerOvertimeTextContents).toEqual(["Yoshi-02:30"], {
+        message: "Yoshi has not done all his working hours (8h expected, 5h30 done)",
+    });
+    expect(sectionWithSuccessOvertimeTextContents).toEqual(["Mario+02:00"], {
+        message: "Mario worked 2h on a non-working day, so his overtime is positive",
+    });
+    expect(sectionWithoutOvertimeTextContents).toEqual([]);
+});
+
+test("hr.timesheet (grid): grid unavailability", async () => {
+    onRpc("grid_unavailability", () => ({
+        1: ["2017-01-22", "2017-01-24", "2017-01-28"],
+        2: ["2017-01-22", "2017-01-28"],
+        3: ["2017-01-22", "2017-01-28"],
+        4: ["2017-01-22", "2017-01-28"],
+        false: ["2017-01-22", "2017-01-28"],
+    }));
+
+    await mountWithCleanup(WebClient);
+    await getService("action").doAction({
+        res_model: "account.analytic.line",
+        type: "ir.actions.act_window",
+        views: [[1, "grid"]],
+        context: { group_by: [] },
+    });
+
+    expect(".o_grid_section_title").toHaveCount(4);
+    expect(".o_grid_row_title").toHaveCount(6);
+    expect(".o_grid_add_line_first_cell").toHaveCount(2);
+    // whole column(header 1 + sections 4 + rows 6 + add-line 2 + footer 1)
+    // plus Mario's own day off (2017-01-24): his section cell 1 + his 2 rows
+    expect(".o_grid_unavailable").toHaveCount((1 + 4 + 6 + 2 + 1) * 2 + 3, {
+        message: "2 whole columns and 3 cells for employee Mario in 2017-01-24 column.",
+    });
+});
+
+test("hr.timesheet (grid): grid unavailability with employee as a row field", async () => {
+    onRpc("grid_unavailability", () => ({
+        1: ["2017-01-22", "2017-01-24", "2017-01-28"],
+        2: ["2017-01-22", "2017-01-28"],
+        3: ["2017-01-22", "2017-01-28"],
+        4: ["2017-01-22", "2017-01-28"],
+        false: ["2017-01-22", "2017-01-28"],
+    }));
+
+    await mountWithCleanup(WebClient);
+    await getService("action").doAction({
+        res_model: "account.analytic.line",
+        type: "ir.actions.act_window",
+        views: [[false, "grid"]],
+        context: { group_by: ["project_id", "employee_id"] },
+    });
+
+    expect(".o_grid_section_title").toHaveCount(0, {
+        message: "The employee is a row field here, not a section",
+    });
+    expect(".o_grid_row_title").toHaveCount(6);
+
+    // whole column(header 1 + rows 6 + add-line 1 + footer 1)
+    // plus Mario's own day off (2017-01-24) on his 2 rows
+    expect(".o_grid_unavailable").toHaveCount((1 + 6 + 1 + 1) * 2 + 2, {
+        message: "2 whole columns and Mario's 2 rows in the 2017-01-24 column.",
     });
 });

@@ -34,9 +34,8 @@ def _alter_sequence(cr, seq_name, number_increment=None, number_next=None):
         raise UserError(_("Step must not be zero."))
     cr.execute(
         "SELECT relname FROM pg_class"
-        "  JOIN pg_namespace n ON pg_class.relnamespace = n.oid"
         " WHERE relkind = %s AND relname = %s"
-        "   AND n.nspname = current_schema",
+        "   AND relnamespace = current_schema::regnamespace",
         ('S', seq_name)
     )
     if not cr.fetchone():
@@ -183,16 +182,23 @@ class IrSequence(models.Model):
                         _alter_sequence(self.env.cr, "ir_sequence_%03d" % seq.id, number_increment=i)
                         seq.date_range_ids._alter_sequence(number_increment=i)
                 else:
+                    # The no_gap implementation uses the stored next numbers:
+                    # keep the ones of the PostgreSQL sequences being dropped.
+                    number_next = _predict_nextval(self, "%03d" % seq.id)
                     _drop_sequences(self.env.cr, ["ir_sequence_%03d" % seq.id])
+                    if 'number_next' not in vals:
+                        seq.number_next = number_next
                     for sub_seq in seq.date_range_ids:
+                        number_next = _predict_nextval(self, "%03d_%03d" % (seq.id, sub_seq.id))
                         _drop_sequences(self.env.cr, ["ir_sequence_%03d_%03d" % (seq.id, sub_seq.id)])
+                        sub_seq.number_next = number_next
             else:
                 if new_implementation in ('no_gap', None):
                     pass
                 else:
                     _create_sequence(self.env.cr, "ir_sequence_%03d" % seq.id, i, n)
                     for sub_seq in seq.date_range_ids:
-                        _create_sequence(self.env.cr, "ir_sequence_%03d_%03d" % (seq.id, sub_seq.id), i, n)
+                        _create_sequence(self.env.cr, "ir_sequence_%03d_%03d" % (seq.id, sub_seq.id), i, sub_seq.number_next)
         res = super().write(vals)
         # DLE P179
         self.flush_model(vals.keys())
@@ -264,11 +270,12 @@ class IrSequence(models.Model):
         if not self.use_date_range:
             return self._next_do()
         # date mode
-        dt = sequence_date or self.env.context.get('ir_sequence_date', fields.Date.today())
+        dt = sequence_date or self.env.context.get('ir_sequence_date', fields.Datetime.now())
         seq_date = self.env['ir.sequence.date_range'].search([('sequence_id', '=', self.id), ('date_from', '<=', dt), ('date_to', '>=', dt)], limit=1)
         if not seq_date:
             seq_date = self._create_date_range_seq(dt)
-        return seq_date.with_context(ir_sequence_date_range=seq_date.date_from)._next()
+        ir_sequence_date = dt.replace(tzinfo=None) if isinstance(dt, datetime) else dt
+        return seq_date.with_context(ir_sequence_date_range=seq_date.date_from, ir_sequence_date=ir_sequence_date)._next()
 
     def next_by_id(self, sequence_date=None):
         """ Draw an interpolated string using the specified sequence."""

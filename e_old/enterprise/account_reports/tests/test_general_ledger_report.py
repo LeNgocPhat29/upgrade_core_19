@@ -19,10 +19,6 @@ class TestGeneralLedgerReport(TestAccountReportsCommon, odoo.tests.HttpCase):
         cls.company_data_2['default_account_payable'].with_context(context).code = '211010'
         cls.company_data_2['default_account_revenue'].with_context(context).code = '400010'
         cls.company_data_2['default_account_expense'].with_context(context).code = '600010'
-        cls.env['account.account'].search([
-            ('company_ids', '=', cls.company_data_2['company'].id),
-            ('account_type', '=', 'equity_unaffected')
-        ]).with_context(context).code = '999989'
 
         # Entries in 2016 for company_1 to test the initial balance.
         cls.move_2016_1 = cls.env['account.move'].create({
@@ -131,14 +127,14 @@ class TestGeneralLedgerReport(TestAccountReportsCommon, odoo.tests.HttpCase):
 
         self.assertLinesValues(
             self.report._get_lines(options),
-            #   Name                                    Debit           Credit          Balance
-            [   0,                                      3,              4,              5],
+            #   Name                                              Debit           Credit          Balance
+            [   0,                                                     3,              4,              5],
             [
-                ('211000 Account Payable',              2100.0,         0.0,            2100.0),
-                ('400000 Product Sales',                0.0,            3300.0,         -3300.0),
-                ('600000 Expenses',                     2200.0,         0.0,            2200.0),
-                ('999999 Undistributed Profits/Losses', 2000.0,         3000.0,         -1000.0),
-                ('Total General Ledger',                6300.0,         6300.0,         0.0),
+                ('211000 Account Payable',                        2100.0,            0.0,          2100.0),
+                ('400000 Product Sales',                             0.0,         3300.0,         -3300.0),
+                ('600000 Expenses',                               2200.0,            0.0,          2200.0),
+                ('Result Brought Forward - company_1_data',       2000.0,         3000.0,         -1000.0),
+                ('Total General Ledger',                          6300.0,         6300.0,             0.0),
             ],
             options,
         )
@@ -181,14 +177,14 @@ class TestGeneralLedgerReport(TestAccountReportsCommon, odoo.tests.HttpCase):
         lines = self.report._get_lines(options)
         self.assertLinesValues(
             lines,
-            #   Name                                    Debit           Credit          Balance
-            [   0,                                      3,              4,              5],
+            #   Name                                              Debit           Credit          Balance
+            [   0,                                                3,              4,              5],
             [
-                ('211000 Account Payable',              2100.0,         0.0,             2100.0),
-                ('400000 Product Sales',                0.0,            3300.0,         -3300.0),
-                ('600000 Expenses',                     2200.0,         0.0,             2200.0),
-                ('999999 Undistributed Profits/Losses', 2000.0,         3000.0,         -1000.0),
-                ('Total General Ledger',                6300.0,         6300.0,         0.0),
+                ('211000 Account Payable',                        2100.0,            0.0,          2100.0),
+                ('400000 Product Sales',                             0.0,         3300.0,         -3300.0),
+                ('600000 Expenses',                               2200.0,            0.0,          2200.0),
+                ('Result Brought Forward - company_1_data',       2000.0,         3000.0,         -1000.0),
+                ('Total General Ledger',                          6300.0,         6300.0,             0.0),
             ],
             options,
         )
@@ -199,19 +195,19 @@ class TestGeneralLedgerReport(TestAccountReportsCommon, odoo.tests.HttpCase):
 
         self.assertLinesValues(
             self.report._get_lines(options),
-            #   Name                                    Debit           Credit          Balance
-            [   0,                                      3,              4,              5],
+            #   Name                                             Debit           Credit        Balance
+            [   0,                                               3,              4,            5],
             [
-                ('121000 Account Receivable',           1000.0,         0.0,            1000.0),
-                ('211000 Account Payable',              100.0,          0.0,            100.0),
-                ('211010 Account Payable',              33.33,          0.0,            33.33),
-                ('400000 Product Sales',                20000.0,        0.0,            20000.0),
-                ('400010 Product Sales',                0.0,            200.0,          -200.0),
-                ('600000 Expenses',                     0.0,            21000.0,        -21000.0),
-                ('600010 Expenses',                     200.0,          0.0,            200.0),
-                ('999989 Undistributed Profits/Losses', 0.0,            50.0,           -50.0),
-                ('999999 Undistributed Profits/Losses', 200.0,          300.0,          -100.0),
-                ('Total General Ledger',                21533.33,       21550.0,        -16.67),
+                ('121000 Account Receivable',                    1000.0,         0.0,          1000.0),
+                ('211000 Account Payable',                        100.0,         0.0,           100.0),
+                ('211010 Account Payable',                         50.0,         0.0,            50.0),
+                ('400000 Product Sales',                        20000.0,         0.0,         20000.0),
+                ('400010 Product Sales',                            0.0,       200.0,          -200.0),
+                ('600000 Expenses',                                 0.0,     21000.0,        -21000.0),
+                ('600010 Expenses',                               200.0,         0.0,           200.0),
+                ('Result Brought Forward - company_1_data',       200.0,       300.0,          -100.0),
+                ('Result Brought Forward - company_2',              0.0,        50.0,           -50.0),
+                ('Total General Ledger',                        21550.0,     21550.0,             0.0),
             ],
             options,
         )
@@ -219,39 +215,39 @@ class TestGeneralLedgerReport(TestAccountReportsCommon, odoo.tests.HttpCase):
         options['unfold_all'] = True
         self.assertLinesValues(
             self.report._get_lines(options),
-            #   Name                                    Debit           Credit          Balance
-            [   0,                                      3,              4,              5],
+            #   Name                                             Debit           Credit   Balance
+            [   0,                                               3,              4,       5],
             [
-                ('121000 Account Receivable',           1000.0,         0.0,            1000.0),
-                ('INV/2017/00001 2017_1_1',             1000.0,         0.0,            1000.0),
-                ('Total 121000 Account Receivable',     1000.0,         0.0,            1000.0),
-                ('211000 Account Payable',              100.0,          0.0,            100.0),
-                ('Initial Balance',                     100.0,          0.0,            100.0),
-                ('Total 211000 Account Payable',        100.0,          0.0,            100.0),
-                ('211010 Account Payable',              33.33,          0.0,            33.33),
-                ('Initial Balance',                     33.33,          0.0,            33.33),
-                ('Total 211010 Account Payable',        33.33,          0.0,            33.33),
-                ('400000 Product Sales',                20000.0,        0.0,            20000.0),
-                ('INV/2017/00001 2017_1_2',             2000.0,         0.0,            2000.0),
-                ('INV/2017/00001 2017_1_3',             3000.0,         0.0,            5000.0),
-                ('INV/2017/00001 2017_1_4',             4000.0,         0.0,            9000.0),
-                ('INV/2017/00001 2017_1_5',             5000.0,         0.0,            14000.0),
-                ('INV/2017/00001 2017_1_6',             6000.0,         0.0,            20000.0),
-                ('Total 400000 Product Sales',          20000.0,        0.0,            20000.0),
-                ('400010 Product Sales',                0.0,            200.0,          -200.0),
-                ('BNK1/2017/00001 2017_2_2',            0.0,            200.0,          -200.0),
-                ('Total 400010 Product Sales',          0.0,            200.0,          -200.0),
-                ('600000 Expenses',                     0.0,            21000.0,        -21000.0),
-                ('INV/2017/00001 2017_1_7',             0.0,            6000.0,         -6000.0),
-                ('INV/2017/00001 2017_1_8',             0.0,            7000.0,         -13000.0),
-                ('INV/2017/00001 2017_1_9',             0.0,            8000.0,         -21000.0),
-                ('Total 600000 Expenses',               0.0,            21000.0,        -21000.0),
-                ('600010 Expenses',                     200.0,          0.0,            200.0),
-                ('BNK1/2017/00001 2017_2_1',            200.0,          0.0,            200.0),
-                ('Total 600010 Expenses',               200.0,          0.0,            200.0),
-                ('999989 Undistributed Profits/Losses', 0.0,            50.0,           -50.0),
-                ('999999 Undistributed Profits/Losses', 200.0,          300.0,          -100.0),
-                ('Total General Ledger',                21533.33,       21550.0,        -16.67),
+                ('121000 Account Receivable',                    1000.0,         0.0,     1000.0),
+                ('INV/2017/00001 2017_1_1',                      1000.0,         0.0,     1000.0),
+                ('Total 121000 Account Receivable',              1000.0,         0.0,     1000.0),
+                ('211000 Account Payable',                        100.0,         0.0,      100.0),
+                ('Initial Balance',                               100.0,         0.0,      100.0),
+                ('Total 211000 Account Payable',                  100.0,         0.0,      100.0),
+                ('211010 Account Payable',                         50.0,         0.0,       50.0),
+                ('Initial Balance',                                50.0,         0.0,       50.0),
+                ('Total 211010 Account Payable',                   50.0,         0.0,       50.0),
+                ('400000 Product Sales',                        20000.0,         0.0,    20000.0),
+                ('INV/2017/00001 2017_1_2',                      2000.0,         0.0,     2000.0),
+                ('INV/2017/00001 2017_1_3',                      3000.0,         0.0,     5000.0),
+                ('INV/2017/00001 2017_1_4',                      4000.0,         0.0,     9000.0),
+                ('INV/2017/00001 2017_1_5',                      5000.0,         0.0,    14000.0),
+                ('INV/2017/00001 2017_1_6',                      6000.0,         0.0,    20000.0),
+                ('Total 400000 Product Sales',                  20000.0,         0.0,    20000.0),
+                ('400010 Product Sales',                            0.0,       200.0,     -200.0),
+                ('BNK1/2017/00001 2017_2_2',                        0.0,       200.0,     -200.0),
+                ('Total 400010 Product Sales',                      0.0,       200.0,     -200.0),
+                ('600000 Expenses',                                 0.0,     21000.0,   -21000.0),
+                ('INV/2017/00001 2017_1_7',                         0.0,      6000.0,    -6000.0),
+                ('INV/2017/00001 2017_1_8',                         0.0,      7000.0,   -13000.0),
+                ('INV/2017/00001 2017_1_9',                         0.0,      8000.0,   -21000.0),
+                ('Total 600000 Expenses',                           0.0,     21000.0,   -21000.0),
+                ('600010 Expenses',                               200.0,         0.0,      200.0),
+                ('BNK1/2017/00001 2017_2_1',                      200.0,         0.0,      200.0),
+                ('Total 600010 Expenses',                         200.0,         0.0,      200.0),
+                ('Result Brought Forward - company_1_data',       200.0,       300.0,     -100.0),
+                ('Result Brought Forward - company_2',              0.0,        50.0,      -50.0),
+                ('Total General Ledger',                        21550.0,     21550.0,        0.0),
             ],
             options,
         )
@@ -273,19 +269,19 @@ class TestGeneralLedgerReport(TestAccountReportsCommon, odoo.tests.HttpCase):
         options = self._generate_options(self.report, fields.Date.from_string('2017-01-01'), fields.Date.from_string('2017-12-31'))
         self.assertLinesValues(
             self.report._get_lines(options),
-            #   Name                                    Debit           Credit          Balance
-            [   0,                                      3,              4,              5],
+            #   Name                                               Debit           Credit         Balance
+            [   0,                                                 3,              4,             5],
             [
-                ('121000 Account Receivable',           1000.0,         0.0,            1000.0),
-                ('211000 Account Payable',              200.0,          0.0,            200.0),
-                ('211010 Account Payable',              33.33,          0.0,            33.33),
-                ('400000 Product Sales',                20000.0,        0.0,            20000.0),
-                ('400010 Product Sales',                0.0,            200.0,          -200.0),
-                ('600000 Expenses',                     0.0,            21000.0,        -21000.0),
-                ('600010 Expenses',                     200.0,          0.0,            200.0),
-                ('999989 Undistributed Profits/Losses', 0.0,            50.0,           -50.0),
-                ('999999 Undistributed Profits/Losses', 400.0,          600.0,          -200.0),
-                ('Total General Ledger',                21833.33,       21850.0,        -16.67),
+                ('121000 Account Receivable',                      1000.0,              0.0,      1000.0),
+                ('211000 Account Payable',                          200.0,              0.0,       200.0),
+                ('211010 Account Payable',                           50.0,              0.0,        50.0),
+                ('400000 Product Sales',                          20000.0,              0.0,     20000.0),
+                ('400010 Product Sales',                              0.0,            200.0,      -200.0),
+                ('600000 Expenses',                                   0.0,          21000.0,    -21000.0),
+                ('600010 Expenses',                                 200.0,              0.0,       200.0),
+                ('Result Brought Forward - company_1_data',         400.0,            600.0,      -200.0),
+                ('Result Brought Forward - company_2',                0.0,             50.0,       -50.0),
+                ('Total General Ledger',                          21850.0,          21850.0,         0.0),
             ],
             options,
         )
@@ -294,39 +290,39 @@ class TestGeneralLedgerReport(TestAccountReportsCommon, odoo.tests.HttpCase):
 
         self.assertLinesValues(
             self.report._get_lines(options),
-            #   Name                                    Debit           Credit          Balance
-            [   0,                                      3,              4,              5],
+            #   Name                                               Debit           Credit      Balance
+            [   0,                                                 3,              4,          5],
             [
-                ('121000 Account Receivable',           1000.0,         0.0,            1000.0),
-                ('INV/2017/00001 2017_1_1',             1000.0,         0.0,            1000.0),
-                ('Total 121000 Account Receivable',     1000.0,         0.0,            1000.0),
-                ('211000 Account Payable',              200.0,          0.0,            200.0),
-                ('Initial Balance',                     200.0,          0.0,            200.0),
-                ('Total 211000 Account Payable',        200.0,          0.0,            200.0),
-                ('211010 Account Payable',              33.33,          0.0,            33.33),
-                ('Initial Balance',                     33.33,          0.0,            33.33),
-                ('Total 211010 Account Payable',        33.33,          0.0,            33.33),
-                ('400000 Product Sales',                20000.0,        0.0,            20000.0),
-                ('INV/2017/00001 2017_1_2',             2000.0,         0.0,            2000.0),
-                ('INV/2017/00001 2017_1_3',             3000.0,         0.0,            5000.0),
-                ('INV/2017/00001 2017_1_4',             4000.0,         0.0,            9000.0),
-                ('INV/2017/00001 2017_1_5',             5000.0,         0.0,            14000.0),
-                ('INV/2017/00001 2017_1_6',             6000.0,         0.0,            20000.0),
-                ('Total 400000 Product Sales',          20000.0,        0.0,            20000.0),
-                ('400010 Product Sales',                0.0,            200.0,          -200.0),
-                ('BNK1/2017/00001 2017_2_2',            0.0,            200.0,          -200.0),
-                ('Total 400010 Product Sales',          0.0,            200.0,          -200.0),
-                ('600000 Expenses',                     0.0,            21000.0,        -21000.0),
-                ('INV/2017/00001 2017_1_7',             0.0,            6000.0,         -6000.0),
-                ('INV/2017/00001 2017_1_8',             0.0,            7000.0,         -13000.0),
-                ('INV/2017/00001 2017_1_9',             0.0,            8000.0,         -21000.0),
-                ('Total 600000 Expenses',               0.0,            21000.0,        -21000.0),
-                ('600010 Expenses',                     200.0,          0.0,            200.0),
-                ('BNK1/2017/00001 2017_2_1',            200.0,          0.0,            200.0),
-                ('Total 600010 Expenses',               200.0,          0.0,            200.0),
-                ('999989 Undistributed Profits/Losses', 0.0,            50.0,           -50.0),
-                ('999999 Undistributed Profits/Losses', 400.0,          600.0,          -200.0),
-                ('Total General Ledger',                21833.33,       21850.0,        -16.67),
+                ('121000 Account Receivable',                      1000.0,         0.0,        1000.0),
+                ('INV/2017/00001 2017_1_1',                        1000.0,         0.0,        1000.0),
+                ('Total 121000 Account Receivable',                1000.0,         0.0,        1000.0),
+                ('211000 Account Payable',                          200.0,         0.0,         200.0),
+                ('Initial Balance',                                 200.0,         0.0,         200.0),
+                ('Total 211000 Account Payable',                    200.0,         0.0,         200.0),
+                ('211010 Account Payable',                           50.0,         0.0,          50.0),
+                ('Initial Balance',                                  50.0,         0.0,          50.0),
+                ('Total 211010 Account Payable',                     50.0,         0.0,          50.0),
+                ('400000 Product Sales',                          20000.0,         0.0,       20000.0),
+                ('INV/2017/00001 2017_1_2',                        2000.0,         0.0,        2000.0),
+                ('INV/2017/00001 2017_1_3',                        3000.0,         0.0,        5000.0),
+                ('INV/2017/00001 2017_1_4',                        4000.0,         0.0,        9000.0),
+                ('INV/2017/00001 2017_1_5',                        5000.0,         0.0,       14000.0),
+                ('INV/2017/00001 2017_1_6',                        6000.0,         0.0,       20000.0),
+                ('Total 400000 Product Sales',                    20000.0,         0.0,       20000.0),
+                ('400010 Product Sales',                              0.0,       200.0,        -200.0),
+                ('BNK1/2017/00001 2017_2_2',                          0.0,       200.0,        -200.0),
+                ('Total 400010 Product Sales',                        0.0,       200.0,        -200.0),
+                ('600000 Expenses',                                   0.0,     21000.0,      -21000.0),
+                ('INV/2017/00001 2017_1_7',                           0.0,      6000.0,       -6000.0),
+                ('INV/2017/00001 2017_1_8',                           0.0,      7000.0,      -13000.0),
+                ('INV/2017/00001 2017_1_9',                           0.0,      8000.0,      -21000.0),
+                ('Total 600000 Expenses',                             0.0,     21000.0,      -21000.0),
+                ('600010 Expenses',                                 200.0,         0.0,         200.0),
+                ('BNK1/2017/00001 2017_2_1',                        200.0,         0.0,         200.0),
+                ('Total 600010 Expenses',                           200.0,         0.0,         200.0),
+                ('Result Brought Forward - company_1_data',         400.0,       600.0,        -200.0),
+                ('Result Brought Forward - company_2',                0.0,        50.0,         -50.0),
+                ('Total General Ledger',                          21850.0,     21850.0,           0.0),
             ],
             options,
         )
@@ -336,28 +332,46 @@ class TestGeneralLedgerReport(TestAccountReportsCommon, odoo.tests.HttpCase):
         self.env = self.env(context=dict(self.env.context, allowed_company_ids=self.env.company.ids))
         self.report.load_more_limit = 2
 
-        options = self._generate_options(self.report, fields.Date.from_string('2017-01-01'), fields.Date.from_string('2017-12-31'))
-        parent_line_id = self.report._get_generic_line_id(model_name='account.report.line', value=self.env.ref("account_reports.general_ledger_custom_engine_line").id)
-        account_revenue_line_id = self.report._get_generic_line_id(model_name='account.account', value=self.company_data['default_account_revenue'].id, markup={'groupby': 'account_or_unaff_id'}, parent_line_id=parent_line_id)
-        options['unfolded_lines'] = [account_revenue_line_id]
+        # To test the inital balance with load more
+        move = self.env['account.move'].create({
+            'move_type': 'entry',
+            'date': fields.Date.from_string('2017-01-02'),
+            'journal_id': self.company_data['default_journal_sale'].id,
+            'line_ids': [
+                (0, 0, {'debit': 1000.0,    'credit': 0.0,      'name': '2017_3_1',     'account_id': self.company_data['default_account_receivable'].id}),
+                (0, 0, {'debit': 2000.0,    'credit': 0.0,      'name': '2017_3_2',     'account_id': self.company_data['default_account_revenue'].id}),
+                (0, 0, {'debit': 3000.0,    'credit': 0.0,      'name': '2017_3_3',     'account_id': self.company_data['default_account_revenue'].id}),
+                (0, 0, {'debit': 4000.0,    'credit': 0.0,      'name': '2017_3_4',     'account_id': self.company_data['default_account_revenue'].id}),
+                (0, 0, {'debit': 5000.0,    'credit': 0.0,      'name': '2017_3_5',     'account_id': self.company_data['default_account_revenue'].id}),
+                (0, 0, {'debit': 6000.0,    'credit': 0.0,      'name': '2017_3_6',     'account_id': self.company_data['default_account_revenue'].id}),
+                (0, 0, {'debit': 0.0,       'credit': 6000.0,   'name': '2017_3_7',     'account_id': self.company_data['default_account_expense'].id}),
+                (0, 0, {'debit': 0.0,       'credit': 7000.0,   'name': '2017_3_8',     'account_id': self.company_data['default_account_expense'].id}),
+                (0, 0, {'debit': 0.0,       'credit': 8000.0,   'name': '2017_3_9',     'account_id': self.company_data['default_account_expense'].id}),
+            ],
+        })
+        move.action_post()
 
+        options = self._generate_options(self.report, fields.Date.from_string('2017-01-02'), fields.Date.from_string('2017-12-31'))
+        parent_line_id = self.report._get_generic_line_id(model_name='account.report.line', value=self.env.ref("account_reports.general_ledger_custom_engine_line").id)
+        account_revenue_line_id = self.report._get_generic_line_id(model_name='account.account', value=self.company_data['default_account_revenue'].id, markup={'groupby': 'account_id'}, parent_line_id=parent_line_id)
+        options['unfolded_lines'] = [account_revenue_line_id]
         report_lines = self.report._get_lines(options)
 
         self.assertLinesValues(
             report_lines,
-            #   Name                                    Debit           Credit          Balance
-            [   0,                                      3,              4,              5],
+            #   Name                                    Debit      Credit     Balance
+            [   0,                                      3,         4,         5],
             [
-                ('121000 Account Receivable',           1000.0,         0.0,            1000.0),
-                ('211000 Account Payable',              100.0,          0.0,            100.0),
-                ('400000 Product Sales',                20000.0,        0.0,            20000.0),
-                ('INV/2017/00001 2017_1_2',             2000.0,         0.0,            2000.0),
-                ('INV/2017/00001 2017_1_3',             3000.0,         0.0,            5000.0),
-                ('Load more...',                        '',             '',             ''),
-                ('Total 400000 Product Sales',          20000.0,        0.0,            20000.0),
-                ('600000 Expenses',                     0.0,            21000.0,        -21000.0),
-                ('999999 Undistributed Profits/Losses', 200.0,          300.0,          -100.0),
-                ('Total General Ledger',                21300.0,        21300.0,        0.0),
+                ('121000 Account Receivable',        2000.0,         0.0,     2000.0),
+                ('211000 Account Payable',            100.0,         0.0,      100.0),
+                ('400000 Product Sales',            40000.0,         0.0,    40000.0),
+                ('Initial Balance',                 20000.0,         0.0,    20000.0),
+                ('INV/2017/00002 2017_3_2',          2000.0,         0.0,    22000.0),
+                ('Load more...',                         '',          '',         ''),
+                ('Total 400000 Product Sales',      40000.0,         0.0,    40000.0),
+                ('600000 Expenses',                     0.0,     42000.0,   -42000.0),
+                ('Result Brought Forward',            200.0,       300.0,     -100.0),
+                ('Total General Ledger',            42300.0,     42300.0,        0.0),
             ],
             options,
         )
@@ -377,8 +391,8 @@ class TestGeneralLedgerReport(TestAccountReportsCommon, odoo.tests.HttpCase):
             #   Name                                    Debit           Credit          Balance
             [   0,                                      3,              4,              5],
             [
-                ('INV/2017/00001 2017_1_4',                      4000.0,         0.0,            9000.0),
-                ('INV/2017/00001 2017_1_5',                      5000.0,         0.0,            14000.0),
+                ('INV/2017/00002 2017_3_3',             3000.0,         0.0,            25000.0),
+                ('INV/2017/00002 2017_3_4',             4000.0,         0.0,            29000.0),
                 ('Load more...',                        '',             '',             ''),
             ],
             options,
@@ -399,7 +413,8 @@ class TestGeneralLedgerReport(TestAccountReportsCommon, odoo.tests.HttpCase):
             #   Name                                    Debit           Credit          Balance
             [   0,                                      3,              4,              5],
             [
-                ('INV/2017/00001 2017_1_6',                      6000.0,         0.0,            20000.0),
+                ('INV/2017/00002 2017_3_5',             5000.0,         0.0,            34000.0),
+                ('INV/2017/00002 2017_3_6',             6000.0,         0.0,            40000.0),
             ],
             options,
         )
@@ -471,27 +486,27 @@ class TestGeneralLedgerReport(TestAccountReportsCommon, odoo.tests.HttpCase):
         # Init options.
         options = self._generate_options(self.report, fields.Date.from_string('2017-01-01'), fields.Date.from_string('2017-12-31'))
         parent_line_id = self.report._get_generic_line_id(model_name='account.report.line', value=self.env.ref("account_reports.general_ledger_custom_engine_line").id)
-        account_revenue_line_id = self.report._get_generic_line_id(model_name='account.account', value=foreign_curr_account.id, markup={'groupby': 'account_or_unaff_id'}, parent_line_id=parent_line_id)
+        account_revenue_line_id = self.report._get_generic_line_id(model_name='account.account', value=foreign_curr_account.id, markup={'groupby': 'account_id'}, parent_line_id=parent_line_id)
         options['unfolded_lines'] = [account_revenue_line_id]
         self.assertLinesValues(
             self.report._get_lines(options),
-            #   Name                                    Amount_currency Debit           Credit          Balance
-            [   0,                                      3,              4,              5,              6],
+            #   Name                                              Amount_currency   Debit           Credit   Balance
+            [   0,                                                3,                4,              5,       6],
             [
-                ('121000 Account Receivable',           '',             2100.0,         0.0,            2100.0),
-                ('211000 Account Payable',              '',             100.0,          0.0,            100.0),
-                ('211010 Account Payable',              '',             33.33,          0.0,            33.33),
-                ('400000 Product Sales',                '',             20000.0,        0.0,            20000.0),
-                ('400010 Product Sales',                '',             0.0,            200.0,          -200.0),
-                ('600000 Expenses',                     '',             0.0,            21000.0,        -21000.0),
-                ('600010 Expenses',                     '',             200.0,          0.0,            200.0),
-                ('999989 Undistributed Profits/Losses', '',             0.0,            50.0,           -50.0),
-                ('999999 Undistributed Profits/Losses', '',             200.0,          300.0,          -100.0),
-                ('test foreign_curr_account',           -2300.0,        0.0,            1100.0,         -1100.0),
-                ('Initial Balance',                     -300.0,         0.0,            100.0,          -100.0),
-                ('INV/2017/00002 curr_2',               -2000.0,        0.0,            1000.0,         -1100.0),
-                ('Total test foreign_curr_account',     -2300.0,        0.0,            1100.0,         -1100.0),
-                ('Total General Ledger',                '',             22633.33,       22650.0,        -16.67),
+                ('121000 Account Receivable',                        '',             2100.0,         0.0,     2100.0),
+                ('211000 Account Payable',                           '',              100.0,         0.0,      100.0),
+                ('211010 Account Payable',                           '',               50.0,         0.0,       50.0),
+                ('400000 Product Sales',                             '',            20000.0,         0.0,    20000.0),
+                ('400010 Product Sales',                             '',                0.0,       200.0,     -200.0),
+                ('600000 Expenses',                                  '',                0.0,     21000.0,   -21000.0),
+                ('600010 Expenses',                                  '',              200.0,         0.0,      200.0),
+                ('test foreign_curr_account',                    -2300.0,               0.0,      1100.0,    -1100.0),
+                ('Initial Balance',                               -300.0,               0.0,       100.0,     -100.0),
+                ('INV/2017/00002 curr_2',                        -2000.0,               0.0,      1000.0,    -1100.0),
+                ('Total test foreign_curr_account',              -2300.0,               0.0,      1100.0,    -1100.0),
+                ('Result Brought Forward - company_1_data',           '',             200.0,       300.0,     -100.0),
+                ('Result Brought Forward - company_2',                '',               0.0,        50.0,      -50.0),
+                ('Total General Ledger',                              '',           22650.0,     22650.0,        0.0),
             ],
             options,
             currency_map={3: {'currency': self.other_currency}},
@@ -523,16 +538,60 @@ class TestGeneralLedgerReport(TestAccountReportsCommon, odoo.tests.HttpCase):
             options,
         )
 
-        options['filter_search_bar'] = '999'
+        asset_account = self.env['account.chart.template'].ref('current_assets')  # Account Code: 101000
+        capital_account = self.env['account.chart.template'].ref('capital')  # Account Code: 301000
+        move = self.env['account.move'].create({
+            'move_type': 'entry',
+            'date': fields.Date.from_string('2017-02-01'),
+            'journal_id': self.company_data['default_journal_sale'].id,
+            'line_ids': [
+                Command.create({'debit': 1000.0, 'credit': 0.0, 'account_id': capital_account.id}),
+                Command.create({'debit': 0.0, 'credit': 1000.0, 'account_id': asset_account.id}),
+            ],
+        })
+        move.action_post()
+        options['filter_search_bar'] = '10'
+        self.assertLinesValues(
+            self.report._get_lines(options),
+            #   Name                                     Debit          Credit          Balance
+            [   0,                                       3,             4,              5],
+            [
+                ('101000 Current Assets',                   0.0,       1000.0,          -1000.0),
+                ('INV/2017/00002',                          0.0,       1000.0,          -1000.0),
+                ('Total 101000 Current Assets',             0.0,       1000.0,          -1000.0),
+                ('121000 Account Receivable',            1000.0,          0.0,           1000.0),
+                ('INV/2017/00001 2017_1_1',              1000.0,          0.0,           1000.0),
+                ('Total 121000 Account Receivable',      1000.0,          0.0,           1000.0),
+                ('211000 Account Payable',                100.0,          0.0,            100.0),
+                ('Initial Balance',                       100.0,          0.0,            100.0),
+                ('Total 211000 Account Payable',          100.0,          0.0,            100.0),
+                ('211010 Account Payable',                 50.0,          0.0,             50.0),
+                ('Initial Balance',                        50.0,          0.0,             50.0),
+                ('Total 211010 Account Payable',           50.0,          0.0,             50.0),
+                ('301000 Capital',                       1000.0,          0.0,           1000.0),
+                ('INV/2017/00002',                       1000.0,          0.0,           1000.0),
+                ('Total 301000 Capital',                 1000.0,          0.0,           1000.0),
+                ('400010 Product Sales',                    0.0,        200.0,           -200.0),
+                ('BNK1/2017/00001 2017_2_2',                0.0,        200.0,           -200.0),
+                ('Total 400010 Product Sales',              0.0,        200.0,           -200.0),
+                ('600010 Expenses',                       200.0,          0.0,            200.0),
+                ('BNK1/2017/00001 2017_2_1',              200.0,          0.0,            200.0),
+                ('Total 600010 Expenses',                 200.0,          0.0,            200.0),
+                ('Total General Ledger',                 2350.0,       1200.0,           1150.0),
+            ],
+            options,
+        )
+
+        options['filter_search_bar'] = 'result brought forward'
         lines = self.report._get_lines(options)
         self.assertLinesValues(
             lines,
-            #   Name                                          Debit           Credit          Balance
-            [   0,                                            3,              4,              5],
+            #   Name                                                Debit           Credit          Balance
+            [   0,                                                  3,              4,              5],
             [
-                ('999989 Undistributed Profits/Losses',         0.0,           50.0,           -50.0),
-                ('999999 Undistributed Profits/Losses',       200.0,          300.0,          -100.0),
-                ('Total General Ledger',                      200.0,          350.0,          -150.0),
+                ('Result Brought Forward - company_1_data',         200.0,          300.0,          -100.0),
+                ('Result Brought Forward - company_2',                0.0,           50.0,           -50.0),
+                ('Total General Ledger',                            200.0,          350.0,          -150.0),
             ],
             options,
         )
@@ -558,7 +617,7 @@ class TestGeneralLedgerReport(TestAccountReportsCommon, odoo.tests.HttpCase):
         # Init options.
         options = self._generate_options(self.report, '2017-02-01', '2017-03-01')
         parent_line_id = self.report._get_generic_line_id(model_name='account.report.line', value=self.env.ref("account_reports.general_ledger_custom_engine_line").id)
-        account_revenue_line_id = self.report._get_generic_line_id(model_name='account.account', value=self.company_data['default_account_revenue'].id, markup={'groupby': 'account_or_unaff_id'}, parent_line_id=parent_line_id)
+        account_revenue_line_id = self.report._get_generic_line_id(model_name='account.account', value=self.company_data['default_account_revenue'].id, markup={'groupby': 'account_id'}, parent_line_id=parent_line_id)
         options['unfolded_lines'] = [account_revenue_line_id]
         lines = self.report._get_lines(options)
         self.assertLinesValues(
@@ -573,7 +632,7 @@ class TestGeneralLedgerReport(TestAccountReportsCommon, odoo.tests.HttpCase):
                 ('INV/2017/00002 2017_3_2',                 0.0,        1000.0,          19000.0),
                 ('Total 400000 Product Sales',          20000.0,        1000.0,          19000.0),
                 ('600000 Expenses',                         0.0,       21000.0,         -21000.0),
-                ('999999 Undistributed Profits/Losses',   200.0,         300.0,           -100.0),
+                ('Result Brought Forward',                200.0,         300.0,           -100.0),
                 ('Total General Ledger',                22300.0,       22300.0,              0.0),
             ],
             options,
@@ -608,11 +667,141 @@ class TestGeneralLedgerReport(TestAccountReportsCommon, odoo.tests.HttpCase):
 
         self.assertLinesValues(
             self.report._get_lines(options),
-            #   Name                     Date           Partner
-            [0,                             1,                2],
+            #   Name                                                    Date   Partner
+            [0,                                                         1,     2],
             [
-                ('(No Group)',             '',               ''),
-                ('Total General Ledger',   '',               ''),
+                ('(No Group)',                                          '',    ''),
+                ('Result Brought Forward - company_1_data',             '',    ''),
+                ('Result Brought Forward - company_2',                  '',    ''),
+                ('Total General Ledger',                                '',    ''),
+            ],
+            options,
+        )
+
+    def test_general_ledger_hierarchy_numerical_value(self):
+        account_a, account_b = self.env['account.account'].create([{
+            'code': '222222',
+            'name': 'Account A',
+        }, {
+            'code': '333333',
+            'name': 'Account B',
+        }])
+
+        self.env['account.move'].create({
+            'move_type': 'entry',
+            'journal_id': self.company_data['default_journal_misc'].id,
+            'date': '2010-01-15',
+            'line_ids': [
+                Command.create({
+                    'debit': 50.0,
+                    'credit': 0.0,
+                    'account_id': account_a.id,
+                }),
+                Command.create({
+                    'debit': 0.0,
+                    'credit': 50.0,
+                    'account_id': account_b.id,
+                }),
+            ],
+        }).action_post()
+
+        options = self._generate_options(self.report, '2010-01-01', '2010-01-31')
+        options['hierarchy'] = True
+
+        self.assertLinesValues(
+            self.report._get_lines(options),
+            #   Name                                Debit        Credit       Balance
+            [   0,                                     3,            4,            5],
+            [
+                ('(No Group)',                      50.0,         50.0,          0.0),
+                ('Total General Ledger',            50.0,         50.0,          0.0),
+            ],
+            options,
+        )
+
+        currency_2 = self.env['res.currency'].create({
+            'name': "Test Currency",
+            'symbol': 'T',
+        })
+
+        account_a_cur_2, account_b_cur_2 = self.env['account.account'].create([{
+            'code': '444444',
+            'name': 'Account A Currency 2',
+            'currency_id': currency_2.id,
+        }, {
+            'code': '555555',
+            'name': 'Account B Currency 2',
+            'currency_id': currency_2.id,
+        }])
+
+        account_group = self.env['account.group'].create({
+            'name': 'Group',
+            'code_prefix_start': '4',
+            'code_prefix_end': '4',
+        })
+        accounts = (account_a + account_b + account_a_cur_2 + account_b_cur_2)
+        accounts.invalidate_recordset(['group_id'])
+
+        self.env['account.move'].create({
+            'move_type': 'entry',
+            'journal_id': self.company_data['default_journal_misc'].id,
+            'date': '2010-01-15',
+            'line_ids': [
+                Command.create({
+                    'amount_currency': 75.0,
+                    'currency_id': currency_2.id,
+                    'account_id': account_a_cur_2.id,
+                }),
+                Command.create({
+                    'amount_currency': -75.0,
+                    'currency_id': currency_2.id,
+                    'account_id': account_b_cur_2.id,
+                }),
+            ]
+        }).action_post()
+
+        options = self._generate_options(self.report, '2010-01-01', '2010-01-31')
+        options['hierarchy'] = True
+        self.assertLinesValues(
+            self.report._get_lines(options),
+            #   Name                               Currency        Debit        Credit       Balance
+            [   0,                                      3,            4,            5,            6],
+            [
+                ('4 Group',                          75.0,         75.0,          0.0,          75.0),
+                ('(No Group)',                         '',         50.0,        125.0,         -75.0),
+                ('Total General Ledger',               '',        125.0,        125.0,           0.0),
+            ],
+            options,
+            currency_map={3: {'currency': currency_2}},
+        )
+
+        account_group.code_prefix_end = '5'
+        accounts.invalidate_recordset(['group_id'])
+
+        self.assertLinesValues(
+            self.report._get_lines(options),
+            #   Name                               Currency        Debit        Credit       Balance
+            [   0,                                      3,            4,            5,            6],
+            [
+                ('4-5 Group',                         0.0,         75.0,         75.0,           0.0),
+                ('(No Group)',                         '',         50.0,         50.0,           0.0),
+                ('Total General Ledger',               '',        125.0,        125.0,           0.0),
+            ],
+            options,
+            currency_map={3: {'currency': currency_2}},
+        )
+
+        account_group.code_prefix_start = '3'
+        accounts.invalidate_recordset(['group_id'])
+
+        self.assertLinesValues(
+            self.report._get_lines(options),
+            #   Name                               Currency        Debit        Credit       Balance
+            [   0,                                      3,            4,            5,            6],
+            [
+                ('3-5 Group',                          '',         75.0,        125.0,        -50.0),
+                ('(No Group)',                         '',         50.0,          0.0,         50.0),
+                ('Total General Ledger',               '',        125.0,        125.0,          0.0),
             ],
             options,
         )
@@ -682,13 +871,13 @@ class TestGeneralLedgerReport(TestAccountReportsCommon, odoo.tests.HttpCase):
         self.env.company.totals_below_sections = False
         self.assertLinesValues(
             report._get_lines(options),
-            #   Name                                          Debit       Credit      Balance
-            [   0,                                               3,           4,          5],
+            #   Name                                              Debit       Credit      Balance
+            [   0,                                                3,           4,         5],
             [
-                ('121000 Account Receivable',               2500.0,         0.0,     2500.0),
-                ("Initial Balance",                         2500.0,         0.0,     2500.0),
-                ('999999 Undistributed Profits/Losses',        0.0,      2500.0,    -2500.0),
-                ('Total General Ledger',                    2500.0,      2500.0,        0.0),
+                ('121000 Account Receivable',                     2500.0,        0.0,     2500.0),
+                ("Initial Balance",                               2500.0,        0.0,     2500.0),
+                ('Result Brought Forward - company_1_data',          0.0,     2500.0,    -2500.0),
+                ('Total General Ledger',                          2500.0,     2500.0,        0.0),
             ],
             options
         )
@@ -748,3 +937,363 @@ class TestGeneralLedgerReport(TestAccountReportsCommon, odoo.tests.HttpCase):
         self.assertEqual(len(non_batched_report_lines), len(batched_report_lines), "Different number of lines of batched report and non batched report")
         for line_batched, line_non_batched in zip(batched_report_lines, non_batched_report_lines):
             self.assertDictEqual(line_batched, line_non_batched)
+
+    def test_general_ledger_deprecated_account_with_transactions(self):
+        """Test that deprecated accounts still appear in General Ledger."""
+        test_account = self.env['account.account'].create({
+            'code': 'TEST237000',
+            'name': 'Test Office Supplies',
+            'account_type': 'expense',
+            'active': True,
+        })
+
+        move = self.env['account.move'].create({
+            'move_type': 'entry',
+            'date': fields.Date.from_string('2024-01-15'),
+            'journal_id': self.company_data['default_journal_misc'].id,
+            'line_ids': [
+                (0, 0, {
+                    'debit': 10000.0,
+                    'credit': 0.0,
+                    'name': 'Office Supplies Purchase',
+                    'account_id': test_account.id,
+                }),
+                (0, 0, {
+                    'debit': 0.0,
+                    'credit': 10000.0,
+                    'name': 'Payment',
+                    'account_id': self.company_data['default_account_payable'].id,
+                }),
+            ],
+        })
+        move.action_post()
+
+        test_account.active = False
+
+        options = self._generate_options(
+            self.report,
+            fields.Date.from_string('2024-01-01'),
+            fields.Date.from_string('2024-12-31')
+        )
+        lines = self.report._get_lines(options)
+
+        account_line = [l for l in lines if l.get('name', '').startswith('TEST237000')]
+
+        self.assertTrue(account_line, "Deprecated account should appear in report")
+
+    def test_general_ledger_multicompany_consolidation(self):
+        company_1 = self.company_data['company']
+        company_2 = self.company_data_2['company']
+
+        cad_currency = company_2.currency_id
+        cad_currency.active = True
+
+        self.company_data_2['default_account_receivable'].with_company(company_1).code = self.company_data['default_account_receivable'].code
+
+        self.env['account.move'].create({
+            'move_type': 'entry',
+            'date': '2026-01-15',
+            'journal_id': self.company_data['default_journal_misc'].id,
+            'line_ids': [
+                Command.create({
+                    'name': 'Company 1 receivable',
+                    'debit': 100.0,
+                    'credit': 0.0,
+                    'account_id': self.company_data['default_account_receivable'].id,
+                }),
+                Command.create({
+                    'name': 'Company 1 counterpart',
+                    'debit': 0.0,
+                    'credit': 100.0,
+                    'account_id': self.company_data['default_account_revenue'].id,
+                }),
+            ],
+        }).action_post()
+
+        self.env['account.move'].with_company(company_2).create({
+            'move_type': 'entry',
+            'date': '2026-01-15',
+            'journal_id': self.company_data_2['default_journal_misc'].id,
+            'line_ids': [
+                Command.create({
+                    'name': 'Company 2 receivable',
+                    'debit': 200.0,
+                    'credit': 0.0,
+                    'account_id': self.company_data_2['default_account_receivable'].id,
+                }),
+                Command.create({
+                    'name': 'Company 2 counterpart',
+                    'debit': 0.0,
+                    'credit': 200.0,
+                    'account_id': self.company_data_2['default_account_revenue'].id,
+                }),
+            ],
+        }).action_post()
+
+        options = self._generate_options(
+            self.report,
+            date_from='2026-01-01',
+            date_to='2026-12-31',
+        )
+
+        lines = self.report._get_lines(options)
+        receivable_lines = [l for l in lines if l.get('name') == '121000 Account Receivable']
+        self.assertLinesValues(
+            receivable_lines,
+            [0, 4, 5, 6],
+            [
+                ('121000 Account Receivable', 1100.0, 0.0, 1100.0),
+                ('121000 Account Receivable', 100.0, 0.0, 100.0),  # 200 CAD = 100 USD
+            ],
+            options,
+        )
+
+        options['consolidation'] = True
+
+        lines = self.report._get_lines(options)
+        receivable_lines = [l for l in lines if l.get('name') == '121000 Account Receivable']
+        self.assertLinesValues(
+            receivable_lines,
+            [0, 4, 5, 6],
+            [
+                ('121000 Account Receivable', 1200.0, 0.0, 1200.0),
+            ],
+            options,
+        )
+
+    def assertCSVExportLinesValues(self, options, expected_vals_list):
+        report = self.env['account.report'].browse(options['report_id'])
+        lines_gen = report.dispatch_report_action(options, 'generate_csv_export')['file_content']
+        lines_list = list(lines_gen)
+        self.assertEqual(len(lines_list), len(expected_vals_list))
+
+        for (line, expected_vals) in zip(lines_list, expected_vals_list):
+            self.assertEqual(line.decode('utf-8'), ','.join(expected_vals) + '\n')
+
+    def test_general_ledger_export_csv(self):
+        move_1 = self.init_invoice('out_invoice', invoice_date='2010-01-01', amounts=[100])
+        move_2 = self.init_invoice('out_invoice', invoice_date='2010-01-15', amounts=[150])
+        move_3 = self.init_invoice('out_invoice', invoice_date='2008-06-06', amounts=[25])
+        entry = self.env['account.move'].create({
+            'move_type': 'entry',
+            'date': '2009-12-30',
+            'line_ids': [
+                Command.create({
+                    'account_id': self.company_data['default_account_receivable'].id,
+                    'debit': 0.0,
+                    'credit': 50.0,
+                }),
+                Command.create({
+                    'account_id': self.company_data['default_account_assets'].id,
+                    'debit': 50.0,
+                    'credit': 0.0,
+                }),
+            ],
+        })
+        (move_1 + move_2 + move_3 + entry).action_post()
+
+        report = self.env.ref('account_reports.general_ledger_report')
+        options = self._generate_options(report, '2010-01-01', '2010-01-31')
+        self.assertCSVExportLinesValues(options, [
+            [  'Code',                                    'Name',       'Date',   'Partner',  'Debit', 'Credit', 'Balance'],
+            ['121000',                      'Account Receivable',           '',          '', '275.00',  '50.00',  '225.00'],
+            [      '',                         'Initial Balance',           '',          '',  '25.00',  '50.00',  '-25.00'],
+            [      '',                               move_1.name, '2010-01-01', 'partner_a', '100.00',   '0.00',   '75.00'],
+            [      '',                               move_2.name, '2010-01-15', 'partner_a', '150.00',   '0.00',  '225.00'],
+            ['151000',                             'Fixed Asset',           '',          '',  '50.00',   '0.00',   '50.00'],
+            [      '',                         'Initial Balance',           '',          '',  '50.00',   '0.00',   '50.00'],
+            ['400000',                           'Product Sales',           '',          '',   '0.00', '250.00', '-250.00'],
+            [      '',                               move_1.name, '2010-01-01', 'partner_a',   '0.00', '100.00', '-100.00'],
+            [      '',                               move_2.name, '2010-01-15', 'partner_a',   '0.00', '150.00', '-250.00'],
+            [     '/', 'Result Brought Forward - company_1_data',           '',          '',   '0.00',  '25.00',  '-25.00'],
+            [      '',                    'Total General Ledger',           '',          '', '325.00', '325.00',    '0.00'],
+        ])
+
+    def test_general_ledger_export_csv_multi_comp(self):
+        company_1 = self.env.company
+        company_2 = self.company_data_2['company']
+        company_2.currency_id.active = True
+        company_2.currency_id.decimal_places = 3
+        company_ids = (company_1 + company_2).ids
+
+        move_1 = self.init_invoice('out_invoice', invoice_date='2010-01-01', amounts=[100])
+        move_2 = self.init_invoice('out_invoice', invoice_date='2010-01-15', amounts=[50], company=company_2)
+        (move_1 + move_2).with_context(allowed_company_ids=company_ids).action_post()
+
+        report = self.env.ref('account_reports.general_ledger_report')
+        options = self._generate_options(report, '2010-01-01', '2010-01-31')
+        self.assertCSVExportLinesValues(options, [
+            [  'Code',                 'Name',       'Date',   'Partner', 'Amount Currency', 'Currency',  'Debit', 'Credit',  'Balance'],
+            ['121000',   'Account Receivable',           '',          '',                '',         '', '100.00',   '0.00',  '100.00'],
+            [      '',            move_1.name, '2010-01-01', 'partner_a',                '',         '', '100.00',   '0.00',  '100.00'],
+            ['400000',        'Product Sales',           '',          '',                '',         '',   '0.00', '100.00', '-100.00'],
+            [      '',            move_1.name, '2010-01-01', 'partner_a',                '',         '',   '0.00', '100.00', '-100.00'],
+            ['400010',        'Product Sales',           '',          '',                '',         '',   '0.00',  '50.00',  '-50.00'],
+            [      '',            move_2.name, '2010-01-15', 'partner_a',         '-50.000',      'CAD',   '0.00',  '50.00',  '-50.00'],
+            [     '/',   'Account Receivable',           '',          '',                '',         '',  '50.00',   '0.00',   '50.00'],
+            [      '',            move_2.name, '2010-01-15', 'partner_a',          '50.000',      'CAD',  '50.00',   '0.00',   '50.00'],
+            [      '', 'Total General Ledger',           '',          '',                '',         '', '150.00', '150.00',    '0.00'],
+        ])
+
+        self.company_data_2['default_account_revenue'].with_company(company_1).code = '400000'
+        self.company_data_2['default_account_receivable'].with_company(company_1).code = '121000'
+
+        self.assertCSVExportLinesValues(options, [
+            [  'Code',                 'Name',       'Date',   'Partner', 'Amount Currency', 'Currency',  'Debit', 'Credit', 'Balance'],
+            ['121000',   'Account Receivable',           '',          '',                '',         '', '100.00',   '0.00',  '100.00'],
+            [      '',            move_1.name, '2010-01-01', 'partner_a',                '',         '', '100.00',   '0.00',  '100.00'],
+            ['121000',   'Account Receivable',           '',          '',                '',         '',  '50.00',   '0.00',   '50.00'],
+            [      '',            move_2.name, '2010-01-15', 'partner_a',          '50.000',      'CAD',  '50.00',   '0.00',   '50.00'],
+            ['400000',        'Product Sales',           '',          '',                '',         '',   '0.00', '100.00', '-100.00'],
+            [      '',            move_1.name, '2010-01-01', 'partner_a',                '',         '',   '0.00', '100.00', '-100.00'],
+            ['400000',        'Product Sales',           '',          '',                '',         '',   '0.00',  '50.00',  '-50.00'],
+            [      '',            move_2.name, '2010-01-15', 'partner_a',         '-50.000',      'CAD',   '0.00',  '50.00',  '-50.00'],
+            [      '', 'Total General Ledger',           '',          '',                '',         '', '150.00', '150.00',    '0.00'],
+        ])
+
+        self.company_data_2['default_account_receivable'].currency_id = company_2.currency_id
+
+        self.assertCSVExportLinesValues(options, [
+            [  'Code',                 'Name',       'Date',   'Partner', 'Amount Currency', 'Currency', 'Debit', 'Credit',  'Balance'],
+            ['121000',   'Account Receivable',           '',          '',                '',         '', '100.00',   '0.00',  '100.00'],
+            [      '',            move_1.name, '2010-01-01', 'partner_a',                '',         '', '100.00',   '0.00',  '100.00'],
+            ['121000',   'Account Receivable',           '',          '',          '50.000',      'CAD',  '50.00',   '0.00',   '50.00'],
+            [      '',            move_2.name, '2010-01-15', 'partner_a',          '50.000',      'CAD',  '50.00',   '0.00',   '50.00'],
+            ['400000',        'Product Sales',           '',          '',                '',         '',   '0.00', '100.00', '-100.00'],
+            [      '',            move_1.name, '2010-01-01', 'partner_a',                '',         '',   '0.00', '100.00', '-100.00'],
+            ['400000',        'Product Sales',           '',          '',                '',         '',   '0.00',  '50.00',  '-50.00'],
+            [      '',            move_2.name, '2010-01-15', 'partner_a',         '-50.000',      'CAD',   '0.00',  '50.00',  '-50.00'],
+            [      '', 'Total General Ledger',           '',          '',                '',         '', '150.00', '150.00',    '0.00'],
+        ])
+
+    def test_open_gl_from_bs_then_change_date_filter(self):
+        """
+        Test that the 'filter_search_bar' option key is not filtered out when updating the date filter after opening
+        the General Ledger from a balance sheet line
+        """
+
+        # Open Balance Sheet
+        balance_sheet = self.env.ref('account_reports.balance_sheet')
+        bs_options = self._generate_options(balance_sheet, '2017-06-01', '2017-06-01', default_options={'unfold_all': True})
+        lines = balance_sheet._get_lines(bs_options)
+        line = [l for l in lines if l.get('caret_options')][:1]
+        self.assertLinesValues(line, [0, 1], [('121000 Account Receivable', 1000.0)], bs_options)
+
+        # Open General Ledger
+        general_ledger = self.env.ref('account_reports.general_ledger_report')
+        params = {'line_id': line[0]['id']}
+        res = balance_sheet.caret_option_open_general_ledger(bs_options, params)
+        gl_options = res['params']['options']
+
+        # options are updated afterward by the search() in account_reports/static/src/components/account_report/search_bar/search_bar.js
+        filter_search_bar = gl_options['filter_search_bar']
+
+        # Update the date filter
+        gl_options['date'] = {**gl_options['date'], 'filter': 'this_month'}
+        new_gl_options = general_ledger.with_context(res['context']).get_options(gl_options)
+        self.assertEqual(new_gl_options['filter_search_bar'], filter_search_bar, 'the filter_search_bar key should still be present and set in the options')
+
+    def test_general_ledger_report_with_invoice_date_column(self):
+        """ Test that the report can be generated with an invoice_date column. """
+        self.env['account.report.column'].create({
+            'name': "Invoice Date",
+            'expression_label': 'invoice_date',
+            'report_id': self.report.id,
+            'figure_type': 'date',
+        })
+        self.env['account.report.expression'].create({
+            'report_line_id': self.report.line_ids[0].id,
+            'label': 'invoice_date',
+            'engine': 'custom',
+            'formula': '_report_custom_engine_general_ledger',
+            'subformula': 'invoice_date',
+        })
+        bill = self._create_invoice(move_type='in_invoice', invoice_date='2026-04-01', date='2026-04-17', post=True)
+        options = self._generate_options(
+            self.report,
+            date_from='2026-04-01',
+            date_to='2026-04-30',
+            default_options={'unfold_all': True}
+        )
+        lines = self.report._get_lines(options)
+        receivable_lines = [l for l in lines if l.get('name') == bill.name]
+        self.assertLinesValues(
+            receivable_lines,
+            [0, 1, 6],
+            [(bill.name, '04/17/2026', '04/01/2026')],
+            options,
+        )
+
+    def _create_journal_columns(self):
+        for label, name in (('journal_code', "Journal Code"), ('journal_name', "Journal Name")):
+            self.env['account.report.column'].create({
+                'name': name,
+                'expression_label': label,
+                'report_id': self.report.id,
+                'figure_type': 'string',
+            })
+            self.env['account.report.expression'].create({
+                'report_line_id': self.report.line_ids[0].id,
+                'label': label,
+                'engine': 'custom',
+                'formula': '_report_custom_engine_general_ledger',
+                'subformula': label,
+            })
+
+    def test_general_ledger_report_with_journal_columns(self):
+        """ Test that the report can be generated with journal_code and journal_name columns. """
+        self._create_journal_columns()
+        bill = self._create_invoice(move_type='in_invoice', invoice_date='2026-04-01', date='2026-04-17', post=True)
+        options = self._generate_options(
+            self.report,
+            date_from='2026-04-01',
+            date_to='2026-04-30',
+            default_options={'unfold_all': True}
+        )
+        lines = self.report._get_lines(options)
+        self.assertLinesValues(
+            [l for l in lines if l.get('name') in (bill.name, "Initial Balance")],
+            [0, 6, 7],
+            [
+                ("Initial Balance", '', ''),
+                ("Initial Balance", '', ''),
+                (bill.name, bill.journal_id.code, bill.journal_id.name),
+                ("Initial Balance", '', ''),
+            ],
+            options,
+        )
+
+    def test_general_ledger_export_csv_with_journal_columns(self):
+        self._create_journal_columns()
+        entry = self.env['account.move'].create({
+            'move_type': 'entry',
+            'date': '2009-12-30',
+            'line_ids': [
+                Command.create({
+                    'account_id': self.company_data['default_account_receivable'].id,
+                    'debit': 0.0,
+                    'credit': 50.0,
+                }),
+                Command.create({
+                    'account_id': self.company_data['default_account_assets'].id,
+                    'debit': 50.0,
+                    'credit': 0.0,
+                }),
+            ],
+        })
+        invoice = self.init_invoice('out_invoice', invoice_date='2010-01-01', amounts=[100])
+        (entry + invoice).action_post()
+
+        options = self._generate_options(self.report, '2010-01-01', '2010-01-31')
+        journal = invoice.journal_id
+        self.assertCSVExportLinesValues(options, [
+            [  'Code',                 'Name',       'Date',   'Partner',  'Debit', 'Credit', 'Balance', 'Journal Code', 'Journal Name'],
+            ['121000',   'Account Receivable',           '',          '', '100.00',  '50.00',   '50.00',             '',             ''],
+            [      '',      'Initial Balance',           '',          '',   '0.00',  '50.00',  '-50.00',             '',             ''],
+            [      '',         invoice.name, '2010-01-01', 'partner_a', '100.00',   '0.00',   '50.00',   journal.code,   journal.name],
+            ['151000',          'Fixed Asset',           '',          '',  '50.00',   '0.00',   '50.00',             '',             ''],
+            [      '',      'Initial Balance',           '',          '',  '50.00',   '0.00',   '50.00',             '',             ''],
+            ['400000',        'Product Sales',           '',          '',   '0.00', '100.00', '-100.00',             '',             ''],
+            [      '',         invoice.name, '2010-01-01', 'partner_a',   '0.00', '100.00', '-100.00',   journal.code,   journal.name],
+            [      '', 'Total General Ledger',           '',          '', '150.00', '150.00',    '0.00',             '',             ''],
+        ])

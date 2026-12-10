@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='default_taxes_setting_container']" position="inside">
+                <setting string="DDV Reports" company_dependent="1" invisible="country_code != 'SI'">
+                    <div class="row">
+                        <label string="Taxpayer Type" for="l10n_si_taxpayer_type" class="col-lg-6 o_light_label"/>
+                        <field name="l10n_si_taxpayer_type"/>
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

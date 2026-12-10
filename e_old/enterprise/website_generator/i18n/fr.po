@@ -3,13 +3,15 @@
 # * website_generator
 #
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
+# "Manon Rondou (ronm)" <ronm@odoo.com>, 2025.
+# "Cécile Collart (cco)" <cco@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:50+0000\n"
-"PO-Revision-Date: 2025-09-18 02:43+0000\n"
-"Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
+"POT-Creation-Date: 2026-07-03 17:48+0000\n"
+"PO-Revision-Date: 2026-11-26 08:42+0000\n"
+"Last-Translator: \"Cécile Collart (cco)\" <cco@odoo.com>\n"
 "Language-Team: French <https://translate.odoo.com/projects/odoo-19/"
 "website_generator/fr/>\n"
 "Language: fr\n"
@@ -17,7 +19,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: website_generator
 #: model:mail.template,body_html:website_generator.email_template_website_scrapped
@@ -118,6 +120,12 @@ msgid "Done, website generated"
 msgstr "C'est fini, le site web est généré"
 
 #. module: website_generator
+#. odoo-javascript
+#: code:addons/website_generator/static/src/client_actions/configurator/configurator.js:0
+msgid "Error"
+msgstr "Erreur"
+
+#. module: website_generator
 #: model:ir.model,name:website_generator.model_ir_http
 msgid "HTTP Routing"
 msgstr "Routage HTTP"
@@ -129,14 +137,6 @@ msgstr "Routage HTTP"
 #: model:ir.model.fields,field_description:website_generator.field_website_page__id
 msgid "ID"
 msgstr "ID"
-
-#. module: website_generator
-#. odoo-javascript
-#: code:addons/website_generator/static/src/client_actions/configurator/configurator.xml:0
-msgid "If you require more, you can contact us at"
-msgstr ""
-"Si vous souhaitez en savoir plus, vous pouvez nous contacter à l'adresse "
-"suivante"
 
 #. module: website_generator
 #. odoo-javascript
@@ -160,13 +160,13 @@ msgstr "Importer votre"
 #. odoo-javascript
 #: code:addons/website_generator/static/src/builder/imported_footer_template_choice.xml:0
 msgid "Imported"
-msgstr ""
+msgstr "Importé"
 
 #. module: website_generator
 #. odoo-javascript
 #: code:addons/website_generator/static/src/builder/imported_footer_plugin.js:0
 msgid "Imported Footer"
-msgstr ""
+msgstr "Pied de page importé"
 
 #. module: website_generator
 #. odoo-javascript
@@ -207,6 +207,12 @@ msgstr "Dernière mise à jour par"
 #: model:ir.model.fields,field_description:website_generator.field_website_generator_request__write_date
 msgid "Last Updated on"
 msgstr "Dernière mise à jour le"
+
+#. module: website_generator
+#. odoo-javascript
+#: code:addons/website_generator/static/src/client_actions/configurator/configurator.xml:0
+msgid "Loading..."
+msgstr "En cours de chargement..."
 
 #. module: website_generator
 #: model:ir.model.fields,field_description:website_generator.field_website_generator_request__notified
@@ -303,6 +309,18 @@ msgstr "Réussite"
 
 #. module: website_generator
 #. odoo-javascript
+#: code:addons/website_generator/static/src/client_actions/configurator/configurator.xml:0
+msgid "The URL is not reachable."
+msgstr "L'URL n'est pas accessible."
+
+#. module: website_generator
+#. odoo-javascript
+#: code:addons/website_generator/static/src/client_actions/configurator/configurator.xml:0
+msgid "The URL is reachable."
+msgstr "L'URL est accessible."
+
+#. module: website_generator
+#. odoo-javascript
 #: code:addons/website_generator/static/src/systray_items/generator_request.js:0
 msgid "The import of your website has started!"
 msgstr "L'importation de votre site web a démarré !"
@@ -310,8 +328,20 @@ msgstr "L'importation de votre site web a démarré !"
 #. module: website_generator
 #. odoo-javascript
 #: code:addons/website_generator/static/src/client_actions/configurator/configurator.xml:0
-msgid "The maximum number of pages is 200 by default."
-msgstr "Le nombre maximum de pages est de 200 par défaut."
+msgid "The maximum number of pages is 100."
+msgstr "Le nombre maximal de pages est de 100."
+
+#. module: website_generator
+#. odoo-javascript
+#: code:addons/website_generator/static/src/client_actions/configurator/configurator.js:0
+msgid "The provided URL is not allowed"
+msgstr "L'URL fournie n'est pas autorisée"
+
+#. module: website_generator
+#. odoo-javascript
+#: code:addons/website_generator/static/src/client_actions/configurator/configurator.js:0
+msgid "The provided URL is not reachable"
+msgstr "L'URL fournie n'est pas accessible"
 
 #. module: website_generator
 #. odoo-python
@@ -356,10 +386,22 @@ msgid "This can take a few minutes."
 msgstr "Cela peut prendre quelques minutes."
 
 #. module: website_generator
+#. odoo-javascript
+#: code:addons/website_generator/static/src/client_actions/configurator/configurator.js:0
+msgid "Too many requests"
+msgstr "Trop de requêtes"
+
+#. module: website_generator
 #. odoo-python
 #: code:addons/website_generator/models/page.py:0
 msgid "Top Menu for Website %s"
 msgstr "Menu principal du site web %s"
+
+#. module: website_generator
+#. odoo-javascript
+#: code:addons/website_generator/static/src/client_actions/configurator/configurator.js:0
+msgid "URL redirection"
+msgstr "Redirection d'URL"
 
 #. module: website_generator
 #: model:ir.model.fields,field_description:website_generator.field_website_generator_request__target_url
@@ -475,11 +517,16 @@ msgstr "et"
 msgid "https://www.odoo.com/"
 msgstr "https://www.odoo.com/"
 
-#. module: website_generator
-#. odoo-javascript
-#: code:addons/website_generator/static/src/client_actions/configurator/configurator.xml:0
-msgid "odoo.com/help"
-msgstr ""
+#~ msgid "If you require more, you can contact us at"
+#~ msgstr ""
+#~ "Si vous souhaitez en savoir plus, vous pouvez nous contacter à l'adresse "
+#~ "suivante"
+
+#~ msgid "The maximum number of pages is 200 by default."
+#~ msgstr "Le nombre maximum de pages est de 200 par défaut."
+
+#~ msgid "odoo.com/help"
+#~ msgstr "odoo.com/help"
 
 #~ msgid "support@odoo.com"
 #~ msgstr "support@odoo.com"

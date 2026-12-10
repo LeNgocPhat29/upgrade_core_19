@@ -1,4 +1,6 @@
 from odoo import fields, models
+from odoo.addons.account_reports.models.account_return import LIMIT_CHECK_ENTRIES
+from odoo.fields import Domain
 
 
 class AccountReturn(models.Model):
@@ -23,6 +25,13 @@ class AccountReturn(models.Model):
             not self.l10n_in_gstr1_include_einvoice
             and move_id.l10n_in_edi_status in ['sent', 'cancelled']
         )
+
+    def _get_l10n_in_missing_gstin_domain(self):
+        # E-invoices skipped from the GSTR-1 export don't need a GSTIN check
+        domain = super()._get_l10n_in_missing_gstin_domain()
+        if not self.l10n_in_gstr1_include_einvoice:
+            domain = Domain.AND([domain, [('l10n_in_edi_status', 'not in', ['sent', 'cancelled'])]])
+        return domain
 
     def _check_suite_in_gstr1_report(self, check_codes_to_ignore):
         _ = self.env._
@@ -52,7 +61,7 @@ class AccountReturn(models.Model):
                 ("line_ids.l10n_in_gstr_section", "like", 'sale_'),
                 ("line_ids.l10n_in_gstr_section", "not in", sale_section_exceptions + [False]),
             ]
-            moves = self.env['account.move'].search(domain)
+            moves = self.env['account.move'].search(domain, limit=LIMIT_CHECK_ENTRIES)
             checks.append({
                 'code': 'missing_einvoice',
                 'name': _("Missing E-Invoice"),
@@ -66,6 +75,7 @@ class AccountReturn(models.Model):
                         (self.env.ref('account.view_out_invoice_tree').id, 'list'),
                         (self.env.ref('account.view_move_form').id, 'form'),
                     ],
-                ),
+                    domain=domain,
+                ) if moves else None,
             })
         return checks

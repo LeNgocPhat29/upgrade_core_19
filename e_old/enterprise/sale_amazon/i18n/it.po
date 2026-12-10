@@ -6,13 +6,13 @@
 # Martin Trigaux, 2022
 # Sergio Zanchetta <primes2h@gmail.com>, 2023
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
-# "Marianna Ciofani (cima)" <cima@odoo.com>, 2025.
+# "Marianna Ciofani (cima)" <cima@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:44+0000\n"
-"PO-Revision-Date: 2025-10-10 08:36+0000\n"
+"POT-Creation-Date: 2026-08-28 17:45+0000\n"
+"PO-Revision-Date: 2026-08-31 08:08+0000\n"
 "Last-Translator: \"Marianna Ciofani (cima)\" <cima@odoo.com>\n"
 "Language-Team: Italian <https://translate.odoo.com/projects/odoo-19/"
 "sale_amazon/it/>\n"
@@ -20,9 +20,9 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
-"Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n != 0 && n % 1000000 == 0)"
-" ? 1 : 2);\n"
-"X-Generator: Weblate 5.12.2\n"
+"Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n != 0 && n % 1000000 == "
+"0) ? 1 : 2);\n"
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: sale_amazon
 #: model:mail.template,body_html:sale_amazon.order_sync_failure
@@ -52,28 +52,28 @@ msgid ""
 "        "
 msgstr ""
 "<div>\n"
-"            <p>La sincronizzazione dell'ordine Amazon con riferimento <t "
-"t-out=\"ctx.get('amazon_order_ref') or ''\">RIF</t> ha riscontrato un errore "
-"e non è stata completata.</p>\n"
+"            <p>La sincronizzazione dell'ordine Amazon con riferimento <t t-"
+"out=\"ctx.get('amazon_order_ref') or ''\">RIF</t> ha riscontrato un errore e "
+"non è stata completata.</p>\n"
 "            <p>A meno che l'ordine non sia stato annullato in Seller "
-"Central, non verrà effettuato nessun altro tentativo di sincronizzazione.</p>"
-"\n"
+"Central, non verrà effettuato nessun altro tentativo di sincronizzazione.</"
+"p>\n"
 "            Per programmare un nuovo tentativo, procedere come segue:\n"
 "                <p><ol>\n"
 "                    <li>Entrare negli strumenti per sviluppatori.</li>\n"
 "                    <li>Aprire il modulo dell'account Amazon nel quale è "
 "stato effettuato l'ordine.</li>\n"
-"                    <li>Navigare nella scheda di aggiornamento degli "
-"ordini.</li>\n"
+"                    <li>Navigare nella scheda di aggiornamento degli ordini."
+"</li>\n"
 "                    <li>Impostare una data per <em>Sincronizzazione ultimi "
-"ordini</em> che sia precedente all'ultimo aggiornamento di stato "
-"dell'ordine.</li>\n"
+"ordini</em> che sia precedente all'ultimo aggiornamento di stato dell'ordine."
+"</li>\n"
 "                    <li>Salvare le modifiche e fare clic sul pulsante "
 "<em>SINCRONIZZA ORDINI</em>.</li>\n"
 "                </ol>\n"
 "            \n"
-"            <p>Se il problema persiste, contattare il <a href="
-"\"https://www.odoo.com/help/\">supporto Odoo</a>.</p>\n"
+"            <p>Se il problema persiste, contattare il <a href=\"https://"
+"www.odoo.com/help/\">supporto Odoo</a>.</p>\n"
 "        </div>\n"
 "        "
 
@@ -189,12 +189,12 @@ msgstr ""
 "                        </tr>\n"
 "                    </thead>\n"
 "                    <tbody>\n"
-"                        <tr t-foreach=\"ctx.get('error_messages')\" t-as="
-"\"error\">\n"
+"                        <tr t-foreach=\"ctx.get('error_messages')\" t-"
+"as=\"error\">\n"
 "                            <th><t t-out=\"error['order_ref']\"/></th>\n"
 "                            <td>\n"
-"                                <t t-if=\"error['message']\" t-out="
-"\"error['message']\"/>\n"
+"                                <t t-if=\"error['message']\" t-"
+"out=\"error['message']\"/>\n"
 "                                <t t-else=\"\">Si è verificato un errore "
 "sconosciuto durante la sincronizzazione con Amazon.\n"
 "                                    Sfortunatamente devi verificare "
@@ -202,8 +202,8 @@ msgstr ""
 "                                    Puoi trovare tutte le informazioni "
 "correlate\n"
 "                                    <a href=\"https://www.odoo.com/"
-"documentation/latest/applications/sales/sales/amazon_connector/manage.html#"
-"manage_deliveries_errors\">\n"
+"documentation/latest/applications/sales/sales/amazon_connector/"
+"manage.html#manage_deliveries_errors\">\n"
 "                                        nella documentazione.\n"
 "                                    </a>.</t>\n"
 "                            </td>\n"
@@ -308,10 +308,10 @@ msgstr ""
 "            <body><div>\n"
 "                <p>Sincronizzazione disponibilità prodotti per l'account "
 "Amazon\n"
-"                    <b><t t-out=\"ctx.get('amazon_account') or ''\""
-">RIF</t></b>\n"
-"                    ha riscontrato alcuni errori e non è stata "
-"completata.</p>\n"
+"                    <b><t t-out=\"ctx.get('amazon_account') or ''\">RIF</t></"
+"b>\n"
+"                    ha riscontrato alcuni errori e non è stata completata.</"
+"p>\n"
 "                <p>Errori inviati da Amazon: </p>\n"
 "                <table class=\"amz_table\">\n"
 "                    <thead>\n"
@@ -321,12 +321,12 @@ msgstr ""
 "                        </tr>\n"
 "                    </thead>\n"
 "                    <tbody>\n"
-"                        <tr t-foreach=\"ctx.get('error_messages')\" t-as="
-"\"error\">\n"
+"                        <tr t-foreach=\"ctx.get('error_messages')\" t-"
+"as=\"error\">\n"
 "                            <th><t t-out=\"error['sku']\"/></th>\n"
 "                            <td>\n"
-"                                <t t-if=\"error['message']\" t-out="
-"\"error['message']\"/>\n"
+"                                <t t-if=\"error['message']\" t-"
+"out=\"error['message']\"/>\n"
 "                                <t t-else=\"\">Si è verificato un errore "
 "sconosciuto durante la sincronizzazione con Amazon.\n"
 "                                    Purtroppo, devi verificare manualmente "
@@ -358,7 +358,7 @@ msgstr "Nome conto"
 #. module: sale_amazon
 #: model:ir.ui.menu,name:sale_amazon.accounts_menu
 msgid "Accounts"
-msgstr ""
+msgstr "Conti"
 
 #. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_account__active
@@ -371,11 +371,12 @@ msgid ""
 "Add any new marketplace that this account has "
 "gained                                           access to."
 msgstr ""
+"Aggiungi qualsiasi nuovo marketplace al quale questo account può accedere."
 
 #. module: sale_amazon
 #: model:ir.ui.menu,name:sale_amazon.root_menu
 msgid "Amazon"
-msgstr ""
+msgstr "Amazon"
 
 #. module: sale_amazon
 #: model:ir.model,name:sale_amazon.model_amazon_account
@@ -443,7 +444,7 @@ msgstr "Riferimento Amazon"
 #. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_offer__sku
 msgid "Amazon SKU"
-msgstr ""
+msgstr "SKU Amazon"
 
 #. module: sale_amazon
 #: model:product.template,name:sale_amazon.default_product_product_template
@@ -486,6 +487,9 @@ msgid ""
 "sure the following information are set on '%(location_name)s' (%"
 "(location)s): street, country and country code."
 msgstr ""
+"Amazon richiede alcune informazioni per l'ubicazione di spedizione. "
+"Assicurati che le seguenti informazioni siano presenti in \"%"
+"(location_name)s\" (%(location)s): indirizzo, Paese e codice Paese."
 
 #. module: sale_amazon
 #. odoo-python
@@ -582,7 +586,7 @@ msgstr "Amazon.fr"
 #. module: sale_amazon
 #: model:amazon.marketplace,name:sale_amazon.marketplace_IE
 msgid "Amazon.ie"
-msgstr ""
+msgstr "Amazon.ie"
 
 #. module: sale_amazon
 #: model:amazon.marketplace,name:sale_amazon.marketplace_IN
@@ -637,7 +641,7 @@ msgstr "Amazon: sincronizzazione ordine non riuscita"
 #. module: sale_amazon
 #: model:ir.actions.server,name:sale_amazon.ir_cron_sync_amazon_inventory_ir_actions_server
 msgid "Amazon: sync available inventory"
-msgstr ""
+msgstr "Amazon: sincronizzazione disponibilità magazzino"
 
 #. module: sale_amazon
 #: model:ir.actions.server,name:sale_amazon.ir_cron_sync_amazon_pickings_ir_actions_server
@@ -668,12 +672,12 @@ msgstr "Si è verificato un errore nel collegamento dell'account con Amazon."
 #: model_terms:ir.ui.view,arch_db:sale_amazon.amazon_account_view_form
 #: model_terms:ir.ui.view,arch_db:sale_amazon.amazon_account_view_search
 msgid "Archived"
-msgstr ""
+msgstr "In archivio"
 
 #. module: sale_amazon
 #: model_terms:ir.ui.view,arch_db:sale_amazon.amazon_account_view_form
 msgid "Are you sure you want to disconnect this account?"
-msgstr ""
+msgstr "Sei sicuro di voler uscire da questo account?"
 
 #. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_account__available_marketplace_ids
@@ -688,7 +692,7 @@ msgstr "Ritorna all'account"
 #. module: sale_amazon
 #: model_terms:ir.ui.view,arch_db:sale_amazon.quick_create_account_form
 msgid "Cancel"
-msgstr ""
+msgstr "Annulla"
 
 #. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_account__company_id
@@ -705,13 +709,13 @@ msgstr "Impostazioni di configurazione"
 #: model_terms:ir.ui.view,arch_db:sale_amazon.amazon_account_view_form
 #: model_terms:ir.ui.view,arch_db:sale_amazon.quick_create_account_form
 msgid "Connect"
-msgstr ""
+msgstr "Collega"
 
 #. module: sale_amazon
 #: model:ir.model.fields.selection,name:sale_amazon.selection__amazon_account__state__connected
 #: model_terms:ir.ui.view,arch_db:sale_amazon.amazon_account_view_form
 msgid "Connected"
-msgstr ""
+msgstr "Connesso"
 
 #. module: sale_amazon
 #: model:ir.model,name:sale_amazon.model_res_partner
@@ -752,7 +756,7 @@ msgstr ""
 #. module: sale_amazon
 #: model:ir.model,website_form_label:sale_amazon.model_res_partner
 msgid "Create a Customer"
-msgstr ""
+msgstr "Crea cliente"
 
 #. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_account__create_uid
@@ -789,13 +793,13 @@ msgstr "Abbandona"
 #. module: sale_amazon
 #: model_terms:ir.ui.view,arch_db:sale_amazon.amazon_account_view_form
 msgid "Disconnect"
-msgstr ""
+msgstr "Disconnettiti"
 
 #. module: sale_amazon
 #: model:ir.model.fields.selection,name:sale_amazon.selection__amazon_account__state__disconnected
 #: model_terms:ir.ui.view,arch_db:sale_amazon.amazon_account_view_form
 msgid "Disconnected"
-msgstr ""
+msgstr "Disconnesso"
 
 #. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_account__display_name
@@ -829,13 +833,13 @@ msgstr "Errore"
 #. odoo-python
 #: code:addons/sale_amazon/models/amazon_account.py:0
 msgid "Error (%(code)s): %(message)s"
-msgstr ""
+msgstr "Errore (%(code)s): %(message)s"
 
 #. module: sale_amazon
 #. odoo-python
 #: code:addons/sale_amazon/utils.py:0
 msgid "Error code: %(error_code)s; description: %(error_message)s"
-msgstr ""
+msgstr "Codice errore: %(error_code)s; descrizione: %(error_message)s"
 
 #. module: sale_amazon
 #: model:ir.model.fields.selection,name:sale_amazon.selection__amazon_marketplace__region__eu-west-1
@@ -845,12 +849,12 @@ msgstr "Europa"
 #. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_account__location_id
 msgid "FBA Stock Location"
-msgstr ""
+msgstr "Ubicazione scorte FBA"
 
 #. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_account__synchronize_inventory
 msgid "FBM Stock"
-msgstr ""
+msgstr "Scorte FBM"
 
 #. module: sale_amazon
 #: model:ir.model.fields.selection,name:sale_amazon.selection__amazon_marketplace__region__us-west-2
@@ -898,12 +902,12 @@ msgstr ""
 #. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_res_config_settings__has_amazon_account
 msgid "Has Amazon Account"
-msgstr ""
+msgstr "Ha account Amazon"
 
 #. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_account__base_marketplace_id
 msgid "Home Marketplace"
-msgstr ""
+msgstr "Pagina principale Marketplace"
 
 #. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_account__id
@@ -949,6 +953,8 @@ msgid ""
 "If the sale is locked, you can not modify it anymore. However, you will "
 "still be able to invoice or deliver."
 msgstr ""
+"Se la vendita è bloccata, non può più essere modificata. Tuttavia, sarà "
+"ancora possibile fatturare o consegnare."
 
 #. module: sale_amazon
 #: model_terms:ir.ui.view,arch_db:sale_amazon.picking_view_form
@@ -963,7 +969,7 @@ msgstr "Token di accesso LWA"
 #. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_account__access_token_expiry
 msgid "LWA Access Token Expiry"
-msgstr ""
+msgstr "Scadenza token di accesso LWA"
 
 #. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_account__refresh_token
@@ -994,7 +1000,7 @@ msgstr "Ultimo aggiornamento il"
 #. module: sale_amazon
 #: model_terms:ir.ui.view,arch_db:sale_amazon.res_config_settings_view_form
 msgid "Link My Account"
-msgstr ""
+msgstr "Collega il mio account"
 
 #. module: sale_amazon
 #: model_terms:ir.ui.view,arch_db:sale_amazon.amazon_account_view_form
@@ -1002,16 +1008,18 @@ msgid ""
 "Link your Amazon account with Odoo to start synchronizing your "
 "Amazon                               orders."
 msgstr ""
+"Collega il tuo account Amazon con Odoo per iniziare a "
+"sincronizzare                              gli ordini."
 
 #. module: sale_amazon
 #: model_terms:ir.ui.view,arch_db:sale_amazon.amazon_order_view_form
 msgid "Lock"
-msgstr ""
+msgstr "Blocca"
 
 #. module: sale_amazon
 #: model_terms:ir.ui.view,arch_db:sale_amazon.amazon_offer_view_search
 msgid "MarketPlace"
-msgstr ""
+msgstr "MarketPlace"
 
 #. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_offer__marketplace_id
@@ -1025,6 +1033,12 @@ msgid "Marketplaces"
 msgstr "Marketplace"
 
 #. module: sale_amazon
+#. odoo-python
+#: code:addons/sale_amazon/models/amazon_account.py:0
+msgid "Missing product name"
+msgstr "Nome prodotto mancante"
+
+#. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_account__name
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_marketplace__name
 msgid "Name"
@@ -1033,13 +1047,13 @@ msgstr "Nome"
 #. module: sale_amazon
 #: model_terms:ir.ui.view,arch_db:sale_amazon.amazon_account_view_tree
 msgid "New"
-msgstr ""
+msgstr "Nuovo"
 
 #. module: sale_amazon
 #. odoo-python
 #: code:addons/sale_amazon/models/amazon_offer.py:0
 msgid "Non-storable product cannot be synced."
-msgstr ""
+msgstr "I prodotti non stoccabili non possono essere sincronizzati."
 
 #. module: sale_amazon
 #: model:ir.model.fields.selection,name:sale_amazon.selection__amazon_marketplace__region__us-east-1
@@ -1156,7 +1170,7 @@ msgstr "Registra il tuo per avviare la sincronizzazione degli ordini in Odoo."
 #. module: sale_amazon
 #: model:ir.model.fields.selection,name:sale_amazon.selection__amazon_offer__amazon_sync_status__reset
 msgid "Reset FBM stock"
-msgstr ""
+msgstr "Ripristina scorte FBM"
 
 #. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_account__restricted_data_token
@@ -1166,7 +1180,7 @@ msgstr "Token dati riservati"
 #. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_account__restricted_data_token_expiry
 msgid "Restricted Data Token Expiry"
-msgstr ""
+msgstr "Scadenza token dati riservati"
 
 #. module: sale_amazon
 #: model_terms:ir.ui.view,arch_db:sale_amazon.picking_view_form
@@ -1176,7 +1190,7 @@ msgstr "Riprova sinc Amazon"
 #. module: sale_amazon
 #: model:ir.model.constraint,message:sale_amazon.constraint_amazon_offer_unique_sku
 msgid "SKU must be unique for a given account."
-msgstr ""
+msgstr "Il valore SKU deve essere univoco per un determinato account."
 
 #. module: sale_amazon
 #: model:ir.model,name:sale_amazon.model_sale_order
@@ -1206,7 +1220,7 @@ msgstr "Pianificato per la sincronizzazione Amazon"
 #. module: sale_amazon
 #: model_terms:ir.ui.view,arch_db:sale_amazon.quick_create_account_form
 msgid "Select the amazon marketplace to log in from."
-msgstr ""
+msgstr "Seleziona il marketplace Amazon per accedervi."
 
 #. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_marketplace__seller_central_url
@@ -1221,17 +1235,17 @@ msgstr "Chiave venditore"
 #. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_account__state
 msgid "State"
-msgstr ""
+msgstr "Stato"
 
 #. module: sale_amazon
 #: model:ir.model,name:sale_amazon.model_stock_move
 msgid "Stock Move"
-msgstr ""
+msgstr "Movimento di magazzino"
 
 #. module: sale_amazon
 #: model:ir.model.fields,field_description:sale_amazon.field_amazon_offer__sync_stock
 msgid "Stock Synchronization"
-msgstr ""
+msgstr "Sincronizzazione scorte"
 
 #. module: sale_amazon
 #. odoo-python
@@ -1243,12 +1257,12 @@ msgstr ""
 #. module: sale_amazon
 #: model_terms:ir.ui.view,arch_db:sale_amazon.amazon_account_view_form
 msgid "Sync Deliveries"
-msgstr ""
+msgstr "Sincronizza consegne"
 
 #. module: sale_amazon
 #: model_terms:ir.ui.view,arch_db:sale_amazon.amazon_account_view_form
 msgid "Sync FBM Inventory"
-msgstr ""
+msgstr "Sincronizza magazzino FBM"
 
 #. module: sale_amazon
 #: model_terms:ir.ui.view,arch_db:sale_amazon.amazon_account_view_form
@@ -1286,7 +1300,7 @@ msgstr "Sincronizzazione con Amazon non riuscita"
 #. module: sale_amazon
 #: model_terms:ir.ui.view,arch_db:sale_amazon.amazon_account_view_form
 msgid "Synchronize"
-msgstr ""
+msgstr "Sincronizza"
 
 #. module: sale_amazon
 #: model_terms:ir.ui.view,arch_db:sale_amazon.picking_view_form
@@ -1311,6 +1325,8 @@ msgid ""
 "The Amazon order with reference %(ref)s was not recovered because its "
 "currency was missing from the Amazon order data."
 msgstr ""
+"L'ordine Amazon con riferimento %(ref)s non è stato recuperato perché nei "
+"dati dell'ordine non era presente la valuta."
 
 #. module: sale_amazon
 #. odoo-python
@@ -1364,6 +1380,8 @@ msgid ""
 "The channel will be updated with the incomming orders or during the next "
 "stock synchronization."
 msgstr ""
+"Il canale verrà aggiornato con gli ordini in entrata o durante la prossima "
+"sincronizzazione delle scorte."
 
 #. module: sale_amazon
 #. odoo-python
@@ -1378,11 +1396,14 @@ msgid ""
 "The communication with the API failed.\n"
 "Error code: %(error_code)s; description: %(error_message)s"
 msgstr ""
+"Comunicazione con API non riuscita.\n"
+"Codice errore: %(error_code)s; descrizione: %(error_message)s"
 
 #. module: sale_amazon
 #: model:ir.model.fields,help:sale_amazon.field_amazon_account__base_marketplace_id
 msgid "The home marketplace of this account; used for authentication only."
 msgstr ""
+"Marketplace principale dell'account utilizzato solo per l'autenticazione."
 
 #. module: sale_amazon
 #: model:ir.model.fields,help:sale_amazon.field_amazon_account__last_orders_sync
@@ -1444,6 +1465,8 @@ msgid ""
 "already been delivered. Please create a return for this order to adjust the "
 "stock."
 msgstr ""
+"L'ordine è stato annullato dal cliente Amazon ma alcuni prodotti erano già "
+"stati consegnati. Per rettificare la giacenza creare un reso per l'ordine."
 
 #. module: sale_amazon
 #. odoo-python
@@ -1519,6 +1542,13 @@ msgid ""
 "- Error: The synchronization of the stock level failed.\n"
 "- Reset: The next stock synchronization will reset the FBM stock level to 0."
 msgstr ""
+"Stato della sincronizzazione del livello delle scorte del prodotto:\n"
+"- In elaborazione: il livello delle scorte è stato inviato e verrà "
+"elaborato.\n"
+"- Completato: il livello delle scorte è stato elaborato.\n"
+"- Errore: la sincronizzazione del livello delle scorte non è riuscita.\n"
+"- Ripristino: la prossima sincronizzazione delle scorte ripristinerà il "
+"livello delle scorte FBM a 0."
 
 #. module: sale_amazon
 #. odoo-python
@@ -1563,6 +1593,8 @@ msgid ""
 "This Amazon partner was created with an invalid state (%s); please set the "
 "correct state manually."
 msgstr ""
+"Questo partner Amazon è stato creato con uno stato non valido (%s). Imposta "
+"lo stato corretto manualmente."
 
 #. module: sale_amazon
 #: model:ir.model,name:sale_amazon.model_stock_picking
@@ -1572,7 +1604,7 @@ msgstr "Trasferimento"
 #. module: sale_amazon
 #: model_terms:ir.ui.view,arch_db:sale_amazon.amazon_account_view_form
 msgid "Update available marketplaces"
-msgstr ""
+msgstr "Aggiorna marketplace disponibili"
 
 #. module: sale_amazon
 #: model_terms:ir.ui.view,arch_db:sale_amazon.amazon_offer_view_tree
@@ -1591,6 +1623,8 @@ msgid ""
 "Whether the available quantities of FBM products linked to this account are "
 "synchronized with Amazon."
 msgstr ""
+"Se le quantità disponibili di prodotti FBM collegati a questo account sono "
+"sincronizzati con Amazon."
 
 #. module: sale_amazon
 #: model:ir.model.fields,help:sale_amazon.field_amazon_marketplace__tax_included
@@ -1604,6 +1638,8 @@ msgid ""
 "You cannot delete an account that is linked to sale orders. Please archive "
 "it instead."
 msgstr ""
+"Non è possibile eliminare un account collegato a ordini di vendita. "
+"Tuttavia, è possibile archiviarli."
 
 #. module: sale_amazon
 #. odoo-python
@@ -1635,13 +1671,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/sale_amazon/models/amazon_account.py:0
 msgid "[%(gift_wrap_code)s] Gift Wrapping Charges for %(product)s"
-msgstr ""
+msgstr "[%(gift_wrap_code)s] Spese confezione regalo per %(product)s"
 
 #. module: sale_amazon
 #. odoo-python
 #: code:addons/sale_amazon/models/amazon_account.py:0
 msgid "[%(shipping_code)s] Delivery Charges for %(product)s"
-msgstr ""
+msgstr "[%(shipping_code)s] Spese di consegna per %(product)s"
 
 #. module: sale_amazon
 #. odoo-python
@@ -1650,12 +1686,14 @@ msgid ""
 "[%(sku)s] %(item_title)s\n"
 "Condition: %(main_condition)s - %(sub_condition)s"
 msgstr ""
+"[%(sku)s] %(item_title)s\n"
+"Condizioni: %(main_condition)s - %(sub_condition)s"
 
 #. module: sale_amazon
 #. odoo-python
 #: code:addons/sale_amazon/models/amazon_account.py:0
 msgid "account_id"
-msgstr ""
+msgstr "account_id"
 
 #. module: sale_amazon
 #: model_terms:ir.ui.view,arch_db:sale_amazon.amazon_account_view_form
@@ -1666,7 +1704,7 @@ msgstr "es. Mercato americano"
 #. odoo-python
 #: code:addons/sale_amazon/models/amazon_account.py:0
 msgid "id"
-msgstr ""
+msgstr "ID"
 
 #~ msgid "AWS Access Key"
 #~ msgstr "Chiave di accesso AWS"

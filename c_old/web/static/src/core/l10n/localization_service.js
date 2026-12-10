@@ -5,6 +5,7 @@ import { browser } from "../browser/browser";
 import { registry } from "../registry";
 import { strftimeToLuxonFormat } from "./dates";
 import { localization } from "./localization";
+import { rpcBus } from "../network/rpc";
 import {
     translatedTerms,
     translatedTermsGlobal,
@@ -34,6 +35,13 @@ export const localizationService = {
         const localizationDB = new IndexedDB("localization", session.registry_hash);
         const translationURL = session.translationURL || "/web/webclient/translations";
         const lang = jsToPyLocale(user.lang || document.documentElement.getAttribute("lang"));
+
+        rpcBus.addEventListener("RPC:RESPONSE", (ev) => {
+            const { method, model } = ev.detail.data.params || {};
+            if (method === "lang_install" && model === "base.language.install") {
+                rpcBus.trigger("CLEAR-CACHES");
+            }
+        });
 
         const fetchTranslations = async (hash) => {
             let queryString = objectToUrlEncodedString({ hash, lang });
@@ -85,11 +93,13 @@ export const localizationService = {
             JSON.stringify({ lang })
         );
 
-        const translationProm = fetchTranslations(storedTranslations?.hash);
         if (storedTranslations) {
+            if (storedTranslations.hash !== session.translation_hash) {
+                fetchTranslations(storedTranslations.hash);
+            }
             updateTranslations(storedTranslations);
         } else {
-            await translationProm;
+            await fetchTranslations();
         }
 
         translatedTerms[translationLoaded] = true;
@@ -97,10 +107,14 @@ export const localizationService = {
 
         const locale = user.lang || browser.navigator.language;
         Settings.defaultLocale = locale;
-        for (const [re, numberingSystem] of NUMBERING_SYSTEMS) {
-            if (re.test(locale)) {
-                Settings.defaultNumberingSystem = numberingSystem;
-                break;
+        if (session.numbering_system) {
+            Settings.defaultNumberingSystem = session.numbering_system;
+        } else {
+            for (const [re, numberingSystem] of NUMBERING_SYSTEMS) {
+                if (re.test(locale)) {
+                    Settings.defaultNumberingSystem = numberingSystem;
+                    break;
+                }
             }
         }
         localization.code = jsToPyLocale(locale);

@@ -500,6 +500,8 @@ class TestSubscriptionRenew(TestSubscriptionCommon):
             self.flush_tracking()
             renewal_so.action_confirm()
             self.flush_tracking()
+            self.assertEqual(sub.close_reason_id, self.env.ref('sale_subscription.close_reason_renew'),
+                             "A churned subscription that gets renewed should have the renew close reason")
             # Most of the time, the renewal invoice is created by the salesman
             # before the renewal start date
             renewal_invoices = renewal_so._create_invoices()
@@ -716,3 +718,14 @@ class TestSubscriptionRenew(TestSubscriptionCommon):
         action = subscription.with_user(user_sales_salesman).prepare_renewal_order()
         renewal_so = self.env['sale.order'].browse(action['res_id'])
         renewal_so.with_user(user_sales_salesman).action_confirm()
+
+    def test_renewal_duplicate_warrning(self):
+        self.subscription.write({
+            'partner_id': self.user_portal.partner_id.id,
+            'client_order_ref': 'co_ref'
+        })
+        self.subscription.action_confirm()
+        self.subscription._create_recurring_invoice()
+        action = self.subscription.with_context(tracking_disable=False).prepare_renewal_order()
+        renewal_so = self.env['sale.order'].browse(action['res_id'])
+        self.assertFalse(renewal_so.duplicated_order_ids, "Renewal qutation should not marked as duplicate order and not show warning")

@@ -10,7 +10,7 @@ class ResCompany(models.Model):
         comodel_name="l10n_co_dian.operation_mode",
         inverse_name="company_id",
     )
-    l10n_co_dian_certificate_ids = fields.One2many(comodel_name='certificate.certificate', inverse_name='company_id')
+    l10n_co_dian_certificate_ids = fields.One2many(comodel_name='certificate.certificate', inverse_name='company_id', domain=[('company_id.account_fiscal_country_id.code', '=', 'CO')])
     l10n_co_dian_test_environment = fields.Boolean(
         string="Test environment",
         inverse='_inverse_l10n_co_dian_test_environment',

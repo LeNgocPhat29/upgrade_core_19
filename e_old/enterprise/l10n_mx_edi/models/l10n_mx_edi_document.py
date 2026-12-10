@@ -8,18 +8,20 @@ import requests
 import string
 
 from collections import defaultdict
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from json.decoder import JSONDecodeError
 from lxml import etree
 from odoo.tools.zeep import Client, Transport
 from pytz import timezone
 from werkzeug.urls import url_quote_plus
 
-from odoo import _, api, models, modules, fields, tools
+from odoo import _, api, models, modules, fields, tools, SUPERUSER_ID
+from odoo.exceptions import UserError
 from odoo.fields import Domain
-from odoo.tools import frozendict, remove_accents
+from odoo.tools import frozendict
 from odoo.tools.float_utils import float_is_zero, float_round
 from odoo.addons.base.models.ir_qweb import keep_query
+from odoo.tools.misc import clean_context
 
 CFDI_DATE_FORMAT = '%Y-%m-%dT%H:%M:%S'
 CANCELLATION_REASON_SELECTION = [
@@ -252,7 +254,7 @@ class L10n_Mx_EdiDocument(models.Model):
                 lambda x: x._action_retry_invoice_try_cancel(),
             ),
             'payment_sent_failed': (
-                None,
+                lambda x: x.move_id,
                 lambda x: x.move_id._l10n_mx_edi_cfdi_payment_try_send(),
             ),
             'payment_cancel_failed': (
@@ -287,6 +289,9 @@ class L10n_Mx_EdiDocument(models.Model):
     def _compute_show_button_needed(self):
         """ Compute whatever or not the 'show' button should be displayed. """
         for doc in self:
+            if doc.state.startswith('payment_') and not doc.move_id:
+                doc.show_button_needed = False
+                continue
             doc.show_button_needed = doc.state.startswith('payment_') or doc.state.startswith('ginvoice_')
 
     # -------------------------------------------------------------------------
@@ -357,6 +362,99 @@ class L10n_Mx_EdiDocument(models.Model):
             limit=1,
         )
 
+    def _get_original_document(self):
+        """
+        Get the document for which the current document is the substitution.
+        """
+        self.ensure_one()
+        if not self.attachment_origin:
+            return self.env['l10n_mx_edi.document']
+        origin_uuid = self.attachment_origin
+        doc_id = self.id
+        return self.env['l10n_mx_edi.document'].search(
+            [('id', '!=', doc_id), ('attachment_uuid', '=like', origin_uuid[3:])],
+            limit=1,
+        )
+
+    def _cancel_original_document(self, fetch_sat_state=False):
+        """ Request the cancellation of the document the current one substitutes.
+
+        The SAT drops a cancellation with reason 01 when it doesn't have the substitute yet, so the
+        cancellation waits until the SAT reports the current document as valid. In the test
+        environment of the PAC, the SAT never has the documents, so it is requested right away.
+
+        :param fetch_sat_state: Ask the SAT for the state of the current document first. When the
+                                SAT doesn't have it yet, the update of its SAT state that finds it
+                                requests the cancellation.
+        """
+        self.ensure_one()
+        original_doc = self._get_original_document()
+        if (
+            self.state not in ('invoice_sent', 'payment_sent', 'ginvoice_sent')
+            or original_doc.state != self.state
+            or (
+                self.state == 'invoice_sent'
+                and (self.move_id.move_type != 'out_invoice' or self.attachment_origin[:3] != '04|')
+            )
+        ):
+            return
+
+        source_records = original_doc._get_source_records()
+        company = (original_doc.move_id or source_records).company_id[:1]
+        is_test_env = self._get_company_cfdi_values(company)['root_company'].l10n_mx_edi_pac_test_env
+        if not is_test_env and self.sat_state != 'valid':
+            if fetch_sat_state:
+                self._update_sat_state()
+                if self.sat_state != 'valid':
+                    self._post_original_document_cancel_postponed(original_doc)
+            return
+
+        if self.state == 'invoice_sent':
+            original_doc.move_id._l10n_mx_edi_cfdi_invoice_try_cancel(original_doc, '01')
+        elif self.state == 'payment_sent':
+            original_doc.move_id._l10n_mx_edi_cfdi_invoice_try_cancel_payment(original_doc)
+        else:
+            source_records._l10n_mx_edi_cfdi_global_invoice_try_cancel(original_doc, '01')
+
+    def _post_original_document_cancel_postponed(self, original_doc):
+        """ Explain in the chatter why the cancellation of the substituted document is postponed.
+
+        This keeps the user from requesting it by hand in the meantime.
+
+        :param original_doc: The document the current one substitutes.
+        """
+        self.ensure_one()
+        if self.state == 'invoice_sent':
+            self.move_id.message_post(body=self.env._(
+                "This invoice replaces %(invoice)s, but the replaced invoice can't be cancelled yet. The SAT "
+                "only cancels a replaced CFDI once it has the new one in its records, and it doesn't have the "
+                "CFDI of this invoice yet. The cancellation will be requested automatically when the SAT "
+                "reports this CFDI as valid, in the daily update of the SAT status or with the \"Update SAT\" "
+                "button.",
+                invoice=original_doc.move_id._get_html_link(),
+            ))
+            original_doc.move_id.message_post(body=self.env._(
+                "This invoice is being replaced by %(invoice)s but can't be cancelled yet. The SAT only "
+                "cancels a replaced CFDI once it has the new one in its records, and it doesn't have the CFDI "
+                "of the new invoice yet. The cancellation will be requested automatically when the SAT "
+                "reports that CFDI as valid, so there is no need to cancel this invoice by hand.",
+                invoice=self.move_id._get_html_link(),
+            ))
+            return
+
+        # A payment or a global invoice is replaced on the same records, so a single message is enough.
+        records = self.move_id or self._get_source_records()
+        records |= original_doc.move_id or original_doc._get_source_records()
+        body = self.env._(
+            "The new CFDI replaces the CFDI %(uuid)s, but the replaced CFDI can't be cancelled yet. The SAT "
+            "only cancels a replaced CFDI once it has the new one in its records, and it doesn't have the new "
+            "CFDI yet. The cancellation will be requested automatically when the SAT reports the new CFDI as "
+            "valid, in the daily update of the SAT status or with the \"Update SAT\" button, so there is no "
+            "need to cancel the replaced CFDI by hand.",
+            uuid=original_doc.attachment_uuid,
+        )
+        records._message_log_batch(bodies={record.id: body for record in records})
+
     def action_show_document(self):
         """ View the record(s) owning this document. """
         self.ensure_one()
@@ -393,8 +491,7 @@ class L10n_Mx_EdiDocument(models.Model):
 
     def action_force_payment_cfdi(self):
         """ Force the CFDI for the PUE payment document."""
-        self.ensure_one()
-        self.move_id.l10n_mx_edi_cfdi_payment_force_try_send()
+        raise UserError(_("You can no longer send a CFDI for a PUE payment."))
 
     def action_cancel(self):
         """ Cancel the document. """
@@ -495,15 +592,13 @@ class L10n_Mx_EdiDocument(models.Model):
 
     @api.model
     def _cfdi_sanitize_to_legal_name(self, name):
-        """ We remove the SA de CV / SL de CV / S de RL de CV and accents as they are never in the official name in the XML.
+        """ We remove the SA de CV / SL de CV / S de RL de CV as they are never in the official name in the XML.
 
         :param name: The name to clean.
         :return: The formatted name.
         """
         regex = r"(?i:\s+(s\.?\s?(a\.?)( de c\.?v\.?|)|(s\.?\s?(a\.?s\.?)|s\.? en c\.?( por a\.?)?|s\.?\s?c\.?\s?(l\.?(\s?\(?limitada)?\)?|s\.?(\s?\(?suplementada\)?)?)|s\.? de r\.?l\.?)))\s*$"
-        unaccented = remove_accents(re.sub(regex, "", name or ''))
-        # ñ character should stay as-is because unlike accents, the mexican government saves this letter that way...
-        return ''.join(c if name[i] not in 'üÜñÑ' else name[i] for i, c in enumerate(unaccented)).upper()
+        return re.sub(regex, "", name or '').upper()
 
     @api.model
     def _add_base_cfdi_values(self, cfdi_values):
@@ -792,7 +887,6 @@ class L10n_Mx_EdiDocument(models.Model):
         """
         receptor = cfdi_values['receptor']
         customer = receptor['customer']
-        ieps_breakdown = receptor['to_public'] or customer.l10n_mx_edi_ieps_breakdown
         if 'tax_objected' not in base_line:
             taxes = base_line['tax_ids'].flatten_taxes_hierarchy().filtered(lambda tax: tax.l10n_mx_tax_type != 'local')
             if not taxes:
@@ -815,14 +909,18 @@ class L10n_Mx_EdiDocument(models.Model):
                 # No VAT
                 and all(tax.l10n_mx_tax_type != 'iva' for tax in taxes if tax.amount >= 0.0)
                 # Partner IEPS breakdown
-                and ieps_breakdown
+                and customer.l10n_mx_edi_ieps_breakdown
             ):
                 tax_objected = '07'
             else:
                 tax_objected = '02'
             base_line['tax_objected'] = tax_objected
 
-        base_line['ieps_breakdown'] = base_line['tax_objected'] != '08' and ieps_breakdown
+        base_line['ieps_breakdown'] = (
+            cfdi_values.get('is_global')
+            or base_line['tax_objected'] == '07'
+            or customer.l10n_mx_edi_ieps_breakdown and base_line['tax_objected'] != '08'
+        )
 
     @api.model
     def _add_tax_objected_cfdi_values(self, cfdi_values, base_lines):
@@ -852,7 +950,7 @@ class L10n_Mx_EdiDocument(models.Model):
 
         for base_line in base_lines:
             is_negative = base_line['tax_details']['raw_total_excluded_currency'] < 0.0
-            if is_negative and not base_line['special_type']:
+            if is_negative:
                 base_line['special_type'] = 'global_discount'
         return base_lines
 
@@ -881,80 +979,327 @@ class L10n_Mx_EdiDocument(models.Model):
         base_lines = AccountTax._dispatch_global_discount_lines(base_lines, company)
         AccountTax._squash_global_discount_lines(base_lines, company)
 
-        for base_line in base_lines:
-            discount = base_line['discount']
-            price_unit = base_line['price_unit']
-            quantity = base_line['quantity']
-            tax_details = base_line['tax_details']
-            price_subtotal = tax_details['raw_total_excluded_currency'] - sum(
-                discount_base_line['tax_details']['raw_total_excluded_currency']
-                for discount_base_line in base_line['discount_base_lines']
-            )
-
-            if discount == 100.0:
-                raw_gross_price_subtotal = price_unit * quantity
-            else:
-                raw_gross_price_subtotal = price_subtotal / (1 - discount / 100.0)
-            base_line['raw_gross_price_subtotal'] = raw_gross_price_subtotal
-            base_line['discount_amount'] = raw_gross_price_subtotal - tax_details['raw_total_excluded_currency']
-
         results = {
             'base_lines': [],
             'remaining_negative_base_lines': [],
             'nullified_base_lines': [],
         }
         for base_line in base_lines:
-            compare_results = base_line['currency_id'].compare_amounts(base_line['raw_gross_price_subtotal'], 0)
-            if compare_results > 0.0:
-                results['base_lines'].append(base_line)
+            compare_results = base_line['currency_id'].compare_amounts(
+                base_line['tax_details']['raw_total_excluded_currency'],
+                0,
+            )
+            is_nullified = bool(
+                not base_line['quantity']
+                or not base_line['price_unit']
+            )
+            if is_nullified:
+                results['nullified_base_lines'].append(base_line)
             elif compare_results < 0.0:
                 results['remaining_negative_base_lines'].append(base_line)
             else:
-                results['nullified_base_lines'].append(base_line)
+                results['base_lines'].append(base_line)
+
         return results
 
     @api.model
-    def _add_base_lines_cfdi_values(self, cfdi_values, base_lines, global_invoice=False):
-        """ Add the values about the lines to 'cfdi_values'.
+    def _dispatch_base_lines_tax_breakdown_taxes(self, cfdi_values, base_lines):
+        """ Manage the tax breakdown. When set, all taxes except the local ones are merge into
+        the base and disappear from the CFDI.
 
         :param cfdi_values:     The current CFDI values.
         :param base_lines:      A list of dictionaries representing the lines of the document.
-        :param global_invoice:  Indicate if the document is a global invoice.
         """
-        currency = cfdi_values['currency']
-        is_refund_gi = cfdi_values['receptor']['uso_cfdi'] == 'G02'
-        AccountTax = self.env['account.tax']
-        cfdi_values['base_lines'] = base_lines
+        for base_line in base_lines:
+            tax_details = base_line['tax_details']
+            taxes_data = tax_details['taxes_data']
 
-        # Pre-compute the grouping key per tax_data.
+            # Exclude some 'tax_data' in case of tax breakdown.
+            new_taxes_data = tax_details['taxes_data'] = []
+            for tax_data in taxes_data:
+                tax = tax_data['tax']
+                if (
+                    # Local taxes are not affected.
+                    tax.l10n_mx_tax_type != 'local'
+                    and (
+                        # No tax breakdown:
+                        base_line['tax_objected'] in ('01', '03', '04', '05')
+                        # No IEPS tax breakdown:
+                        or (not base_line['ieps_breakdown'] and tax.l10n_mx_tax_type == 'ieps')
+                    )
+                ):
+                    tax_details['raw_total_excluded_currency'] += tax_data['raw_tax_amount_currency']
+                    tax_details['raw_total_excluded'] += tax_data['raw_tax_amount']
+                    tax_details['total_excluded_currency'] += tax_data['tax_amount_currency']
+                    tax_details['total_excluded'] += tax_data['tax_amount']
+                else:
+                    new_taxes_data.append(tax_data)
+
+    @api.model
+    def _add_cfdi_conceptos_importe_and_descuento(self, cfdi_values):
+        AccountTax = self.env['account.tax']
+        company = cfdi_values['company']
+        currency = cfdi_values['currency']
+        base_lines = cfdi_values['base_lines']
+
+        for base_line in base_lines:
+            l10n_mx_cfdi_values = base_line['l10n_mx_cfdi_values']
+            l10n_mx_cfdi_values['importe'] = float_round(
+                AccountTax._get_gross_total_without_tax(
+                    base_line,
+                    company,
+                    account_discount_base_lines=True,
+                ),
+                precision_digits=6,
+            )
+            l10n_mx_cfdi_values['descuento'] = float_round(
+                AccountTax._get_discount_amount_without_tax(
+                    base_line,
+                    company,
+                    l10n_mx_cfdi_values['importe'],
+                ),
+                precision_digits=6,
+            )
+
+        # Suppose the base_lines are computed to get those values such as:
+        #                     importe         =   discount        +       raw_total_excluded_currency
+        #         -------------------------------------------------------------------------------------
+        #                     61948.3017109       6194.829957             55753.471752
+        #                     35974.150992        3597.414975             32376.736017
+        #                     8194.830225          819.482994              7375.347231
+        #         -------------------------------------------------------------------------------------
+        #         total     106117.282936        10611.727926             95505.555
+        #         (rounded) 106117.28            10611.73                 95505.56
+        #
+        #         Problem:  106117.28 != 10611.73 + 95505.56 = 106117.29
+
+        # Step 1: Bring back a consistency between 'raw_total_excluded_currency' & '[delta_]total_excluded_currency'.
+        expected_total_excluded_currency = sum(
+            base_line['tax_details']['total_excluded_currency'] + base_line['tax_details']['delta_total_excluded_currency']
+            for base_line in base_lines
+        )
+        current_raw_total_excluded_currency = sum(
+            base_line['tax_details']['raw_total_excluded_currency']
+            for base_line in base_lines
+        )
+        delta_raw_total_excluded_currency = AccountTax._get_delta_amount_to_reach_target(
+            expected_total_excluded_currency,
+            currency,
+            current_raw_total_excluded_currency,
+            6,
+        )
+
+        # Step 2: Absorb the entire delta in the discount.
+        current_raw_discount_amount_currency = sum(
+            base_line['l10n_mx_cfdi_values']['descuento']
+            for base_line in base_lines
+        )
+        expected_discount_amount_currency = currency.round(current_raw_discount_amount_currency - delta_raw_total_excluded_currency)
+        delta_raw_discount_amount_currency = expected_discount_amount_currency - current_raw_discount_amount_currency
+        target_factors = [
+            {
+                'factor': base_line['l10n_mx_cfdi_values']['descuento'],
+                'base_line': base_line,
+            }
+            for base_line in base_lines
+            if base_line['l10n_mx_cfdi_values']['descuento']
+        ]
+        if target_factors:
+            amounts_to_distribute = AccountTax._distribute_delta_amount_smoothly(
+                precision_digits=6,
+                delta_amount=delta_raw_discount_amount_currency,
+                target_factors=target_factors,
+            )
+            for target_factor, amount_to_distribute in zip(target_factors, amounts_to_distribute):
+                base_line = target_factor['base_line']
+                base_line['l10n_mx_cfdi_values']['descuento'] += amount_to_distribute
+                base_line['l10n_mx_cfdi_values']['importe'] += amount_to_distribute
+
+        # Step 3: Absorb the residual delta in the gross amount.
+        expected_total_excluded_currency = sum(
+            base_line['tax_details']['total_excluded_currency'] + base_line['tax_details']['delta_total_excluded_currency']
+            for base_line in base_lines
+        )
+        current_raw_gross_total_excluded_currency = sum(
+            base_line['l10n_mx_cfdi_values']['importe']
+            for base_line in base_lines
+        )
+        current_raw_discount_amount_currency = sum(
+            base_line['l10n_mx_cfdi_values']['descuento']
+            for base_line in base_lines
+        )
+        current_raw_total_excluded_currency = current_raw_gross_total_excluded_currency - current_raw_discount_amount_currency
+        current_total_excluded_currency = currency.round(current_raw_total_excluded_currency)
+        delta = currency.round(expected_total_excluded_currency - current_total_excluded_currency)
+        if currency.is_zero(delta):
+            return
+
+        # Suppose total_excluded = 12.13 & raw_total_excluded = 12.12345
+        # We don't want to distribute 0.01 because raw_total_excluded will be
+        # equal to 12.13345 which is greater than 12.13.
+        delta_raw_total_excluded_currency = AccountTax._get_delta_amount_to_reach_target(
+            expected_total_excluded_currency,
+            currency,
+            current_raw_total_excluded_currency,
+            6,
+        )
+
+        target_factors = [
+            {
+                'factor': base_line['l10n_mx_cfdi_values']['importe'],
+                'base_line': base_line,
+            }
+            for base_line in base_lines
+        ]
+        amounts_to_distribute = AccountTax._distribute_delta_amount_smoothly(
+            precision_digits=6,
+            delta_amount=delta_raw_total_excluded_currency,
+            target_factors=target_factors,
+        )
+        for target_factor, amount_to_distribute in zip(target_factors, amounts_to_distribute):
+            base_line = target_factor['base_line']
+            base_line['l10n_mx_cfdi_values']['importe'] += amount_to_distribute
+
+    @api.model
+    def _add_cfdi_conceptos_traslados_and_retenciones(self, cfdi_values):
+        AccountTax = self.env['account.tax']
+        currency = cfdi_values['currency']
+        base_lines = cfdi_values['base_lines']
+
+        self._prefill_base_lines_with_regular_taxes_data(base_lines)
+        self._prefill_base_lines_with_local_taxes_data(base_lines)
+
+        taxes_amounts_mapping = defaultdict(lambda: {
+            'current_raw_tax_amount_currency': 0.0,
+            'expected_tax_amount_currency': 0.0,
+            'tax_values_list': [],
+        })
+
+        for base_line in base_lines:
+            l10n_mx_cfdi_values = base_line['l10n_mx_cfdi_values']
+            for tax_list in (l10n_mx_cfdi_values['retenciones_list'], l10n_mx_cfdi_values['traslados_list']):
+                for tax_values in tax_list:
+                    tax_values['raw_importe'] = float_round(
+                        tax_values['raw_importe'],
+                        precision_digits=6,
+                    )
+                    tax_values['raw_base'] = float_round(
+                        tax_values['raw_base'],
+                        precision_digits=6,
+                    )
+                    taxes_amounts_mapping[tax_values['_grouping_key']]['current_raw_tax_amount_currency'] += tax_values['raw_importe']
+                    taxes_amounts_mapping[tax_values['_grouping_key']]['tax_values_list'].append(tax_values)
+
+        for base_line in base_lines:
+            for tax_data in base_line['tax_details']['taxes_data']:
+                grouping_key = tax_data['l10n_mx_tax_grouping_key']
+                if grouping_key in taxes_amounts_mapping:
+                    # Same sign convention as 'raw_importe': withholding amounts are reported as positive values.
+                    sign = -1 if grouping_key['is_withholding'] else 1
+                    taxes_amounts_mapping[grouping_key]['expected_tax_amount_currency'] += sign * tax_data['tax_amount_currency']
+
+        for grouping_key, tax_values in taxes_amounts_mapping.items():
+            current_raw_tax_amount_currency = tax_values['current_raw_tax_amount_currency']
+            current_tax_amount_currency = currency.round(current_raw_tax_amount_currency)
+            expected_tax_amount_currency = tax_values['expected_tax_amount_currency']
+            delta = currency.round(expected_tax_amount_currency - current_tax_amount_currency)
+            if currency.is_zero(delta):
+                continue
+
+            # Suppose total_excluded = 12.13 & raw_total_excluded = 12.12345
+            # We don't want to distribute 0.01 because raw_total_excluded will be
+            # equal to 12.13345 which is greater than 12.13.
+            delta_raw_tax_amount_currency = AccountTax._get_delta_amount_to_reach_target(
+                expected_tax_amount_currency,
+                currency,
+                current_raw_tax_amount_currency,
+                6,
+            )
+
+            tax_values_list = tax_values['tax_values_list']
+            target_factors = [
+                {
+                    'factor': tax_values['raw_importe'],
+                    'tax_values': tax_values,
+                }
+                for tax_values in tax_values_list
+            ]
+            amounts_to_distribute = AccountTax._distribute_delta_amount_smoothly(
+                precision_digits=6,
+                delta_amount=delta_raw_tax_amount_currency,
+                target_factors=target_factors,
+            )
+            for target_factor, amount_to_distribute in zip(target_factors, amounts_to_distribute):
+                tax_values = target_factor['tax_values']
+                tax_values['raw_importe'] += amount_to_distribute
+
+            if grouping_key['tipo_factor'] != 'Tasa' or not grouping_key['tasa_o_cuota']:
+                continue
+
+            for tax_values in tax_values_list:
+                raw_base_amount_currency = tax_values['raw_base']
+                raw_tax_amount_currency = tax_values['raw_importe']
+
+                tax_rate = tax_values['tasa_o_cuota']
+                delta_raw_base_amount_currency = AccountTax._get_delta_amount_to_reach_target(
+                    float_round(raw_tax_amount_currency / tax_rate, precision_digits=6),
+                    None,
+                    raw_base_amount_currency,
+                    6,
+                    target_amount_precision_digits=6,
+                )
+                if float_is_zero(delta_raw_base_amount_currency, precision_digits=6):
+                    continue
+
+                tax_values['raw_base'] += delta_raw_base_amount_currency
+
+    @api.model
+    def _prefill_base_lines_with_cfdi_values(self, cfdi_values, base_lines, global_invoice=False, is_refund_gi=False):
+        for base_line in base_lines:
+            base_line['l10n_mx_cfdi_values'] = {}
+
+        self._add_cfdi_conceptos_importe_and_descuento(cfdi_values)
+
         for base_line in base_lines:
             tax_details = base_line['tax_details']
             product = base_line['product_id']
             quantity = base_line['quantity']
-            uom = base_line['uom_id']
-            discount_amount = base_line['raw_gross_price_subtotal'] - tax_details['raw_total_excluded_currency']
 
-            base_line_cfdi_values = base_line['l10n_mx_cfdi_values'] = {
-                'document_name': base_line.get('document_name'),
-                'objeto_imp': base_line['tax_objected'],
-                'ieps_breakdown': base_line['ieps_breakdown'],
-                'no_identificacion': product.default_code,
-                'cuenta_predial': product.l10n_mx_edi_predial_account,
+            base_line_cfdi_values = base_line['l10n_mx_cfdi_values']
+            base_line_cfdi_values.update({
                 'cantidad': quantity,
-                'unidad': (uom.name or '').upper(),
-                'descuento': float_round(discount_amount, precision_digits=6),
-                'importe': float_round(base_line['raw_gross_price_subtotal'], precision_digits=6),
                 'traslados_list': [],
                 'retenciones_list': [],
-            }
-            if is_refund_gi:
+                'ieps_breakdown': base_line['ieps_breakdown'],
+                'objeto_imp': base_line['tax_objected'],
+            })
+
+            if base_line_cfdi_values['cantidad']:
+                base_line_cfdi_values['valor_unitario'] = base_line_cfdi_values['importe'] / base_line_cfdi_values['cantidad']
+            else:
+                base_line_cfdi_values['valor_unitario'] = 0.0
+
+            if global_invoice:
+                base_line_cfdi_values['clave_prod_serv'] = '01010101'
+                base_line_cfdi_values['clave_unidad'] = 'ACT'
+                base_line_cfdi_values['description'] = "Venta"
+                base_line_cfdi_values['no_identificacion'] = base_line['_document_name']
+                base_line_cfdi_values['cuenta_predial'] = None
+                base_line_cfdi_values['unidad'] = None
+            elif is_refund_gi:
                 base_line_cfdi_values['clave_prod_serv'] = '84111506'
                 base_line_cfdi_values['clave_unidad'] = 'ACT'
-                base_line_cfdi_values['description'] = "Devoluciones, descuentos o bonificaciones"
+                base_line_cfdi_values['description'] = base_line['name']
+                base_line_cfdi_values['no_identificacion'] = product.default_code
+                base_line_cfdi_values['cuenta_predial'] = product.l10n_mx_edi_predial_account
+                base_line_cfdi_values['unidad'] = (base_line['uom_id'].name or '').upper()
             else:
                 base_line_cfdi_values['clave_prod_serv'] = base_line.get('product_unspsc_code') or product.unspsc_code_id.code
-                base_line_cfdi_values['clave_unidad'] = base_line.get('uom_unspsc_code') or uom.unspsc_code_id.code
+                base_line_cfdi_values['clave_unidad'] = base_line.get('uom_unspsc_code') or base_line['uom_id'].unspsc_code_id.code
                 base_line_cfdi_values['description'] = base_line['name']
+                base_line_cfdi_values['no_identificacion'] = product.default_code
+                base_line_cfdi_values['cuenta_predial'] = product.l10n_mx_edi_predial_account
+                base_line_cfdi_values['unidad'] = (base_line['uom_id'].name or '').upper()
 
             for tax_data in tax_details['taxes_data']:
                 tax = tax_data['tax']
@@ -995,117 +1340,172 @@ class L10n_Mx_EdiDocument(models.Model):
                     tax_grouping_key['tasa_o_cuota'] = None
 
                 if local_tax_name:
-                    tax_grouping_key['tasade'] = tax_grouping_key['tasa_o_cuota'] * 100.0
+                    if tax.amount_type in ('fixed', 'code'):
+                        tax_grouping_key['tasade'] = tax_grouping_key['tasa_o_cuota']
+                    else:
+                        tax_grouping_key['tasade'] = tax_grouping_key['tasa_o_cuota'] * 100.0
                 else:
                     tax_grouping_key['tasade'] = None
 
-        # Tax details per line.
-        def grouping_function_base_line_tax_details(base_line, tax_data):
-            return tax_data and tax_data['l10n_mx_tax_grouping_key']
+                tax_data['l10n_mx_tax_grouping_key'] = frozendict(tax_data['l10n_mx_tax_grouping_key'])
 
-        base_lines_aggregated_values = AccountTax._aggregate_base_lines_tax_details(base_lines, grouping_function_base_line_tax_details)
-        cfdi_values['conceptos_list'] = base_line_cfdi_values_list = []
-        all_tax_details_amounts = {
-            'retenciones_mapping': defaultdict(lambda: {
-                'base': 0.0,
-                'importe': 0.0,
-            }),
-            'retenciones_reduced_mapping': defaultdict(lambda: {
-                'base': 0.0,
-                'importe': 0.0,
-            }),
-            'traslados_mapping': defaultdict(lambda: {
-                'base': 0.0,
-                'importe': 0.0,
-            }),
-            'local_traslados_mapping': defaultdict(lambda: {
-                'base': 0.0,
-                'importe': 0.0,
-            }),
-            'local_retenciones_mapping': defaultdict(lambda: {
-                'base': 0.0,
-                'importe': 0.0,
-            }),
-        }
+    @api.model
+    def _regular_tax_data_per_base_line_grouping_function(self, base_line, tax_data):
+        if not tax_data or tax_data['l10n_mx_tax_grouping_key']['local_tax_name']:
+            return
+
+        return tax_data['l10n_mx_tax_grouping_key']
+
+    @api.model
+    def _prefill_base_lines_with_regular_taxes_data(self, base_lines):
+        AccountTax = self.env['account.tax']
+        base_lines_aggregated_values = AccountTax._aggregate_base_lines_tax_details(base_lines, self._regular_tax_data_per_base_line_grouping_function)
         for base_line, aggregated_values in base_lines_aggregated_values:
-            base_line_cfdi_values = base_line['l10n_mx_cfdi_values']
-            product = base_line['product_id']
-
-            # Taxes
+            l10n_mx_cfdi_values = base_line['l10n_mx_cfdi_values']
+            l10n_mx_cfdi_values['retenciones_list'] = []
+            l10n_mx_cfdi_values['traslados_list'] = []
             for grouping_key, values in aggregated_values.items():
                 if not grouping_key:
                     continue
 
                 is_withholding = grouping_key['is_withholding']
-                is_local_tax = grouping_key['local_tax_name']
-
                 tax_values = {
-                    'importe': float_round(values['raw_tax_amount_currency'] * (-1 if is_withholding else 1), precision_digits=6),
+                    '_grouping_key': grouping_key,
                     'impuesto': grouping_key['impuesto'],
                     'tipo_factor': grouping_key['tipo_factor'],
                     'tasa_o_cuota': grouping_key['tasa_o_cuota'],
+                    'raw_importe': values['raw_tax_amount_currency'] * (-1 if is_withholding else 1),
                 }
 
                 if grouping_key['tipo_factor'] == 'Cuota':
                     if grouping_key['scale_from_quantity']:
-                        tax_values['base'] = float_round(base_line['quantity'], precision_digits=6)
-                    elif product[grouping_key['product_field']]:
-                        tax_values['base'] = float_round(product[grouping_key['product_field']], precision_digits=6)
+                        tax_values['raw_base'] = base_line['quantity']
+                    elif grouping_key['product_field']:
+                        tax_values['raw_base'] = base_line['product_id'][grouping_key['product_field']]
                     else:
-                        tax_values['base'] = 0.0
+                        tax_values['raw_base'] = 0.0
                 else:
-                    tax_values['base'] = float_round(values['raw_base_amount_currency'], precision_digits=6)
-                    if float_is_zero(tax_values['base'], precision_digits=6):
+                    tax_values['raw_base'] = values['raw_base_amount_currency']
+                    if float_is_zero(tax_values['raw_base'], precision_digits=6):
                         tax_values['base'] = 0.000001
 
-                removal_needed = (
-                    # No tax breakdown:
-                    base_line_cfdi_values['objeto_imp'] in ('01', '03', '04', '05')
-                    # No IEPS tax breakdown:
-                    or (not base_line_cfdi_values['ieps_breakdown'] and tax_values['impuesto'] == '003')
-                )
-                if is_local_tax:
-                    tax_details_amounts = all_tax_details_amounts[f"local_{'retenciones' if is_withholding else 'traslados'}_mapping"][grouping_key]
-                    tax_details_amounts['base'] += tax_values['base']
-                    tax_details_amounts['importe'] += tax_values['importe']
-                elif removal_needed:
-                    base_line_cfdi_values['importe'] += float_round(values['raw_tax_amount_currency'], precision_digits=6)
-                else:
-                    target_list = 'retenciones_list' if is_withholding else 'traslados_list'
-                    base_line_cfdi_values[target_list].append(tax_values)
-                    target_list = 'retenciones_mapping' if is_withholding else 'traslados_mapping'
-                    tax_details_amounts = all_tax_details_amounts[target_list][grouping_key]
-                    tax_details_amounts['base'] += tax_values['base']
-                    tax_details_amounts['importe'] += tax_values['importe']
+                target_list = 'retenciones_list' if is_withholding else 'traslados_list'
+                l10n_mx_cfdi_values[target_list].append(tax_values)
 
-                    if is_withholding:
-                        tax_details_amounts = all_tax_details_amounts['retenciones_reduced_mapping'][grouping_key]
-                        tax_details_amounts['base'] += tax_values['base']
-                        tax_details_amounts['importe'] += tax_values['importe']
+    @api.model
+    def _local_tax_data_per_base_line_grouping_function(self, base_line, tax_data):
+        if not tax_data or not tax_data['l10n_mx_tax_grouping_key']['local_tax_name']:
+            return
 
-            if base_line_cfdi_values['cantidad']:
-                base_line_cfdi_values['valor_unitario'] = base_line_cfdi_values['importe'] / base_line_cfdi_values['cantidad']
-            else:
-                base_line_cfdi_values['valor_unitario'] = 0.0
+        grouping_key = dict(tax_data['l10n_mx_tax_grouping_key'])
+        if tax_data['tax'].amount_type in ('fixed', 'code'):
+            grouping_key['tasade'] = grouping_key['tasa_o_cuota']
+        else:
+            grouping_key['tasade'] = grouping_key['tasa_o_cuota'] * 100.0
 
-            base_line_cfdi_values_list.append(base_line_cfdi_values)
+        return grouping_key
 
-        # Global tax details.
-        for mapping_key, mapping_value in all_tax_details_amounts.items():
-            list_key = mapping_key.replace('mapping', 'list')
-            cfdi_values[list_key] = [
-                {
-                    **key,
-                    'base': currency.round(values['base']),
-                    'importe': currency.round(values['importe']),
+    @api.model
+    def _prefill_base_lines_with_local_taxes_data(self, base_lines):
+        base_lines_aggregated_values = self.env['account.tax']._aggregate_base_lines_tax_details(base_lines, self._local_tax_data_per_base_line_grouping_function)
+        for base_line, aggregated_values in base_lines_aggregated_values:
+            l10n_mx_cfdi_values = base_line['l10n_mx_cfdi_values']
+            l10n_mx_cfdi_values['local_retenciones_list'] = []
+            l10n_mx_cfdi_values['local_traslados_list'] = []
+            for grouping_key, values in aggregated_values.items():
+                if not grouping_key:
+                    continue
+
+                is_withholding = grouping_key['is_withholding']
+                tax_values = {
+                    '_grouping_key': grouping_key,
+                    'local_tax_name': grouping_key['local_tax_name'],
+                    'tasade': grouping_key['tasade'],
+                    'impuesto': grouping_key['impuesto'],
+                    'tipo_factor': grouping_key['tipo_factor'],
+                    'tasa_o_cuota': grouping_key['tasa_o_cuota'],
+                    'raw_importe': values['tax_amount_currency'] * (-1 if is_withholding else 1),
+                    'raw_base': values['base_amount_currency'],
                 }
-                for key, values in mapping_value.items()
-            ]
 
-        # Global amounts.
-        cfdi_values['descuento'] = currency.round(sum(x['descuento'] for x in base_line_cfdi_values_list))
-        cfdi_values['subtotal'] = currency.round(sum(x['importe'] for x in base_line_cfdi_values_list))
-        for target_key, list_key in (
+                if grouping_key['tipo_factor'] == 'Cuota':
+                    if grouping_key['scale_from_quantity']:
+                        tax_values['raw_base'] = base_line['quantity']
+                    elif grouping_key['product_field']:
+                        tax_values['raw_base'] = base_line['product_id'][grouping_key['product_field']]
+                    else:
+                        tax_values['raw_base'] = 0.0
+                else:
+                    tax_values['raw_base'] = values['raw_base_amount_currency']
+
+                target_list = 'local_retenciones_list' if grouping_key['is_withholding'] else 'local_traslados_list'
+                l10n_mx_cfdi_values[target_list].append(tax_values)
+
+    @api.model
+    def _prepare_document_taxes_data(self, base_line_cfdi_values_list):
+        results = {
+            'retenciones_list': {},
+            'traslados_list': {},
+            'local_retenciones_list': {},
+            'local_traslados_list': {},
+        }
+        for target_list, aggregated_values in results.items():
+            for base_line_cfdi_values in base_line_cfdi_values_list:
+                for tax_values in base_line_cfdi_values[target_list]:
+                    grouping_key = tax_values['_grouping_key']
+                    if grouping_key not in aggregated_values:
+                        aggregated_values[grouping_key] = {
+                            **tax_values,
+                            'raw_base': 0.0,
+                            'raw_importe': 0.0,
+                        }
+                    aggregated_values[grouping_key]['raw_base'] += tax_values['raw_base']
+                    aggregated_values[grouping_key]['raw_importe'] += tax_values['raw_importe']
+
+        return {k: v.values() for k, v in results.items()}
+
+    @api.model
+    def _add_base_lines_cfdi_values(self, cfdi_values, base_lines, global_invoice=False):
+        """ Add the values about the lines to 'cfdi_values'.
+
+        :param cfdi_values:     The current CFDI values.
+        :param base_lines:      A list of dictionaries representing the lines of the document.
+        :param global_invoice:  Indicate if the document is a global invoice.
+        """
+        AccountTax = self.env['account.tax']
+        currency = cfdi_values['currency']
+        is_refund_gi = cfdi_values['receptor']['uso_cfdi'] == 'G02'
+        cfdi_values['base_lines'] = base_lines
+
+        # Manage tax breakdown.
+        self._dispatch_base_lines_tax_breakdown_taxes(cfdi_values, base_lines)
+
+        # Add 'l10n_mx_cfdi_values' to each base_line.
+        self._prefill_base_lines_with_cfdi_values(cfdi_values, base_lines, global_invoice=global_invoice, is_refund_gi=is_refund_gi)
+
+        # Add '[local_]retenciones_list' / '[local_]traslados_list' to each base_line.
+        # Fill 'base' / 'importe' using 6 decimals.
+        self._add_cfdi_conceptos_traslados_and_retenciones(cfdi_values)
+
+        for target_list in ('retenciones_list', 'traslados_list', 'local_retenciones_list', 'local_traslados_list'):
+            for base_line in base_lines:
+                for tax_values in base_line['l10n_mx_cfdi_values'][target_list]:
+                    # The SAT refuses a Base of zero.
+                    tax_values['base'] = float_round(tax_values['raw_base'], precision_digits=6) or 0.000001
+                    tax_values['importe'] = tax_values['raw_importe']
+
+        # Add '[local_]retenciones_list' / '[local_]traslados_list' for the whole document.
+        # Fill 'base' / 'importe' using 2 decimals.
+        cfdi_values.update(self._prepare_document_taxes_data([x['l10n_mx_cfdi_values'] for x in base_lines]))
+        for target_list in ('retenciones_list', 'traslados_list', 'local_retenciones_list', 'local_traslados_list'):
+            for tax_values in cfdi_values[target_list]:
+                tax_values['base'] = currency.round(tax_values['raw_base'])
+                tax_values['importe'] = currency.round(tax_values['raw_importe'])
+        cfdi_values['retenciones_reduced_list'] = cfdi_values['retenciones_list']
+
+        # Add 'total[_local]_impuestos_trasladados' / 'total[_local]_impuestos_retenidos'.
+        # Fill 'base' / 'importe' using 2 decimals.
+        for target_sum, target_list in (
             ('total_impuestos_trasladados', 'traslados_list'),
             ('total_local_impuestos_trasladados', 'local_traslados_list'),
             ('total_impuestos_retenidos', 'retenciones_list'),
@@ -1113,82 +1513,40 @@ class L10n_Mx_EdiDocument(models.Model):
         ):
             tax_amounts = [
                 x['importe']
-                for x in cfdi_values[list_key]
+                for x in cfdi_values[target_list]
                 if x.get('tipo_factor') != 'Exento'
             ]
-            cfdi_values[target_key] = sum(tax_amounts)
-            cfdi_values[f'need_{target_key}'] = bool(tax_amounts)
-        cfdi_values['total'] = (
-            cfdi_values['subtotal']
-            - cfdi_values['descuento']
-            + cfdi_values['total_impuestos_trasladados']
-            + cfdi_values['total_local_impuestos_trasladados']
-            - cfdi_values['total_impuestos_retenidos']
-            - cfdi_values['total_local_impuestos_retenidos']
-        )
+            cfdi_values[target_sum] = sum(tax_amounts)
+            cfdi_values[f'need_{target_sum}'] = bool(tax_amounts)
 
-        # Make sure the total of the CFDI is exactly equal to the total of the document.
-        # We put the difference in the discount as mush as possible.
-        # As a last resort, we create a new fake line to make the difference.
-        if not global_invoice:
+        # Add 'conceptos_list'.
+        cfdi_values['conceptos_list'] = [
+            base_line['l10n_mx_cfdi_values']
+            for base_line in base_lines
+        ]
+        # Document's 'descuento'.
+        cfdi_values['descuento'] = currency.round(sum(concepto['descuento'] for concepto in cfdi_values['conceptos_list']))
+        cfdi_values['subtotal'] = cfdi_values['descuento']
 
-            def grouping_function_total_amounts(base_line, tax_data):
-                return True
+        # Document's 'subtotal' / 'total'.
+        def grouping_function(base_line, tax_data):
+            return True
 
-            base_lines_aggregated_values = AccountTax._aggregate_base_lines_tax_details(base_lines, grouping_function_total_amounts)
-            values_per_grouping_key = AccountTax._aggregate_base_lines_aggregated_values(base_lines_aggregated_values)
-            expected_total = sum(values['total_excluded_currency'] + values['tax_amount_currency'] for values in values_per_grouping_key.values())
-            if compare_results := currency.compare_amounts(expected_total, cfdi_values['total']):
-                delta = expected_total - cfdi_values['total']
-
-                if compare_results < 0.0:
-                    sorted_base_line_cfdi_values_list = sorted(
-                        base_line_cfdi_values_list,
-                        key=lambda base_line_cfdi_values: (
-                            not bool(base_line_cfdi_values['descuento']),
-                            base_line_cfdi_values['descuento'] - base_line_cfdi_values['importe'],
-                        )
-                    )
-                else:
-                    sorted_base_line_cfdi_values_list = sorted(
-                        base_line_cfdi_values_list,
-                        key=lambda base_line_cfdi_values: -base_line_cfdi_values['descuento'],
-                    )
-
-                biggest_base_line_cfdi_values = sorted_base_line_cfdi_values_list[0]
-                if 0.0 <= biggest_base_line_cfdi_values['descuento'] - delta <= biggest_base_line_cfdi_values['importe']:
-                    # Add it as a discount.
-                    biggest_base_line_cfdi_values['descuento'] -= delta
-                    cfdi_values['descuento'] -= delta
-                    cfdi_values['total'] += delta
-                else:
-                    # New line.
-                    base_line_cfdi_values = {
-                        'document_name': None,
-                        'no_identificacion': "Redondeado",
-                        'cuenta_predial': None,
-                        'cantidad': 1,
-                        'unidad': "UNITS",
-                        'descuento': 0.0,
-                        'importe': delta,
-                        'valor_unitario': delta,
-                        'clave_prod_serv': '84111506',
-                        'clave_unidad': 'ACT',
-                        'description': "Redondeado",
-                        'objeto_imp': '01',
-                        'traslados_list': [],
-                        'retenciones_list': [],
-                    }
-                    base_line_cfdi_values_list.append(base_line_cfdi_values)
+        base_lines_aggregated_values = AccountTax._aggregate_base_lines_tax_details(base_lines, grouping_function)
+        values_per_grouping_key = AccountTax._aggregate_base_lines_aggregated_values(base_lines_aggregated_values)
+        cfdi_values['total'] = 0.0
+        for values in values_per_grouping_key.values():
+            cfdi_values['subtotal'] += values['total_excluded_currency']
+            cfdi_values['total'] += values['total_excluded_currency'] + values['tax_amount_currency']
 
         # Cleanup attributes for Exento taxes/descuento.
         if currency.is_zero(cfdi_values['descuento']):
             cfdi_values['descuento'] = None
-        for base_line_cfdi_values in base_line_cfdi_values_list:
-            if currency.is_zero(base_line_cfdi_values['descuento']):
-                base_line_cfdi_values['descuento'] = None
+        for concepto in cfdi_values['conceptos_list']:
+            if float_is_zero(concepto['descuento'], precision_digits=6):
+                concepto['descuento'] = None
             for key in ('traslados_list', 'retenciones_list'):
-                for tax_values in base_line_cfdi_values[key]:
+                for tax_values in concepto[key]:
                     if tax_values['tipo_factor'] == 'Exento':
                         tax_values['importe'] = None
         for key in ('retenciones_list', 'traslados_list', 'local_retenciones_list', 'local_traslados_list'):
@@ -1258,25 +1616,18 @@ class L10n_Mx_EdiDocument(models.Model):
     # -------------------------------------------------------------------------
 
     @api.model
-    def _get_global_invoice_cfdi_sequence(self, company):
+    def _get_global_invoice_cfdi_sequence(self, company, create_if_missing=True):
         """ Get or create the ir.sequence to be used to get the global invoice document name.
 
-        :param company: The company owning the sequence.
-        :return:        An ir.sequence record.
+        :param company:             The company owning the sequence.
+        :param create_if_missing:   Create the sequence if not exists yet.
+        :return:                    An ir.sequence record.
         """
-        code = 'l10n_mx_global_invoice_cfdi'
-        sequence = self.env['ir.sequence'].sudo().search([('code', '=', code), ('company_id', '=', company.id)], limit=1)
-        if not sequence:
-            sequence = self.env['ir.sequence'].sudo().create({
-                'name': f"Global Invoice CFDI ({company.name})",
-                'code': code,
-                'company_id': company.id,
-                'prefix': 'GINV/',
-                'implementation': 'standard',
-                'use_date_range': True,
-                'padding': 5,
-            })
-        return sequence
+        sequence = company.l10n_mx_edi_global_invoice_sequence_id
+        if sequence:
+            return sequence
+        if not sequence and create_if_missing:
+            return company._create_l10n_mx_edi_global_invoice_sequence()
 
     @api.model
     def _consume_global_invoice_cfdi_sequence(self, sequence, number_next):
@@ -1286,7 +1637,7 @@ class L10n_Mx_EdiDocument(models.Model):
         :param number_next:     The consumed number.
         :return:
         """
-        sequence.number_next = number_next + 1
+        sequence.sudo().number_next = number_next + 1
         sequence.flush_recordset(fnames=['number_next'])
 
     @api.model
@@ -1299,31 +1650,70 @@ class L10n_Mx_EdiDocument(models.Model):
         :param periodicity:     The periodicity. Default is '04'. See 'GLOBAL_INVOICE_PERIODICITY_DEFAULT_VALUES'.
         :param origin:          The origin of the CFDI when creating a replacement.
         """
-
-        def add_or_none(results, tax_values, key):
-            """ Little helper to add an amount by taking care of keeping the None value (for example for 'importe' value).
-            For some taxes, we don't want to see this attribute (e.g. Exento). So the idea is to keep the original value
-            as None until we found a tax having a not None 'importe' amount.
-
-            :param results:     The results in which we need to add the 'importe' amount.
-            :param tax_values:  A dictionary containing the 'importe' amount of the tax.
-            :param key:         The key to access the results.
-            """
-            if tax_values[key] is not None:
-                results[key] = results[key] or 0.0
-                results[key] += tax_values[key]
+        AccountTax = self.env['account.tax']
 
         currency = cfdi_lines[0]['currency_id']
+        rates = []
+        if currency.name != 'MXN':
+            parents = set()
+            for line in cfdi_lines:
+                if line['rate'] and line['document_name'] not in parents:
+                    parents.add(line['document_name'])
+                    rates.append(1 / line['rate'])
+        rate = sum(rates) / len(rates) if rates else None
 
+        cfdi_values['is_global'] = True
         self._add_base_cfdi_values(cfdi_values)
         self._add_currency_cfdi_values(cfdi_values, currency)
         self._add_document_origin_cfdi_values(cfdi_values, origin)
         self._add_customer_cfdi_values(cfdi_values, to_public=True)
-        self._add_tax_objected_cfdi_values(cfdi_values, cfdi_lines)
-        self._add_base_lines_cfdi_values(cfdi_values, cfdi_lines, global_invoice=True)
+
+        # Group lines per document_name / tax_ids.
+        def grouping_function(base_line, tax_data):
+            return {
+                'tax_ids': base_line['tax_ids'],
+                '_document_name': base_line['document_name'],
+            }
+
+        new_base_lines = []
+        base_lines_aggregated_values = AccountTax._aggregate_base_lines_tax_details(cfdi_lines, grouping_function)
+        values_per_grouping_key = AccountTax._aggregate_base_lines_aggregated_values(base_lines_aggregated_values)
+        for grouping_key, values in values_per_grouping_key.items():
+            aggregated_base_lines = [
+                base_line
+                for base_line, _taxes_data in values['base_line_x_taxes_data']
+            ]
+            aggregated_tax_details = None
+            for base_line in aggregated_base_lines:
+                if aggregated_tax_details:
+                    aggregated_tax_details = AccountTax._merge_tax_details(
+                        tax_details_1=aggregated_tax_details,
+                        tax_details_2=base_line['tax_details'],
+                    )
+                else:
+                    aggregated_tax_details = base_line['tax_details']
+            new_base_line = AccountTax._prepare_base_line_for_taxes_computation(
+                None,
+                tax_ids=grouping_key['tax_ids'],
+                price_unit=sum(
+                    base_line['price_unit'] * (1 - (base_line['discount'] / 100.0)) * base_line['quantity']
+                    for base_line in aggregated_base_lines
+                ),
+                quantity=1.0,
+                currency_id=currency,
+                rate=rate or 1.0,
+                tax_details=aggregated_tax_details,
+                _document_name=grouping_key['_document_name'],
+            )
+            new_base_lines.append(new_base_line)
+
+        self._add_tax_objected_cfdi_values(cfdi_values, new_base_lines)
+        self._add_base_lines_cfdi_values(cfdi_values, new_base_lines, global_invoice=True)
 
         # Sequence:
-        sequence = self._get_global_invoice_cfdi_sequence(cfdi_values['root_company'])
+        sequence = self._get_global_invoice_cfdi_sequence(cfdi_values['company'], create_if_missing=False)
+        if not sequence:
+            sequence = self._get_global_invoice_cfdi_sequence(cfdi_values['root_company'])
         cfdi_date = fields.Date.context_today(self)
         str_date = fields.Date.to_string(cfdi_date)
         folio = str(sequence.number_next)
@@ -1337,20 +1727,12 @@ class L10n_Mx_EdiDocument(models.Model):
         else:
             periodicity_month = month
 
-        rates = []
-        if currency.name != 'MXN':
-            parents = set()
-            for line in cfdi_lines:
-                if line['rate'] and line['document_name'] not in parents:
-                    parents.add(line['document_name'])
-                    rates.append(1 / line['rate'])
-
         cfdi_values.update({
             'sequence': sequence,
             'folio': folio,
             'serie': serie,
             'fecha': cfdi_date.strftime(CFDI_DATE_FORMAT),
-            'tipo_cambio': sum(rates) / len(rates) if rates else None,
+            'tipo_cambio': rate,
             'information_global': {
                 'periodicidad': periodicity,
                 'meses': str(periodicity_month).rjust(2, '0'),
@@ -1359,76 +1741,6 @@ class L10n_Mx_EdiDocument(models.Model):
             'condiciones_de_pago': None,
             'tipo_de_comprobante': 'I',
         })
-
-        # Aggregated lines by pair <source document, taxes> and remove the discounts.
-
-        conceptos_map = defaultdict(lambda: {
-            'clave_prod_serv': '01010101',
-            'cantidad': 1,
-            'clave_unidad': "ACT",
-            'unidad': None,
-            'cuenta_predial': None,
-            'description': "Venta",
-            'descuento': None,
-            'importe': 0.0,
-            'traslados_list': defaultdict(lambda: {'base': 0.0, 'importe': None}),
-            'retenciones_list': defaultdict(lambda: {'base': 0.0, 'importe': None}),
-        })
-
-        for concepto in cfdi_values['conceptos_list']:
-            transferred_values_map = defaultdict(lambda: {'base': 0.0, 'importe': None})
-            withholding_values_map = defaultdict(lambda: {'base': 0.0, 'importe': None})
-
-            for result_dict, list_key in (
-                (withholding_values_map, 'retenciones_list'),
-                (transferred_values_map, 'traslados_list'),
-            ):
-                for tax_values in concepto[list_key]:
-                    tax_key = frozendict({
-                        'impuesto': tax_values['impuesto'],
-                        'tipo_factor': tax_values['tipo_factor'],
-                        'tasa_o_cuota': tax_values['tasa_o_cuota']
-                    })
-                    result_dict[tax_key]['base'] += tax_values['base']
-                    add_or_none(result_dict[tax_key], tax_values, 'importe')
-
-            # Build the grouping key for taxes.
-            # This key decide if two lines belonging to the same document could be aggregated together regarding
-            # the amounts or not.
-            key = frozendict({
-                'document_name': concepto['document_name'],
-                'traslados_list': frozenset(transferred_values_map.keys()),
-                'retenciones_list': frozenset(withholding_values_map.keys()),
-            })
-            new_concepto = conceptos_map[key]
-            new_concepto['no_identificacion'] = key['document_name']
-            new_concepto['objeto_imp'] = concepto['objeto_imp']
-            new_concepto['importe'] += (concepto['importe'] or 0.0) - (concepto['descuento'] or 0.0)
-
-            # Aggregate Taxes.
-            for tax_result_dict, list_key in (
-                (withholding_values_map, 'retenciones_list'),
-                (transferred_values_map, 'traslados_list'),
-            ):
-                for tax_key, tax_amounts in tax_result_dict.items():
-                    for amount_key in tax_amounts:
-                        add_or_none(new_concepto[list_key][tax_key], tax_amounts, amount_key)
-
-        # Append lines.
-        new_concepto_list = []
-        for new_concepto in conceptos_map.values():
-            new_concepto['valor_unitario'] = new_concepto['importe']
-            for list_key in ('traslados_list', 'retenciones_list'):
-                for tax_key, tax_amounts in new_concepto[list_key].items():
-                    tax_amounts.update(tax_key)
-                new_concepto[list_key] = new_concepto[list_key].values()
-
-            new_concepto_list.append(new_concepto)
-        cfdi_values['conceptos_list'] = new_concepto_list
-
-        # Remove the global discount.
-        cfdi_values['subtotal'] -= (cfdi_values['descuento'] or 0.0)
-        cfdi_values['descuento'] = None
 
     # -------------------------------------------------------------------------
     # CFDI: PACs
@@ -1735,7 +2047,7 @@ class L10n_Mx_EdiDocument(models.Model):
                 data=payload,
                 headers=headers,
                 verify=True,
-                timeout=20,
+                timeout=(20, 120),
             )
         except requests.exceptions.RequestException as req_e:
             return {'status': 'error', 'message': str(req_e)}
@@ -1876,7 +2188,7 @@ Content-Disposition: form-data; name="xml"; filename="xml"
         :return                     The newly created or updated document.
         """
         def create_attachment(attachment_values):
-            return self.env['ir.attachment'].create({
+            return self.env['ir.attachment'].with_context(clean_context(self.env.context)).with_user(SUPERUSER_ID).create({
                 **attachment_values,
                 'res_model': records._name,
                 'res_id': records.id if len(records) == 1 else None,
@@ -1922,11 +2234,12 @@ Content-Disposition: form-data; name="xml"; filename="xml"
                 'datetime': today,
             })
 
-            # During Global Invoice creation, this method is called from an empty recordset `records=self.env['l10n_mx_edi.document']`.
-            # In that case we want the attachment res_id to be the newly created document.
-            result_attachment = result_document.attachment_id
-            if result_attachment.res_model == result_document._name and not result_attachment.res_id:
-                result_attachment.res_id = result_document.id
+        # During Global Invoice creation, this method is called from an empty recordset `records=self.env['l10n_mx_edi.document']`.
+        # In that case we want the attachment res_id to be the newly created document.
+        # sudo because attachment made by SUPERUSER requires group_system to modify
+        result_attachment = result_document.attachment_id
+        if result_attachment.res_model == result_document._name and not result_attachment.res_id:
+            result_attachment.with_user(SUPERUSER_ID).res_id = result_document.id
 
         return result_document
 
@@ -2126,6 +2439,7 @@ Content-Disposition: form-data; name="xml"; filename="xml"
             'uuid': get_value(tfd_node, 'UUID'),
             'supplier_rfc': get_value(emisor_node, 'Rfc'),
             'customer_rfc': get_value(receptor_node, 'Rfc'),
+            'pat_rfc': get_value(tfd_node, 'RfcProvCertif'),
             'amount_total': get_value(cfdi_node, 'Total'),
             'cfdi_node': cfdi_node,
             'usage': get_value(receptor_node, 'UsoCFDI'),
@@ -2200,6 +2514,34 @@ Content-Disposition: form-data; name="xml"; filename="xml"
             if self._can_commit():
                 self.env.cr.commit()
             return
+
+        # This fix has updated the python code and "l10n_mx_edi.payment20" template.
+        # Both changes depend on each other and if the template is not updated, the payment
+        # CFDI can be rejected with the following error: [Code : CRP20274]
+        # This dirty fix applies the required changes in the template if not updated.
+        if qweb_template == 'l10n_mx_edi.payment20':
+            view = self.sudo().env.ref(qweb_template)
+            arch = view.arch
+            to_update = False
+
+            old_attrs = (
+                "t-att-BaseDR=\"invoice_values['format_float'](tax_values['base'])\"",
+                "t-att-ImporteDR=\"invoice_values['format_float'](tax_values['importe'])\"",
+                "t-att-BaseP=\"format_float(tax_values['base'])\"",
+                "t-att-ImporteP=\"format_float(tax_values['importe'])\"",
+            )
+            new_attrs = (
+                "t-att-BaseDR=\"invoice_values['format_float'](tax_values['base'], precision=6)\"",
+                "t-att-ImporteDR=\"invoice_values['format_float'](tax_values['importe'], precision=6)\"",
+                "t-att-BaseP=\"format_float(tax_values['base'], precision=6)\"",
+                "t-att-ImporteP=\"format_float(tax_values['importe'], precision=6)\"",
+            )
+            for old, new in zip(old_attrs, new_attrs):
+                if old in view.arch:
+                    arch = arch.replace(old, new)
+                    to_update = True
+            if to_update:
+                view.arch = arch
 
         # == Generate the CFDI ==
         certificate_sudo = cfdi_values['certificate'].sudo()
@@ -2367,6 +2709,7 @@ Content-Disposition: form-data; name="xml"; filename="xml"
             client = Client(wsdl=url, transport=transport)
             response = client.service.Consulta(params)
             fetched_state = response['Estado'] if hasattr(response, 'Estado') else ''
+            fetched_cancel_status = response['EstatusCancelacion'] if hasattr(response, 'EstatusCancelacion') else ''
             # pylint: disable=broad-except
         except Exception as e:
             return {
@@ -2374,7 +2717,11 @@ Content-Disposition: form-data; name="xml"; filename="xml"
                 'value': 'error',
             }
 
-        if fetched_state == 'Vigente':
+        # Documents that are Cancelado con aceptación report as 'valid' during
+        # the 72 hour processing window. Since current code cannot differentiate
+        # between in process and rejected cancellation documents, in-process
+        # cancellation documents should stay 'not_defined'.
+        if fetched_state == 'Vigente' and fetched_cancel_status != 'En proceso':
             return {'value': 'valid'}
         elif fetched_state == 'Cancelado':
             return {'value': 'cancelled'}
@@ -2395,7 +2742,8 @@ Content-Disposition: form-data; name="xml"; filename="xml"
             self.move_id._l10n_mx_edi_cfdi_invoice_update_sat_state(self, sat_state, error=error)
             return True
         elif self.state in ('payment_sent', 'payment_cancel'):
-            self.move_id._l10n_mx_edi_cfdi_payment_update_sat_state(self, sat_state, error=error)
+            if self.move_id:
+                self.move_id._l10n_mx_edi_cfdi_payment_update_sat_state(self, sat_state, error=error)
             return True
         else:
             source_records = self._get_source_records()
@@ -2411,6 +2759,7 @@ Content-Disposition: form-data; name="xml"; filename="xml"
         :param: cadena:         The path to the cadenaoriginal xslt file.
         """
         self.ensure_one()
+        self.sat_state = self.sat_state  # force update write_date - see _fetch_and_update_sat_status
 
         cfdi_infos = self.env['l10n_mx_edi.document']._decode_cfdi_attachment(self.attachment_id.raw)
         if not cfdi_infos:
@@ -2422,7 +2771,11 @@ Content-Disposition: form-data; name="xml"; filename="xml"
             cfdi_infos['amount_total'],
             cfdi_infos['uuid'],
         )
-        self._update_document_sat_state(sat_results['value'], error=sat_results.get('error'))
+
+        if self.sat_state != sat_results['value']:
+            self._update_document_sat_state(sat_results['value'], error=sat_results.get('error'))
+            if sat_results['value'] == 'valid':
+                self._cancel_original_document()
 
         if self._can_commit():
             self.env.cr.commit()
@@ -2492,11 +2845,31 @@ Content-Disposition: form-data; name="xml"; filename="xml"
         :param batch_size:      The maximum size of the batch of documents to process to avoid timeout.
         :param extra_domain:    An optional extra domain to be injected when searching for documents to update.
         """
+        now = fields.Datetime.now()
         domain = self._get_update_sat_status_domain(extra_domain=extra_domain)
-        documents = self.search(domain, limit=batch_size + 1)
 
-        for counter, document in enumerate(documents):
-            if counter == batch_size:
-                self.env.ref('l10n_mx_edi.ir_cron_update_pac_status_invoice')._trigger()
-            else:
-                document._update_sat_state()
+        # 1. Outgoing documents (state != 'invoice_received', checked up to 60 days, re-checked if > 4h ago)
+        out_domain = Domain.AND([domain, [
+            ('state', '!=', 'invoice_received'),
+            ('write_date', '<=', now - timedelta(hours=4)),
+            ('create_date', '>=', now - timedelta(days=60)),
+        ]])
+        documents = self.search(out_domain, limit=batch_size + 1, order='create_date, id')
+
+        # 2. Vendor bills (state == 'invoice_received', checked up to 7 days, re-checked if > 12 hours ago)
+        if len(documents) <= batch_size:  # we want to enter even if we are exactly at the batch size to check if we need to retrigger
+            in_domain = Domain.AND([domain, [
+                ('state', '=', 'invoice_received'),
+                ('write_date', '<=', now - timedelta(hours=12)),
+                ('create_date', '>=', now - timedelta(days=7)),
+            ]])
+            remaining_limit = batch_size + 1 - len(documents)
+            vendor_docs = self.search(in_domain, limit=remaining_limit, order='create_date, id')
+            documents |= vendor_docs
+
+        need_retrigger = len(documents) > batch_size
+        for document in documents[:batch_size]:
+            document._update_sat_state()
+
+        if need_retrigger:
+            self.env.ref('l10n_mx_edi.ir_cron_update_pac_status_invoice')._trigger()

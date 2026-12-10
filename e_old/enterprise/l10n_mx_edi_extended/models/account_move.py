@@ -91,6 +91,35 @@ class AccountMove(models.Model):
         ext_trade_values = cfdi_values['comercio_exterior'] = {}
         if self.l10n_mx_edi_external_trade_type == '02':
 
+            def get_address_values(partner):
+                if partner.country_id.l10n_mx_edi_code == 'MEX':
+                    colony = partner.l10n_mx_edi_colony_code
+                    locality = partner.l10n_mx_edi_locality_id.code
+                    city = partner.city_id.l10n_mx_edi_code
+                # SAT allows to send colony, city and locality as text values for foreign partners
+                else:
+                    colony = partner.l10n_mx_edi_colony
+                    locality = partner.l10n_mx_edi_locality
+                    city = partner.city
+
+                if partner.country_id.l10n_mx_edi_code in ('MEX', 'USA', 'CAN') or partner.state_id.code:
+                    state = partner.state_id.code
+                else:
+                    state = 'NA'
+
+                format_string = cfdi_values['format_string']
+                return {
+                    'calle': partner.street_name,
+                    'numero_exterior': partner.street_number,
+                    'numero_interior': partner.street_number2,
+                    'colonia': format_string(colony, 120),
+                    'localidad': format_string(locality, 120),
+                    'municipio': format_string(city, 120),
+                    'estado': state,
+                    'pais': partner.country_id.l10n_mx_edi_code,
+                    'codigo_postal': partner.zip,
+                }
+
             # Customer.
             customer_values = cfdi_values['receptor']
             customer = customer_values['customer']
@@ -103,15 +132,7 @@ class AccountMove(models.Model):
             ext_trade_values['receptor'] = {
                 **cfdi_values['receptor'],
                 'curp': customer.l10n_mx_edi_curp,
-                'calle': customer.street_name,
-                'numero_exterior': customer.street_number,
-                'numero_interior': customer.street_number2,
-                'colonia': customer.l10n_mx_edi_colony_code,
-                'localidad': customer.l10n_mx_edi_locality_id.code,
-                'municipio': customer.city_id.l10n_mx_edi_code,
-                'estado': customer.state_id.code,
-                'pais': customer.country_id.l10n_mx_edi_code,
-                'codigo_postal': customer.zip,
+                **get_address_values(customer),
             }
 
             # Supplier.
@@ -152,32 +173,10 @@ class AccountMove(models.Model):
                 else:
                     shipping_vat = None
 
-                if shipping.country_id.l10n_mx_edi_code == 'MEX':
-                    colony = shipping.l10n_mx_edi_colony_code
-                    locality = shipping.l10n_mx_edi_locality_id.code
-                    city = shipping.city_id.l10n_mx_edi_code
-                else:
-                    colony = shipping.l10n_mx_edi_colony
-                    locality = shipping.l10n_mx_edi_locality
-                    city = shipping.city
-
-                if shipping.country_id.l10n_mx_edi_code in ('MEX', 'USA', 'CAN') or shipping.state_id.code:
-                    state = shipping.state_id.code
-                else:
-                    state = 'NA'
-
                 ext_trade_values['destinario'] = {
                     'num_reg_id_trib': shipping_vat,
                     'nombre': shipping.name,
-                    'calle': shipping.street_name,
-                    'numero_exterior': shipping.street_number,
-                    'numero_interior': shipping.street_number2,
-                    'colonia': colony,
-                    'localidad': locality,
-                    'municipio': city,
-                    'estado': state,
-                    'pais': shipping.country_id.l10n_mx_edi_code,
-                    'codigo_postal': shipping.zip,
+                    **get_address_values(shipping),
                 }
 
             # Certificate.
@@ -188,7 +187,9 @@ class AccountMove(models.Model):
             mxn = self.env["res.currency"].search([('name', '=', 'MXN')], limit=1)
             usd = self.env["res.currency"].search([('name', '=', 'USD')], limit=1)
             ext_trade_values['tipo_cambio_usd'] = usd._get_conversion_rate(usd, mxn, self.company_id, self.date)
-            if ext_trade_values['tipo_cambio_usd']:
+            if self.currency_id == usd:
+                to_usd_rate = 1.0
+            elif ext_trade_values['tipo_cambio_usd']:
                 to_usd_rate = (cfdi_values['tipo_cambio'] or 1.0) / ext_trade_values['tipo_cambio_usd']
             else:
                 to_usd_rate = 0.0
@@ -215,7 +216,8 @@ class AccountMove(models.Model):
             ext_trade_values['total_usd'] = 0.0
             ext_trade_values['mercancia_list'] = []
             for product, product_values in product_values_map.items():
-                total_usd = usd.round(product_values['total'] * to_usd_rate) if usd else 0.0
+                is_service = product.l10n_mx_edi_umt_aduana_id.l10n_mx_edi_code_aduana == '99' or product.uom_id.unspsc_code_id.code == 'E48'
+                total_usd = usd.round(product_values['total'] * to_usd_rate) if usd and not is_service else 0.0
                 weighted_prices = sum(price_unit * qty for (price_unit, qty) in zip(product_values['price_unit_list'], product_values['quantity_list']))
                 weights = sum(product_values['quantity_list'])
                 if weights != 0:
@@ -224,10 +226,10 @@ class AccountMove(models.Model):
                     amount = sum(product_values['price_unit_list']) / len(product_values['price_unit_list'])
                 ext_trade_values['mercancia_list'].append({
                     'no_identificacion': product.default_code,
-                    'fraccion_arancelaria': product.l10n_mx_edi_tariff_fraction_id.code,
+                    'fraccion_arancelaria': product.l10n_mx_edi_tariff_fraction_id.code if not is_service else None,
                     'cantidad_aduana': sum(product_values['quantity_list']),
                     'unidad_aduana': product.l10n_mx_edi_umt_aduana_id.l10n_mx_edi_code_aduana,
-                    'valor_unitario_udana': float_round(amount * to_usd_rate, precision_digits=6),
+                    'valor_unitario_udana': float_round(amount * to_usd_rate, precision_digits=6) if not is_service else 0.0,
                     'valor_dolares': total_usd,
                 })
                 ext_trade_values['total_usd'] += total_usd

@@ -11,7 +11,7 @@ from odoo.fields import Domain
 from odoo.exceptions import UserError
 from odoo.tools import _, format_list, topological_sort, get_lang, babel_locale_parse
 from odoo.tools.intervals import Intervals
-from odoo.tools.date_utils import sum_intervals, get_timedelta, weeknumber, weekstart, weekend
+from odoo.tools.date_utils import sum_intervals, get_timedelta, weeknumber, weekstart, weekend, parse_date
 from odoo.tools.sql import SQL
 from odoo.addons.resource.models.utils import filter_domain_leaf
 
@@ -54,7 +54,7 @@ class ProjectTask(models.Model):
     @api.model
     def default_get(self, fields):
         result = super().default_get(fields)
-        if self.env.context.get('scale', False) not in ("month", "year"):
+        if not self.env.context.get('use_working_schedule'):
             return result
 
         planned_date_begin = result.get('planned_date_begin', self.env.context.get('planned_date_begin', False))
@@ -347,10 +347,14 @@ class ProjectTask(models.Model):
 
     @api.depends('planned_date_begin', 'depend_on_ids.date_deadline')
     def _compute_dependency_warning(self):
-        if not self._origin or not self.allow_task_dependencies:
+        if not (
+            self._origin
+            and (tasks_with_task_dependencies := self.filtered('allow_task_dependencies'))
+        ):
             self.dependency_warning = False
             return
 
+        (self - tasks_with_task_dependencies).dependency_warning = False
         self.flush_model(['planned_date_begin', 'date_deadline'])
         query = """
             SELECT t1.id,
@@ -366,12 +370,12 @@ class ProjectTask(models.Model):
                AND t2.date_deadline > t1.planned_date_begin
           GROUP BY t1.id
 	    """
-        self.env.cr.execute(query, (tuple(self.ids),))
+        self.env.cr.execute(query, (tuple(tasks_with_task_dependencies.ids),))
         depends_on_names_for_id = {
             group['id']: group['depends_on_names']
             for group in self.env.cr.dictfetchall()
         }
-        for task in self:
+        for task in tasks_with_task_dependencies:
             depends_on_names = depends_on_names_for_id.get(task.id)
             task.dependency_warning = depends_on_names and _(
                 'This task cannot be planned before the following tasks on which it depends: %(task_list)s',
@@ -431,6 +435,13 @@ class ProjectTask(models.Model):
             '&', ("planned_date_begin", "!=", False), ("planned_date_begin", operator, value),
             '&', '&', ("planned_date_begin", "=", False), ("date_deadline", "!=", False), ("date_deadline", operator, value),
         ]
+
+    def copy_data(self, default=None):
+        vals_list = super().copy_data(default)
+        if self.env.context.get('convert_to_template'):
+            for task, vals in zip(self, vals_list):
+                vals['planned_date_begin'] = task.planned_date_begin
+        return vals_list
 
     def write(self, vals):
         compute_default_planned_dates = None
@@ -554,12 +565,12 @@ class ProjectTask(models.Model):
             return additional_users
         start_date = self.env.context.get('gantt_start_date')
         scale = self.env.context.get('gantt_scale')
-        if not (start_date and scale) or any(elem.field_expr == 'user_ids' for elem in Domain(domain).iter_conditions()):
+        if not (start_date and scale):
             return additional_users
         domain = filter_domain_leaf(domain, lambda field: field not in ['planned_date_begin', 'date_deadline', 'state'])
         search_on_comodel = self._search_on_comodel(domain, "user_ids", "res.users")
         if search_on_comodel:
-            return search_on_comodel | self.env.user
+            return search_on_comodel
         start_date = fields.Datetime.from_string(start_date)
         delta = get_timedelta(1, scale)
         domain_expand = (
@@ -568,7 +579,8 @@ class ProjectTask(models.Model):
                 ('date_deadline', '<', start_date + delta)
             ])) & domain
         )
-        return self.search(domain_expand).user_ids.filtered(lambda user: user.active) | self.env.user
+        users = self.env['res.users'].search([('task_ids', 'any', domain_expand), ('share', '=', False), ('active', '=', True)])
+        return users | self.env.user
 
     def _group_expand_user_ids_domain(self, domain_expand):
         project_id = self.env.context.get('default_project_id')
@@ -619,7 +631,7 @@ class ProjectTask(models.Model):
         filters = []
         for dom in domain:
             if len(dom) == 3 and dom[0] == 'date_deadline' and dom[1] == '>=':
-                min_date = dom[2] if isinstance(dom[2], datetime) else datetime.strptime(dom[2], '%Y-%m-%d %H:%M:%S')
+                min_date = dom[2] if isinstance(dom[2], datetime) else parse_date(dom[2], self.env)
                 min_date = min_date - get_timedelta(1, self.env.context.get('gantt_scale'))
                 filters.append((dom[0], dom[1], min_date))
             else:
@@ -627,7 +639,8 @@ class ProjectTask(models.Model):
         return filters
 
     def _get_users_available_work_intervals(self, start_datetime, end_datetime):
-        users_work_intervals, calendar_work_intervals = self.user_ids._get_valid_work_intervals(start_datetime, end_datetime)
+        # Employee calendars can depend on contracts the planner is not allowed to read.
+        users_work_intervals, calendar_work_intervals = self.user_ids.sudo()._get_valid_work_intervals(start_datetime, end_datetime)
         company = self.user_ids.company_id if self.user_ids.company_id.id else self.env.company
         company_work_intervals = calendar_work_intervals.get(company.resource_calendar_id.id, company.resource_calendar_id._work_intervals_batch(start_datetime, end_datetime)[False])
         available_work_intervals = None
@@ -772,6 +785,19 @@ class ProjectTask(models.Model):
         delta_hours = 160 if scale == "year" else 24 / cell_part
 
         sorted_tasks = topological_sort(self._get_dependencies_dict())
+
+        def update_used_intervals(valid_intervals_per_user, intervals, user_ids):
+            used_intervals = Intervals(intervals)
+            if not user_ids:
+                valid_intervals_per_user[False] -= used_intervals
+            else:
+                for user_id in valid_intervals_per_user:
+                    if not user_id:
+                        continue
+
+                    if set(user_id) & set(user_ids):
+                        valid_intervals_per_user[user_id] -= used_intervals
+
         for task in sorted_tasks:
             hours_to_plan = task._get_hours_to_plan()
 
@@ -795,9 +821,10 @@ class ProjectTask(models.Model):
             if user_ids:
                 hours_to_plan /= len(user_ids)
 
+            temp_valid_intervals_per_user = valid_intervals_per_user.copy()
+            used_intervals = []
             while not compute_date_end or hours_to_plan > 0:
-                used_intervals = []
-                for start_date, end_date, _dummy in valid_intervals_per_user[user_ids]:
+                for start_date, end_date, _dummy in temp_valid_intervals_per_user[user_ids]:
                     if first_possible_start_date:
                         if end_date <= first_possible_start_date:
                             continue
@@ -852,7 +879,9 @@ class ProjectTask(models.Model):
                 if fetch_date_end < end_loop:
                     new_fetch_date_end = min(fetch_date_end + relativedelta(months=1), end_loop)
                     valid_intervals_per_user, flex_user_work_hours_per_day, flex_user_work_hours_per_week = self._web_gantt_get_valid_intervals(fetch_date_end, new_fetch_date_end, users, [], True, valid_intervals_per_user)
+                    temp_valid_intervals_per_user = valid_intervals_per_user.copy()
                     fetch_date_end = new_fetch_date_end
+                    update_used_intervals(temp_valid_intervals_per_user, used_intervals, user_ids)
                 else:
                     if 'no_intervals' not in warnings:
                         warnings['no_intervals'] = _("Some tasks weren't planned because the closest available starting date was too far ahead in the future")
@@ -871,21 +900,13 @@ class ProjectTask(models.Model):
             for next_task in task.dependent_ids:
                 first_possible_date_per_task[next_task.id] = max(first_possible_date_per_task.get(next_task.id, compute_date_end), compute_date_end)
 
-            used_intervals = Intervals(used_intervals)
-            if not user_ids:
-                valid_intervals_per_user[False] -= used_intervals
-            else:
-                for user_id in valid_intervals_per_user:
-                    if not user_id:
-                        continue
-
-                    if set(user_id) & set(user_ids):
-                        valid_intervals_per_user[user_id] -= used_intervals
+            update_used_intervals(valid_intervals_per_user, used_intervals, user_ids)
 
         for task in tasks_to_write:
             old_vals_per_task_id[task.id] = {
                 'planned_date_begin': task.planned_date_begin,
                 'date_deadline': task.date_deadline,
+                'allocated_hours': task.allocated_hours,
             }
             task_vals = {
                 'planned_date_begin': tasks_to_write[task]['start'],
@@ -1137,7 +1158,7 @@ class ProjectTask(models.Model):
 
         flex_resources = self.env["resource.resource"].browse(flex_resources_ids)
         flex_resources_work_intervals, hours_per_day, hours_per_week = flex_resources._get_flexible_resource_valid_work_intervals(start_date, end_date)
-        users_work_intervals, calendar_work_intervals = regular_resources_users._get_valid_work_intervals(start_date, end_date)
+        users_work_intervals, calendar_work_intervals = regular_resources_users.sudo()._get_valid_work_intervals(start_date, end_date)
 
         locale = babel_locale_parse(get_lang(self.env).code)
         if flex_resources:
@@ -1229,23 +1250,20 @@ class ProjectTask(models.Model):
         first_possible_start_date_per_candidate,
         last_possible_end_date_per_candidate,
         candidate_duration,
-        move_in_conflicts_users=None
+        move_in_conflicts_users=None  # TODO: remove in master
     ):
         """ this method is used for 2 goals:
             - compute the new dates for a task to plan, users_ids is the task users
             - compute the start and date dates of the buffer for maintain buffer strategy, users_ids is False
             if the 2 tasks have differents users (we follow the company calendar) else the assigned users
         """
-        if move_in_conflicts_users is None:
-            move_in_conflicts_users = set()
-
         intervals = valid_intervals_per_user[users_ids]._items
         intervals_durations = 0
         step = 1 if search_forward else -1
         index = 0 if search_forward else len(intervals) - 1
         used_intervals = []
         compute_start_date, compute_end_date = False, False
-        while users_ids not in move_in_conflicts_users and ((search_forward and index < len(intervals)) or (not search_forward and index >= 0)) and candidate_duration > intervals_durations:
+        while ((search_forward and index < len(intervals)) or (not search_forward and index >= 0)) and candidate_duration > intervals_durations:
             start, end, _dummy = intervals[index]
             index += step
 
@@ -1317,7 +1335,8 @@ class ProjectTask(models.Model):
                     calendar_owner = tuple(self.user_ids.ids) if self.user_ids and self.user_ids == task.user_ids else False
                     seconds_between_tasks = sum_intervals(Intervals([(old_date_deadline.astimezone(utc), task[start_date_field_name].astimezone(utc), self.env['resource.calendar.attendance'])]) & valid_intervals_per_user_for_buffer_computes.get(calendar_owner, Intervals())) * 3600
                     if seconds_between_tasks > 0:
-                        _dummy, buffer_duration, _dummy, buffer_end_date = task._get_new_dates(valid_intervals_per_user, calendar_owner, search_forward, first_possible_start_date_per_candidate, last_possible_end_date_per_candidate, seconds_between_tasks)
+                        base_date = {task.id: compute_end_date}
+                        _dummy, buffer_duration, _dummy, buffer_end_date = task._get_new_dates(valid_intervals_per_user, calendar_owner, search_forward, base_date, last_possible_end_date_per_candidate, seconds_between_tasks)
                         if not buffer_end_date or buffer_duration < seconds_between_tasks:
                             return False
                         first_possible_start_date_per_candidate[task.id] = max(first_possible_start_date_per_candidate[task.id], buffer_end_date)
@@ -1330,7 +1349,8 @@ class ProjectTask(models.Model):
                     seconds_between_tasks = sum_intervals(Intervals([(task[stop_date_field_name].astimezone(utc), old_planned_date_begin.astimezone(utc), self.env['resource.calendar.attendance'])]) & valid_intervals_per_user_for_buffer_computes.get(calendar_owner, Intervals())) * 3600
 
                     if seconds_between_tasks > 0:
-                        _dummy, buffer_duration, buffer_start_date, _dummy = task._get_new_dates(valid_intervals_per_user, calendar_owner, search_forward, first_possible_start_date_per_candidate, last_possible_end_date_per_candidate, seconds_between_tasks)
+                        base_date = {task.id: compute_start_date}
+                        _dummy, buffer_duration, buffer_start_date, _dummy = task._get_new_dates(valid_intervals_per_user, calendar_owner, search_forward, first_possible_start_date_per_candidate, base_date, seconds_between_tasks)
                         if not buffer_start_date or buffer_duration < seconds_between_tasks:
                             return False
                         last_possible_end_date_per_candidate[task.id] = min(last_possible_end_date_per_candidate[task.id], buffer_start_date)
@@ -1366,6 +1386,8 @@ class ProjectTask(models.Model):
 
             old_vals_per_pill_id[self.id]['user_ids'] = old_user_ids or False
 
+        if stop_date_field_name in vals and start_date_field_name not in vals:
+            old_vals_per_pill_id[self.id][start_date_field_name] = self[start_date_field_name]
         result = {
             "errors": [],
             "warnings": [],
@@ -1377,12 +1399,20 @@ class ProjectTask(models.Model):
         valid_intervals_per_user_for_buffer_computes = self._web_gantt_get_valid_intervals_for_buffer(candidates_ids, start_date_field_name, stop_date_field_name, users, consume_buffer)
         self.write(vals)
 
+        if not candidates:
+            return result, old_vals_per_pill_id
+
         if search_forward:
             start_date = self[stop_date_field_name]
             # 53 weeks = 1 year is estimated enough to plan a project (no valid proof)
             end_date = start_date + timedelta(weeks=53)
         else:
-            end_date = self[start_date_field_name]
+            # In the case where we extend the pill thus only change the deadline, the start date of the task before and
+            # after changes will be the same. In that case, the end date should be limited to the latest dependent task.
+            if old_vals_per_pill_id[self.id][start_date_field_name] == self[start_date_field_name]:
+                end_date = max(candidates.mapped(stop_date_field_name))
+            else:
+                end_date = self[start_date_field_name]
             start_date = max(datetime.now(), end_date - timedelta(weeks=53))
             if end_date <= start_date:
                 result["errors"].append("past_error")
@@ -1391,7 +1421,6 @@ class ProjectTask(models.Model):
         valid_intervals_per_user, _dummy, _dummy = candidates._web_gantt_get_valid_intervals(start_date, end_date, users, candidates.ids)
         initial_valid_intervals_per_user = dict(valid_intervals_per_user.items())
 
-        move_in_conflicts_users = set()
         first_possible_start_date_per_candidate, last_possible_end_date_per_candidate = candidates._web_gantt_get_first_and_last_possible_dates(dependency_field_name, dependency_inverted_field_name, search_forward, stop_date_field_name, start_date_field_name)
 
         candidates_moved_with_conflicts = False
@@ -1419,9 +1448,21 @@ class ProjectTask(models.Model):
                 result["errors"].append("no_intervals_error")
                 return result, {}
 
-            used_intervals, intervals_durations, compute_start_date, compute_end_date = candidate._get_new_dates(valid_intervals_per_user, users_ids, search_forward, first_possible_start_date_per_candidate, last_possible_end_date_per_candidate, candidate_duration, move_in_conflicts_users)
+            # When we set the deadline of a main task backwards, we have to determine the end date of its dependent
+            # tasks (candidates). This end date corresponds to the end date of the main task, where we add
+            # the duration of the candidate task and the gap separating it from the main task.
+            if not search_forward and not last_possible_end_date_per_candidate.get(candidate.id):
+                if self.env.company.resource_calendar_id:
+                    gap = self.env.company.resource_calendar_id.get_work_hours_count(old_vals_per_pill_id[self.id][stop_date_field_name], candidate.planned_date_begin)
+                    last_possible_end_date_per_candidate[candidate.id] = (
+                        self.env.company.resource_calendar_id.plan_hours((gap + candidate_duration / 3600),
+                        self[stop_date_field_name]).astimezone(timezone(tz_info)))
+                else:
+                    gap = (candidate.planned_date_begin - old_vals_per_pill_id[self.id][stop_date_field_name]).total_seconds() / 3600
+                    last_possible_end_date_per_candidate[candidate.id] = (self[stop_date_field_name] + relativedelta(hours=gap) + relativedelta(seconds=candidate_duration)).astimezone(timezone(tz_info))
+            used_intervals, intervals_durations, compute_start_date, compute_end_date = candidate._get_new_dates(valid_intervals_per_user, users_ids, search_forward, first_possible_start_date_per_candidate, last_possible_end_date_per_candidate, candidate_duration)
 
-            if users_ids not in move_in_conflicts_users and candidate_duration == intervals_durations and compute_start_date and compute_end_date:
+            if candidate_duration == intervals_durations and compute_start_date and compute_end_date:
                 candidates_passed_initial_deadline = candidates_passed_initial_deadline or (not candidate[start_date_field_name] and compute_end_date > candidate[stop_date_field_name].astimezone(utc))
                 old_planned_date_begin, old_date_deadline = candidate[start_date_field_name], candidate[stop_date_field_name]
                 if candidate._web_gantt_reschedule_write_new_dates(compute_start_date, compute_end_date, start_date_field_name, stop_date_field_name):
@@ -1442,7 +1483,7 @@ class ProjectTask(models.Model):
                     return result, {}
 
                 candidates_moved_with_conflicts = True
-                move_in_conflicts_users.add(users_ids)
+                used_intervals = []
                 final_interval_index = -1 if search_forward else 0
                 ranges = initial_valid_intervals_per_user[users_ids]._items
                 compute_start_date = ranges[final_interval_index][0]
@@ -1583,16 +1624,20 @@ class ProjectTask(models.Model):
             resources = self.env['resource.resource'].search([('user_id', 'in', res_ids), ('company_id', 'in', self.env.companies.ids)], order='create_date')
         # we reverse sort the resources by date to keep the first one created in the dictionary
         # to anticipate the case of a resource added later for the same employee and company
-        user_resource_mapping = {resource.user_id.id: resource.id for resource in resources}
+        user_leaves_mapping = {}
         leaves_mapping = resources._get_unavailable_intervals(start, stop)
-        company_leaves = self.env.company.resource_calendar_id._unavailable_intervals(start.replace(tzinfo=utc), stop.replace(tzinfo=utc))
+        for resource in resources:
+            if resource.user_id.id not in user_leaves_mapping:
+                user_leaves_mapping[resource.user_id.id] = []
+            user_leaves_mapping[resource.user_id.id] += leaves_mapping.get(resource.id, [])
+        company_calendar = self.env.company.resource_calendar_id
+        company_leaves = [] if company_calendar.flexible_hours else company_calendar._unavailable_intervals(start.replace(tzinfo=utc), stop.replace(tzinfo=utc))
 
         cell_dt = timedelta(hours=1) if scale in ['day', 'week'] else timedelta(hours=12)
 
         result = {}
         for user_id in res_ids + [False]:
-            resource_id = user_resource_mapping.get(user_id)
-            calendar = leaves_mapping.get(resource_id, company_leaves)
+            calendar = user_leaves_mapping.get(user_id, company_leaves)
             # remove intervals smaller than a cell, as they will cause half a cell to turn grey
             # ie: when looking at a week, a employee start everyday at 8, so there is a unavailability
             # like: 2019-05-22 20:00 -> 2019-05-23 08:00 which will make the first half of the 23's cell grey
@@ -1726,13 +1771,14 @@ class ProjectTask(models.Model):
                 ('deadline', '>=', date_start),
                 ('deadline', '<=', date_end),
                 ('project_allow_milestones', '=', True),
+                ('project_id.active', '=', True),
             ],
         }
 
     @api.model
     @api.readonly
     def get_all_deadlines(self, date_start, date_end):
-        """ Get all deadlines (milestones and projects) between date_start and date_end.
+        """ Get all active deadlines (milestones and projects) between date_start and date_end.
 
             :param date_start: The start date.
             :param date_end: The end date.
@@ -1740,15 +1786,18 @@ class ProjectTask(models.Model):
             :return: A dictionary with the field_name of tasks as key and list of records.
         """
         results = {}
-        project_id = self.env.context.get('default_project_id', False)
-        # get domains
+        project_ids = [default_id] if (default_id := self.env.context.get('default_project_id')) else False
+        if not project_ids and (task_domain := self.env.context.get('gantt_task_domain')):
+            task_query = self.env['project.task']._search(task_domain)
+            project_ids = task_query.subselect(SQL.identifier(task_query.table, 'project_id'))
+
         result_domains = self._prepare_domains_for_all_deadlines(date_start, date_end)
         project_domain = Domain(result_domains['project'])
         milestone_domain = Domain(result_domains['milestone'])
 
-        if project_id:
-            project_domain &= Domain('id', '=', project_id)
-            milestone_domain &= Domain('project_id', '=', project_id)
+        if project_ids:
+            project_domain &= Domain('id', 'in', project_ids)
+            milestone_domain &= Domain('project_id', 'in', project_ids)
         results['project_id'] = self.env['project.project'].search_read(
             project_domain,
             ['id', 'name', 'date', 'date_start']

@@ -1,13 +1,14 @@
 import { BankRecButtonList } from "../button_list/button_list";
 import { BankRecLineToReconcile } from "../line_to_reconcile/line_to_reconcile";
+import { BankRecReconciledLineName } from "../reconciled_line_name/reconciled_line_name";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { formatMonetary } from "@web/views/fields/formatters";
 import { KanbanRecord } from "@web/views/kanban/kanban_record";
 import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
-import { onWillStart, useState, useRef } from "@odoo/owl";
+import { onWillStart, useEffect, useState, useRef } from "@odoo/owl";
 import { useBankReconciliation } from "../bank_reconciliation_service";
-import { useHotkey } from "@web/core/hotkeys/hotkey_hook";
+import { floatIsZero } from "@web/core/utils/numbers";
 
 export class BankRecStatementLine extends KanbanRecord {
     static template = "account_accountant.BankRecStatementLine";
@@ -15,32 +16,46 @@ export class BankRecStatementLine extends KanbanRecord {
         BankRecLineToReconcile,
         BankRecButtonList,
         DropdownItem,
+        BankRecReconciledLineName,
     };
     static props = [...KanbanRecord.props];
 
     setup() {
-        this.registerHotKeys();
         super.setup();
         this.orm = useService("orm");
         this.ui = useService("ui");
         this.bankReconciliation = useBankReconciliation();
         this.state = useState({
             isUnfolded: false,
+            accountMoveLines: [],
+            linesToReconcile: [],
+            suspenseAccountLine: undefined,
+            reconciledLineName: {},
         });
         this.statementLineRootRef = useRef("root");
         if (this.env.model.config.context?.default_st_line_id === this.props.record.resId) {
             this.state.isUnfolded = true;
             this.bankReconciliation.selectStatementLine(this.props.record);
         }
+        this._updateLinesState();
         onWillStart(async () => {
             this.userCanReview = await user.hasGroup("account.group_account_user");
         });
+        useEffect(
+            () => {
+                this._updateLinesState();
+            },
+            () => [this.recordData.line_ids.records]
+        );
     }
 
     getRecordClasses() {
         let classes = super.getRecordClasses();
         if (this.hasStatementLine === 1) {
             classes += " mt-3";
+        }
+        if (this.isSelected) {
+            classes += " o_bank_rec_statement_line_selected";
         }
         return classes;
     }
@@ -78,23 +93,25 @@ export class BankRecStatementLine extends KanbanRecord {
         this.record.load();
     }
 
-    // -----------------------------------------------------------------------------
-    // EVENT HANDLERS
-    // -----------------------------------------------------------------------------
-
-    registerHotKeys() {
-        const hotKeyOptions = {
-            area: () => this.rootRef.el,
-            allowRepeat: true,
-        };
-        useHotkey("Enter", () => this.unfold(), hotKeyOptions);
-        useHotkey("ArrowRight", () => this.unfold(), hotKeyOptions);
-        useHotkey("ArrowLeft", () => this.fold(), hotKeyOptions);
+    async undoReconciliation() {
+        await this.orm.call("account.bank.statement.line", "action_undo_reconciliation", [this.recordData.id]);
+        this.record.load();
     }
 
     // -----------------------------------------------------------------------------
     // HELPER
     // -----------------------------------------------------------------------------
+    _updateLinesState() {
+        const suspenseId = this.recordData.journal_id?.suspense_account_id.id;
+        const defaultId = this.recordData.journal_id?.default_account_id.id;
+        const allLines = this.recordData.line_ids.records.map((line) => line.data);
+
+        this.state.accountMoveLines = allLines;
+        this.state.linesToReconcile = allLines.filter(
+            (line) => line.account_id.id !== suspenseId && line.account_id.id !== defaultId
+        );
+        this.state.suspenseAccountLine = allLines.find((line) => line.account_id.id === suspenseId);
+    }
 
     get record() {
         return this.props.record;
@@ -104,22 +121,48 @@ export class BankRecStatementLine extends KanbanRecord {
         return this.props.record.data;
     }
 
+    get accountMoveLines() {
+        return this.state.accountMoveLines;
+    }
+
+    get linesToReconcile() {
+        return this.state.linesToReconcile;
+    }
+
+    get suspenseAccountLine() {
+        return this.state.suspenseAccountLine || undefined;
+    }
+
+    get reconciledLineName() {
+        return this.recordData.reconciled_lines_name;
+    }
+
     fold() {
         if (this.state.isUnfolded) {
             this.toggleUnfold();
         }
-        this.bankReconciliation.selectStatementLine(this.record);
+        this.selectStatementLine();
     }
 
     unfold() {
         if (!this.state.isUnfolded) {
             this.toggleUnfold();
         }
-        this.bankReconciliation.selectStatementLine(this.record);
+        this.selectStatementLine();
     }
 
-    toggleUnfold() {
-        this.state.isUnfolded = !this.isUnfolded;
+    toggleUnfold(event) {
+        if (event?.pointerType === 'mouse') {
+            this.state.isUnfolded = !this.isUnfolded;
+        }
+        this.selectStatementLine(event);
+    }
+
+    selectStatementLine(event) {
+        // In case we are on a mobile device, we want to keep the old onClick behaviour
+        if (this.recordData.is_reconciled && event?.pointerType !== 'mouse') {
+            this.state.isUnfolded = !this.isUnfolded;
+        }
         // Update the chatter with the last selected element
         this.bankReconciliation.selectStatementLine(this.record);
     }
@@ -127,6 +170,10 @@ export class BankRecStatementLine extends KanbanRecord {
     openChatter() {
         this.bankReconciliation.selectStatementLine(this.record);
         this.bankReconciliation.openChatter();
+    }
+
+    get hasInvalidAnalytics() {
+        return this.recordData.has_invalid_analytics;
     }
 
     get isUnfolded() {
@@ -162,32 +209,13 @@ export class BankRecStatementLine extends KanbanRecord {
         return this.recordData.partner_id;
     }
 
-    get linesToReconcile() {
-        return this.accountMoveLines.filter((line) => {
-            return (
-                line.account_id.id !== this.recordData.journal_id?.suspense_account_id.id &&
-                line.account_id.id !== this.recordData.journal_id?.default_account_id.id
-            );
-        });
-    }
-
-    get suspenseAccountLine() {
-        return this.accountMoveLines.filter((line) => {
-            return line.account_id.id === this.recordData.journal_id.suspense_account_id.id;
-        })?.[0];
-    }
-
-    get accountMoveLines() {
-        return [...this.recordData.line_ids.records.map((line) => line.data)];
-    }
-
     get hasForeignCurrencyAndSameCurrencyForAllLines() {
         return (
             this.recordData.foreign_currency_id &&
-            this.linesToReconcile &&
-            this.linesToReconcile.filter((line) => {
-                return line.currency_id.id !== this.recordData.foreign_currency_id.id;
-            }).length === 0
+            this.linesToReconcile.length > 0 &&
+            this.linesToReconcile.every(
+                (line) => line.currency_id.id === this.recordData.foreign_currency_id.id
+            )
         );
     }
 
@@ -216,42 +244,20 @@ export class BankRecStatementLine extends KanbanRecord {
      * @returns {number} The total number of attachments found. A return value greater than 0 indicates the presence of attachments.
      */
     get hasAttachment() {
-        const statementAttachment = this.recordData.bank_statement_attachment_ids.records.map(
-            (attachment) => attachment.data.id
-        );
-
-        return (
-            this.recordData.attachment_ids.records.length +
-            this.linesToReconcile
-                .flatMap((line) => line.reconciled_lines_ids.records)
-                .filter((line) => line.data.move_attachment_ids?.count)
-                .reduce(
-                    (accumulator, line) =>
-                        parseInt(accumulator) + parseInt(line.data.move_attachment_ids.count),
-                    0
-                ) +
-            this.linesToReconcile
-                .filter(
-                    (line) =>
-                        line.move_attachment_ids?.count &&
-                        !line.move_attachment_ids.records
-                            .map((attachment) => attachment.data.id)
-                            .every((id) => statementAttachment.includes(id))
-                )
-                .reduce(
-                    (accumulator, line) =>
-                        parseInt(accumulator) + parseInt(line.move_attachment_ids.count),
-                    0
-                )
-        );
+        return this.recordData.has_attachments;
     }
 
     get amountClasses() {
-        const classes = this.recordData.foreign_currency_id ? "w-50" : "w-100";
-        if (this.recordData.amount > 0) {
-            return `${classes} text-success fw-bold`;
+        const { foreign_currency_id: foreignCurrencyId, amount } = this.recordData;
+        const classes = foreignCurrencyId ? "w-50" : "w-100";
+        if (this.isDraft && !floatIsZero(amount)) {
+            return `${classes} text-info`;
         }
-        if (this.recordData.amount < 0) {
+
+        if (amount > 0) {
+            return `${classes} fw-bold`;
+        }
+        if (amount < 0) {
             return `${classes} text-danger fw-bold`;
         }
         return `${classes} text-secondary`;
@@ -278,28 +284,15 @@ export class BankRecStatementLine extends KanbanRecord {
         });
     }
 
-    get reconciledLineName() {
-        const reconciledLineName = [];
-        for (const line of this.linesToReconcile) {
-            if (
-                line.reconciled_lines_excluding_exchange_diff_ids.records.length === 1 &&
-                line.reconciled_lines_excluding_exchange_diff_ids.records[0].data.move_name
-            ) {
-                reconciledLineName.push(
-                    line.reconciled_lines_excluding_exchange_diff_ids.records[0].data.move_name
-                );
-            } else {
-                reconciledLineName.push(line.account_id.display_name);
-            }
-        }
-        return reconciledLineName.join(", ");
-    }
-
     get isSelected() {
         return this.recordData.move_id.id === this.bankReconciliation.statementLineMoveId;
     }
 
     get isChatterOpen() {
         return this.bankReconciliation.chatterState.visible;
+    }
+
+    get isDraft() {
+        return this.recordData.state === "draft";
     }
 }

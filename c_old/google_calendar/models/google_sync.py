@@ -173,7 +173,8 @@ class GoogleCalendarSync(models.AbstractModel):
             dict(self._odoo_values(e, default_reminders), need_sync=False)
             for e in new
         ]
-        new_odoo = self.with_context(dont_notify=True, skip_contact_description=True)._create_from_google(new, odoo_values)
+        # Google already notifies the attendees, Odoo must not send them any email.
+        new_odoo = self.with_context(dont_notify=True, skip_contact_description=True, no_mail_to_attendees=True)._create_from_google(new, odoo_values)
         cancelled = existing.cancelled()
         cancelled_odoo = self.browse(cancelled.odoo_ids(self.env))
 
@@ -205,7 +206,7 @@ class GoogleCalendarSync(models.AbstractModel):
             # Migration from 13.4 does not fill write_date. Therefore, we force the update from Google.
             if not odoo_record_write_date or updated >= pytz.utc.localize(odoo_record_write_date):
                 vals = dict(self._odoo_values(gevent, default_reminders), need_sync=False)
-                odoo_record.with_context(dont_notify=True)._write_from_google(gevent, vals)
+                odoo_record.with_context(dont_notify=True, no_mail_to_attendees=True)._write_from_google(gevent, vals)
                 synced_records |= odoo_record
 
         return synced_records
@@ -348,7 +349,9 @@ class GoogleCalendarSync(models.AbstractModel):
     @api.model
     def _get_sync_partner(self, emails):
         normalized_emails = [email_normalize(contact) for contact in emails if email_normalize(contact)]
-        partners = self.env['mail.thread']._partner_find_from_emails_single(normalized_emails)
+        partners = self.env['mail.thread'].with_context(
+            mail_create_log_from_calendar_sync=True,
+        )._partner_find_from_emails_single(normalized_emails)
         # partners needs to be sorted according to the emails order provided by google
         k = {value: idx for idx, value in enumerate(emails)}
         return partners.sorted(key=lambda p: k.get(p.email_normalized, -1))

@@ -14,7 +14,7 @@ class HrPayslipInput(models.Model):
     employee_id = fields.Many2one('hr.employee', related='payslip_id.employee_id')
     date_from = fields.Date(related='payslip_id.date_from')
     sequence = fields.Integer(required=True, index=True, default=10)
-    input_type_id = fields.Many2one('hr.payslip.input.type', string='Type', required=True, domain="[('id', 'in', _allowed_input_type_ids)]")
+    input_type_id = fields.Many2one('hr.payslip.input.type', string='Type', required=True, domain="['|', ('id', 'in', _allowed_input_type_ids), ('struct_ids', '=', False)]")
     _allowed_input_type_ids = fields.Many2many('hr.payslip.input.type', related='payslip_id.struct_id.input_line_type_ids')
     code = fields.Char(related='input_type_id.code', required=True, help="The code that can be used in the salary rules")
     amount = fields.Float(

@@ -1,6 +1,6 @@
 <AuditFile xmlns="mfp:anaf:dgti:d406:declaratie:v1">
     <Header>
-        <AuditFileVersion>2.4.8</AuditFileVersion>
+        <AuditFileVersion>2.0</AuditFileVersion>
         <AuditFileCountry>RO</AuditFileCountry>
         <AuditFileDateCreated>___ignore___</AuditFileDateCreated>
         <SoftwareCompanyName>Odoo SA</SoftwareCompanyName>
@@ -47,7 +47,7 @@
                 <StandardAccountID>___ignore___</StandardAccountID>
                 <AccountType>Pasiv</AccountType>
                 <OpeningDebitBalance>0.00</OpeningDebitBalance>
-                <ClosingCreditBalance>11132.00</ClosingCreditBalance>
+                <ClosingCreditBalance>11727.00</ClosingCreditBalance>
             </Account>
             <Account>
                 <AccountID>411100</AccountID>
@@ -55,7 +55,7 @@
                 <StandardAccountID>___ignore___</StandardAccountID>
                 <AccountType>Activ</AccountType>
                 <OpeningDebitBalance>0.00</OpeningDebitBalance>
-                <ClosingDebitBalance>8470.00</ClosingDebitBalance>
+                <ClosingDebitBalance>8770.00</ClosingDebitBalance>
             </Account>
             <Account>
                 <AccountID>442600</AccountID>
@@ -63,7 +63,7 @@
                 <StandardAccountID>___ignore___</StandardAccountID>
                 <AccountType>Activ</AccountType>
                 <OpeningDebitBalance>0.00</OpeningDebitBalance>
-                <ClosingDebitBalance>1932.00</ClosingDebitBalance>
+                <ClosingDebitBalance>1979.50</ClosingDebitBalance>
             </Account>
             <Account>
                 <AccountID>442700</AccountID>
@@ -95,7 +95,15 @@
                 <StandardAccountID>___ignore___</StandardAccountID>
                 <AccountType>Bifunctional</AccountType>
                 <OpeningDebitBalance>0.00</OpeningDebitBalance>
-                <ClosingDebitBalance>9200.00</ClosingDebitBalance>
+                <ClosingDebitBalance>9700.00</ClosingDebitBalance>
+            </Account>
+            <Account>
+                <AccountID>635200</AccountID>
+                <AccountDescription>Expenses with other non-deductible taxes, duties and similar payments</AccountDescription>
+                <StandardAccountID>___ignore___</StandardAccountID>
+                <AccountType>Bifunctional</AccountType>
+                <OpeningDebitBalance>0.00</OpeningDebitBalance>
+                <ClosingDebitBalance>47.50</ClosingDebitBalance>
             </Account>
             <Account>
                 <AccountID>701500</AccountID>
@@ -103,7 +111,7 @@
                 <StandardAccountID>___ignore___</StandardAccountID>
                 <AccountType>Bifunctional</AccountType>
                 <OpeningDebitBalance>0.00</OpeningDebitBalance>
-                <ClosingCreditBalance>7000.00</ClosingCreditBalance>
+                <ClosingCreditBalance>7300.00</ClosingCreditBalance>
             </Account>
         </GeneralLedgerAccounts>
         <Customers>
@@ -121,9 +129,9 @@
                     </TaxRegistration>
                 </CompanyStructure>
                 <CustomerID>0018547290</CustomerID>
-                <AccountID>401100</AccountID>
+                <AccountID>411100</AccountID>
                 <OpeningDebitBalance>0.00</OpeningDebitBalance>
-                <ClosingDebitBalance>8470.00</ClosingDebitBalance>
+                <ClosingDebitBalance>8770.00</ClosingDebitBalance>
             </Customer>
         </Customers>
         <Suppliers>
@@ -143,7 +151,7 @@
                 <SupplierID>01FR23334175221</SupplierID>
                 <AccountID>401101</AccountID>
                 <OpeningDebitBalance>0.00</OpeningDebitBalance>
-                <ClosingCreditBalance>11132.00</ClosingCreditBalance>
+                <ClosingCreditBalance>11727.00</ClosingCreditBalance>
             </Supplier>
         </Suppliers>
         <TaxTable>
@@ -151,7 +159,7 @@
                 <TaxType>300</TaxType>
                 <Description>Value-added tax (VAT)</Description>
                 <TaxCodeDetails>
-                    <TaxCode>310309</TaxCode>
+                    <TaxCode>310344</TaxCode>
                     <Description>21% G</Description>
                     <TaxPercentage>21.0</TaxPercentage>
                     <BaseRate>1.0</BaseRate>
@@ -162,9 +170,42 @@
                 <TaxType>300</TaxType>
                 <Description>Value-added tax (VAT)</Description>
                 <TaxCodeDetails>
-                    <TaxCode>300101</TaxCode>
+                    <TaxCode>301104</TaxCode>
                     <Description>21% G</Description>
                     <TaxPercentage>21.0</TaxPercentage>
+                    <BaseRate>1.0</BaseRate>
+                    <Country>RO</Country>
+                </TaxCodeDetails>
+            </TaxTableEntry>
+            <TaxTableEntry>
+                <TaxType>300</TaxType>
+                <Description>Value-added tax (VAT)</Description>
+                <TaxCodeDetails>
+                    <TaxCode>391101</TaxCode>
+                    <Description>19% ND 50%</Description>
+                    <TaxPercentage>19.0</TaxPercentage>
+                    <BaseRate>1.0</BaseRate>
+                    <Country>RO</Country>
+                </TaxCodeDetails>
+            </TaxTableEntry>
+            <TaxTableEntry>
+                <TaxType>300</TaxType>
+                <Description>Value-added tax (VAT)</Description>
+                <TaxCodeDetails>
+                    <TaxCode>310314</TaxCode>
+                    <Description>0% EXEMPT D</Description>
+                    <TaxPercentage>0.0</TaxPercentage>
+                    <BaseRate>1.0</BaseRate>
+                    <Country>RO</Country>
+                </TaxCodeDetails>
+            </TaxTableEntry>
+            <TaxTableEntry>
+                <TaxType>300</TaxType>
+                <Description>Value-added tax (VAT)</Description>
+                <TaxCodeDetails>
+                    <TaxCode>341101</TaxCode>
+                    <Description>19% ND 50%</Description>
+                    <TaxPercentage>19.0</TaxPercentage>
                     <BaseRate>1.0</BaseRate>
                     <Country>RO</Country>
                 </TaxCodeDetails>
@@ -173,9 +214,11 @@
         <UOMTable>
             <UOMTableEntry>
                 <UnitOfMeasure>C62</UnitOfMeasure>
+                <Description>Units</Description>
             </UOMTableEntry>
             <UOMTableEntry>
                 <UnitOfMeasure>DZN</UnitOfMeasure>
+                <Description>Dozens</Description>
             </UOMTableEntry>
         </UOMTable>
         <AnalysisTypeTable></AnalysisTypeTable>
@@ -206,9 +249,9 @@
         <Assets></Assets>
     </MasterFiles>
     <GeneralLedgerEntries>
-        <NumberOfEntries>5</NumberOfEntries>
-        <TotalDebit>20852.00</TotalDebit>
-        <TotalCredit>20852.00</TotalCredit>
+        <NumberOfEntries>7</NumberOfEntries>
+        <TotalDebit>21747.00</TotalDebit>
+        <TotalCredit>21747.00</TotalCredit>
         <Journal>
             <JournalID>INV</JournalID>
             <Description>Sales</Description>
@@ -240,13 +283,13 @@
                     </CreditAmount>
                     <TaxInformation>
                         <TaxType>300</TaxType>
-                        <TaxCode>310309</TaxCode>
+                        <TaxCode>310344</TaxCode>
                         <TaxPercentage>21.0</TaxPercentage>
                         <TaxBaseDescription>21% G</TaxBaseDescription>
                         <TaxAmount>
                             <Amount>2100.00</Amount>
                             <CurrencyCode>EUR</CurrencyCode>
-                            <CurrencyAmount>2100.00</CurrencyAmount>
+                            <CurrencyAmount>420.00</CurrencyAmount>
                             <ExchangeRate>0.2000</ExchangeRate>
                         </TaxAmount>
                     </TaxInformation>
@@ -329,7 +372,7 @@
                     </CreditAmount>
                     <TaxInformation>
                         <TaxType>300</TaxType>
-                        <TaxCode>310309</TaxCode>
+                        <TaxCode>310344</TaxCode>
                         <TaxPercentage>21.0</TaxPercentage>
                         <TaxBaseDescription>21% G</TaxBaseDescription>
                         <TaxAmount>
@@ -377,6 +420,70 @@
                         <Amount>-3630.00</Amount>
                         <CurrencyCode>RON</CurrencyCode>
                         <CurrencyAmount>-3630.00</CurrencyAmount>
+                        <ExchangeRate>1.0000</ExchangeRate>
+                    </DebitAmount>
+                    <TaxInformation>
+                        <TaxType>000</TaxType>
+                        <TaxCode>000000</TaxCode>
+                        <TaxAmount>
+                            <Amount>0.0</Amount>
+                            <CurrencyCode>RON</CurrencyCode>
+                            <CurrencyAmount>0.0</CurrencyAmount>
+                            <ExchangeRate>1.0</ExchangeRate>
+                        </TaxAmount>
+                    </TaxInformation>
+                </TransactionLine>
+            </Transaction>
+            <Transaction>
+                <TransactionID>INV/2023/00002</TransactionID>
+                <Period>10</Period>
+                <PeriodYear>2023</PeriodYear>
+                <TransactionDate>2023-10-28</TransactionDate>
+                <TransactionType>out_invoi</TransactionType>
+                <Description>INV/2023/00002</Description>
+                <SystemEntryDate>___ignore___</SystemEntryDate>
+                <GLPostingDate>2023-10-28</GLPostingDate>
+                <CustomerID>0018547290</CustomerID>
+                <SupplierID>001234567897</SupplierID>
+                <TransactionLine>
+                    <RecordID>___ignore___</RecordID>
+                    <AccountID>701500</AccountID>
+                    <ValueDate>2023-10-28</ValueDate>
+                    <SourceDocumentID>___ignore___</SourceDocumentID>
+                    <CustomerID>0018547290</CustomerID>
+                    <SupplierID>001234567897</SupplierID>
+                    <Description>[PA] product_a</Description>
+                    <CreditAmount>
+                        <Amount>300.00</Amount>
+                        <CurrencyCode>RON</CurrencyCode>
+                        <CurrencyAmount>300.00</CurrencyAmount>
+                        <ExchangeRate>1.0000</ExchangeRate>
+                    </CreditAmount>
+                    <TaxInformation>
+                        <TaxType>300</TaxType>
+                        <TaxCode>310314</TaxCode>
+                        <TaxPercentage>0.0</TaxPercentage>
+                        <TaxBaseDescription>0% EXEMPT D</TaxBaseDescription>
+                        <TaxAmount>
+                            <Amount>0.00</Amount>
+                            <CurrencyCode>RON</CurrencyCode>
+                            <CurrencyAmount>0.00</CurrencyAmount>
+                            <ExchangeRate>1.0000</ExchangeRate>
+                        </TaxAmount>
+                    </TaxInformation>
+                </TransactionLine>
+                <TransactionLine>
+                    <RecordID>___ignore___</RecordID>
+                    <AccountID>411100</AccountID>
+                    <ValueDate>2023-10-28</ValueDate>
+                    <SourceDocumentID>___ignore___</SourceDocumentID>
+                    <CustomerID>0018547290</CustomerID>
+                    <SupplierID>001234567897</SupplierID>
+                    <Description>INV/2023/00002</Description>
+                    <DebitAmount>
+                        <Amount>300.00</Amount>
+                        <CurrencyCode>RON</CurrencyCode>
+                        <CurrencyAmount>300.00</CurrencyAmount>
                         <ExchangeRate>1.0000</ExchangeRate>
                     </DebitAmount>
                     <TaxInformation>
@@ -488,7 +595,7 @@
                     </DebitAmount>
                     <TaxInformation>
                         <TaxType>300</TaxType>
-                        <TaxCode>300101</TaxCode>
+                        <TaxCode>301104</TaxCode>
                         <TaxPercentage>21.0</TaxPercentage>
                         <TaxBaseDescription>21% G</TaxBaseDescription>
                         <TaxAmount>
@@ -602,7 +709,7 @@
                     </DebitAmount>
                     <TaxInformation>
                         <TaxType>300</TaxType>
-                        <TaxCode>300101</TaxCode>
+                        <TaxCode>301104</TaxCode>
                         <TaxPercentage>21.0</TaxPercentage>
                         <TaxBaseDescription>21% G</TaxBaseDescription>
                         <TaxAmount>
@@ -689,13 +796,164 @@
                     </TaxInformation>
                 </TransactionLine>
             </Transaction>
+            <Transaction>
+                <TransactionID>BILL/2023/10/0003</TransactionID>
+                <Period>10</Period>
+                <PeriodYear>2023</PeriodYear>
+                <TransactionDate>2023-10-27</TransactionDate>
+                <TransactionType>in_invoic</TransactionType>
+                <Description>BILL/2023/10/0003</Description>
+                <SystemEntryDate>___ignore___</SystemEntryDate>
+                <GLPostingDate>2023-10-27</GLPostingDate>
+                <CustomerID>001234567897</CustomerID>
+                <SupplierID>01FR23334175221</SupplierID>
+                <TransactionLine>
+                    <RecordID>___ignore___</RecordID>
+                    <AccountID>601000</AccountID>
+                    <ValueDate>2023-10-27</ValueDate>
+                    <SourceDocumentID>___ignore___</SourceDocumentID>
+                    <CustomerID>001234567897</CustomerID>
+                    <SupplierID>01FR23334175221</SupplierID>
+                    <Description>[PB] product_b</Description>
+                    <DebitAmount>
+                        <Amount>500.00</Amount>
+                        <CurrencyCode>RON</CurrencyCode>
+                        <CurrencyAmount>500.00</CurrencyAmount>
+                        <ExchangeRate>1.0000</ExchangeRate>
+                    </DebitAmount>
+                    <TaxInformation>
+                        <TaxType>300</TaxType>
+                        <TaxCode>341101</TaxCode>
+                        <TaxPercentage>19.0</TaxPercentage>
+                        <TaxBaseDescription>19% ND 50%</TaxBaseDescription>
+                        <TaxAmount>
+                            <Amount>47.50</Amount>
+                            <CurrencyCode>RON</CurrencyCode>
+                            <CurrencyAmount>47.50</CurrencyAmount>
+                            <ExchangeRate>1.0000</ExchangeRate>
+                        </TaxAmount>
+                    </TaxInformation>
+                    <TaxInformation>
+                        <TaxType>300</TaxType>
+                        <TaxCode>391101</TaxCode>
+                        <TaxPercentage>19.0</TaxPercentage>
+                        <TaxBaseDescription>19% ND 50%</TaxBaseDescription>
+                        <TaxAmount>
+                            <Amount>47.50</Amount>
+                            <CurrencyCode>RON</CurrencyCode>
+                            <CurrencyAmount>47.50</CurrencyAmount>
+                            <ExchangeRate>1.0000</ExchangeRate>
+                        </TaxAmount>
+                    </TaxInformation>
+                </TransactionLine>
+                <TransactionLine>
+                    <RecordID>___ignore___</RecordID>
+                    <AccountID>442600</AccountID>
+                    <ValueDate>2023-10-27</ValueDate>
+                    <SourceDocumentID>___ignore___</SourceDocumentID>
+                    <CustomerID>001234567897</CustomerID>
+                    <SupplierID>01FR23334175221</SupplierID>
+                    <Description>19% ND 50%</Description>
+                    <DebitAmount>
+                        <Amount>47.50</Amount>
+                        <CurrencyCode>RON</CurrencyCode>
+                        <CurrencyAmount>47.50</CurrencyAmount>
+                        <ExchangeRate>1.0000</ExchangeRate>
+                    </DebitAmount>
+                    <TaxInformation>
+                        <TaxType>000</TaxType>
+                        <TaxCode>000000</TaxCode>
+                        <TaxAmount>
+                            <Amount>0.0</Amount>
+                            <CurrencyCode>RON</CurrencyCode>
+                            <CurrencyAmount>0.0</CurrencyAmount>
+                            <ExchangeRate>1.0</ExchangeRate>
+                        </TaxAmount>
+                    </TaxInformation>
+                </TransactionLine>
+                <TransactionLine>
+                    <RecordID>___ignore___</RecordID>
+                    <AccountID>635200</AccountID>
+                    <ValueDate>2023-10-27</ValueDate>
+                    <SourceDocumentID>___ignore___</SourceDocumentID>
+                    <CustomerID>001234567897</CustomerID>
+                    <SupplierID>01FR23334175221</SupplierID>
+                    <Description>19% ND 50%</Description>
+                    <DebitAmount>
+                        <Amount>47.50</Amount>
+                        <CurrencyCode>RON</CurrencyCode>
+                        <CurrencyAmount>47.50</CurrencyAmount>
+                        <ExchangeRate>1.0000</ExchangeRate>
+                    </DebitAmount>
+                    <TaxInformation>
+                        <TaxType>000</TaxType>
+                        <TaxCode>000000</TaxCode>
+                        <TaxAmount>
+                            <Amount>0.0</Amount>
+                            <CurrencyCode>RON</CurrencyCode>
+                            <CurrencyAmount>0.0</CurrencyAmount>
+                            <ExchangeRate>1.0</ExchangeRate>
+                        </TaxAmount>
+                    </TaxInformation>
+                </TransactionLine>
+                <TransactionLine>
+                    <RecordID>___ignore___</RecordID>
+                    <AccountID>401101</AccountID>
+                    <ValueDate>2023-10-27</ValueDate>
+                    <SourceDocumentID>___ignore___</SourceDocumentID>
+                    <CustomerID>001234567897</CustomerID>
+                    <SupplierID>01FR23334175221</SupplierID>
+                    <Description>installment #1</Description>
+                    <CreditAmount>
+                        <Amount>178.50</Amount>
+                        <CurrencyCode>RON</CurrencyCode>
+                        <CurrencyAmount>178.50</CurrencyAmount>
+                        <ExchangeRate>1.0000</ExchangeRate>
+                    </CreditAmount>
+                    <TaxInformation>
+                        <TaxType>000</TaxType>
+                        <TaxCode>000000</TaxCode>
+                        <TaxAmount>
+                            <Amount>0.0</Amount>
+                            <CurrencyCode>RON</CurrencyCode>
+                            <CurrencyAmount>0.0</CurrencyAmount>
+                            <ExchangeRate>1.0</ExchangeRate>
+                        </TaxAmount>
+                    </TaxInformation>
+                </TransactionLine>
+                <TransactionLine>
+                    <RecordID>___ignore___</RecordID>
+                    <AccountID>401101</AccountID>
+                    <ValueDate>2023-10-27</ValueDate>
+                    <SourceDocumentID>___ignore___</SourceDocumentID>
+                    <CustomerID>001234567897</CustomerID>
+                    <SupplierID>01FR23334175221</SupplierID>
+                    <Description>installment #2</Description>
+                    <CreditAmount>
+                        <Amount>416.50</Amount>
+                        <CurrencyCode>RON</CurrencyCode>
+                        <CurrencyAmount>416.50</CurrencyAmount>
+                        <ExchangeRate>1.0000</ExchangeRate>
+                    </CreditAmount>
+                    <TaxInformation>
+                        <TaxType>000</TaxType>
+                        <TaxCode>000000</TaxCode>
+                        <TaxAmount>
+                            <Amount>0.0</Amount>
+                            <CurrencyCode>RON</CurrencyCode>
+                            <CurrencyAmount>0.0</CurrencyAmount>
+                            <ExchangeRate>1.0</ExchangeRate>
+                        </TaxAmount>
+                    </TaxInformation>
+                </TransactionLine>
+            </Transaction>
         </Journal>
     </GeneralLedgerEntries>
     <SourceDocuments>
         <SalesInvoices>
-            <NumberOfEntries>2</NumberOfEntries>
+            <NumberOfEntries>3</NumberOfEntries>
             <TotalDebit>0.00</TotalDebit>
-            <TotalCredit>7000.00</TotalCredit>
+            <TotalCredit>7300.00</TotalCredit>
             <Invoice>
                 <InvoiceNo>INV/2023/00001</InvoiceNo>
                 <CustomerInfo>
@@ -726,13 +984,13 @@
                     <DebitCreditIndicator>C</DebitCreditIndicator>
                     <TaxInformation>
                         <TaxType>300</TaxType>
-                        <TaxCode>310309</TaxCode>
+                        <TaxCode>310344</TaxCode>
                         <TaxPercentage>21.0</TaxPercentage>
                         <TaxBaseDescription>21% G</TaxBaseDescription>
                         <TaxAmount>
                             <Amount>2100.00</Amount>
                             <CurrencyCode>EUR</CurrencyCode>
-                            <CurrencyAmount>2100.00</CurrencyAmount>
+                            <CurrencyAmount>420.00</CurrencyAmount>
                             <ExchangeRate>0.2000</ExchangeRate>
                         </TaxAmount>
                     </TaxInformation>
@@ -768,7 +1026,7 @@
                     <DebitCreditIndicator>C</DebitCreditIndicator>
                     <TaxInformation>
                         <TaxType>300</TaxType>
-                        <TaxCode>310309</TaxCode>
+                        <TaxCode>310344</TaxCode>
                         <TaxPercentage>21.0</TaxPercentage>
                         <TaxBaseDescription>21% G</TaxBaseDescription>
                         <TaxAmount>
@@ -780,10 +1038,52 @@
                     </TaxInformation>
                 </InvoiceLine>
             </Invoice>
+            <Invoice>
+                <InvoiceNo>INV/2023/00002</InvoiceNo>
+                <CustomerInfo>
+                    <CustomerID>0018547290</CustomerID>
+                    <BillingAddress>
+                        <City>Bucharest</City>
+                        <PostalCode>010001</PostalCode>
+                        <Country>RO</Country>
+                    </BillingAddress>
+                </CustomerInfo>
+                <AccountID>401100</AccountID>
+                <InvoiceDate>2023-10-28</InvoiceDate>
+                <InvoiceType>380</InvoiceType>
+                <SelfBillingIndicator>0</SelfBillingIndicator>
+                <InvoiceLine>
+                    <AccountID>701500</AccountID>
+                    <Quantity>1.0</Quantity>
+                    <InvoiceUOM>C62</InvoiceUOM>
+                    <UnitPrice>300.00</UnitPrice>
+                    <TaxPointDate>2023-10-28</TaxPointDate>
+                    <Description>[PA] product_a</Description>
+                    <InvoiceLineAmount>
+                        <Amount>300.00</Amount>
+                        <CurrencyCode>RON</CurrencyCode>
+                        <CurrencyAmount>300.00</CurrencyAmount>
+                        <ExchangeRate>1.0000</ExchangeRate>
+                    </InvoiceLineAmount>
+                    <DebitCreditIndicator>C</DebitCreditIndicator>
+                    <TaxInformation>
+                        <TaxType>300</TaxType>
+                        <TaxCode>310314</TaxCode>
+                        <TaxPercentage>0.0</TaxPercentage>
+                        <TaxBaseDescription>0% EXEMPT D</TaxBaseDescription>
+                        <TaxAmount>
+                            <Amount>0.00</Amount>
+                            <CurrencyCode>RON</CurrencyCode>
+                            <CurrencyAmount>0.00</CurrencyAmount>
+                            <ExchangeRate>1.0000</ExchangeRate>
+                        </TaxAmount>
+                    </TaxInformation>
+                </InvoiceLine>
+            </Invoice>
         </SalesInvoices>
         <PurchaseInvoices>
-            <NumberOfEntries>2</NumberOfEntries>
-            <TotalDebit>9200.00</TotalDebit>
+            <NumberOfEntries>3</NumberOfEntries>
+            <TotalDebit>9700.00</TotalDebit>
             <TotalCredit>0.00</TotalCredit>
             <Invoice>
                 <InvoiceNo>BILL/2023/10/0001</InvoiceNo>
@@ -815,7 +1115,7 @@
                     <DebitCreditIndicator>D</DebitCreditIndicator>
                     <TaxInformation>
                         <TaxType>300</TaxType>
-                        <TaxCode>300101</TaxCode>
+                        <TaxCode>301104</TaxCode>
                         <TaxPercentage>21.0</TaxPercentage>
                         <TaxBaseDescription>21% G</TaxBaseDescription>
                         <TaxAmount>
@@ -857,13 +1157,67 @@
                     <DebitCreditIndicator>D</DebitCreditIndicator>
                     <TaxInformation>
                         <TaxType>300</TaxType>
-                        <TaxCode>300101</TaxCode>
+                        <TaxCode>301104</TaxCode>
                         <TaxPercentage>21.0</TaxPercentage>
                         <TaxBaseDescription>21% G</TaxBaseDescription>
                         <TaxAmount>
                             <Amount>252.00</Amount>
                             <CurrencyCode>RON</CurrencyCode>
                             <CurrencyAmount>252.00</CurrencyAmount>
+                            <ExchangeRate>1.0000</ExchangeRate>
+                        </TaxAmount>
+                    </TaxInformation>
+                </InvoiceLine>
+            </Invoice>
+            <Invoice>
+                <InvoiceNo>BILL/2023/10/0003</InvoiceNo>
+                <SupplierInfo>
+                    <SupplierID>01FR23334175221</SupplierID>
+                    <BillingAddress>
+                        <City>Saint-Étienne</City>
+                        <PostalCode>42000</PostalCode>
+                        <Country>FR</Country>
+                    </BillingAddress>
+                </SupplierInfo>
+                <AccountID>401101</AccountID>
+                <InvoiceDate>2023-10-27</InvoiceDate>
+                <InvoiceType>380</InvoiceType>
+                <SelfBillingIndicator>0</SelfBillingIndicator>
+                <InvoiceLine>
+                    <AccountID>601000</AccountID>
+                    <Quantity>1.0</Quantity>
+                    <InvoiceUOM>DZN</InvoiceUOM>
+                    <UnitPrice>500.00</UnitPrice>
+                    <TaxPointDate>2023-10-27</TaxPointDate>
+                    <Description>[PB] product_b</Description>
+                    <InvoiceLineAmount>
+                        <Amount>500.00</Amount>
+                        <CurrencyCode>RON</CurrencyCode>
+                        <CurrencyAmount>500.00</CurrencyAmount>
+                        <ExchangeRate>1.0000</ExchangeRate>
+                    </InvoiceLineAmount>
+                    <DebitCreditIndicator>D</DebitCreditIndicator>
+                    <TaxInformation>
+                        <TaxType>300</TaxType>
+                        <TaxCode>341101</TaxCode>
+                        <TaxPercentage>19.0</TaxPercentage>
+                        <TaxBaseDescription>19% ND 50%</TaxBaseDescription>
+                        <TaxAmount>
+                            <Amount>47.50</Amount>
+                            <CurrencyCode>RON</CurrencyCode>
+                            <CurrencyAmount>47.50</CurrencyAmount>
+                            <ExchangeRate>1.0000</ExchangeRate>
+                        </TaxAmount>
+                    </TaxInformation>
+                    <TaxInformation>
+                        <TaxType>300</TaxType>
+                        <TaxCode>391101</TaxCode>
+                        <TaxPercentage>19.0</TaxPercentage>
+                        <TaxBaseDescription>19% ND 50%</TaxBaseDescription>
+                        <TaxAmount>
+                            <Amount>47.50</Amount>
+                            <CurrencyCode>RON</CurrencyCode>
+                            <CurrencyAmount>47.50</CurrencyAmount>
                             <ExchangeRate>1.0000</ExchangeRate>
                         </TaxAmount>
                     </TaxInformation>
@@ -905,6 +1259,5 @@
             </Payment>
         </Payments>
         <MovementOfGoods></MovementOfGoods>
-        <AssetTransactions></AssetTransactions>
     </SourceDocuments>
 </AuditFile>

@@ -33,7 +33,7 @@ class HrSalaryAttachment(models.Model):
         "End date may not be before the starting date.",
     )
 
-    employee_ids = fields.Many2many('hr.employee', string='Employees', required=True,
+    employee_ids = fields.Many2many('hr.employee', string='Employees', required=True, context={'active_test': False},
                                     domain=lambda self: [('company_id', 'in', self.env.companies.ids)])
     employee_count = fields.Integer(compute='_compute_employee_count')
     company_id = fields.Many2one(
@@ -374,7 +374,8 @@ class HrSalaryAttachment(models.Model):
         :param total_amount: amount to register for this payment
             computed using the payslip_amount and the total if not given
 
-        Note that paid_amount can never be higher than total_amount
+        Note that paid_amount can never be higher than total_amount. A negative amount (a paid refund) gives
+        the payments back, as when a payslip leaves the paid state.
         '''
         def _record_payment(attachment, amount):
             attachment.message_post(
@@ -386,6 +387,10 @@ class HrSalaryAttachment(models.Model):
 
         if any(len(a.employee_ids) > 1 for a in self):
             raise UserError(self.env._('You cannot record a payment on multi employees attachments.'))
+
+        if total_amount < 0:
+            self._cancel_payment(-total_amount)
+            return
 
         remaining = total_amount
         # It is necessary to sort attachments to pay monthly payments (child_support) first
@@ -408,6 +413,24 @@ class HrSalaryAttachment(models.Model):
                     continue
                 remaining -= amount
                 _record_payment(attachment, amount)
+
+    def _cancel_payment(self, total_amount):
+        remaining = total_amount
+        # The payslip amounts go back first, in the reverse order of record_payment.
+        attachments_sorted = self.sorted(key=lambda a: a.has_total_amount)[::-1]
+        for cap in ('monthly_amount', 'paid_amount'):
+            for attachment in attachments_sorted:
+                amount = attachment.currency_id.round(min(attachment[cap], attachment.paid_amount, remaining))
+                if amount <= 0:
+                    continue
+                remaining -= amount
+                # An attachment closed by hand before it was fully paid, or one without end date, stays closed.
+                if attachment.state == 'close' and attachment.duration_type != 'unlimited' and attachment.paid_amount >= attachment.total_amount:
+                    attachment.action_open()
+                    # Opening sets a One Time total to the payslip amount, but this attachment was fully paid, so its total was its paid amount.
+                    if attachment.duration_type == 'one':
+                        attachment.total_amount = attachment.paid_amount
+                attachment.paid_amount -= amount
 
     def _get_active_amount(self):
         return sum(a.active_amount * (-1 if a.is_refund else 1) for a in self)

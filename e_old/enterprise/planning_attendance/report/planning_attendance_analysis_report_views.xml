@@ -9,9 +9,9 @@
                 <field name="planned_hours" type="measure" widget="float_time"/>
                 <field name="effective_hours" type="measure" widget="float_time"/>
                 <field name="time_difference" type="measure" widget="float_time"/>
-                <field name="planned_costs" widget="monetary"/>
-                <field name="effective_costs" widget="monetary"/>
-                <field name="cost_difference" widget="monetary"/>
+                <field name="planned_costs"/>
+                <field name="effective_costs"/>
+                <field name="cost_difference"/>
              </pivot>
          </field>
     </record>
@@ -45,13 +45,13 @@
                 <separator/>
                 <filter string="Date" name="year" date="entry_date">
                     <filter name="entry_date_this_week" string="This Week" domain="[
-                        ('entry_date', '&gt;=', '=week_start'),
-                        ('entry_date', '&lt;', '=week_start +1w'),
+                        ('entry_date', '&gt;=', 'today =week_start'),
+                        ('entry_date', '&lt;', 'today =week_start +1w'),
                     ]"/>
                     <filter name="entry_date_today" string="Today" domain="[('entry_date', '=', 'today')]"/>
                     <filter name="entry_date_last_week" string="Last Week" domain="[
-                        ('entry_date', '&gt;=', '=week_start -1w'),
-                        ('entry_date', '&lt;', '=week_start'),
+                        ('entry_date', '&gt;=', 'today =week_start -1w'),
+                        ('entry_date', '&lt;', 'today =week_start'),
                     ]"/>
                 </filter>
                 <group>

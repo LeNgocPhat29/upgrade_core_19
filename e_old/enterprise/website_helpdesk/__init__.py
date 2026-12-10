@@ -10,7 +10,11 @@ from . import models
 def _configure_teams(env):
     # Ensure at least one team exists when enabling the module, otherwise create
     # a default one.
-    team = env["helpdesk.team"].search([('privacy_visibility', '=', 'portal')], limit=1)  # Default order is sequence, name
+    # Other companies' teams have no website when their company has none.
+    team = env["helpdesk.team"].search([
+        ('privacy_visibility', '=', 'portal'),
+        ('company_id', '=', env.company.id),
+    ], order='sequence, name, id', limit=1)
     if team:
         team.use_website_helpdesk_form = True
     else:

@@ -64,6 +64,10 @@ class SearchEditorArchParser {
         if (node.nodeType !== 1) {
             return;
         }
+        
+        if (node.nodeName === "searchpanel") {
+            return false;
+        }
 
         const nodeName = node.nodeName;
         const studioXpath = computeXpath(node, "search");

@@ -1,5 +1,4 @@
 from dateutil.relativedelta import relativedelta
-from datetime import date
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 from odoo.fields import Domain
@@ -12,11 +11,12 @@ class AccountReturnType(models.Model):
     _inherit = 'account.return.type'
 
     def _get_start_date_elements(self, main_company):
-        if self == self.env.ref('account_reports.annual_corporate_tax_return_type') and main_company.account_fiscal_country_id.code == 'BE':
-            fiscal_year_date = date(2025, int(main_company.fiscalyear_last_month), main_company.fiscalyear_last_day)
-            start_date = fiscal_year_date + relativedelta(days=1)
-            return start_date.day, start_date.month
-
+        if (
+            self == self.env.ref('l10n_be_reports.be_isoc_prepayment_return_type', raise_if_not_found=False)
+            and not self.with_company(main_company).sudo().deadline_start_date
+        ):
+            fy_start = main_company.compute_fiscalyear_dates(fields.Date.context_today(self))['date_from']
+            return fy_start.day, fy_start.month
         return super()._get_start_date_elements(main_company)
 
     @api.model
@@ -65,6 +65,18 @@ class AccountReturnType(models.Model):
 class AccountReturn(models.Model):
     _inherit = 'account.return'
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        returns = super().create(vals_list)
+        returns_type_ext_ids = set(returns.mapped('type_external_id'))
+        if 'l10n_be_reports.be_vat_return_type' in returns_type_ext_ids:
+            if partner_fps_belgium := self.env.ref('l10n_be_reports.partner_fps_belgium', raise_if_not_found=False):
+                partner_fps_belgium.active = True
+        if 'l10n_be_reports.be_isoc_prepayment_return_type' in returns_type_ext_ids:
+            if partner_centre_de_perception_belgium := self.env.ref('l10n_be_reports.partner_centre_de_perception_belgium', raise_if_not_found=False):
+                partner_centre_de_perception_belgium.active = True
+        return returns
+
     @api.model
     def _evaluate_deadline(self, company, return_type, return_type_external_id, date_from, date_to):
         months_per_period = return_type._get_periodicity_months_delay(company)
@@ -79,7 +91,11 @@ class AccountReturn(models.Model):
             return date_to + relativedelta(months=3)
 
         elif return_type_external_id == 'l10n_be_reports.be_isoc_prepayment_return_type':
-            return date_to + relativedelta(days=-9 if date_to.month == 12 else 10)
+            # https://www.ejustice.just.fgov.be/cgi_loi/change_lg.pl?language=fr&la=F&cn=1993082749&table_name=loi
+            # 10th of the month following each period, except the last period of the fiscal year: 20th of its last month
+            if date_to == company.compute_fiscalyear_dates(date_to)['date_to']:
+                return date_to.replace(day=20)
+            return date_to + relativedelta(days=10)
 
         elif return_type_external_id == 'account_reports.annual_corporate_tax_return_type' and company.account_fiscal_country_id.code == 'BE':
             return date_to + relativedelta(months=7)
@@ -91,6 +107,29 @@ class AccountReturn(models.Model):
             # If the amount is to be recovered, we don't want to open the wizard and just continue to the next state
             if self.amount_to_pay_currency_id.compare_amounts(self.total_amount_to_pay, 0) == -1:
                 return
+
+            # Check that we use the right bank account (change on 2026-05-01)
+            pivot_date = fields.Date.from_string('2026-04-01')
+            old_bank_account = 'BE22679200300047'  # 'VAT Current Account': Bank account BEFORE April 2026
+            new_bank_account = 'BE41679200364210'  # 'VAT Provision Account': Bank account AFTER April 2026
+            bank_accounts = self.env['res.partner.bank'].search([
+                ('active', '=', True),
+                ('sanitized_acc_number', 'in', [old_bank_account, new_bank_account]),
+            ])
+            account_number = old_bank_account if self.date_to < pivot_date else new_bank_account
+            fps_account = bank_accounts.filtered(lambda bank: bank.sanitized_acc_number == account_number)
+            if not fps_account:
+                fps_partner = (
+                        bank_accounts.partner_id
+                        or self.env.ref('l10n_be_reports.partner_fps_belgium', raise_if_not_found=False)
+                        or self.env['res.partner'].create({'name': 'VAT Revenue Services'})
+                )
+                fps_account = self.env['res.partner.bank'].create({
+                    'partner_id': fps_partner.id,
+                    'acc_number': account_number,
+                    'allow_out_payment': True,
+                })
+            self.type_id.payment_partner_bank_id = fps_account
 
             vat_pay_wizard = self.env['l10n_be_reports.vat.pay.wizard'].create([{
                 'company_id': self.company_id.id,
@@ -150,51 +189,43 @@ class AccountReturn(models.Model):
         checks = super()._run_checks(check_codes_to_ignore)
 
         if self.type_external_id == 'l10n_be_reports.be_vat_return_type':
-            checks += self._check_suite_be_vat_report(check_codes_to_ignore)
-        elif self.type_external_id == 'l10n_be_reports.be_vat_listing_return_type':
+            checks += self._check_suite_be_tax_report_vat(check_codes_to_ignore)
+
+        if self.type_external_id == 'l10n_be_reports.be_vat_listing_return_type':
             checks += self._check_suite_be_partner_vat_listing(check_codes_to_ignore)
 
         return checks
 
-    def _check_suite_be_vat_report(self, check_codes_to_ignore):
-        def _evaluate_report_check(check_func, expression_totals):
-            return all(
-                check_func(expression_totals)
-                for expression_totals in all_column_groups_expression_totals.values()
-            )
+    def _check_suite_be_tax_report_vat(self, check_codes_to_ignore):
         checks = []
-
-        # report checks
         report = self.type_id.report_id
-        options = self._get_closing_report_options()
-        warnings = {}
+        if 'be_vat_compliance' not in check_codes_to_ignore:
 
-        expressions_to_evaluate = self.env['account.report.expression']
-        if 'tax_report_code_13' not in check_codes_to_ignore:
-            expressions_to_evaluate |= report.line_ids.expression_ids
+            options = self._get_closing_report_options()
+            warnings = {}
 
-        all_column_groups_expression_totals = report._compute_expression_totals_for_each_column_group(
-            report.line_ids.expression_ids,
-            options,
-            warnings=warnings,
-        )
+            report._get_lines(options, all_column_groups_expression_totals=None, warnings=warnings)
+            submission_warnings = 'l10n_be_reports.tax_report_warning_checks' in warnings
 
-        if 'tax_report_code_13' not in check_codes_to_ignore:
-            expr_map = {
-                line.code: line.expression_ids.filtered(lambda x: x.label == 'balance')
-                for line in report.line_ids
-                if line.code
-            }
-            success = _evaluate_report_check(
-                lambda expr_totals: all(expr_totals[expr]['value'] >= 0 for expr in expr_map.values()),
-                all_column_groups_expression_totals
-            )
-            checks.append({
-                'code': 'tax_report_code_13',
-                'name': _lt("No negative amount in VAT report"),
-                'message': _lt("The Belgian VAT report should only include positive values. A negative amount probably means a misconfiguration."),
-                'result': 'reviewed' if success else 'anomaly'
-            })
+            if submission_warnings:
+                action = {
+                    'type': 'ir.actions.client',
+                    'name': _("VAT Report (BE)"),
+                    'tag': 'account_report',
+                    'context': {'report_id': self.type_id.report_id.id},
+                    'params': {
+                        'options': options,
+                        'ignore_session': True,
+                    }
+                }
+
+                checks.append({
+                    'name': _lt("Intervat Validation"),
+                    'message': _lt("A validation rule failed. Intervat may reject your VAT report. Open the report to view the warning."),
+                    'code': 'be_vat_compliance',
+                    'action': action,
+                    'result': 'anomaly',
+                })
 
         return checks
 
@@ -263,6 +294,7 @@ class AccountReturn(models.Model):
 
     def action_submit(self):
         # OVERRIDE
+        self._check_all_branches_allowed()
         if self.type_external_id == 'l10n_be_reports.be_vat_return_type':
             return self.env['l10n_be_reports.vat.return.submission.wizard']._open_submission_wizard(self)
 
@@ -291,14 +323,15 @@ class AccountReturn(models.Model):
 
         return super().action_submit()
 
-    def _generate_submission_attachments(self, options):
-        super()._generate_submission_attachments(options)
-        if self.type_id == self.env.ref('l10n_be_reports.be_vat_return_type'):
-            self._add_attachment(self.type_id.report_id.dispatch_report_action(options, 'export_tax_report_to_xml'))
+    def _generate_locking_attachments(self, options):
+        super()._generate_locking_attachments(options)
         if self.type_external_id == 'l10n_be_reports.be_vat_listing_return_type':
             self._add_attachment(self.type_id.report_id.dispatch_report_action(options, 'partner_vat_listing_export_to_xml'))
-        if self.type_external_id == 'l10n_be_reports.be_ec_sales_list_return_type':
+        elif self.type_external_id == 'l10n_be_reports.be_ec_sales_list_return_type':
             self._add_attachment(self.type_id.report_id.dispatch_report_action(options, 'export_to_xml_sales_report'))
+
+    def l10n_be_reset_2_sates_common(self):
+        return self.action_reset_2_states()
 
     def l10n_be_reset_tax_prepayment(self):
         self.ensure_one()
@@ -313,3 +346,37 @@ class AccountReturn(models.Model):
         self.is_completed = False
 
         return True
+
+    def _postprocess_vat_closing_entry_results(self, company, options, results):
+
+        if self.type_external_id == 'l10n_be_reports.be_vat_return_type':
+            # Select a VAT tax group
+            tax_group_id = self.env['account.tax.group'].search([
+                '|',
+                ('tax_receivable_account_id.code', '=', '411200'),
+                ('tax_payable_account_id.code', '=', '451200'),
+                ('company_id', '=', company.id),
+            ], limit=1)
+            lines = self.env['account.move.line']._read_group([
+                ('tax_tag_ids.name', 'in', ('61', '62')),
+                ('tax_tag_ids.country_id.code', '=', 'BE'),
+                ('move_id.state', '=', 'posted'),
+                ('date', '>=', options['date']['date_from']),
+                ('date', '<=', options['date']['date_to']),
+                ('company_id', '=', company.id),
+            ], ['tax_tag_ids', 'account_id'], ['balance:sum'])
+
+            name_par_tag = {
+                '61': self.env._('Various VAT regularizations in favor of the State'),
+                '62': self.env._('Various VAT regularizations in favor of the declarant'),
+            }
+
+            for tax_tag, account_id, amount in filter(lambda l: l[0].name in ['61', '62'], lines):
+                results.append({
+                    'tax_name': name_par_tag[tax_tag.name],
+                    'amount': amount,
+                    'tax_group_id': tax_group_id.id,
+                    'account_id': account_id.id,
+                })
+
+        return super()._postprocess_vat_closing_entry_results(company, options, results)

@@ -3,14 +3,14 @@
 # * ai
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
-# "Patricia Gutiérrez (pagc)" <pagc@odoo.com>, 2025.
-# "Fernanda Alvarez (mfar)" <mfar@odoo.com>, 2025.
+# "Patricia Gutiérrez (pagc)" <pagc@odoo.com>, 2025, 2026.
+# "Fernanda Alvarez (mfar)" <mfar@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:45+0000\n"
-"PO-Revision-Date: 2025-10-08 02:40+0000\n"
+"POT-Creation-Date: 2026-09-25 17:44+0000\n"
+"PO-Revision-Date: 2026-10-01 21:33+0000\n"
 "Last-Translator: \"Fernanda Alvarez (mfar)\" <mfar@odoo.com>\n"
 "Language-Team: Spanish (Latin America) <https://translate.odoo.com/projects/"
 "odoo-19/ai/es_419/>\n"
@@ -19,41 +19,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
-
-#. module: ai
-#: model:ir.actions.server,ai_tool_description:ai.ir_actions_server_read_group
-msgid ""
-"\n"
-"            **Tool Name: Read group**\n"
-"\n"
-"            Searches a particular model using a domain. The provided domain "
-"must be in valid JSON format.\n"
-"        "
-msgstr ""
-"\n"
-"            **Nombre de la herramienta: Leer grupo**\n"
-"\n"
-"            Busca un modelo particular usando un dominio. El dominio "
-"proporcionado debe estar en formato JSON válido.\n"
-"        "
-
-#. module: ai
-#: model:ir.actions.server,ai_tool_description:ai.ir_actions_server_search
-msgid ""
-"\n"
-"            **Tool Name: search**\n"
-"\n"
-"            Searches a particular model using a domain. The provided domain "
-"must be in valid JSON format.\n"
-"        "
-msgstr ""
-"\n"
-"            **Nombre de la herramienta: buscar**\n"
-"\n"
-"            Para buscar un modelo particular con un dominio. El dominio "
-"brindado debe estar en formato JSON válido.\n"
-"        "
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: ai
 #: model:ir.actions.server,ai_tool_description:ai.ir_actions_server_get_fields
@@ -450,6 +416,20 @@ msgstr ""
 "        "
 
 #. module: ai
+#: model:ir.actions.server,ai_tool_description:ai.ir_actions_server_read_group
+#: model:ir.actions.server,ai_tool_description:ai.ir_actions_server_search
+msgid ""
+"\n"
+"            Searches a particular model using a domain. The provided domain "
+"must be in valid JSON format.\n"
+"        "
+msgstr ""
+"\n"
+"            Busca un modelo particular con un dominio. El dominio "
+"proporcionado debe estar en formato JSON válido.\n"
+"        "
+
+#. module: ai
 #: model:ir.actions.server,ai_tool_description:ai.ir_actions_server_adjust_search
 msgid ""
 "\n"
@@ -540,6 +520,12 @@ msgstr ""
 #: code:addons/ai/models/ai_agent.py:0 code:addons/ai/models/ai_composer.py:0
 msgid "%s (copy)"
 msgstr "%s (copia)"
+
+#. module: ai
+#. odoo-python
+#: code:addons/ai/utils/llm_providers.py:0
+msgid "%s is no longer available. Please select a newer model."
+msgstr "%s ya no está disponible. Selecciona un modelo más reciente."
 
 #. module: ai
 #: model_terms:ir.ui.view,arch_db:ai.ai_log_action
@@ -669,7 +655,7 @@ msgstr "La IA está pensando..."
 #: model:ir.model,name:ai.model_ai_composer
 msgid "AI model configurations (system prompts) for text drafting."
 msgstr ""
-"Configuraciones de modelos de IA (instrucciones del sistema) para redactar "
+"Configuraciones del modelo de IA (instrucciones del sistema) para redactar "
 "textos."
 
 #. module: ai
@@ -857,12 +843,6 @@ msgid "An error occured"
 msgstr "Ocurrió un error"
 
 #. module: ai
-#. odoo-javascript
-#: code:addons/ai/static/src/discuss/core/common/thread_model_patch.js:0
-msgid "An error occurred while generating the AI response."
-msgstr "Ocurrió un error al generar la respuesta de IA."
-
-#. module: ai
 #: model:ir.model.fields.selection,name:ai.selection__ai_agent__response_style__analytical
 msgid "Analytical"
 msgstr "Analítico"
@@ -1037,6 +1017,11 @@ msgstr ""
 "Personaliza las instrucciones para controlar la relevancia y el formato."
 
 #. module: ai
+#: model:ir.model.fields,field_description:ai.field_ai_agent__deprecated_model_replacement_hint
+msgid "Deprecated Model Replacement Hint"
+msgstr "Sugerencia de reemplazo de modelo obsoleto"
+
+#. module: ai
 #. odoo-javascript
 #: code:addons/ai/static/src/ai_json_schema/ai_json_schema.xml:0
 #: model:ir.model.fields,field_description:ai.field_ai_agent__subtitle
@@ -1075,6 +1060,7 @@ msgstr "Canal de conversaciones"
 #: model:ir.model.fields,field_description:ai.field_ir_actions_server__display_name
 #: model:ir.model.fields,field_description:ai.field_ir_attachment__display_name
 #: model:ir.model.fields,field_description:ai.field_ir_http__display_name
+#: model:ir.model.fields,field_description:ai.field_ir_model_fields__display_name
 #: model:ir.model.fields,field_description:ai.field_mail_composer_mixin__display_name
 #: model:ir.model.fields,field_description:ai.field_mail_render_mixin__display_name
 #: model:ir.model.fields,field_description:ai.field_mail_template__display_name
@@ -1151,6 +1137,18 @@ msgstr "Falló"
 
 #. module: ai
 #. odoo-python
+#: code:addons/ai/utils/html_extractor.py:0
+msgid "Failed to fetch URL: %s"
+msgstr "Ocurrió un error al obtener la URL: %s"
+
+#. module: ai
+#. odoo-python
+#: code:addons/ai/models/ai_agent_source.py:0
+msgid "Failed to fetch the content of the source."
+msgstr "Ocurrió un error al obtener el contenido de la fuente."
+
+#. module: ai
+#. odoo-python
 #: code:addons/ai/models/ai_agent.py:0
 msgid "Failed to get embeddings for the prompt."
 msgstr "Ocurrió un error al obtener incrustaciones con la instrucción."
@@ -1162,6 +1160,16 @@ msgid "Field Selector"
 msgstr "Selector de campos"
 
 #. module: ai
+#: model:ir.model.fields,field_description:ai.field_ir_model_fields__ttype
+msgid "Field Type"
+msgstr "Tipo de campo"
+
+#. module: ai
+#: model:ir.model,name:ai.model_ir_model_fields
+msgid "Fields"
+msgstr "Campos"
+
+#. module: ai
 #: model:ir.model.fields.selection,name:ai.selection__ai_agent_source__type__binary
 msgid "File"
 msgstr "Archivo"
@@ -1170,6 +1178,16 @@ msgstr "Archivo"
 #: model:ir.model.fields,field_description:ai.field_ai_agent_source__file_size
 msgid "File Size"
 msgstr "Tamaño del archivo"
+
+#. module: ai
+#: model:ir.model.fields,help:ai.field_ai_agent__response_style
+msgid ""
+"For thinking models (e.g. gpt-5): Analytical: Medium thinking, Balanced: Low "
+"thinking, Creative: Minimal thinking"
+msgstr ""
+"Para los modelos de razonamiento (por ejemplo, GPT-5): Analítico: "
+"Razonamiento medio / Equilibrado: Razonamiento bajo / Creativo: Razonamiento "
+"mínimo"
 
 #. module: ai
 #. odoo-javascript
@@ -1183,7 +1201,7 @@ msgid "Get help on a record"
 msgstr "Obtener ayuda en un registro"
 
 #. module: ai
-#: model:ir.model.fields.selection,name:ai.selection__ai_embedding__embedding_model__gemini-embedding-001
+#: model:ir.model.fields.selection,name:ai.selection__ai_embedding__embedding_model__gemini-embedding-2
 msgid "Google"
 msgstr "Google"
 
@@ -1219,6 +1237,7 @@ msgstr "Hola, ¿cómo puedo ayudarte?"
 #: model:ir.model.fields,field_description:ai.field_ir_actions_server__id
 #: model:ir.model.fields,field_description:ai.field_ir_attachment__id
 #: model:ir.model.fields,field_description:ai.field_ir_http__id
+#: model:ir.model.fields,field_description:ai.field_ir_model_fields__id
 #: model:ir.model.fields,field_description:ai.field_mail_composer_mixin__id
 #: model:ir.model.fields,field_description:ai.field_mail_render_mixin__id
 #: model:ir.model.fields,field_description:ai.field_mail_template__id
@@ -1248,7 +1267,7 @@ msgstr "Imagen"
 #. module: ai
 #: model:ir.model.fields.selection,name:ai.selection__ai_agent_source__status__indexed
 msgid "Indexed"
-msgstr "Indexado"
+msgstr "Indexada"
 
 #. module: ai
 #. odoo-javascript
@@ -1338,7 +1357,7 @@ msgid ""
 "JSON schema for the parameters of the action (leave empty if no arguments "
 "are needed)"
 msgstr ""
-"Esquema JSON para los parámetros de la acción (déjalo en blanco si no se "
+"Esquema JSON para los parámetros de la acción (déjalo vacío si no se "
 "necesitan argumentos)"
 
 #. module: ai
@@ -1373,7 +1392,7 @@ msgstr "Última actualización el"
 
 #. module: ai
 #. odoo-javascript
-#: code:addons/ai/static/src/web/systray_action.js:0
+#: code:addons/ai/static/src/ai_chat_launcher_service.js:0
 msgid "Log Note"
 msgstr "Registrar una nota"
 
@@ -1438,6 +1457,12 @@ msgstr ""
 
 #. module: ai
 #. odoo-python
+#: code:addons/ai/utils/llm_providers.py:0
+msgid "No embedding configuration found for the provider"
+msgstr "No se encontró ninguna configuración de integración para el proveedor"
+
+#. module: ai
+#. odoo-python
 #: code:addons/ai/models/ai_agent.py:0
 msgid "No embedding model found for the selected provider"
 msgstr "No encontramos un modelo de inserción para el proveedor seleccionado"
@@ -1469,11 +1494,11 @@ msgstr "No se encontraron URL válidas para procesar."
 #. odoo-javascript
 #: code:addons/ai/static/src/components/agent_add_source_dialog/agent_add_source_dialog.js:0
 msgid ""
-"No valid files to upload. Only PDF, Word, PowerPoint, Excel, Text, and "
+"No valid files to upload. Only PDF, Word, PowerPoint, Excel, Text, CSV, and "
 "OpenDocument files are allowed."
 msgstr ""
-"No se encontraron archivos válidos para cargar. Solo los archivos PDF, Word, "
-"PowerPoint, Excel, de texto y OpenDocument son compatibles."
+"No hay ningún archivo válido para subir. Solo los archivos PDF, Word, "
+"PowerPoint, Excel, Texto, CSV y OpenDocument son compatibles."
 
 #. module: ai
 #. odoo-javascript
@@ -1493,6 +1518,20 @@ msgstr "En línea"
 #: code:addons/ai/models/ai_agent_source.py:0
 msgid "Only administrators can create sources from URLs."
 msgstr "Solo los administradores pueden crear fuentes con las URL."
+
+#. module: ai
+#. odoo-python
+#: code:addons/ai/utils/llm_api_service.py:0
+msgid "Oops! Your API key seems incorrect. Update it from the Settings."
+msgstr ""
+"Lo sentimos, parece que tu clave API es incorrecta. Actualízala desde los "
+"ajustes."
+
+#. module: ai
+#. odoo-python
+#: code:addons/ai/models/ai_agent.py:0
+msgid "Oops, it looks like our AI is unreachable"
+msgstr "Lo sentimos, no podemos acceder a nuestra IA."
 
 #. module: ai
 #: model:ir.model.fields.selection,name:ai.selection__ai_embedding__embedding_model__text-embedding-3-small
@@ -1617,7 +1656,7 @@ msgstr "Selecciona un registro"
 
 #. module: ai
 #. odoo-javascript
-#: code:addons/ai/static/src/web/systray_action.js:0
+#: code:addons/ai/static/src/ai_chat_launcher_service.js:0
 msgid "Send Message"
 msgstr "Enviar mensaje"
 
@@ -1670,11 +1709,11 @@ msgstr ""
 #: code:addons/ai/static/src/components/agent_add_source_dialog/agent_add_source_dialog.js:0
 msgid ""
 "Some files have invalid formats and were skipped: %s. Only PDF, Word, "
-"PowerPoint, Excel, Text, and OpenDocument files are allowed."
+"PowerPoint, Excel, Text, CSV, and OpenDocument files are allowed."
 msgstr ""
-"Algunos archivos están en un formato que no es válido y se omitieron: %s. "
-"Solo los archivos PDF, Word, PowerPoint, Excel, de texto y OpenDocument son "
-"compatibles."
+"Algunos archivos tienen formatos que no son válidos, por lo que se "
+"omitieron: %s. Solo los archivos PDF, Word, PowerPoint, Excel, Texto, CSV y "
+"OpenDocument son compatibles."
 
 #. module: ai
 #. odoo-javascript
@@ -1785,6 +1824,12 @@ msgstr "No puedes cambiar el contacto vinculado a un agente de IA"
 #: model:ir.model.fields,help:ai.field_ai_prompt_button__name
 msgid "The prompt sent to the AI when clicked on"
 msgstr "La instrucción enviada a la IA al hacer clic"
+
+#. module: ai
+#. odoo-python
+#: code:addons/ai/utils/html_extractor.py:0
+msgid "The site's rules (robots.txt) prevent reading this page."
+msgstr "Las reglas del sitio (robots.txt) impiden leer esta página."
 
 #. module: ai
 #. odoo-python
@@ -1930,9 +1975,15 @@ msgstr "URL"
 
 #. module: ai
 #. odoo-python
-#: code:addons/ai/models/ai_agent_source.py:0
-msgid "URL content cannot be extracted."
-msgstr "No se puede extraer el contenido de la URL."
+#: code:addons/ai/utils/html_extractor.py:0
+msgid "URL %(url)s returned non-HTML content: %(content_type)s"
+msgstr "La URL %(url)s devolvió contenido que no es HTML: %(content_type)s"
+
+#. module: ai
+#. odoo-python
+#: code:addons/ai/utils/html_extractor.py:0
+msgid "URL %s returned empty content"
+msgstr "La URL %s devolvió contenido vacío"
 
 #. module: ai
 #. odoo-javascript
@@ -1996,6 +2047,12 @@ msgstr "Error de usuario"
 #: code:addons/ai/static/src/im_status_patch.xml:0
 msgid "User is online"
 msgstr "El usuario está conectado"
+
+#. module: ai
+#. odoo-python
+#: code:addons/ai/models/ai_agent.py:0
+msgid "Using %(llm_model_label)s based on your agent setup."
+msgstr "Usa %(llm_model_label)s según la configuración de tu agente."
 
 #. module: ai
 #. odoo-javascript
@@ -2070,3 +2127,59 @@ msgstr "ejecutado."
 #: code:addons/ai/static/src/ai_prompt/ai_field_selector_plugin.js:0
 msgid "fa-hashtag"
 msgstr "fa-hashtag"
+
+#. module: ai
+#: model:ir.model.fields.selection,name:ai.selection__ir_model_fields__ttype__vector
+msgid "vector"
+msgstr "vector"
+
+#~ msgid ""
+#~ "\n"
+#~ "            **Tool Name: Read group**\n"
+#~ "\n"
+#~ "            Searches a particular model using a domain. The provided "
+#~ "domain must be in valid JSON format.\n"
+#~ "        "
+#~ msgstr ""
+#~ "\n"
+#~ "            **Nombre de la herramienta: Leer grupo**\n"
+#~ "\n"
+#~ "            Busca un modelo particular usando un dominio. El dominio "
+#~ "proporcionado debe estar en formato JSON válido.\n"
+#~ "        "
+
+#~ msgid ""
+#~ "\n"
+#~ "            **Tool Name: search**\n"
+#~ "\n"
+#~ "            Searches a particular model using a domain. The provided "
+#~ "domain must be in valid JSON format.\n"
+#~ "        "
+#~ msgstr ""
+#~ "\n"
+#~ "            **Nombre de la herramienta: buscar**\n"
+#~ "\n"
+#~ "            Para buscar un modelo particular con un dominio. El dominio "
+#~ "brindado debe estar en formato JSON válido.\n"
+#~ "        "
+
+#~ msgid "An error occurred while generating the AI response."
+#~ msgstr "Ocurrió un error al generar la respuesta de IA."
+
+#~ msgid "URL content cannot be extracted."
+#~ msgstr "No se puede extraer el contenido de la URL."
+
+#~ msgid ""
+#~ "No valid files to upload. Only PDF, Word, PowerPoint, Excel, Text, and "
+#~ "OpenDocument files are allowed."
+#~ msgstr ""
+#~ "No se encontraron archivos válidos para cargar. Solo los archivos PDF, "
+#~ "Word, PowerPoint, Excel, de texto y OpenDocument son compatibles."
+
+#~ msgid ""
+#~ "Some files have invalid formats and were skipped: %s. Only PDF, Word, "
+#~ "PowerPoint, Excel, Text, and OpenDocument files are allowed."
+#~ msgstr ""
+#~ "Algunos archivos están en un formato que no es válido y se omitieron: %s. "
+#~ "Solo los archivos PDF, Word, PowerPoint, Excel, de texto y OpenDocument "
+#~ "son compatibles."

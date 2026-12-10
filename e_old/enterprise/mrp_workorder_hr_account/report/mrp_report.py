@@ -73,7 +73,7 @@ class MrpReport(models.Model):
                         CASE
                             WHEN wo.duration_expected != 0.0 AND wo.duration_expected IS NOT NULL AND wo.cost_mode = 'estimated'
                             THEN wo.duration_expected
-                            ELSE COALESCE(SUM(t.duration), 0.0) END                                     AS op_duration,
+                            ELSE COALESCE(wo.duration, 0.0) END                                         AS op_duration,
                         CASE
                             WHEN wo.duration_expected != 0.0 AND wo.duration_expected IS NOT NULL AND wo.cost_mode = 'estimated'
                             THEN wo.duration_expected / 60. * wo.employee_costs_hour

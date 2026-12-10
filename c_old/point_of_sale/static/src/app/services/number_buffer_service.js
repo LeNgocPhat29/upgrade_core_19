@@ -65,7 +65,7 @@ class NumberBuffer extends EventBus {
         this.isReset = false;
         this.bufferHolderStack = [];
         this.sound = services["mail.sound_effects"];
-        this.defaultDecimalPoint = services.localization.decimalPoint;
+        this.localization = services.localization;
         this.overlay = services.overlay;
         window.addEventListener("keyup", this._onKeyboardInput.bind(this));
     }
@@ -157,7 +157,7 @@ class NumberBuffer extends EventBus {
         this.component = component;
         this.state = state;
         this.config = config;
-        this.decimalPoint = config.decimalPoint || this.defaultDecimalPoint;
+        this.decimalPoint = config.decimalPoint || this.localization.decimalPoint;
         this.maxTimeBetweenKeys = this.config.useWithBarcode
             ? barcodeService.maxTimeBetweenKeysInMs
             : 0;
@@ -202,12 +202,15 @@ class NumberBuffer extends EventBus {
     }
     _onInput(keyAccessor) {
         return (manualCapture = false) => {
-            // Manual call to NumberBuffer.capture() should allow handling more than 2 items in the buffer.
-            // This is useful in tour test that make very fast screen numpad presses (clicks).
+            // More than 2 fast keys is treated as a barcode scan and dropped. capture() keeps them
+            // only for screen numpad clicks: a scanner types as a keyboard.
+            const fromScreenNumpad = this.eventsBuffer.every(
+                (event) => !(event instanceof KeyboardEvent)
+            );
             if (
-                manualCapture ||
+                (manualCapture && fromScreenNumpad) ||
                 session.test_mode ||
-                (!manualCapture && this.eventsBuffer.length <= 2)
+                this.eventsBuffer.length <= 2
             ) {
                 // Check first the buffer if its contents are all valid
                 // number input.

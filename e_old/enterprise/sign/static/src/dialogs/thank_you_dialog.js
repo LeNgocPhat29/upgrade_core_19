@@ -51,10 +51,16 @@ export class ThankYouDialog extends Component {
             signUpButton: null
         });
         this.redirectURL = this.processURL(this.props.redirectURL);
-        this.message =
-            this.props.message || _t("You will get the signed document by email.");
+        let defaultMessage = _t("You will get the signed document by email.");
+        if (this.signInfo.get("companyCountryCode") === "US") {
+            // U.S. signers may request a paper copy in addition to the electronic document,
+            // as required by the ESIGN Act.
+            defaultMessage = _t("You will get the signed document by email. You may also request a paper copy from the sender.");
+        }
+        this.message = this.props.message || defaultMessage;
         onWillStart(this.willStart);
         this.isMobileOS = isMobileOS();
+        this.env.dialogData.dismiss = () => this.onClickClose();
     }
 
     get suggestSignUp() {
@@ -80,14 +86,14 @@ export class ThankYouDialog extends Component {
             ]);
             this.closeAction = result.action;
             this.closeLabel = result.label;
-            const closeContext = result.custom_action ? {} : { clearBreadcrumbs: true };
+            const closeContext = result.custom_action ? { stackPosition: "replacePreviousAction" } : { clearBreadcrumbs: true };
             this.closeContext = closeContext;
         }
         if (!this.props.isRefused) {
             const result = await rpc("/sign/sign_request_items", {
                 request_id: this.signInfo.get("documentId"),
                 sign_item_id: this.signInfo.get("signRequestItemId"),
-                token: this.signInfo.get("signRequestToken"),
+                token: this.signInfo.get("signRequestItemToken"),
             });
             if (result && result.length) {
                 this.state.nextDocuments = result.map((doc) => {
@@ -95,7 +101,7 @@ export class ThankYouDialog extends Component {
                         id: doc.id,
                         name: doc.name,
                         date: doc.date,
-                        user: doc.user,
+                        user: doc.user || _t("Deleted User"),
                         accessToken: doc.token,
                         requestId: doc.requestId,
                         canceled: false,

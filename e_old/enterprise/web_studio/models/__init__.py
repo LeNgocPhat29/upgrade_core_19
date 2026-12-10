@@ -3,6 +3,7 @@ from . import base_automation
 from . import mail_activity
 from . import mail_template
 from . import mail_thread
+from . import sms_template
 from . import ir_actions_act_window
 from . import ir_actions_report
 from . import ir_actions_server

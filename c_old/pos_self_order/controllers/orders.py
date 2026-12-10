@@ -1,9 +1,8 @@
-from odoo import http, fields
+from odoo import http
 from odoo.fields import Domain
 from odoo.http import request
-from odoo.tools import float_round
 from werkzeug.exceptions import NotFound, BadRequest, Unauthorized
-from odoo.exceptions import MissingError
+from odoo.exceptions import MissingError, UserError
 from odoo.tools import consteq
 
 
@@ -11,47 +10,23 @@ class PosSelfOrderController(http.Controller):
     @http.route("/pos-self-order/process-order/<device_type>/", auth="public", type="jsonrpc", website=True)
     def process_order(self, order, access_token, table_identifier, device_type):
         pos_config, table = self._verify_authorization(access_token, table_identifier, order)
-        preset_id = order['preset_id'] if pos_config.use_presets else False
-        preset_id = pos_config.env['pos.preset'].browse(preset_id) if preset_id else False
 
-        if not preset_id and pos_config.use_presets:
-            raise BadRequest("Invalid preset")
-
-        # Create the order
-        if 'picking_type_id' in order:
-            del order['picking_type_id']
-
-        if 'name' in order:
-            del order['name']
-
-        pos_reference, tracking_number = pos_config._get_next_order_refs()
-        if device_type == 'kiosk':
-            order['floating_order_name'] = f"Table tracker {order['table_stand_number']}" if order.get('table_stand_number') else tracking_number
-
-        if not order.get('floating_order_name') and table:
-            floating_order_name = f"Self-order T {table.table_number}"
-        elif not order.get('floating_order_name'):
-            floating_order_name = f"Self-order {tracking_number}"
-
-        # The goal of this is to reduce collisions with other pos.order tracking numbers
-        # when several kiosks are used with different pos.configurations.
-        # This is a little hack in stable, in master the prefix will be chosen differently.
-        prefix = f"K{pos_config.id}-" if device_type == "kiosk" else "S"
-        order['pos_reference'] = pos_reference
-        order['source'] = 'kiosk' if device_type == 'kiosk' else 'mobile'
-        order['floating_order_name'] = order.get('floating_order_name') or floating_order_name
-        order['tracking_number'] = f"{prefix}{tracking_number}"
-        order['user_id'] = request.session.uid
-        order['date_order'] = str(fields.Datetime.now())
-        order['fiscal_position_id'] = preset_id.fiscal_position_id.id if preset_id else pos_config.default_fiscal_position_id.id
-        order['pricelist_id'] = preset_id.pricelist_id.id if preset_id else pos_config.pricelist_id.id
-        order['self_ordering_table_id'] = table.id if table else False
-
-        results = pos_config.env['pos.order'].sudo().with_company(pos_config.company_id.id).sync_from_ui([order])
-        line_ids = pos_config.env['pos.order.line'].browse([line['id'] for line in results['pos.order.line']])
+        # Create a safe copy of the order with only the necessary fields for order creation to
+        # avoid potential security issues and to reduce the payload size
+        safe_data = pos_config.env['pos.order']._check_pos_order(pos_config, order, device_type, table)
+        results = pos_config.env['pos.order'].sudo().with_company(pos_config.company_id.id).sync_from_ui([safe_data])
         order_ids = pos_config.env['pos.order'].browse([order['id'] for order in results['pos.order']])
 
-        self._verify_line_price(line_ids, pos_config, preset_id)
+        # Recompute all prices from newly created lines to ensure price correctness and
+        # avoid potential manipulation from the frontend
+        order_ids.recompute_prices()
+
+        # A negative line (a price_extra configured below the product price) would offset
+        # the other lines of the order. A line priced at exactly 0 is still accepted: it can
+        # only come from the merchant's configuration and is auto-paid like any free order.
+        currency = pos_config.currency_id
+        if any(currency.compare_amounts(line.price_subtotal_incl, 0) < 0 for line in order_ids.lines):
+            raise UserError(self.env._("Invalid product configuration"))
 
         amount_total, amount_untaxed = self._get_order_prices(order_ids.lines)
         order_ids.write({
@@ -62,71 +37,47 @@ class PosSelfOrderController(http.Controller):
 
         if amount_total == 0:
             order_ids._process_saved_order(False)
-
-        if preset_id and preset_id.mail_template_id:
             order_ids._send_self_order_receipt()
 
         return self._generate_return_values(order_ids, pos_config)
 
     def _generate_return_values(self, order, config):
+        orders = self.env['pos.order']._load_pos_self_data_read(order, config)
+
+        for o in orders:
+            del o['email']
+            del o['mobile']
+            o['partner_id'] = order._get_signed_self_partner_id(config, o['partner_id']) if o.get('partner_id') else False
+
         return {
-            'pos.order': self.env['pos.order']._load_pos_self_data_read(order, config),
-            'res.partner': self.env['res.partner']._load_pos_self_data_read(order.partner_id, config),
+            'pos.order': orders,
             'pos.order.line': self.env['pos.order.line']._load_pos_self_data_read(order.lines, config),
             'pos.payment': self.env['pos.payment']._load_pos_self_data_read(order.payment_ids, config),
+            'pos.payment.method': self.env['pos.payment.method']._load_pos_self_data_read(order.payment_ids.payment_method_id, config),
             'product.attribute.custom.value': self.env['product.attribute.custom.value']._load_pos_self_data_read(order.lines.custom_attribute_value_ids, config),
         }
 
     def _verify_line_price(self, lines, pos_config, preset_id):
-        pricelist = preset_id.pricelist_id or pos_config.pricelist_id if preset_id else pos_config.pricelist_id
-        sale_price_digits = pos_config.env['decimal.precision'].precision_get('Product Price')
+        lines.order_id.recompute_prices()
 
-        for line in lines:
-            product = line.product_id
-            lst_price = pricelist._get_product_price(product, quantity=line.qty) if pricelist else product.lst_price
-            selected_attributes = line.attribute_value_ids
-            lst_price += sum(selected_attributes.mapped('price_extra'))
-            price_extra = sum(attr.price_extra for attr in selected_attributes)
-            lst_price += price_extra
+    @http.route('/pos-self-order/get-order/<int:order_id>', auth='public', type='jsonrpc', website=True)
+    def get_order(self, access_token, order_id, order_access_token):
+        pos_config = self._verify_pos_config(access_token)
+        pos_order = pos_config.env['pos.order'].browse(order_id)
 
-            fiscal_pos = preset_id.fiscal_position_id or pos_config.default_fiscal_position_id if preset_id else pos_config.default_fiscal_position_id
-            if len(line.combo_line_ids) > 0:
-                original_total = sum(line.combo_line_ids.mapped("combo_item_id").combo_id.mapped("base_price"))
-                remaining_total = lst_price
-                factor = lst_price / original_total if original_total > 0 else 1
+        if not pos_order.exists() or not consteq(pos_order.access_token, order_access_token):
+            raise MissingError(self.env._("Your order does not exist or has been removed"))
 
-                for i, pos_order_line in enumerate(line.combo_line_ids):
-                    child_product = pos_order_line.product_id
-                    price_unit = float_round(pos_order_line.combo_item_id.combo_id.base_price * factor, precision_digits=sale_price_digits)
-                    remaining_total -= price_unit
-
-                    if i == len(line.combo_line_ids) - 1:
-                        price_unit += remaining_total
-
-                    selected_attributes = pos_order_line.attribute_value_ids
-                    price_extra_child = sum(attr.price_extra for attr in selected_attributes)
-                    price_unit += pos_order_line.combo_item_id.extra_price + price_extra_child
-
-                    taxes = fiscal_pos.map_tax(child_product.taxes_id) if fiscal_pos else child_product.taxes_id
-                    pdetails = taxes.compute_all(price_unit, pos_config.currency_id, pos_order_line.qty, child_product)
-
-                    pos_order_line.write({
-                        'price_unit': price_unit,
-                        'price_subtotal': pdetails.get('total_excluded'),
-                        'price_subtotal_incl': pdetails.get('total_included'),
-                        'price_extra': price_extra_child,
-                        'tax_ids': child_product.taxes_id,
-                    })
-                lst_price = 0
+        return self._generate_return_values(pos_order, pos_config)
 
     @http.route('/pos-self-order/validate-partner', auth='public', type='jsonrpc', website=True)
     def validate_partner(self, access_token, name, phone, street, zip, city, country_id, state_id=None, partner_id=None, email=None):
         pos_config = self._verify_pos_config(access_token)
-        existing_partner = pos_config.env['res.partner'].sudo().browse(int(partner_id)) if partner_id else False
-
+        POSOrder = pos_config.env['pos.order']
+        existing_partner = POSOrder._get_self_partner_from_token(pos_config, partner_id)
         if existing_partner and existing_partner.exists():
             return {
-                'res.partner': self.env['res.partner']._load_pos_self_data_read(existing_partner, pos_config),
+                'res.partner': [{'id': partner_id}],
             }
 
         state_id = pos_config.env['res.country.state'].browse(int(state_id)) if state_id else False
@@ -144,7 +95,7 @@ class PosSelfOrderController(http.Controller):
         })
 
         return {
-            'res.partner': self.env['res.partner']._load_pos_self_data_read(partner_sudo, pos_config),
+            'res.partner': [{'id': POSOrder._get_signed_self_partner_id(pos_config, partner_sudo.id)}],
         }
 
     @http.route('/pos-self-order/remove-order', auth='public', type='jsonrpc', website=True)
@@ -160,13 +111,31 @@ class PosSelfOrderController(http.Controller):
 
         pos_order.remove_from_ui([pos_order.id])
 
+    @http.route('/pos-self-order/send_self_order_receipt', auth='public', type='jsonrpc', website=True)
+    def send_self_order_receipt(self, access_token, order_id, order_access_token, fullTicketImage=None, basicTicketImage=None):
+        pos_config = self._verify_pos_config(access_token)
+        pos_order = pos_config.env['pos.order'].browse(order_id)
+
+        if not pos_order.exists() or not consteq(pos_order.access_token, order_access_token):
+            raise MissingError(self.env._("Your order does not exist or has been removed"))
+
+        if not pos_order.email or not pos_order.preset_id.mail_template_id:
+            return
+
+        # Only send receipt attachment for paid/done orders; draft/unpaid get normal email without attachment
+        if pos_order.state not in ('paid', 'done'):
+            pos_order.action_send_self_order_receipt(pos_order.email, pos_order.preset_id.mail_template_id.id, False, False)
+            return
+
+        pos_order.action_send_self_order_receipt(pos_order.email, pos_order.preset_id.mail_template_id.id, fullTicketImage, basicTicketImage)
+
     @http.route('/pos-self-order/get-user-data', auth='public', type='jsonrpc', website=True)
     def get_orders_by_access_token(self, access_token, order_access_tokens, table_identifier=None):
         pos_config = self._verify_pos_config(access_token)
         table = pos_config.env["restaurant.table"].search([('identifier', '=', table_identifier)], limit=1)
         domain = False
 
-        if not table_identifier or pos_config.self_ordering_pay_after == 'each':
+        if not table or pos_config.self_ordering_pay_after == 'each':
             domain = [(False, '=', True)]
         else:
             domain = ['&', '&',
@@ -182,13 +151,15 @@ class PosSelfOrderController(http.Controller):
                 ('write_date', '>', data.get('write_date')),
                 ('state', '!=', data.get('state')),
             ]])
-
-        # Do not use session.order_ids, it may fail if there is shared sessions
         orders = pos_config.env['pos.order'].search(domain)
-        if not orders:
-            return {}
 
-        return self._generate_return_values(orders, pos_config)
+        access_tokens = set({o.get('access_token') for o in order_access_tokens})
+        # Do not use session.order_ids, it may fail if there is shared sessions
+        existing_order_tokens = pos_config.env['pos.order'].search([('access_token', 'in', access_tokens)]).mapped('access_token')
+        if deleted_order_tokens := list(access_tokens - set(existing_order_tokens)):
+            # Remove orders that no longer exist on the server but are still shown in the self-order UI
+            pos_config._notify('REMOVE_ORDERS', {'deleted_order_tokens': deleted_order_tokens})
+        return self._generate_return_values(orders, pos_config) if orders else {}
 
     @http.route('/kiosk/payment/<int:pos_config_id>/<device_type>', auth='public', type='jsonrpc', website=True)
     def pos_self_order_kiosk_payment(self, pos_config_id, order, payment_method_id, access_token, device_type):

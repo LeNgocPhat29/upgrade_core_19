@@ -256,7 +256,7 @@ export class GridRenderer extends Component {
             "bg-info bg-opacity-50": isToday,
             "bg-200 border-top": !isToday,
             "bg-opacity-75":
-                this.getUnavailableClass(column) === "o_grid_unavailable" &&
+                this.getUnavailableClass(column, { section: row }) === "o_grid_unavailable" &&
                 row.cells[column.id].value === 0,
         };
     }
@@ -265,7 +265,7 @@ export class GridRenderer extends Component {
         return {
             "text-opacity-25":
                 row.cells[column.id].value === 0 ||
-                this.getUnavailableClass(column) === "o_grid_unavailable",
+                this.getUnavailableClass(column, { section: row }) === "o_grid_unavailable",
         };
     }
 
@@ -321,7 +321,7 @@ export class GridRenderer extends Component {
         return "bg-400";
     }
 
-    getUnavailableClass(column, section = undefined) {
+    getUnavailableClass(column, cellData = {}) {
         return "";
     }
 

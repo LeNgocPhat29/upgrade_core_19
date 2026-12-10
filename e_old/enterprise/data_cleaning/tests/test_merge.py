@@ -31,6 +31,51 @@ class TestMerge(test_common.TestCommon):
         self.assertFalse(other_record.exists(), "record should be unlinked")
         self.assertEqual(ref.x_test_id, rec, "The reference should be to rec")
 
+    def test_generic_merge_recomputes_destination(self):
+        self.env['ir.model.fields'].create({
+            'name': 'x_value',
+            'field_description': 'Value',
+            'ttype': 'float',
+            'model_id': self.DMTestModelRef.id,
+        })
+        self.env['ir.model.fields'].create({
+            'name': 'x_ref_ids',
+            'field_description': 'Test Refs',
+            'ttype': 'one2many',
+            'model_id': self.DMTestModel.id,
+            'relation': 'x_dm_test_model_ref',
+            'relation_field': 'x_test_id',
+        })
+        self.env['ir.model.fields'].create({
+            'name': 'x_total',
+            'field_description': 'Total',
+            'ttype': 'float',
+            'model_id': self.DMTestModel.id,
+            'compute': "for record in self:\n    record['x_total'] = sum(record.x_ref_ids.mapped('x_value'))",
+            'depends': 'x_ref_ids.x_value',
+            'store': True,
+        })
+
+        destination = self._create_record('x_dm_test_model', x_name='Destination')
+        source = self._create_record('x_dm_test_model', x_name='Source')
+        self._create_record(
+            'x_dm_test_model_ref',
+            x_name='Destination Ref',
+            x_test_id=destination.id,
+            x_value=1.0,
+        )
+        self._create_record(
+            'x_dm_test_model_ref',
+            x_name='Source Ref',
+            x_test_id=source.id,
+            x_value=2.0,
+        )
+        self.assertEqual(destination.x_total, 1.0)
+
+        self.DMRecord._update_foreign_keys(destination, source)
+
+        self.assertEqual(destination.x_total, 3.0)
+
     def test_generic_insensitive_rule(self):
         self._create_rule('x_name', 'accent')
         for name in ('accentuée', 'accentuee', 'Accentuée', 'Accentué'):

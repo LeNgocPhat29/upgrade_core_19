@@ -9,7 +9,6 @@ import {
     models,
     mountView,
     onRpc,
-    preloadBundle,
 } from "@web/../tests/web_test_helpers";
 
 // Autocomplete has a debounce time of 250 ms on input
@@ -113,8 +112,7 @@ const clearbitSuggestions = [
     },
 ];
 
-onRpc("res.partner", "autocomplete_by_name", () => iapSuggestions);
-onRpc("res.partner", "autocomplete_by_vat", () => iapSuggestions);
+onRpc("res.partner", "autocomplete_by_field", () => iapSuggestions);
 onRpc("res.partner", "enrich_by_duns", ({ args }) => ({
     name: iapSuggestions.filter((sugg) => sugg.duns === args[0])[0].name,
     vat: "BE0477472701",
@@ -137,8 +135,7 @@ onRpc("res.partner", "enrich_by_duns", ({ args }) => ({
     },
 }));
 onRpc("/v1/companies/suggest", () => clearbitSuggestions);
-
-preloadBundle("web.jsvat_lib");
+onRpc("enrich_company_message_post", () => true);
 
 test.tags("desktop");
 test("Partner autocomplete : Company type = Individual", async () => {
@@ -384,4 +381,39 @@ test("Partner autocomplete : onChange should not disturb option selection", asyn
             message: `${fieldName} should be filled`,
         });
     }
+});
+
+test("Partner autocomplete: select a value, then empty the input and save", async () => {
+    class OtherModel extends models.Model {
+        _name = "other.model";
+        name = fields.Char();
+        email = fields.Char();
+    }
+    defineModels([OtherModel]);
+
+    onRpc("web_save", ({ args }) => {
+        expect.step(args[1]);
+    });
+    await mountView({
+        resModel: "other.model",
+        type: "form",
+        arch: `
+            <form>
+                <field name="name" widget="field_partner_autocomplete"/>
+                <field name="email"/>
+            </form>`,
+        });
+
+    await editAutocomplete("[name=name] .dropdown input", "company");
+    expect("[name=name] .o-autocomplete .o-autocomplete--dropdown-item").toHaveCount(4);
+    await contains("[name=name] .o-autocomplete ul li").click();
+    expect("[name=name] input").toHaveValue("First Company");
+    expect("[name=email] input").toHaveValue("hello@odoo.com");
+
+    await contains("[name=name] input").edit("");
+    await contains(".o_form_button_save").click();
+    expect.verifySteps([{
+        email: "hello@odoo.com",
+        name: false,
+    }]);
 });

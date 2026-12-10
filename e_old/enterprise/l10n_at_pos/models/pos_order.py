@@ -16,9 +16,11 @@ class PosOrder(models.Model):
     is_fiskaly_order_receipt_signed = fields.Boolean(string="Receipt Signed?", readonly=True, copy=False, help="Fiskaly receipt signature status for this order")
 
     def _generate_qr_code_image(self, qr_data):
-        qr = qrcode.make(qr_data)
+        qr = qrcode.QRCode(box_size=4)
+        qr.add_data(qr_data)
+        qr.make(fit=True)
         temp = io.BytesIO()
-        qr.save(temp, format="PNG")
+        qr.make_image().save(temp, format="PNG")
         return base64.b64encode(temp.getvalue()).decode("utf-8")
 
     def _l10n_at_amounts_per_vat(self):

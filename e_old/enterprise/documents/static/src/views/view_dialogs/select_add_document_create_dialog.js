@@ -80,7 +80,8 @@ export class SelectAddDocumentCreateDialog extends SelectCreateDialog {
             const shareLinks = response
                 .map(({ display_name, access_url }) => `${display_name}: ${access_url}`)
                 .join("\n");
-            this.props.chatterParams.composer.composerText += `\n${shareLinks}`;
+            const prefix = this.props.chatterParams.composer.composerText ? "\n" : "";
+            this.props.chatterParams.composer.composerText += `${prefix}${shareLinks}`;
         }
         this.notification.add(_t("Link(s) pasted!"), { type: "success" });
         this.props.close();
@@ -93,10 +94,12 @@ export class SelectAddDocumentCreateDialog extends SelectCreateDialog {
     async addDocumentsAttachment(resIds) {
         let processedAttachments;
         try {
+            // Temporary linked to the composer with id 0 to be garbage collected if not re-linked to the thread
+            // (similar to what is done when uploading a file)
             const attachmentRecords = await this.orm.call(
                 "documents.document",
                 "add_documents_attachment",
-                [resIds, this.model, this.resId]
+                [resIds, "mail.compose.message", 0]
             );
             processedAttachments = await this._processAttachments(attachmentRecords);
         } catch (error) {
@@ -109,19 +112,12 @@ export class SelectAddDocumentCreateDialog extends SelectCreateDialog {
         }
         const thread = this.props.chatterParams?.thread || this.addToThread(this.model, this.resId);
         const composer = this.props.chatterParams?.composer || thread.composer;
-        const attachmentStore = this.store["ir.attachment"];
 
         const attachmentIds = [];
         for (const { name, ...attachmentRecord } of processedAttachments) {
             const extension = name.slice(Math.max(0, name.lastIndexOf(".") + 1));
-            const insertedAttachment = attachmentStore.insert({
-                name,
-                thread,
-                extension,
-                ...attachmentRecord,
-            });
-            composer.attachments.push(insertedAttachment);
-            attachmentIds.push(insertedAttachment.id);
+            composer.attachments.push({ name, extension, has_thumbnail: false, ...attachmentRecord });
+            attachmentIds.push(attachmentRecord.id);
         }
         this.props.chatterParams.saveRecordHandler?.(attachmentIds);
         this.props.close();
@@ -145,4 +141,21 @@ export class SelectAddDocumentCreateDialog extends SelectCreateDialog {
             id: currentChatterRecordId,
         });
     }
+}
+
+export function getAddDocumentDialogProps() {
+    return {
+        resModel: "documents.document",
+        title: _t("Search: Documents"),
+        noCreate: true,
+        domain: [
+            ["type", "=", "binary"],
+            ["shortcut_document_id", "=", false],
+        ],
+        context: {
+            list_view_ref: "documents.documents_view_list_add_documents_attachment",
+            documents_search_panel_no_trash: true,
+            documents_view_secondary: true,
+        },
+    };
 }

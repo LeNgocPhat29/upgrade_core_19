@@ -9,6 +9,7 @@
                     </button>
                     <t t-if="ui.isSmall" t-call="mrp_workorder.MrpDisplay.BurgerMenu"/>
                     <ControlPanelButtons t-if="groups.workorders &amp;&amp; !state.firstLoad"
+                        t-key="state.workcenters.map((wc) => wc.id).join(',')"
                         productionCount="productions.length"
                         workorders="filteredWorkorders"
                         workcenters="state.workcenters"
@@ -80,6 +81,7 @@
                         sessionOwner="useEmployee.employees.admin"
                         removeFromCache.bind="removeRecordIdFromCache"
                         barcodeTarget="barcodeTargetRecord === record.resId"
+                        actionPending="state.actionPending"
                         />
                 </t>
                 <t t-if="!relevantRecords.length">

@@ -65,7 +65,9 @@ class ProductPricelist(models.Model):
                     price = product.lst_price
                 else:
                     price = product.list_price
-                results[product.id] = pricing.currency_id._convert(
+                # Without pricing, the sales price is expressed in the product currency
+                price_currency = pricing.currency_id or product.currency_id
+                results[product.id] = price_currency._convert(
                     price, currency, self.env.company, date
                 ), False
 

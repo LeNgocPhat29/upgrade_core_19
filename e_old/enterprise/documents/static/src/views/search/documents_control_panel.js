@@ -36,6 +36,12 @@ export class DocumentsControlPanel extends ControlPanel {
     }
 
     get showActions() {
+        if (
+            this.env.searchModel.context.documents_view_secondary ||
+            this.env.config.viewType === "activity"
+        ) {
+            return false;
+        }
         const previewing = !!this.rightPanelState.previewedDocument;
         const focusing = !!this.rightPanelState.focusedRecord;
         const focusedSelected =
@@ -47,8 +53,10 @@ export class DocumentsControlPanel extends ControlPanel {
     }
 
     get pathBreadcrumbs() {
-        // users come from another app
-        if (this.env.model.config.context.active_model) {
+        if (
+            this.env.model.config.context.active_model || // Users come from another app
+            this.env.model.config.context.documents_show_default_breadcrumb
+        ) {
             return [
                 ...this.env.config.breadcrumbs.slice(0, -1),
                 {
@@ -67,5 +75,14 @@ export class DocumentsControlPanel extends ControlPanel {
                 }
             }
         });
+    }
+
+    switchView(viewType, newWindow) {
+        if (this.env.isSmall && this.rightPanelState.visible) {
+            // Ensure chatter is reset on view change
+            // to avoid needing another scrollIntoView
+            this.documentService.toggleRightPanelVisibility();
+        }
+        super.switchView(viewType, newWindow);
     }
 }

@@ -17,7 +17,7 @@ class HrRecruitmentPostJobWizard(models.TransientModel):
             res['job_id'] = self.env.context.get('active_id')
         return res
 
-    campaign_start_date = fields.Date(string="Campaign Start Date", default=fields.Date.today(), required=True)
+    campaign_start_date = fields.Date(string="Campaign Start Date", default=fields.Date.today, required=True)
     campaign_end_date = fields.Date(
         string="Campaign End Date",
         help='The date when the campaign will end. If not set, '

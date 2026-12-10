@@ -1,6 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from odoo import Command
+from odoo.exceptions import ValidationError
 from odoo.addons.website_helpdesk_livechat.tests.helpdesk_livechat_chatbot_common import HelpdeskChatbotCase
 from odoo.tests import new_test_user, tagged
 
@@ -31,6 +32,63 @@ class TestChatbotCreateTicket(HelpdeskChatbotCase):
         self.assertEqual(created_ticket.partner_phone, '+32499112233')
 
         self.assertEqual(created_ticket.team_id, self.helpdesk_team)
+
+    def test_chatbot_script_steps_with_create_ticket_conditional_email(self):
+        """ Check that the email is always asked before creating a ticket, whatever the answers. """
+        def set_triggering_answers(email_answers, ticket_answers):
+            self.chatbot_script.write({
+                'script_step_ids': [
+                    Command.update(
+                        self.step_helpdesk_email.id,
+                        {'triggering_answer_ids': [Command.set(email_answers.ids)]},
+                    ),
+                    Command.update(
+                        self.step_helpdesk_create_ticket.id,
+                        {'triggering_answer_ids': [Command.set(ticket_answers.ids)]},
+                    ),
+                ],
+            })
+
+        answer_buy, answer_pricing, answer_ticket = (
+            self.step_dispatch_buy_software,
+            self.step_dispatch_pricing,
+            self.step_selection_ticket,
+        )
+
+        # ticket created for any answer, but email only asked when answering 'answer_ticket'
+        with self.assertRaises(ValidationError):
+            set_triggering_answers(answer_ticket, self.env['chatbot.script.answer'])
+        # ticket also created when answering 'answer_pricing', which skips the email
+        with self.assertRaises(ValidationError):
+            set_triggering_answers(answer_ticket, answer_ticket | answer_pricing)
+        set_triggering_answers(answer_ticket | answer_pricing, answer_ticket)
+        # each branch has its own email step ('step_email' is asked when answering 'answer_buy')
+        set_triggering_answers(answer_ticket, answer_ticket | answer_buy)
+
+        # ticket depends on a question only asked for 'answer_ticket', which also triggers the email
+        question = self.env['chatbot.script.step'].create(
+            {
+                'answer_ids': [Command.create({'name': "Printer"})],
+                'chatbot_script_id': self.chatbot_script.id,
+                'message': "Which product is it about?",
+                'sequence': 34,
+                'step_type': "question_selection",
+                'triggering_answer_ids': [Command.link(answer_ticket.id)],
+            },
+        )
+        self.step_helpdesk_create_ticket.sequence = 35
+        set_triggering_answers(answer_ticket, question.answer_ids)
+
+        # same question, but now asked when answering 'answer_pricing', which skips the email
+        with self.assertRaises(ValidationError):
+            self.chatbot_script.write({
+                'script_step_ids': [
+                    Command.update(
+                        question.id,
+                        {'triggering_answer_ids': [Command.set(answer_pricing.ids)]},
+                    ),
+                ],
+            })
 
     def _chatbot_create_helpdesk_ticket(self):
         data = self.make_jsonrpc_request("/im_livechat/get_session", {

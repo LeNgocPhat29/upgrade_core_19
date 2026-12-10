@@ -4,13 +4,15 @@
 #
 # Translators:
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Anastasiia Koroleva (koan)" <koan@odoo.com>, 2025, 2026.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 17.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:46+0000\n"
-"PO-Revision-Date: 2025-09-15 21:05+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2026-05-08 17:43+0000\n"
+"PO-Revision-Date: 2026-08-10 08:54+0000\n"
+"Last-Translator: \"Anastasiia Koroleva (koan)\" <koan@odoo.com>\n"
 "Language-Team: Russian <https://translate.odoo.com/projects/odoo-19/"
 "documents_account/ru/>\n"
 "Language: ru\n"
@@ -20,13 +22,13 @@ msgstr ""
 "Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
 "(n%100>=11 && n%100<=14)? 2 : 3);\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: documents_account
 #. odoo-python
 #: code:addons/documents_account/models/ir_actions_server.py:0
 msgid "\"New Journal Entry\" can only be applied to Document."
-msgstr ""
+msgstr "Действие «Новая запись в журнале» применимо только к документу."
 
 #. module: documents_account
 #. odoo-javascript
@@ -45,7 +47,7 @@ msgstr "<b>Выберите</b> эту страницу, чтобы продол
 #. module: documents_account
 #: model_terms:ir.ui.view,arch_db:documents_account.account_move_view_form
 msgid "<span class=\"o_stat_text\">Documents</span>"
-msgstr ""
+msgstr "<span class=\"o_stat_text\">Документы</span>"
 
 #. module: documents_account
 #: model:ir.model.constraint,message:documents_account.constraint_documents_account_folder_setting_journal_unique
@@ -55,36 +57,36 @@ msgstr "Для этого журнала уже существует настр�
 #. module: documents_account
 #: model_terms:ir.ui.view,arch_db:documents_account.res_config_settings_view_form
 msgid "Accounting"
-msgstr ""
+msgstr "Бухгалтерия"
 
 #. module: documents_account
 #: model:ir.model.fields,field_description:documents_account.field_documents_account_folder_setting__company_account_folder_id
 #: model:ir.model.fields,field_description:documents_account.field_res_company__account_folder_id
 msgid "Accounting Folder"
-msgstr ""
+msgstr "Папка «Бухгалтерия»"
 
 #. module: documents_account
 #: model:ir.model,name:documents_account.model_account_report
 msgid "Accounting Report"
-msgstr ""
+msgstr "Бухгалтерский отчет"
 
 #. module: documents_account
 #. odoo-javascript
 #: code:addons/documents_account/static/src/js/tour.js:0
 msgid "Action"
-msgstr ""
+msgstr "Действие"
 
 #. module: documents_account
 #. odoo-javascript
 #: code:addons/documents_account/static/src/js/tour.js:0
 msgid "All"
-msgstr ""
+msgstr "Все"
 
 #. module: documents_account
 #. odoo-python
 #: code:addons/documents_account/models/documents_document.py:0
 msgid "Annual Closing"
-msgstr ""
+msgstr "Закрытие года"
 
 #. module: documents_account
 #. odoo-javascript
@@ -106,6 +108,11 @@ msgid "Bank Statement"
 msgstr "Банковская выписка"
 
 #. module: documents_account
+#: model:ir.model,name:documents_account.model_account_document_import_mixin
+msgid "Business document import mixin"
+msgstr "Миксин импорта бизнес-документов"
+
+#. module: documents_account
 #: model_terms:ir.ui.view,arch_db:documents_account.res_config_settings_view_form
 msgid "Centralize accounting files and documents"
 msgstr "Централизация бухгалтерских файлов и документов"
@@ -118,12 +125,12 @@ msgstr "Проверьте их"
 #. module: documents_account
 #: model_terms:ir.ui.view,arch_db:documents_account.view_server_action_form_template
 msgid "Choose a journal..."
-msgstr ""
+msgstr "Выберите журнал..."
 
 #. module: documents_account
 #: model_terms:ir.ui.view,arch_db:documents_account.view_server_action_form_template
 msgid "Choose an accounting document type..."
-msgstr ""
+msgstr "Выберите тип бухгалтерского документа..."
 
 #. module: documents_account
 #. odoo-javascript
@@ -152,12 +159,13 @@ msgstr ""
 #: code:addons/documents_account/static/src/js/tour.js:0
 msgid "Click the cross to <b>exit preview</b>."
 msgstr ""
+"Нажмите на крестик, чтобы <b>выйти из режима предварительного просмотра</b>."
 
 #. module: documents_account
 #. odoo-javascript
 #: code:addons/documents_account/static/src/js/tour.js:0
 msgid "Close (Esc)"
-msgstr ""
+msgstr "Закрыть (Esc)"
 
 #. module: documents_account
 #: model:ir.model,name:documents_account.model_res_company
@@ -178,7 +186,7 @@ msgstr "Параметры конфигурации"
 #. odoo-python
 #: code:addons/documents_account/models/account_report.py:0
 msgid "Copy to Documents"
-msgstr ""
+msgstr "Скопировать в Документооборот"
 
 #. module: documents_account
 #: model_terms:ir.ui.view,arch_db:documents_account.view_server_action_form_template
@@ -189,18 +197,18 @@ msgstr "Создать"
 #. odoo-python
 #: code:addons/documents_account/models/ir_actions_server.py:0
 msgid "Create %(model_name)s"
-msgstr ""
+msgstr "Создать %(model_name)s"
 
 #. module: documents_account
 #. odoo-python
 #: code:addons/documents_account/models/ir_actions_server.py:0
 msgid "Create %(model_name)s (%(journal_name)s)"
-msgstr ""
+msgstr "Создать %(model_name)s (%(journal_name)s)"
 
 #. module: documents_account
 #: model:ir.actions.server,name:documents_account.ir_actions_server_create_credit_note_code
 msgid "Create Credit Note"
-msgstr ""
+msgstr "Создать кредит-ноту"
 
 #. module: documents_account
 #: model:ir.actions.server,name:documents_account.ir_actions_server_create_credit_note
@@ -219,7 +227,7 @@ msgstr "Создание счета-фактуры для клиента"
 #: model:ir.actions.server,name:documents_account.ir_actions_server_create_misc_entry
 #: model:ir.actions.server,name:documents_account.ir_actions_server_create_misc_entry_code
 msgid "Create Misc Entry"
-msgstr ""
+msgstr "Создать разовую проводку"
 
 #. module: documents_account
 #. odoo-javascript
@@ -233,7 +241,7 @@ msgstr "Создать Счет Поставщика"
 #: model:ir.actions.server,name:documents_account.ir_actions_server_create_vendor_refund
 #: model:ir.actions.server,name:documents_account.ir_actions_server_create_vendor_refund_code
 msgid "Create Vendor Credit Note"
-msgstr ""
+msgstr "Создать кредитовое авизо поставщика"
 
 #. module: documents_account
 #: model:ir.actions.server,name:documents_account.ir_actions_server_create_vendor_receipt
@@ -245,6 +253,7 @@ msgstr "Создание квитанции для поставщика"
 #: code:addons/documents_account/static/src/js/tour.js:0
 msgid "Create a new document for the remaining page, it will be handled later."
 msgstr ""
+"Создать новый документ для оставшейся страницы – он будет обработан позже."
 
 #. module: documents_account
 #: model:ir.model.fields,field_description:documents_account.field_documents_account_folder_setting__create_uid
@@ -259,14 +268,27 @@ msgstr "Дата создания:"
 #. module: documents_account
 #: model:ir.model.fields.selection,name:documents_account.selection__ir_actions_server__documents_account_create_model__account_move_out_refund
 msgid "Credit Note"
-msgstr ""
+msgstr "Кредитная записка"
+
+#. module: documents_account
+#. odoo-python
+#: code:addons/documents_account/models/documents_document.py:0
+msgid "Customer Credit Notes"
+msgstr "Клиентские кредитные авизо"
 
 #. module: documents_account
 #: model:ir.model.fields.selection,name:documents_account.selection__ir_actions_server__documents_account_create_model__account_move_out_invoice
 msgid "Customer Invoice"
-msgstr ""
+msgstr "Счёт-фактура клиента"
 
 #. module: documents_account
+#. odoo-python
+#: code:addons/documents_account/models/documents_document.py:0
+msgid "Customer Invoices"
+msgstr "Счета покупателям"
+
+#. module: documents_account
+#: model:ir.model.fields,field_description:documents_account.field_account_document_import_mixin__display_name
 #: model:ir.model.fields,field_description:documents_account.field_account_journal__display_name
 #: model:ir.model.fields,field_description:documents_account.field_account_move__display_name
 #: model:ir.model.fields,field_description:documents_account.field_account_report__display_name
@@ -290,31 +312,31 @@ msgstr "Документ"
 #: model:ir.model.fields,field_description:documents_account.field_ir_actions_server__documents_account_create_model
 #: model:ir.model.fields,field_description:documents_account.field_ir_cron__documents_account_create_model
 msgid "Documents Account Create Model"
-msgstr ""
+msgstr "Модель создания бухгалтерского документа"
 
 #. module: documents_account
 #: model:ir.model.fields,field_description:documents_account.field_ir_actions_server__documents_account_journal_id
 #: model:ir.model.fields,field_description:documents_account.field_ir_cron__documents_account_journal_id
 msgid "Documents Account Journal"
-msgstr ""
+msgstr "Журнал учета документов"
 
 #. module: documents_account
 #: model:ir.model.fields,field_description:documents_account.field_ir_actions_server__documents_account_move_type
 #: model:ir.model.fields,field_description:documents_account.field_ir_cron__documents_account_move_type
 msgid "Documents Account Move Type"
-msgstr ""
+msgstr "Тип бухгалтерской записи документов"
 
 #. module: documents_account
 #: model:ir.model.fields,field_description:documents_account.field_ir_actions_server__documents_account_suitable_journal_ids
 #: model:ir.model.fields,field_description:documents_account.field_ir_cron__documents_account_suitable_journal_ids
 msgid "Documents Account Suitable Journal"
-msgstr ""
+msgstr "Подходящий журнал учета документов"
 
 #. module: documents_account
 #. odoo-python
 #: code:addons/documents_account/models/account_report.py:0
 msgid "Export"
-msgstr ""
+msgstr "Экспорт"
 
 #. module: documents_account
 #: model:ir.model,name:documents_account.model_account_reports_export_wizard_format
@@ -328,11 +350,17 @@ msgstr "Мастер экспорта бухгалтерских отчетов"
 
 #. module: documents_account
 #. odoo-javascript
+#: code:addons/documents_account/static/src/components/mail_attachments/mail_attachments_selector_patch.js:0
+msgid "Failed to paste links: "
+msgstr "Не удалось вставить ссылки: "
+
+#. module: documents_account
+#. odoo-javascript
 #. odoo-python
 #: code:addons/documents_account/models/documents_document.py:0
 #: code:addons/documents_account/static/src/js/tour.js:0
 msgid "Finance"
-msgstr ""
+msgstr "Финансы"
 
 #. module: documents_account
 #: model:ir.model.fields,field_description:documents_account.field_account_reports_export_wizard__folder_id
@@ -350,7 +378,7 @@ msgstr "Папка, в которую следует сохранить сген
 #. odoo-python
 #: code:addons/documents_account/models/account_journal.py:0
 msgid "Generated Bank Statements"
-msgstr ""
+msgstr "Сформированные банковские выписки"
 
 #. module: documents_account
 #. odoo-python
@@ -362,7 +390,7 @@ msgstr "Сформированные документы"
 #: model:ir.model.fields,field_description:documents_account.field_account_bank_statement_line__has_documents
 #: model:ir.model.fields,field_description:documents_account.field_account_move__has_documents
 msgid "Has Documents"
-msgstr ""
+msgstr "Есть документы"
 
 #. module: documents_account
 #: model:ir.model.fields,field_description:documents_account.field_documents_document__has_embedded_pdf
@@ -370,6 +398,7 @@ msgid "Has Embedded PDF"
 msgstr "Есть встроенные PDF-файлы"
 
 #. module: documents_account
+#: model:ir.model.fields,field_description:documents_account.field_account_document_import_mixin__id
 #: model:ir.model.fields,field_description:documents_account.field_account_journal__id
 #: model:ir.model.fields,field_description:documents_account.field_account_move__id
 #: model:ir.model.fields,field_description:documents_account.field_account_report__id
@@ -389,12 +418,6 @@ msgstr "ID"
 #: model:ir.actions.server,name:documents_account.ir_actions_server_bank_statement_code
 msgid "Import Bank Statement"
 msgstr "Импортная банковская выписка"
-
-#. module: documents_account
-#. odoo-python
-#: code:addons/documents_account/models/documents_document.py:0
-msgid "Invoices"
-msgstr ""
 
 #. module: documents_account
 #: model:ir.model,name:documents_account.model_account_journal
@@ -440,6 +463,8 @@ msgid ""
 "Let's process documents in this folder.<br/> <i>Tip: Use Tags to filter "
 "documents and structure your process.</i>"
 msgstr ""
+"Приступим к обработке документов в этой папке.<br/> <i>Совет: используйте "
+"теги для фильтрации документов и организации работы.</i>"
 
 #. module: documents_account
 #. odoo-javascript
@@ -451,7 +476,7 @@ msgstr "Давайте обработаем эти счета: преврати�
 #. odoo-javascript
 #: code:addons/documents_account/static/src/js/tour.js:0
 msgid "Let's process this document now."
-msgstr ""
+msgstr "Приступим к обработке этого документа."
 
 #. module: documents_account
 #. odoo-javascript
@@ -460,6 +485,14 @@ msgid ""
 "Let's tag this mail as Finance<br/> <i>Tips: actions can be tailored to your "
 "process, according to the folder.</i>"
 msgstr ""
+"Пометим это письмо тегом «Финансы».<br/> <i>Подсказка: действия можно "
+"настроить под ваш процесс в зависимости от папки.</i>"
+
+#. module: documents_account
+#. odoo-javascript
+#: code:addons/documents_account/static/src/components/mail_attachments/mail_attachments_selector_patch.js:0
+msgid "Links pasted"
+msgstr "Ссылки вставлены"
 
 #. module: documents_account
 #: model:ir.model.fields.selection,name:documents_account.selection__ir_actions_server__documents_account_create_model__account_move_entry
@@ -469,35 +502,35 @@ msgstr "Разные операции"
 #. module: documents_account
 #: model:ir.actions.server,name:documents_account.ir_actions_server_create_credit_note_move
 msgid "Move Document To Taxes"
-msgstr ""
+msgstr "Переместить документ в «Налоги»"
 
 #. module: documents_account
 #: model:ir.actions.server,name:documents_account.ir_actions_server_create_customer_invoice_move
 #: model:ir.actions.server,name:documents_account.ir_actions_server_create_vendor_bill_move
 #: model:ir.actions.server,name:documents_account.ir_actions_server_create_vendor_refund_move
 msgid "Move Document to Taxes"
-msgstr ""
+msgstr "Переместить документ в «Налоги»"
 
 #. module: documents_account
 #: model:ir.actions.server,name:documents_account.ir_actions_server_create_misc_entry_move
 msgid "Move Documents to Annual Closing"
-msgstr ""
+msgstr "Переместить документы в «Закрытие года»"
 
 #. module: documents_account
 #: model:ir.actions.server,name:documents_account.ir_actions_server_bank_statement_move
 msgid "Move to Annual Closing"
-msgstr ""
+msgstr "Переместить в «Закрытие года»"
 
 #. module: documents_account
 #: model:ir.model.fields.selection,name:documents_account.selection__ir_actions_server__state__documents_account_record_create
 msgid "New Journal Entry"
-msgstr ""
+msgstr "Новая запись в журнале"
 
 #. module: documents_account
 #. odoo-javascript
 #: code:addons/documents_account/static/src/js/tour.js:0
 msgid "Open the actions menu"
-msgstr ""
+msgstr "Открыть меню «Действия»"
 
 #. module: documents_account
 #: model:ir.model.fields.selection,name:documents_account.selection__ir_actions_server__documents_account_create_model__account_move_in_receipt
@@ -514,18 +547,18 @@ msgstr "Запросите документ из банковской выпис
 #. odoo-javascript
 #: code:addons/documents_account/static/src/js/tour.js:0
 msgid "Send To Finance"
-msgstr ""
+msgstr "Отправить в Финансы"
 
 #. module: documents_account
 #: model:ir.model,name:documents_account.model_ir_actions_server
 msgid "Server Action"
-msgstr ""
+msgstr "Server Action"
 
 #. module: documents_account
 #. odoo-javascript
 #: code:addons/documents_account/static/src/js/tour.js:0
 msgid "Split PDF"
-msgstr ""
+msgstr "Разделить PDF"
 
 #. module: documents_account
 #: model:ir.model.fields,field_description:documents_account.field_account_reports_export_wizard__tag_ids
@@ -537,7 +570,7 @@ msgstr "Теги"
 #. odoo-python
 #: code:addons/documents_account/models/documents_document.py:0
 msgid "Taxes"
-msgstr ""
+msgstr "Налоги"
 
 #. module: documents_account
 #: model_terms:ir.ui.view,arch_db:documents_account.view_account_move_form_inherit_documents_account
@@ -548,13 +581,13 @@ msgstr "Этот счет-фактура был инициирован банк�
 #. odoo-javascript
 #: code:addons/documents_account/static/src/js/tour.js:0
 msgid "This should be processed as a misc entry."
-msgstr ""
+msgstr "Следует обработать как разовую проводку."
 
 #. module: documents_account
 #: model:ir.model.fields,field_description:documents_account.field_ir_actions_server__state
 #: model:ir.model.fields,field_description:documents_account.field_ir_cron__state
 msgid "Type"
-msgstr ""
+msgstr "Тип"
 
 #. module: documents_account
 #: model:ir.model.fields,help:documents_account.field_ir_actions_server__state
@@ -573,16 +606,48 @@ msgid ""
 "- 'Multi Actions': define an action that triggers several other server "
 "actions\n"
 msgstr ""
+"Тип действия сервера. Доступны следующие значения:\n"
+"- 'Обновить запись': обновить значения полей выбранной записи\n"
+"- 'Создать дело': запланировать дело (модуль Обсуждения)\n"
+"- 'Отправить e-mail': опубликовать сообщение или отправить e-mail (модуль "
+"Обсуждения)\n"
+"- 'Отправить СМС': отправить СМС и внести заметку в документ\n"
+"- 'Добавить/удалить наблюдателей': добавить или удалить пользователей, "
+"которые следят за данной записью (модуль Обсуждения)\n"
+"- 'Создать запись': создать новую запись с новыми значениями\n"
+"- 'Выполнить код': выполнить блок Python-кода\n"
+"- 'Отправить вебхук-уведомление': отправить POST-запрос во внешнюю систему "
+"(вебхук)\n"
+"- 'Групповое действие': определить действие, которое запускает сразу "
+"несколько действий сервера\n"
 
 #. module: documents_account
 #: model:ir.model.fields.selection,name:documents_account.selection__ir_actions_server__documents_account_create_model__account_move_in_invoice
 msgid "Vendor Bill"
-msgstr ""
+msgstr "Счет от Поставщика"
+
+#. module: documents_account
+#. odoo-python
+#: code:addons/documents_account/models/documents_document.py:0
+msgid "Vendor Bills"
+msgstr "Счета от поставщиков"
 
 #. module: documents_account
 #: model:ir.model.fields.selection,name:documents_account.selection__ir_actions_server__documents_account_create_model__account_move_in_refund
 msgid "Vendor Credit Note"
 msgstr "Кредитная Нота Поставщику"
+
+#. module: documents_account
+#. odoo-python
+#: code:addons/documents_account/models/documents_document.py:0
+msgid "Vendor Receipts"
+msgstr "Квитанции поставщиков"
+
+#. module: documents_account
+#. odoo-python
+#: code:addons/documents_account/models/documents_document.py:0
+msgid "Vendor Refunds"
+msgstr "Возврат средств от поставщиков"
 
 #. module: documents_account
 #. odoo-javascript
@@ -599,12 +664,14 @@ msgid ""
 "Wow... 6 documents processed in a few seconds, You're good.<br>The tour is "
 "complete. Try uploading your own documents now."
 msgstr ""
+"Отлично! 6 документов обработаны за несколько секунд.<br>Тур завершен. "
+"Попробуйте загрузить собственные документы."
 
 #. module: documents_account
 #. odoo-python
 #: code:addons/documents_account/models/documents_document.py:0
 msgid "You can not create account move on folder."
-msgstr ""
+msgstr "Нельзя создать бухгалтерскую проводку для папки."
 
 #. module: documents_account
 #: model:ir.model.fields,field_description:documents_account.field_res_config_settings__account_folder_id
@@ -615,6 +682,9 @@ msgstr "папка по умолчанию учетной записи"
 #: model_terms:ir.ui.view,arch_db:documents_account.view_account_move_form_inherit_documents_account
 msgid "to mark this invoice as paid."
 msgstr "чтобы отметить этот счет как оплаченный."
+
+#~ msgid "Invoices"
+#~ msgstr "Счета"
 
 #~ msgid ""
 #~ "A set of condition and actions which will be available to all attachments "

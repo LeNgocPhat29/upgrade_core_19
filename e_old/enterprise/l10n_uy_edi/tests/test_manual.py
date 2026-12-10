@@ -1,10 +1,8 @@
 from unittest.mock import patch
 
 from odoo import Command, fields
+from odoo.exceptions import UserError
 from odoo.tests.common import tagged
-from odoo.tools import misc
-from lxml import etree
-import datetime
 
 from . import common
 
@@ -135,6 +133,73 @@ class TestManual(common.TestUyEdi):
         self._send_and_print(invoice)
         self._check_cfe(invoice, "e-FC", "70_e_invoice_tax_included")
 
+    def test_75_tax_included_with_zero_tax(self):
+        """ A 0% tax gives the same amounts included or not, so it can go with VAT included taxes.
+        Mixing other included and not included VAT taxes is still blocked """
+        tax_22_included = self.tax_22.copy({"price_include_override": "tax_included", "name": "22% VAT (included)"})
+        invoice = self._create_move(
+            invoice_line_ids=[
+                Command.create({
+                    "product_id": self.service_vat_22.id,
+                    "price_unit": 122,
+                    "tax_ids": tax_22_included,
+                }),
+                Command.create({
+                    "product_id": self.service_vat_22.id,
+                    "price_unit": 100,
+                    "tax_ids": self.tax_0,
+                }),
+            ],
+        )
+        self.assertFalse(self.tax_0.price_include)
+        self.assertEqual(invoice.amount_total, 222)
+        invoice.action_post()
+        self._send_and_print(invoice)
+        self._check_cfe(invoice, "e-TK", "75_e_ticket_tax_included_zero_tax")
+
+        invoice = self._create_move(
+            invoice_line_ids=[
+                Command.create({
+                    "product_id": self.service_vat_22.id,
+                    "price_unit": 122,
+                    "tax_ids": tax_22_included,
+                }),
+                Command.create({
+                    "product_id": self.service_vat_22.id,
+                    "price_unit": 100,
+                    "tax_ids": self.tax_10,
+                }),
+            ],
+        )
+        self.assertIn(
+            "You cannot combine included and not included taxes on the same invoice",
+            invoice._l10n_uy_edi_check_move(),
+        )
+
+        # Not included VAT with an included 0% tax: the prices are net, so MntBruto (A10) must not be sent
+        tax_0_included = self.tax_0.copy({"price_include_override": "tax_included", "name": "0% VAT (included)"})
+        invoice = self._create_move(
+            invoice_line_ids=[
+                Command.create({
+                    "product_id": self.service_vat_22.id,
+                    "price_unit": 100,
+                    "tax_ids": self.tax_22,
+                }),
+                Command.create({
+                    "product_id": self.service_vat_22.id,
+                    "price_unit": 100,
+                    "tax_ids": tax_0_included,
+                }),
+            ],
+        )
+        self.assertFalse(self.tax_22.price_include)
+        self.assertEqual(invoice.amount_total, 222)
+        invoice.action_post()
+        self._send_and_print(invoice)
+        self.assertEqual(invoice.l10n_uy_edi_cfe_state, "accepted")
+        result_xml = self.get_xml_tree_from_attachment(invoice.l10n_uy_edi_document_id.attachment_id)
+        self.assertFalse(result_xml.findall(".//{http://cfe.dgi.gub.uy}MntBruto"))
+
     def test_80_e_ticket_credit_note(self):
         """ Create a credit note, validate it, check that we do not get any error. """
         invoice = self._create_move()
@@ -147,6 +212,28 @@ class TestManual(common.TestUyEdi):
         self.assertEqual(refund.l10n_latam_document_type_id.code, "102", "Not Credit not document type.")
         self._send_and_print(refund)
         self._check_cfe(refund, "e-NCTK", "80_e_ticket_credit_note")
+
+    def test_81_e_ticket_credit_note_zero_amount(self):
+        """ Ensure that credit note of a 0.00 e-Ticket must keep the mandatory MntCFEref reference node (DGI CODE 31). """
+        invoice = self._create_move(invoice_line_ids=[Command.create({
+            "product_id": self.service_vat_22.id,
+            "price_unit": 0,
+        })])
+        invoice.action_post()
+        self.assertEqual(invoice.amount_total, 0.0, "Original e-Ticket should have a 0.00 total.")
+        self._send_and_print(invoice)
+
+        refund = self._create_credit_note(invoice)
+        refund.action_post()
+        self._send_and_print(refund)
+
+        cfe = self.get_xml_tree_from_attachment(refund.l10n_uy_edi_document_id.attachment_id)
+        namespace = {"cfe": "http://cfe.dgi.gub.uy"}
+        reference = cfe.find(".//cfe:Referencia/cfe:Referencia", namespace)
+        mnt_cfe_ref = reference.find("cfe:MntCFEref", namespace)
+        self.assertIsNotNone(mnt_cfe_ref, "MntCFEref must be present even when the referenced amount is 0.00.")
+        self.assertEqual(mnt_cfe_ref.text, "0.00")
+        self.assertIsNotNone(reference.find("cfe:TpoMonedaRef", namespace), "TpoMonedaRef must be present.")
 
     def test_90_e_ticket_debit_note(self):
         """ Create a credit note, validate it, check that we do not get any error. """
@@ -303,6 +390,21 @@ class TestManual(common.TestUyEdi):
         self._send_and_print(invoice)
         self._check_cfe(invoice, "e-FC", "130_entrega_gratuita")
 
+    def test_135_entrega_gratuita_zero(self):
+        """ Create e-Invoice with line quantity 1.0 and price_unit/price_total = 0.0 (not need discount) """
+        invoice = self._create_move(
+            partner_id=self.partner_local.id,
+            l10n_latam_document_type_id=self.env.ref("l10n_uy.dc_e_inv").id,
+            invoice_line_ids=[Command.create({
+                "product_id": self.service_vat_22.id,
+                "price_unit": 0,
+            })],
+        )
+        self.assertEqual(invoice.l10n_latam_document_type_id.code, "111", "Not an e-invoice")
+        invoice.action_post()
+        self._send_and_print(invoice)
+        self._check_cfe(invoice, "e-FC", "135_entrega_gratuita_zero")
+
     def test_140_global_discount(self):
         """ Create e-Invoice with line with discount 100% and it should work """
         discount = self.env["product.product"].create({
@@ -332,6 +434,38 @@ class TestManual(common.TestUyEdi):
         self._send_and_print(invoice)
         self._check_cfe(invoice, "e-FC", "140_global_discount")
 
+    def test_145_global_discount_tax_included(self):
+        """ With tax included prices, the global discount amount (ValorDR) must be reported with taxes, the same
+        way as the line amount (MontoItem), so that DGI can match MntNetoIVATasaBasica against them """
+        tax_22_included = self.tax_22.copy({"price_include_override": "tax_included", "name": "22% VAT (included)"})
+        invoice = self._create_move(
+            partner_id=self.partner_local.id,
+            l10n_latam_document_type_id=self.env.ref("l10n_uy.dc_e_inv").id,
+            invoice_line_ids=[
+                Command.create({
+                    "product_id": self.service_vat_22.id,
+                    "quantity": 2,
+                    "price_unit": 590.0,
+                    "tax_ids": tax_22_included,
+                }),
+                Command.create({"name": "Discount", "price_unit": -60.0, "tax_ids": tax_22_included}),
+            ],
+        )
+        invoice.action_post()
+        self._send_and_print(invoice)
+        cfe = self.get_xml_tree_from_attachment(invoice.l10n_uy_edi_document_id.attachment_id)
+
+        self.assertEqual(cfe.findtext(".//{*}MntBruto"), "1")
+        monto_item = float(cfe.findtext(".//{*}MontoItem"))
+        valor_dr = float(cfe.findtext(".//{*}ValorDR"))
+        self.assertAlmostEqual(monto_item, 1180.0)
+        self.assertAlmostEqual(valor_dr, 60.0)
+        self.assertAlmostEqual(
+            (monto_item - valor_dr) / 1.22,
+            float(cfe.findtext(".//{*}MntNetoIVATasaBasica")),
+            places=2,
+        )
+
     def test_150_global_donwpayment(self):
         """ Create e-Invoice that is a down payment
         invoice_ind = 6 if self._is_downpayment() else invoice_ind
@@ -353,7 +487,8 @@ class TestManual(common.TestUyEdi):
         invoice.action_post()
 
         with patch("odoo.addons.account.models.account_move.AccountMove._is_downpayment", return_value=True), \
-             patch("odoo.addons.sale.models.account_move.AccountMove._is_downpayment", return_value=True):
+             patch("odoo.addons.sale.models.account_move.AccountMove._is_downpayment", return_value=True), \
+             patch("odoo.addons.pos_sale.models.account_move.AccountMove._is_downpayment", return_value=True):
             self._send_and_print(invoice)
         self._check_cfe(invoice, "e-FC", "150_global_donwpayment")
 
@@ -464,3 +599,228 @@ class TestManual(common.TestUyEdi):
                 'invoice_partner_display_name': 'BANCO ITAU URUGUAY S.A.',
             },
         ])
+
+    def test_205_uploaded_vendor_bill_tax_included_with_exempt_line(self):
+        """ A vendor bill with VAT included prices (MntBruto 1) and an exempt line (IndFact 1) takes the 0%
+        tax of the chart of accounts, that is not included: a 0% tax gives the same amounts either way """
+        new_bills = self._mock_attachment_upload(
+            journal=self.company_data['default_journal_purchase'],
+            filename='vendor_bill_with_tax_included',
+            replacements={
+                b"<nsAd:IndFact>3</nsAd:IndFact>": b"<nsAd:IndFact>1</nsAd:IndFact>",
+                # Move the Tasa Basica totals to the exempt amount, so the CFE stays consistent
+                b"<nsAd:MntNoGrv>0.00</nsAd:MntNoGrv>": b"<nsAd:MntNoGrv>1017.00</nsAd:MntNoGrv>",
+                b"<nsAd:MntNetoIVATasaBasica>833.61</nsAd:MntNetoIVATasaBasica>":
+                    b"<nsAd:MntNetoIVATasaBasica>0.00</nsAd:MntNetoIVATasaBasica>",
+                b"<nsAd:MntIVATasaBasica>183.39</nsAd:MntIVATasaBasica>":
+                    b"<nsAd:MntIVATasaBasica>0.00</nsAd:MntIVATasaBasica>",
+            },
+        )
+        tax_0_purchase = self.env.ref("account.%s_vat6" % self.company_uy.id)
+        self.assertFalse(tax_0_purchase.price_include)
+        self.assertTrue(new_bills)
+        for line in new_bills.invoice_line_ids:
+            self.assertEqual(line.tax_ids, tax_0_purchase)
+            self.assertEqual(line.price_total, 1017.0)
+
+    def test_210_e_invoice_xml_with_reduced_vat_tax(self):
+        """ Create e-Invoice, and check that the pre-generated xml is the same as the one expected """
+        invoice = self._create_move(
+            partner_id=self.partner_local.id,
+            l10n_latam_document_type_id=self.env.ref("l10n_uy.dc_e_inv").id
+        )
+        invoice.invoice_line_ids = [Command.set(invoice.invoice_line_ids.ids)] + [
+            Command.create({
+                'product_id': self.service_reduced_vat.id,
+                'quantity': 1,
+                'price_unit': 20,
+            })
+        ]
+        invoice.action_post()
+        self._send_and_print(invoice)
+        self._check_cfe(invoice, "e-FC", "200_e_invoice_with_reduced_vat_tax")
+
+    def test_210_usd_company_uyu(self):
+        """ Test the behavior of invoices in UYU for a company in USD."""
+        self._configure_usd_company_currency()
+        invoice = self._create_move(currency_id=self.env.ref("base.UYU").id)
+        self.assertEqual(invoice.l10n_latam_document_type_id.code, "101", "Not e-ticket")
+        invoice.action_post()
+        self._send_and_print(invoice)
+        self._check_cfe(invoice, "e-TK", "20_e_ticket")
+
+    def test_215_usd_company_usd(self):
+        """Test the behavior of invoices in USD for a company in USD."""
+        self._configure_usd_company_currency()
+        invoice = self._create_move(
+            l10n_latam_document_type_id=self.env.ref("l10n_uy.dc_e_inv_exp").id,
+            partner_id=self.foreign_partner.id,
+            l10n_uy_edi_cfe_sale_mode="1",
+            l10n_uy_edi_cfe_transport_route="1",
+            currency_id=self.env.ref("base.USD").id,
+        )
+        self.assertEqual(invoice.l10n_latam_document_type_id.code, "121", "Not Expo e-invoice")
+        invoice.action_post()
+        self._send_and_print(invoice)
+        self._check_cfe(invoice, "e-FCE", "60_e_invoice_another_currency")
+
+    def test_220_iso_currency_not_in_dgi_sample_table(self):
+        """ DGI asks for any ISO 4217 code in A-C110 (TpoMoneda): the table in the spec is only a sample.
+        A currency without ISO 4217 code is still blocked before sending: the CFE schema only allows an
+        enumeration of codes (type TipMonType), and Uruware would reject it with a schema error (CODE 31)
+        that is hard to understand for the user. """
+        # Not ISO 4217: CNH (offshore yuan) has no ISO numeric code, so it is blocked
+        cnh = self.env.ref("base.CNH")
+        cnh.active = True
+        invoice = self._create_move(currency_id=cnh.id)
+        self.assertIn(
+            "The currency CNH is not an ISO 4217 currency, so it cannot be reported to DGI",
+            invoice._l10n_uy_edi_check_move(),
+        )
+
+        # ISO 4217 but not in the DGI sample table: AED is accepted and reported as is
+        aed = self.env.ref("base.AED")
+        aed.active = True
+        self.env["res.currency.rate"].create({
+            "name": "2024-05-08",
+            "currency_id": aed.id,
+            "rate": 0.09556,
+            "company_id": self.company_uy.id,
+        })
+        invoice = self._create_move(
+            l10n_latam_document_type_id=self.env.ref("l10n_uy.dc_e_inv_exp").id,
+            partner_id=self.foreign_partner.id,
+            l10n_uy_edi_cfe_sale_mode="1",
+            l10n_uy_edi_cfe_transport_route="1",
+            currency_id=aed.id,
+        )
+        invoice.action_post()
+        self._send_and_print(invoice)
+        self.assertEqual(invoice.l10n_uy_edi_cfe_state, "accepted")
+        result_xml = self.get_xml_tree_from_attachment(invoice.l10n_uy_edi_document_id.attachment_id)
+        self.assertEqual(result_xml.findtext(".//{http://cfe.dgi.gub.uy}TpoMoneda"), "AED")
+
+    def test_e_expo_invoice_global_discount(self):
+        """ Create an Expo e-Invoice (CFE 121) with a global discount line. The discount must be
+        reported in the DscRcgGlobal section with IndFactDR = 10 (Exportación y asimiladas) and
+        ValorDR taken from the line tax base (quantity * price_unit, not just the unit price).
+        MntExpoyAsim and MntTotal must be the total after applying the discount. """
+        invoice = self._create_move(
+            l10n_latam_document_type_id=self.env.ref("l10n_uy.dc_e_inv_exp").id,
+            partner_id=self.foreign_partner.id,
+            invoice_incoterm_id=self.env.ref("account.incoterm_FOB").id,
+            l10n_uy_edi_cfe_sale_mode="1",
+            l10n_uy_edi_cfe_transport_route="1",
+            invoice_line_ids=[
+                Command.create({"product_id": self.product_vat_22.id, "price_unit": 100.0}),
+                # quantity 2 x -5.0: ValorDR must be 10.00 (the tax base), not abs(price_unit) = 5.00
+                Command.create({"name": "Global Discount", "quantity": 2.0, "price_unit": -5.0, "tax_ids": self.tax_0}),
+            ],
+        )
+        self.assertEqual(invoice.l10n_latam_document_type_id.code, "121", "Not Expo e-invoice")
+        invoice.action_post()
+        self.assertEqual(invoice.amount_total, 90.0, "Global discount not applied to the total")
+        self._send_and_print(invoice)
+        self._check_cfe(invoice, "e-FCE", "230_e_expo_invoice_global_discount")
+
+    def test_e_expo_invoice_full_discount(self):
+        """ Create an Expo e-Invoice fully discounted (total = 0.0). MntExpoyAsim is a mandatory tag
+        for expo CFEs, so it must be reported with 0.00 value instead of being removed from the XML """
+        invoice = self._create_move(
+            l10n_latam_document_type_id=self.env.ref("l10n_uy.dc_e_inv_exp").id,
+            partner_id=self.foreign_partner.id,
+            invoice_incoterm_id=self.env.ref("account.incoterm_FOB").id,
+            l10n_uy_edi_cfe_sale_mode="1",
+            l10n_uy_edi_cfe_transport_route="1",
+            invoice_line_ids=[
+                Command.create({"product_id": self.product_vat_22.id, "price_unit": 100.0}),
+                Command.create({"name": "Full Discount", "price_unit": -100.0, "tax_ids": self.tax_0}),
+            ],
+        )
+        self.assertEqual(invoice.l10n_latam_document_type_id.code, "121", "Not Expo e-invoice")
+        invoice.action_post()
+        self.assertEqual(invoice.amount_total, 0.0, "Global discount not applied to the total")
+        self._send_and_print(invoice)
+        self._check_cfe(invoice, "e-FCE", "235_e_expo_invoice_full_discount")
+
+    def test_global_discount_tax_mismatch(self):
+        """ A discount line whose taxes do not match the taxes of any regular line must be rejected
+        with a pre-send validation error (and the CFE should not be left in error state) """
+        invoice = self._create_move(
+            partner_id=self.partner_local.id,
+            l10n_latam_document_type_id=self.env.ref("l10n_uy.dc_e_inv").id,
+            invoice_line_ids=[
+                Command.create({"product_id": self.service_vat_22.id, "price_unit": 100.0, "tax_ids": self.tax_22}),
+                Command.create({"name": "Discount", "price_unit": -10.0, "tax_ids": self.tax_10}),
+            ],
+        )
+        invoice.action_post()
+        with self.assertRaisesRegex(UserError, "must be associated to another line having the same taxes"):
+            self._send_and_print(invoice)
+
+        # Since it is an internal pre-send validation, the CFE state/error must remain unset
+        self.assertFalse(invoice.l10n_uy_edi_cfe_state)
+        self.assertFalse(invoice.l10n_uy_edi_error)
+
+    def test_credit_note_tpo_cambio_ref_matches_accepted_invoice_rate(self):
+        """ Ensure that when both company currency and invoice currency are not UYU,
+        a credit note referencing an accepted invoice preserves the invoice's original
+        <TpoCambio> in <TpoCambioRef>, even if the exchange rate was updated afterwards.
+        """
+        # Configure company currency to USD (not UYU)
+        self._configure_usd_company_currency()
+
+        EUR = self.env.ref("base.EUR")
+        UYU = self.env.ref("base.UYU")
+        EUR.active = True
+
+        # 1. Setup initial rate on 2024-05-31
+        self.env["res.currency.rate"].create([
+            {
+                "name": "2024-05-31",
+                "company_id": self.company_uy.id,
+                "currency_id": EUR.id,
+                "rate": 1.0,
+            },
+            {
+                "name": "2024-05-31",
+                "company_id": self.company_uy.id,
+                "currency_id": UYU.id,
+                "rate": 40.0,
+            },
+        ])
+
+        invoice = self._create_move(
+            currency_id=EUR.id,
+            invoice_date="2024-06-01",
+        )
+        invoice.action_post()
+        self._send_and_print(invoice)
+
+        self.assertEqual(invoice.l10n_uy_edi_cfe_state, "accepted")
+        inv_xml = self.get_xml_tree_from_attachment(invoice.l10n_uy_edi_document_id.attachment_id)
+        original_inv_rate = inv_xml.findtext(".//{*}TpoCambio")
+        self.assertEqual(float(original_inv_rate), 40.0)
+
+        # 2. Simulate exchange rate sync after the invoice was accepted
+        self.env["res.currency.rate"].create({
+            "name": "2024-06-01",
+            "company_id": self.company_uy.id,
+            "currency_id": UYU.id,
+            "rate": 45.0,
+        })
+
+        # 3. Create a credit note later
+        refund = self._create_credit_note(invoice)
+        refund.invoice_date = "2024-06-05"
+        refund.action_post()
+        self._send_and_print(refund)
+
+        # 4. Check that TpoCambioRef in the credit note matches the original accepted CFE rate (40.0), not 45.0
+        refund_xml = self.get_xml_tree_from_attachment(refund.l10n_uy_edi_document_id.attachment_id)
+        ref_rate = refund_xml.findtext(".//{*}Referencia/{*}TpoCambioRef")
+        self.assertEqual(
+            float(ref_rate),
+            float(original_inv_rate),
+            "TpoCambioRef on credit note must match the accepted invoice's TpoCambio.",
+        )

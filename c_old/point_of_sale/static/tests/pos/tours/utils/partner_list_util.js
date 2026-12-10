@@ -1,12 +1,50 @@
 import { negateStep } from "@point_of_sale/../tests/generic_helpers/utils";
 
-export function clickPartner(name = "", { expectUnloadPage = false } = {}) {
-    return {
+export function partnerListTrigger(name = "") {
+    return `.modal .partner-list b:contains(${name})`;
+}
+
+export function clickPartner(name = "", { expectUnloadPage = false, searchMore = true } = {}) {
+    if (!name) {
+        return [
+            {
+                content: `click partner from partner list screen`,
+                trigger: partnerListTrigger(),
+                run: "click",
+                expectUnloadPage,
+            },
+        ];
+    }
+    const steps = [
+        {
+            isActive: ["mobile"],
+            content: `Click search field`,
+            trigger: `.modal .fa-search.undefined`,
+            run: `click`,
+        },
+        {
+            content: `Search for partner "${name}"`,
+            trigger: `.modal-dialog .input-group input`,
+            run: `edit ${name}`,
+        },
+    ];
+    if (searchMore) {
+        steps.push({
+            content: `Press Enter to trigger "search more"`,
+            trigger: `.modal-dialog .input-group input`,
+            run: () =>
+                document
+                    .querySelector(".modal-dialog .input-group input")
+                    .dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Enter" })),
+        });
+    }
+    steps.push({
         content: `click partner '${name}' from partner list screen`,
-        trigger: `.modal .partner-list b:contains(${name})`,
+        trigger: partnerListTrigger(name),
         run: "click",
         expectUnloadPage,
-    };
+    });
+    return steps;
 }
 export function clickPartnerOptions(name) {
     return {
@@ -128,6 +166,13 @@ export function searchCustomerValue(val, pressEnter = false) {
             content: `Search customer with "${val}"`,
             trigger: `.modal-dialog .input-group input`,
             run: `edit ${val}`,
+        },
+        {
+            content: `Wait for search debounce`,
+            trigger: `.modal-dialog .input-group input`,
+            run: async function () {
+                await new Promise((resolve) => setTimeout(resolve, 350));
+            },
         },
     ];
 

@@ -133,10 +133,12 @@ result = version.l10n_lu_bik_meal_voucher_exceeding_amount
         <field name="amount_select">code</field>
         <field name="amount_python_compute">
 result_qty = inputs['WAGE_SUPPLEMENT_70'].amount
+indexed_wage = version._get_l10n_lu_indexed_wage(payslip.date_to)
+
 if version.wage_type == 'monthly':
-    result = version.l10n_lu_indexed_wage / payslip._rule_parameter('l10n_lu_hours_per_month') * 0.7
+    result = indexed_wage / payslip._rule_parameter('l10n_lu_hours_per_month') * 0.7
 else:
-    result = version.l10n_lu_indexed_wage
+    result = indexed_wage
         </field>
         <field name="struct_id" ref="l10n_lu_hr_payroll.hr_payroll_structure_lux_employee_salary"/>
     </record>
@@ -151,10 +153,12 @@ else:
         <field name="amount_select">code</field>
         <field name="amount_python_compute">
 result_qty = inputs['OVERTIME'].amount
+indexed_wage = version._get_l10n_lu_indexed_wage(payslip.date_to)
+
 if version.wage_type == 'monthly':
-    result = version.l10n_lu_indexed_wage / payslip._rule_parameter('l10n_lu_hours_per_month')
+    result = indexed_wage / payslip._rule_parameter('l10n_lu_hours_per_month')
 else:
-    result = version.l10n_lu_indexed_wage
+    result = indexed_wage
         </field>
         <field name="struct_id" ref="l10n_lu_hr_payroll.hr_payroll_structure_lux_employee_salary"/>
     </record>
@@ -169,10 +173,12 @@ else:
         <field name="amount_select">code</field>
         <field name="amount_python_compute">
 result_qty = inputs['OVERTIME_SUPPLEMENT_40'].amount
+indexed_wage = version._get_l10n_lu_indexed_wage(payslip.date_to)
+
 if version.wage_type == 'monthly':
-    result = version.l10n_lu_indexed_wage / payslip._rule_parameter('l10n_lu_hours_per_month') * 0.4
+    result = indexed_wage / payslip._rule_parameter('l10n_lu_hours_per_month') * 0.4
 else:
-    result = version.l10n_lu_indexed_wage
+    result = indexed_wage
         </field>
         <field name="struct_id" ref="l10n_lu_hr_payroll.hr_payroll_structure_lux_employee_salary"/>
     </record>
@@ -187,10 +193,12 @@ else:
         <field name="amount_select">code</field>
         <field name="amount_python_compute">
 result_qty = inputs['OVERTIME_SUPPLEMENT_150'].amount
+indexed_wage = version._get_l10n_lu_indexed_wage(payslip.date_to)
+
 if version.wage_type == 'monthly':
-    result = version.l10n_lu_indexed_wage / payslip._rule_parameter('l10n_lu_hours_per_month') * 1.5
+    result = indexed_wage / payslip._rule_parameter('l10n_lu_hours_per_month') * 1.5
 else:
-    result = version.l10n_lu_indexed_wage
+    result = indexed_wage
         </field>
         <field name="struct_id" ref="l10n_lu_hr_payroll.hr_payroll_structure_lux_employee_salary"/>
     </record>
@@ -205,10 +213,12 @@ else:
         <field name="amount_select">code</field>
         <field name="amount_python_compute">
 result_qty = inputs['OVERTIME_SUPPLEMENT_150'].amount
+indexed_wage = version._get_l10n_lu_indexed_wage(payslip.date_to)
+
 if version.wage_type == 'monthly':
-    result = version.l10n_lu_indexed_wage / payslip._rule_parameter('l10n_lu_hours_per_month') * 2
+    result = indexed_wage / payslip._rule_parameter('l10n_lu_hours_per_month') * 2
 else:
-    result = version.l10n_lu_indexed_wage
+    result = indexed_wage
         </field>
         <field name="struct_id" ref="l10n_lu_hr_payroll.hr_payroll_structure_lux_employee_salary"/>
     </record>
@@ -595,6 +605,59 @@ result = - ci_co2 / 12 * ceil(payslip.l10n_lu_effective_taxable_days) / payslip.
         <field name="struct_id" ref="l10n_lu_hr_payroll.hr_payroll_structure_lux_employee_salary"/>
     </record>
 
+    <record id="l10n_lu_employees_cic" model="hr.salary.rule">
+        <field name="category_id" ref="l10n_lu_hr_payroll.hr_salary_rule_category_tax_credit"/>
+        <field name="name">CIC</field>
+        <field name="code">CIC</field>
+        <field name="sequence">145</field>
+        <field name="condition_select">python</field>
+        <field name="condition_python">
+result = employee.l10n_lu_tax_id_number and date(2026, 6, 1) &lt;= payslip.date_from &lt;= date(2026, 12, 31)
+        </field>
+        <field name="amount_select">code</field>
+        <field name="amount_python_compute">
+# The CIC is due on the gross of the whole month, with no proration. It is retroactive from
+# June 2026, so the months paid before it existed are caught up at once: pay the CIC due for
+# the whole period minus the CIC already paid on the other validated payslips.
+other_payslips = payslip.env['hr.payslip'].search([
+    ('employee_id', '=', employee.id),
+    ('struct_id', '=', payslip.struct_id.id),
+    ('id', '!=', payslip.id),
+    ('state', 'in', ['validated', 'paid']),
+    ('date_from', '&gt;=', date(2026, 6, 1)),
+    ('date_to', '&lt;=', date(2026, 12, 31)),
+])
+line_values = other_payslips._get_line_values(['GROSS', 'CIC'])
+gross_by_month = defaultdict(float)
+eligible_months = set()
+paid_cic = 0
+for other_payslip in other_payslips:
+    month = other_payslip.date_from.month
+    gross_by_month[month] += line_values['GROSS'][other_payslip.id]['total']
+    # Tax credit lines are negative
+    paid_cic -= line_values['CIC'][other_payslip.id]['total']
+    # A CIS line means the month had a tax ID and the CIS mention, as the CIC requires
+    if 'CIS' in other_payslip.line_ids.mapped('code'):
+        eligible_months.add(month)
+
+gross_by_month[payslip.date_from.month] += categories['GROSS']
+if employee.l10n_lu_tax_credit_cis:
+    eligible_months.add(payslip.date_from.month)
+
+due_cic = 0
+cic_scale = payslip._rule_parameter('l10n_lu_cic')
+for month in eligible_months:
+    monthly_gross = gross_by_month[month]
+    cic = 0
+    for lower_bound, upper_bound, amount, rate in cic_scale:
+        if lower_bound &lt;= monthly_gross &lt;= upper_bound:
+            cic = amount + (monthly_gross - lower_bound) * rate
+    due_cic += float_round(cic, precision_digits=2, rounding_method='UP')
+result = - float_round(due_cic - paid_cic, precision_digits=2)
+        </field>
+        <field name="struct_id" ref="l10n_lu_hr_payroll.hr_payroll_structure_lux_employee_salary"/>
+    </record>
+
     <record id="l10n_lu_employees_cim" model="hr.salary.rule">
         <field name="category_id" ref="l10n_lu_hr_payroll.hr_salary_rule_category_tax_credit"/>
         <field name="name">CIM</field>
@@ -668,14 +731,15 @@ max_amount = payslip._rule_parameter('l10n_lu_cissm_max_amount')
 lower_bound = payslip._rule_parameter('l10n_lu_cissm_lower_bound')
 middle_bound = payslip._rule_parameter('l10n_lu_cissm_middle_bound')
 upper_bound = payslip._rule_parameter('l10n_lu_cissm_upper_bound')
+indexed_wage = version._get_l10n_lu_indexed_wage(payslip.date_to)
 
 if version.wage_type == 'monthly':
-    fte_monthly_wage = int(version.l10n_lu_indexed_wage / version.work_time_rate) if version.work_time_rate else 0
+    fte_monthly_wage = int(indexed_wage / version.work_time_rate) if version.work_time_rate else 0
 else:
     unpaid_codes = payslip.struct_id.unpaid_work_entry_type_ids.mapped('code')
     paid_lines = payslip.worked_days_line_ids.filtered(lambda wd: wd.code not in unpaid_codes)
     worked_hours = sum(paid_lines.mapped('number_of_hours'))
-    fte_monthly_wage = int(version.l10n_lu_indexed_wage * worked_hours / version.work_time_rate) if version.work_time_rate else 0
+    fte_monthly_wage = int(indexed_wage * worked_hours / version.work_time_rate) if version.work_time_rate else 0
 
 if lower_bound &lt;= fte_monthly_wage &lt;= middle_bound:
     cissm = max_amount

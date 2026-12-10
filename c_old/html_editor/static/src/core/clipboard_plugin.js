@@ -16,6 +16,8 @@ import {
 } from "@html_editor/utils/base_container";
 import { DIRECTIONS } from "../utils/position";
 import { isHtmlContentSupported } from "./selection_plugin";
+import { getRowIndex } from "@html_editor/utils/table";
+import { EMAIL_REGEX } from "@html_editor/main/link/utils";
 
 /**
  * @typedef { import("./selection_plugin").EditorSelection } EditorSelection
@@ -94,11 +96,14 @@ export const CLIPBOARD_WHITELISTS = {
         /^btn/,
         /^fa/,
     ],
-    attributes: ["class", "href", "src", "target"],
+    attributes: ["class", "href", "src", "target", "colspan", "rowspan"],
     styledTags: ["SPAN", "B", "STRONG", "I", "S", "U", "FONT", "TD"],
 };
 
-const ONLY_LINK_REGEX = /^(https?:\/\/)?([\w-]+\.)+[\w-]+(\/[\w-./?%&=]*)?$/i;
+const ONLY_LINK_REGEX = new RegExp(
+    `^(https?:\\/\\/)?([\\w-]+\\.)+[\\w-]+(\\/[\\w-./?%&=]*)?$|${EMAIL_REGEX.source}`,
+    "i"
+);
 
 /**
  * @typedef {Object} ClipboardShared
@@ -132,6 +137,9 @@ export class ClipboardPlugin extends Plugin {
         "lineBreak",
     ];
     static shared = ["pasteText"];
+    resources = {
+        before_sanitize_processors: this.filterSupportedPlugins.bind(this),
+    };
 
     setup() {
         this.addDomListener(this.editable, "copy", this.onCopy);
@@ -199,15 +207,18 @@ export class ClipboardPlugin extends Plugin {
         }
         ev.preventDefault();
 
-        this.dispatchTo("before_paste_handlers", selection, ev);
         this.dependencies.history.stageSelection();
+
+        this.dispatchTo("before_paste_handlers", selection, ev);
         // refresh selection after potential changes from `before_paste` handlers
         selection = this.dependencies.selection.getEditableSelection();
 
-        this.handlePasteUnsupportedHtml(selection, ev.clipboardData) ||
-            this.handlePasteOdooEditorHtml(ev.clipboardData) ||
-            this.handlePasteHtml(selection, ev.clipboardData) ||
-            this.handlePasteText(selection, ev.clipboardData);
+        if (!this.delegateTo("paste_overrides", selection, ev.clipboardData)) {
+            this.handlePasteUnsupportedHtml(selection, ev.clipboardData) ||
+                this.handlePasteOdooEditorHtml(ev.clipboardData) ||
+                this.handlePasteHtml(selection, ev.clipboardData) ||
+                this.handlePasteText(selection, ev.clipboardData);
+        }
 
         this.dispatchTo("after_paste_handlers", selection);
         this.dependencies.history.addStep();
@@ -235,8 +246,15 @@ export class ClipboardPlugin extends Plugin {
         if (odooEditorHtml) {
             const fragment = parseHTML(this.document, odooEditorHtml);
             this.dependencies.sanitize.sanitize(fragment);
+            if (this.delegateTo("handle_paste_html_override", fragment)) {
+                return true;
+            }
             if (fragment.hasChildNodes()) {
-                this.dependencies.dom.insert(fragment);
+                let processedFragment = fragment;
+                for (const processor of this.getResource("paste_odoo_editor_html_processors")) {
+                    processedFragment = processor(processedFragment);
+                }
+                this.dependencies.dom.insert(processedFragment);
             }
             return true;
         }
@@ -253,6 +271,11 @@ export class ClipboardPlugin extends Plugin {
         const textContent = clipboardData.getData("text/plain");
         if (ONLY_LINK_REGEX.test(textContent)) {
             return false;
+        }
+        const fragment = parseHTML(this.document, clipboardHtml);
+        this.dependencies.sanitize.sanitize(fragment);
+        if (this.delegateTo("handle_paste_html_override", fragment)) {
+            return true;
         }
         if (files.length || clipboardHtml) {
             const clipboardElem = this.prepareClipboardData(clipboardHtml);
@@ -346,6 +369,23 @@ export class ClipboardPlugin extends Plugin {
         }
     }
 
+    filterSupportedPlugins(content) {
+        if (
+            content?.nodeType !== Node.ELEMENT_NODE &&
+            content?.nodeType !== Node.DOCUMENT_FRAGMENT_NODE
+        ) {
+            return content;
+        }
+        const pluginSet = new Set((this.config?.Plugins || []).map((p) => p.id));
+        content.querySelectorAll("[data-require-plugins]").forEach((element) => {
+            const requiredPlugins = element.getAttribute("data-require-plugins").split(",");
+            if (requiredPlugins.some((pluginId) => !pluginSet.has(pluginId))) {
+                element.remove();
+            }
+        });
+        return content;
+    }
+
     /**
      * Prepare clipboard data (text/html) for safe pasting into the editor.
      *
@@ -356,7 +396,7 @@ export class ClipboardPlugin extends Plugin {
     prepareClipboardData(clipboardData) {
         const fragment = parseHTML(this.document, clipboardData);
         this.dependencies.sanitize.sanitize(fragment);
-        const container = this.document.createElement("fake-container");
+        const container = this.document.createElement("div");
         container.append(fragment);
 
         for (const tableElement of container.querySelectorAll("table")) {
@@ -482,19 +522,12 @@ export class ClipboardPlugin extends Plugin {
                 }
             }
         } else if (node.nodeType !== Node.TEXT_NODE) {
-            if (node.nodeName === "THEAD") {
-                const tbody = node.nextElementSibling;
-                if (tbody) {
-                    // If a <tbody> already exists, move all rows from
-                    // <thead> into the start of <tbody>.
-                    tbody.prepend(...node.children);
-                    node.remove();
-                    node = tbody;
-                } else {
-                    // Otherwise, replace the <thead> with <tbody>
-                    node = this.dependencies.dom.setTagName(node, "TBODY");
+            if (["TD", "TH"].includes(node.nodeName)) {
+                // Convert table headers to cells when they are not
+                // in the first row.
+                if (node.nodeName === "TH" && getRowIndex(node) !== 0) {
+                    node = this.dependencies.dom.setTagName(node, "td");
                 }
-            } else if (["TD", "TH"].includes(node.nodeName)) {
                 // Insert base container into empty TD.
                 if (isEmptyBlock(node)) {
                     const baseContainer = this.dependencies.baseContainer.createBaseContainer();
@@ -641,36 +674,35 @@ export class ClipboardPlugin extends Plugin {
         const odooEditorHtml = ev.dataTransfer.getData("application/vnd.odoo.odoo-editor");
         const fileTransferItems = !odooEditorHtml && getImageFiles(dataTransfer);
         const htmlTransferItem = [...dataTransfer.items].find((item) => item.type === "text/html");
-        if (fileTransferItems.length || htmlTransferItem || odooEditorHtml) {
-            const deleteAndSetSelection = (offsetNode, offset) => {
-                if (offsetNode.nodeType === Node.ELEMENT_NODE && offset > 1) {
-                    // Store number of children before deleting selection
-                    // Deleting the selection may remove one or more child nodes,
-                    // which shifts the indices of remaining children. To keep the
-                    // caret at the intended position, we subtract the number of
-                    // removed children from the original offset.
-                    const initialLength = offsetNode.childNodes.length;
-                    this.dependencies.delete.deleteSelection();
-                    const removedCount = initialLength - offsetNode.childNodes.length;
-                    offset -= removedCount;
-                } else {
-                    // For TEXT_NODEs, offset remains valid; just delete selection
-                    this.dependencies.delete.deleteSelection();
-                }
-
-                this.dependencies.selection.setSelection({
-                    anchorNode: offsetNode,
-                    anchorOffset: offset,
-                });
-            };
-
+        if (fileTransferItems.length || htmlTransferItem) {
+            let dropRange;
             if (this.document.caretPositionFromPoint) {
-                const range = this.document.caretPositionFromPoint(ev.clientX, ev.clientY);
-                deleteAndSetSelection(range.offsetNode, range.offset);
+                const caretPosition = this.document.caretPositionFromPoint(ev.clientX, ev.clientY);
+                if (caretPosition) {
+                    dropRange = this.document.createRange();
+                    dropRange.setStart(caretPosition.offsetNode, caretPosition.offset);
+                }
             } else if (this.document.caretRangeFromPoint) {
-                const range = this.document.caretRangeFromPoint(ev.clientX, ev.clientY);
-                deleteAndSetSelection(range.startContainer, range.startOffset);
+                dropRange = this.document.caretRangeFromPoint(ev.clientX, ev.clientY);
             }
+
+            if (dropRange) {
+                this.dependencies.delete.deleteSelection();
+                this.dependencies.selection.setSelection({
+                    anchorNode: dropRange.startContainer,
+                    anchorOffset: dropRange.startOffset,
+                });
+            }
+        }
+        if (
+            this.delegateTo(
+                "html_drop_overrides",
+                this.dependencies.selection.getEditableSelection(),
+                ev.dataTransfer
+            )
+        ) {
+            this.dependencies.history.addStep();
+            return;
         }
         if (odooEditorHtml) {
             const fragment = parseHTML(this.document, odooEditorHtml);

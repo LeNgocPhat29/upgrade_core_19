@@ -34,6 +34,7 @@ class Dummy extends models.Model {
     char = fields.Char({ ai: false });
     ai_char = fields.Char({ ai: "My prompt" });
     manual_char = fields.Char({ ai: false, manual: true });
+    readonly_manual_char = fields.Char({ ai: false, manual: true, readonly: true });
 }
 
 class IrModel extends models.Model {
@@ -52,6 +53,8 @@ class IrModel extends models.Model {
 
 defineMailModels();
 defineModels([Dummy, IrModel]);
+
+const AIInputSelector = ".o_web_studio_sidebar .o_web_studio_sidebar_checkbox input[name='AI']";
 
 test("ai and system prompt are readonly for base fields", async () => {
     before(() => {
@@ -77,19 +80,38 @@ test("ai and system prompt are readonly for base fields", async () => {
         env,
     });
     await contains(".o_field_char[name='char']").click();
-    await waitFor(".o_web_studio_sidebar .o_web_studio_sidebar_checkbox input[name='AI']");
+    await waitFor(AIInputSelector);
     expect(".o_web_studio_property input[name='AI']").toHaveAttribute("disabled");
     expect(".o_web_studio_property input[name='AI']").not.toBeChecked();
     expect(".o_web_studio_property div#ai_update_prompt").toHaveCount(0);
     await contains(".nav-link.o_web_studio_view").click();
     await contains(".o_field_char[name='ai_char']").click();
-    await waitFor(".o_web_studio_sidebar .o_web_studio_sidebar_checkbox input[name='AI']");
+    await waitFor(AIInputSelector);
     expect(".o_web_studio_property input[name='AI']").toHaveAttribute("disabled");
     expect(".o_web_studio_property input[name='AI']").toBeChecked();
     expect(".o_web_studio_property div#ai_update_prompt").toHaveCount(1);
     expect(".o_web_studio_property div#ai_update_prompt").toHaveText("My prompt");
     // click on prompt does not open the prompt edition dialog (no step)
     await contains(".o_web_studio_property input[name='AI']").click();
+});
+
+test("ai properties are hidden for readonly fields", async () => {
+    onRpc("/web_studio/get_studio_view_arch", () => ({ studio_view_arch: "" }));
+    const env = await makeMockEnv();
+    await mountViewEditor({
+        type: "form",
+        resModel: "dummy",
+        arch: `<form>
+            <sheet>
+                <field name="readonly_manual_char"/>
+            </sheet>
+        </form>
+        `,
+        env,
+    });
+    await contains(".o_field_char[name='readonly_manual_char']").click();
+    await waitFor(".o_web_studio_property");
+    expect(AIInputSelector).toHaveCount(0);
 });
 
 test("make custom field use ai", async () => {
@@ -148,7 +170,7 @@ test("make custom field use ai", async () => {
         env,
     });
     await contains(".o_field_char[name='manual_char']").click();
-    await waitFor(".o_web_studio_sidebar .o_web_studio_sidebar_checkbox input[name='AI']");
+    await waitFor(AIInputSelector);
     expect(".o_web_studio_property input[name='AI']").not.toHaveAttribute("disabled");
     expect(".o_web_studio_property input[name='AI']").not.toBeChecked();
     expect(".o_web_studio_property div#ai_update_prompt").toHaveCount(0);

@@ -9,13 +9,15 @@
 # Larissa Manderfeld, 2023
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Larissa Manderfeld (lman)" <lman@odoo.com>, 2025, 2026.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:44+0000\n"
-"PO-Revision-Date: 2025-09-15 21:10+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2026-09-25 17:42+0000\n"
+"PO-Revision-Date: 2026-10-26 09:17+0000\n"
+"Last-Translator: \"Larissa Manderfeld (lman)\" <lman@odoo.com>\n"
 "Language-Team: German <https://translate.odoo.com/projects/odoo-19/"
 "stock_barcode/de/>\n"
 "Language: de\n"
@@ -23,7 +25,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -34,16 +36,22 @@ msgstr ""
 "inventarisiert werden."
 
 #. module: stock_barcode
+#. odoo-javascript
+#: code:addons/stock_barcode/static/src/components/count_screen_rfid.xml:0
+msgid "/s"
+msgstr "/s"
+
+#. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.scrap_product_selector
 msgid ""
 "<i class=\"fa fa-fw fa-lg fa-barcode me-3\" title=\"Serial/Lot Number\"/>"
 msgstr ""
-"<i class=\"fa fa-fw fa-lg fa-barcode me-3\" title=\"Serial/Lot Number\"/>"
+"<i class=\"fa fa-fw fa-lg fa-barcode me-3\" title=\"Serien-/Losnummer\"/>"
 
 #. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.scrap_product_selector
 msgid "<i class=\"fa fa-fw fa-lg fa-cube me-3\" title=\"Quantity\"/>"
-msgstr "<i class=\"fa fa-fw fa-lg fa-cube me-3\" title=\"Quantity\"/>"
+msgstr "<i class=\"fa fa-fw fa-lg fa-cube me-3\" title=\"Menge\"/>"
 
 #. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.scrap_product_selector
@@ -51,8 +59,8 @@ msgid ""
 "<i class=\"fa fa-fw fa-lg fa-long-arrow-right me-3\" title=\"Scrap "
 "Location\"/>"
 msgstr ""
-"<i class=\"fa fa-fw fa-lg fa-long-arrow-right me-3\" title=\"Scrap "
-"Location\"/>"
+"<i class=\"fa fa-fw fa-lg fa-long-arrow-right me-3\" title=\"Lagerort für "
+"Ausschuss\"/>"
 
 #. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.scrap_product_selector
@@ -64,7 +72,7 @@ msgstr ""
 #. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.scrap_product_selector
 msgid "<i class=\"fa fa-fw fa-lg fa-tags me-3\" title=\"Product\"/>"
-msgstr "<i class=\"fa fa-fw fa-lg fa-tags me-3\" title=\"Product\"/>"
+msgstr "<i class=\"fa fa-fw fa-lg fa-tags me-3\" title=\"Produkt\"/>"
 
 #. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.stock_quant_barcode_kanban_2
@@ -74,7 +82,7 @@ msgstr "<i class=\"fa fa-lg fa-archive me-2\" title=\"Paket\"/>"
 #. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.stock_quant_barcode_kanban_2
 msgid "<i class=\"fa fa-lg fa-user-o me-2\" title=\"Owner\"/>"
-msgstr "<i class=\"fa fa-lg fa-user-o me-2\" title=\"Besitzer\"/>"
+msgstr "<i class=\"fa fa-lg fa-user-o me-2\" title=\"Eigentümer\"/>"
 
 #. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.res_config_settings_view_form
@@ -136,11 +144,11 @@ msgstr "Produkt hinzufügen"
 msgid "Add colors to operation cards to help users differentiate them."
 msgstr ""
 "Fügen Sie den Vorgangskarten Farben hinzu, um Benutzern zu helfen, diese zu "
-"differenzieren."
+"unterscheiden."
 
 #. module: stock_barcode
 #. odoo-javascript
-#: code:addons/stock_barcode/static/src/models/barcode_picking_model.js:0
+#: code:addons/stock_barcode/static/src/components/extra_product_dialog.js:0
 msgid "Add extra product?"
 msgstr "Zusätzliches Produkt hinzufügen?"
 
@@ -256,7 +264,7 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/stock_barcode/static/src/components/confirm_quant_dialog.xml:0
 msgid "Apply Now"
-msgstr ""
+msgstr "Jetzt anwenden"
 
 #. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.stock_barcode_cancel_operation_view
@@ -298,7 +306,7 @@ msgstr "Barcode-App"
 #. module: stock_barcode
 #: model:ir.model.fields,field_description:stock_barcode.field_stock_location__barcode_img
 msgid "Barcode Img"
-msgstr ""
+msgstr "Barcode-Bild"
 
 #. module: stock_barcode
 #: model:ir.actions.client,name:stock_barcode.stock_barcode_inventory_client_action
@@ -422,7 +430,7 @@ msgstr "Bestätigen"
 #. odoo-javascript
 #: code:addons/stock_barcode/static/src/components/confirm_quant_dialog.xml:0
 msgid "Confirm Inventory Adjustment"
-msgstr ""
+msgstr "Bestandsaufnahme bestätigen"
 
 #. module: stock_barcode
 #: model:ir.model,name:stock_barcode.model_res_partner
@@ -449,7 +457,7 @@ msgstr "Gezählte Menge"
 #. module: stock_barcode
 #: model:ir.model,website_form_label:stock_barcode.model_res_partner
 msgid "Create a Customer"
-msgstr "Kunden erstellen"
+msgstr "Kunde erstellen"
 
 #. module: stock_barcode
 #: model_terms:ir.actions.act_window,help:stock_barcode.stock_picking_action_kanban
@@ -490,7 +498,7 @@ msgstr "Demodaten aktiv"
 #. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.stock_move_line_product_selector
 msgid "Destination Container Package"
-msgstr ""
+msgstr "Pakete des Zielbehälters"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -566,7 +574,7 @@ msgid ""
 "make sure you don't need the barcodes sheet or you have a copy."
 msgstr ""
 "Möchten Sie diese Meldung dauerhaft entfernen? Sie wird nicht mehr "
-"erscheinen. Vergewissern Sie sich also, dass Sie das Barcodeblatt nicht "
+"erscheinen. Vergewissern Sie sich also, dass Sie die Barcode-Datei nicht "
 "benötigen oder eine Kopie davon haben."
 
 #. module: stock_barcode
@@ -690,6 +698,16 @@ msgstr "Folgender Lieferrückstand wurde erstellt:"
 #: code:addons/stock_barcode/static/src/models/barcode_picking_model.js:0
 msgid "Following backorders were created:"
 msgstr "Folgende Lieferrückstände wurden erstellt:"
+
+#. module: stock_barcode
+#. odoo-javascript
+#: code:addons/stock_barcode/static/src/components/extra_product_dialog.js:0
+msgid ""
+"Following scanned products are not reserved for this transfer. Are you sure "
+"you want to add them?"
+msgstr ""
+"Die folgenden gescannten Produkte sind nicht für diesen Transfer reserviert. "
+"Möchten Sie sie dennoch hinzufügen?"
 
 #. module: stock_barcode
 #: model:ir.model.fields,help:stock_barcode.field_stock_picking_type__barcode_allow_extra_product
@@ -855,7 +873,7 @@ msgstr "Lagerorte"
 #. odoo-javascript
 #: code:addons/stock_barcode/static/src/components/confirm_quant_dialog.xml:0
 msgid "Inventory Reason"
-msgstr ""
+msgstr "Grund für Inventur"
 
 #. module: stock_barcode
 #: model:ir.model.fields,field_description:stock_barcode.field_stock_picking_type__is_barcode_picking_type
@@ -1006,13 +1024,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/stock_barcode/models/stock_picking.py:0
 msgid "No product found for barcode %s"
-msgstr ""
+msgstr "Kein Produkt gefunden für Barcode %s"
 
 #. module: stock_barcode
 #. odoo-python
 #: code:addons/stock_barcode/models/stock_picking.py:0
 msgid "No product or lot found for barcode %s"
-msgstr ""
+msgstr "Kein Produkt oder Los für Barcode %s gefunden"
 
 #. module: stock_barcode
 #. odoo-python
@@ -1024,31 +1042,33 @@ msgstr "Es wurde kein Produkt oder Paket für den Barcode %s gefunden"
 #. odoo-python
 #: code:addons/stock_barcode/models/stock_picking.py:0
 msgid "No product or packaging found for barcode %s"
-msgstr ""
+msgstr "Kein Produkt oder keine Verpackung für Barcode %s gefunden"
 
 #. module: stock_barcode
 #. odoo-python
 #: code:addons/stock_barcode/models/stock_picking.py:0
 msgid "No product, lot, or package found for barcode %s"
-msgstr ""
+msgstr "Kein Produkt, Los oder Paket für Barcode %s gefunden"
 
 #. module: stock_barcode
 #. odoo-python
 #: code:addons/stock_barcode/models/stock_picking.py:0
 msgid "No product, lot, or packaging found for barcode %s"
-msgstr ""
+msgstr "Kein Produkt, kein Los und keine Verpackung für Barcode %s gefunden"
 
 #. module: stock_barcode
 #. odoo-python
 #: code:addons/stock_barcode/models/stock_picking.py:0
 msgid "No product, lot, packaging, or package found for barcode %s"
 msgstr ""
+"Kein Produkt, kein Los, keine Verpackung oder kein Paket für Barcode %s "
+"gefunden"
 
 #. module: stock_barcode
 #. odoo-python
 #: code:addons/stock_barcode/models/stock_picking.py:0
 msgid "No product, package, or packaging found for barcode %s"
-msgstr ""
+msgstr "Kein Produkt, kein Paket und keine Verpackung für Barcode %s gefunden"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1106,13 +1126,13 @@ msgstr "Optionen"
 #. module: stock_barcode
 #: model:ir.model.fields,field_description:stock_barcode.field_stock_move_line__outermost_result_package_id
 msgid "Outermost Result Package"
-msgstr ""
+msgstr "Äußerstes Paket des Ergebnisses"
 
 #. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.stock_move_line_product_selector
 #: model_terms:ir.ui.view,arch_db:stock_barcode.stock_quant_barcode
 msgid "Owner"
-msgstr "Besitzer"
+msgstr "Eigentümer"
 
 #. module: stock_barcode
 #: model:ir.model,name:stock_barcode.model_stock_package
@@ -1250,6 +1270,8 @@ msgid ""
 "Print the %(sheet_s)sdemo data sheet%(sheet_e)s to test, or %"
 "(ops_s)sbarcodes%(ops_e)s for operations."
 msgstr ""
+"Drucken Sie die %(sheet_s)sDemodaten%(sheet_e)s zum Testen oder die %"
+"(ops_s)sBarcodes%(ops_e)s für Vorgänge aus."
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1336,7 +1358,7 @@ msgstr "Erledigte Menge"
 #. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.stock_move_line_product_selector
 msgid "Quantity in Stock"
-msgstr ""
+msgstr "Menge im Bestand"
 
 #. module: stock_barcode
 #: model:ir.model.fields,help:stock_barcode.field_stock_move_line__packaging_uom_qty
@@ -1384,6 +1406,8 @@ msgid ""
 "Scan a %(bold_s)s transfer%(bold_e)s or a %(bold_s)s product%(bold_e)s to "
 "filter your records"
 msgstr ""
+"Scannen Sie einen %(bold_s)s Transfer%(bold_e)s oder ein %(bold_s)s Produkt%"
+"(bold_e)s , um Datensätze zu filtern"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1393,6 +1417,9 @@ msgid ""
 "(bold_s)s lot%(bold_e)s, a %(bold_s)s packaging%(bold_e)s, or a %(bold_s)s "
 "package%(bold_e)s to filter your records"
 msgstr ""
+"Scannen Sie einen %(bold_s)s Transfer%(bold_e)s, ein %(bold_s)s Produkt%"
+"(bold_e)s, ein %(bold_s)s Los%(bold_e)s, eine %(bold_s)s Verpackung%"
+"(bold_e)s oder ein %(bold_s)s Paket%(bold_e)s , um Datensätze zu filtern"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1402,6 +1429,9 @@ msgid ""
 "(bold_s)s lot%(bold_e)s, or a %(bold_s)s package%(bold_e)s to filter your "
 "records"
 msgstr ""
+"Scannen Sie einen %(bold_s)s Transfer%(bold_e)s, ein %(bold_s)sProdukt%"
+"(bold_e)s, ein %(bold_s)s Los%(bold_e)s oder ein %(bold_s)s Paket%(bold_e)s, "
+"um Datensätze zu filtern"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1411,6 +1441,9 @@ msgid ""
 "(bold_s)s lot%(bold_e)s, or a %(bold_s)s packaging%(bold_e)s to filter your "
 "records"
 msgstr ""
+"Scannen Sie einen %(bold_s)s Transfer%(bold_e)s, ein %(bold_s)s Produkt%"
+"(bold_e)s, ein %(bold_s)s Los%(bold_e)s oder eine %(bold_s)s Verpackung%"
+"(bold_e)s, um Datensätze zu filtern"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1420,6 +1453,9 @@ msgid ""
 "(bold_s)s packaging%(bold_e)s, or a %(bold_s)s package%(bold_e)s to filter "
 "your records"
 msgstr ""
+"Scannen Sie einen %(bold_s)s Transfer%(bold_e)s, ein %(bold_s)s Produkt%"
+"(bold_e)s, eine %(bold_s)s Verpackung%(bold_e)s oder ein %(bold_s)sPaket%"
+"(bold_e)s, um Datensätze zu filtern"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1428,6 +1464,8 @@ msgid ""
 "Scan a %(bold_s)s transfer%(bold_e)s, a %(bold_s)s product%(bold_e)s, or a %"
 "(bold_s)s lot%(bold_e)s to filter your records"
 msgstr ""
+"Scannen Sie einen %(bold_s)s Transfer%(bold_e)s, ein %(bold_s)s Produkt%"
+"(bold_e)s oder ein %(bold_s)s Los%(bold_e)s, um Datensätze zu filtern"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1436,6 +1474,8 @@ msgid ""
 "Scan a %(bold_s)s transfer%(bold_e)s, a %(bold_s)s product%(bold_e)s, or a %"
 "(bold_s)s package%(bold_e)s to filter your records"
 msgstr ""
+"Scannen Sie einen %(bold_s)s Transfer%(bold_e)s, ein %(bold_s)s Produkt%"
+"(bold_e)s oder ein %(bold_s)s Paket%(bold_e)s, um Datensätze zu filtern"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1444,24 +1484,28 @@ msgid ""
 "Scan a %(bold_s)s transfer%(bold_e)s, a %(bold_s)s product%(bold_e)s, or a %"
 "(bold_s)s packaging%(bold_e)s to filter your records"
 msgstr ""
+"Scannen Sie einen %(bold_s)s Transfer%(bold_e)s, ein %(bold_s)s Produkt%"
+"(bold_e)s oder eine %(bold_s)s Verpackung%(bold_e)s, um Datensätze zu filtern"
 
 #. module: stock_barcode
 #. odoo-javascript
 #: code:addons/stock_barcode/static/src/main_menu/main_menu.js:0
 msgid "Scan a %(bold_s)slocation%(bold_e)s to initiate a transfer"
 msgstr ""
+"Scannen Sie einen %(bold_s)sLagerort%(bold_e)s, um den Transfer zu starten"
 
 #. module: stock_barcode
 #. odoo-javascript
 #: code:addons/stock_barcode/static/src/main_menu/main_menu.js:0
 msgid "Scan a %(bold_s)spackage%(bold_e)s to find a transfer"
 msgstr ""
+"Scannen Sie ein %(bold_s)sPaket%(bold_e)s, um einen Transfer zu starten"
 
 #. module: stock_barcode
 #. odoo-javascript
 #: code:addons/stock_barcode/static/src/main_menu/main_menu.js:0
 msgid "Scan a %(bold_s)spicking%(bold_e)s to open it"
-msgstr ""
+msgstr "Scannen Sie zum Öffnen eine %(bold_s)sKommissionierung%(bold_e)s"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1470,6 +1514,8 @@ msgid ""
 "Scan a %(bold_s)sproduct%(bold_e)s or its %(bold_s)spackaging%(bold_e)s to "
 "locate it"
 msgstr ""
+"Scannen Sie ein %(bold_s)sProdukt%(bold_e)s oder seine %(bold_s)sVerpackung%"
+"(bold_e)s, um es zu öffnen"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1478,12 +1524,16 @@ msgid ""
 "Scan a %(bold_s)stracking number%(bold_e)s or a %(bold_s)spackage%(bold_e)s "
 "to find a transfer"
 msgstr ""
+"Scannen Sie eine %(bold_s)sSendungsverfolgungsnummer%(bold_e)s oder ein %"
+"(bold_s)sPaket%(bold_e)s, um einen Transfer zu finden"
 
 #. module: stock_barcode
 #. odoo-javascript
 #: code:addons/stock_barcode/static/src/main_menu/main_menu.js:0
 msgid "Scan a %(bold_s)stracking number%(bold_e)s to find a transfer"
 msgstr ""
+"Scannen Sie eine %(bold_s)sSendungsverfolgungsnummer%(bold_e)s, um einen "
+"Transfer zu finden"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1549,7 +1599,7 @@ msgstr "Ein Produkt von %s scannen"
 #. odoo-python
 #: code:addons/stock_barcode/models/stock_picking.py:0
 msgid "Scan a product or a lot to filter the transfers."
-msgstr ""
+msgstr "Scannen Sie ein Produkt oder ein Los, um die Transfers zu filtern."
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1568,6 +1618,7 @@ msgstr "Ein Produkt oder ein Paket scannen, um die Transfers zu filtern"
 #: code:addons/stock_barcode/models/stock_picking.py:0
 msgid "Scan a product or a packaging to filter the transfers."
 msgstr ""
+"Scannen Sie ein Produkt oder eine Verpackung, um die Transfers zu filtern."
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1591,7 +1642,7 @@ msgstr "Ein Produkt scannen, dann den Zielort"
 #. odoo-python
 #: code:addons/stock_barcode/models/stock_picking.py:0
 msgid "Scan a product to filter the transfers."
-msgstr ""
+msgstr "Scannen Sie ein Produkt, um die Transfers zu filtern."
 
 #. module: stock_barcode
 #. odoo-python
@@ -1599,18 +1650,23 @@ msgstr ""
 msgid ""
 "Scan a product, a lot, a packaging, or a package to filter the transfers."
 msgstr ""
+"Scannen Sie ein Produkt, ein Los, eine Verpackung oder ein Paket, um die "
+"Transfers zu filtern."
 
 #. module: stock_barcode
 #. odoo-python
 #: code:addons/stock_barcode/models/stock_picking.py:0
 msgid "Scan a product, a lot, or a package to filter the transfers."
 msgstr ""
+"Scannen Sie ein Produkt, ein Los oder ein Paket, um die Transfers zu filtern."
 
 #. module: stock_barcode
 #. odoo-python
 #: code:addons/stock_barcode/models/stock_picking.py:0
 msgid "Scan a product, a lot, or a packaging to filter the transfers."
 msgstr ""
+"Scannen Sie ein Produkt, ein Los oder eine Verpackung, um die Transfers zu "
+"filtern."
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1629,6 +1685,8 @@ msgstr "Ein Produkt, ein Paket oder den Zielort scannen."
 #: code:addons/stock_barcode/models/stock_picking.py:0
 msgid "Scan a product, a package, or a packaging to filter the transfers."
 msgstr ""
+"Scannen Sie ein Produkt, ein Paket oder eine Verpackung, um die Transfers zu "
+"filtern."
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1659,6 +1717,7 @@ msgstr "Eine Seriennummer scannen, dann den Zielort"
 #: code:addons/stock_barcode/static/src/main_menu/main_menu.js:0
 msgid "Scan an %(bold_s)soperation type%(bold_e)s to start it"
 msgstr ""
+"Scannen Sie eine %(bold_s)sVorgangsart%(bold_e)s, um den Vorgang zu starten"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1692,6 +1751,16 @@ msgstr "Weitere Produkte oder einen neuen Quelllagerort scannen"
 
 #. module: stock_barcode
 #. odoo-javascript
+#: code:addons/stock_barcode/static/src/components/main.xml:0
+msgid ""
+"Scan more quantities or scan a lot number to apply the scanned quantity to "
+"it."
+msgstr ""
+"Scannen Sie weitere Mengen oder scannen Sie eine Losnnummer, um die "
+"gescannte Menge dieser zuzuordnen."
+
+#. module: stock_barcode
+#. odoo-javascript
 #: code:addons/stock_barcode/static/src/main_menu/main_menu.xml:0
 msgid "Scan or tap"
 msgstr "Scannen oder tippen"
@@ -1719,16 +1788,6 @@ msgstr "Den Quelllagerort scannen"
 #: code:addons/stock_barcode/static/src/models/barcode_picking_model.js:0
 msgid "Scan the source location or a package"
 msgstr "Den Quellstandort oder ein Paket scannen"
-
-#. module: stock_barcode
-#. odoo-javascript
-#: code:addons/stock_barcode/static/src/models/barcode_picking_model.js:0
-msgid ""
-"Scanned product %s is not reserved for this transfer. Are you sure you want "
-"to add it?"
-msgstr ""
-"Gescanntes Produkt %s ist nicht für diesen Transfer reserviert. Sind Sie "
-"sicher, dass Sie es hinzufügen möchten?"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1881,6 +1940,12 @@ msgstr "Der gescannte Lagerort gehört nicht zum Lagerort dieses Vorgangs"
 
 #. module: stock_barcode
 #. odoo-javascript
+#: code:addons/stock_barcode/static/src/models/barcode_picking_model.js:0
+msgid "The scanned serial number %(lotName)s is already awaiting confirmation."
+msgstr "Die gescannte Seriennummer %(lotName)s wartet bereits auf Bestätigung."
+
+#. module: stock_barcode
+#. odoo-javascript
 #: code:addons/stock_barcode/static/src/models/barcode_model.js:0
 msgid "The scanned serial number %s is already used."
 msgstr "Die gescannte Seriennummer %s wird bereits verwendet."
@@ -1908,6 +1973,16 @@ msgstr "Auf dieser Seite gibt es nichts anzuwenden."
 #: code:addons/stock_barcode/static/src/models/barcode_quant_model.js:0
 msgid "There is nothing to print in this page."
 msgstr "Auf dieser Seite gibt es nichts zu drucken."
+
+#. module: stock_barcode
+#. odoo-javascript
+#: code:addons/stock_barcode/static/src/models/barcode_picking_model.js:0
+msgid ""
+"This package contains extra products and extra products are not allowed on "
+"this operation."
+msgstr ""
+"Dieses Paket enthält zusätzliche Produkte, und zusätzliche Produkte sind bei "
+"diesem Vorgang nicht zulässig."
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -2007,7 +2082,7 @@ msgstr "Einheit"
 #. odoo-javascript
 #: code:addons/stock_barcode/static/src/components/package_line.xml:0
 msgid "Unpack"
-msgstr ""
+msgstr "Entpacken"
 
 #. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.view_stock_quant_tree
@@ -2054,7 +2129,7 @@ msgstr "Betrachter"
 #. odoo-javascript
 #: code:addons/stock_barcode/static/src/components/confirm_quant_dialog.xml:0
 msgid "Wait a Review"
-msgstr ""
+msgstr "Auf Prüfung warten"
 
 #. module: stock_barcode
 #: model:ir.model,name:stock_barcode.model_stock_warehouse
@@ -2072,6 +2147,16 @@ msgstr "Die Wortgröße eine positive Ganzzahl sein"
 #: code:addons/stock_barcode/static/src/components/apply_quant_dialog.xml:0
 msgid "Yes"
 msgstr "Ja"
+
+#. module: stock_barcode
+#. odoo-javascript
+#: code:addons/stock_barcode/static/src/models/barcode_model.js:0
+msgid ""
+"You already scanned %(packaging_name)s, please scan a lot before scanning "
+"another type of packaging."
+msgstr ""
+"Sie haben bereits %(packaging_name)s gescannt. Bitte scannen Sie diese "
+"Verpackung mehrfach, bevor Sie eine andere Verpackungsart scannen."
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -2144,6 +2229,28 @@ msgid "You must scan a product"
 msgstr "Sie müssen ein Produkt scannen"
 
 #. module: stock_barcode
+#. odoo-javascript
+#: code:addons/stock_barcode/static/src/components/main.xml:0
+msgid "You scanned"
+msgstr "Gescannt wurde(n)"
+
+#. module: stock_barcode
+#. odoo-javascript
+#: code:addons/stock_barcode/static/src/models/barcode_model.js:0
+msgid ""
+"You still have unassigned quantities for product %(product)s. Scan a lot to "
+"assign them before scanning another product."
+msgstr ""
+"Sie haben noch nicht zugewiesene Mengen für das Produkt %(product)s. Scannen "
+"Sie ein Los, um dieses zuzuweisen, bevor Sie ein weiteres Produkt scannen."
+
+#. module: stock_barcode
+#. odoo-javascript
+#: code:addons/stock_barcode/static/src/components/main.xml:0
+msgid "of"
+msgstr "von"
+
+#. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.view_backorder_confirmation
 msgid "products were not processed at all."
 msgstr "Produkt(e) wurde(n) überhaupt nicht verarbeitet."
@@ -2152,6 +2259,13 @@ msgstr "Produkt(e) wurde(n) überhaupt nicht verarbeitet."
 #: model_terms:ir.ui.view,arch_db:stock_barcode.view_backorder_confirmation
 msgid "products were partially processed."
 msgstr "Produkt(e) wurde(n) teilweise verarbeitet."
+
+#~ msgid ""
+#~ "Scanned product %s is not reserved for this transfer. Are you sure you "
+#~ "want to add it?"
+#~ msgstr ""
+#~ "Gescanntes Produkt %s ist nicht für diesen Transfer reserviert. Sind Sie "
+#~ "sicher, dass Sie es hinzufügen möchten?"
 
 #~ msgid "<i class=\"fa fa-fw fa-lg fa-archive me-3\" title=\"Package\"/>"
 #~ msgstr "<i class=\"fa fa-fw fa-lg fa-archive me-3\" title=\"Package\"/>"

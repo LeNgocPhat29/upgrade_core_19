@@ -7,7 +7,7 @@ import random
 
 from odoo import api, Command, models, fields, _
 from odoo.fields import Domain
-from odoo.tools import DEFAULT_SERVER_DATETIME_FORMAT, float_round, SQL
+from odoo.tools import DEFAULT_SERVER_DATETIME_FORMAT, float_compare, float_round, SQL
 from odoo.exceptions import ValidationError
 
 
@@ -66,6 +66,7 @@ class QualityPoint(models.Model):
     def _compute_standard_deviation_and_average(self):
         # The variance and mean are computed by the Welford’s method and used the Bessel's
         # correction because are working on a sample.
+        self.filtered(lambda point: point.test_type == 'measure').check_ids.fetch(['quality_state', 'measure'])
         for point in self:
             if point.test_type != 'measure':
                 point.average = 0
@@ -74,7 +75,9 @@ class QualityPoint(models.Model):
             mean = 0.0
             s = 0.0
             n = 0
-            for check in point.check_ids.filtered(lambda x: x.quality_state != 'none'):
+            for check in point.check_ids:
+                if check.quality_state == 'none':
+                    continue
                 n += 1
                 delta = check.measure - mean
                 mean += delta / n
@@ -172,6 +175,7 @@ class QualityPoint(models.Model):
                     'measure_on': point.measure_on,
                     'team_id': point.team_id.id,
                     'product_id': product.id,
+                    'company_id': company_id,
                 })
                 quality_points_list.append(point_key)
 
@@ -481,6 +485,19 @@ class QualityCheck(models.Model):
         action['params']['check_id'] = self.id
         return action
 
+    def do_fail(self):
+        if (
+            not self.env.context.get('from_failure_form')
+            and self.point_id.show_failure_location
+            and (self.point_id.failure_location_ids or self.measure_on == 'move_line')
+        ):
+            wizard = self.env['quality.check.wizard'].with_context(hide_back_button=True, from_failure_form=True).create({
+                'check_ids': [self.id],
+                'current_check_id': self.id,
+            })
+            return wizard.do_fail()
+        return super().do_fail()
+
     def _create_spreadsheet_from_template(self):
         self.ensure_one()
         spreadsheet_template = self.spreadsheet_template_id
@@ -526,13 +543,19 @@ class QualityCheck(models.Model):
                         check.do_pass()
                         return
                     move_line = check.move_line_id
+                    # For manually-created checks (via gear icon from picking)
+                    if not move_line and check.picking_id:
+                        move_line = check.picking_id.move_line_ids.filtered(lambda ml: ml.product_id == check.product_id)[:1]
+                        check.move_line_id = move_line
                     move = move_line.move_id
                     dest_location = failure_location_id or move_line.location_dest_id.id
                     if failed_qty == move_line.quantity:
                         move_line.location_dest_id = dest_location
-                        if move_line.quantity == move.quantity:
+                        is_failed_line_entire_move_qty = float_compare(move_line.quantity, move.quantity, precision_rounding=move.product_uom.rounding) == 0
+                        is_move_demand_fully_failed = float_compare(move.product_uom_qty, move_line.quantity, precision_rounding=move.product_uom.rounding) <= 0
+                        if is_failed_line_entire_move_qty and is_move_demand_fully_failed:
                             move.location_dest_id = dest_location
-                        else:
+                        elif not is_failed_line_entire_move_qty:
                             move.with_context(do_not_unreserve=True).product_uom_qty -= failed_qty
                             move.copy({
                                 'location_dest_id': dest_location,
@@ -544,7 +567,8 @@ class QualityCheck(models.Model):
                         check.failure_location_id = dest_location
                         return
                     move.with_context(do_not_unreserve=True).product_uom_qty -= min(failed_qty, move_line.quantity)
-                    move_line.quantity -= min(failed_qty, move_line.quantity)
+                    failed_demand_qty = min(failed_qty, move_line.quantity)
+                    move_line.quantity -= failed_demand_qty
                     failed_move_line = move_line.with_context(default_check_ids=None, no_checks=True).copy({
                         'location_dest_id': dest_location,
                         'quantity': failed_qty,
@@ -552,13 +576,19 @@ class QualityCheck(models.Model):
                     move.copy({
                         'location_dest_id': dest_location,
                         'move_orig_ids': move.move_orig_ids,
-                        'product_uom_qty': min(failed_qty, move_line.quantity),
+                        'product_uom_qty': failed_demand_qty,
                         'state': 'assigned',
                         'move_line_ids': [Command.link(failed_move_line.id)],
                     })
                     # switch the checks, check in self should always be the failed one,
                     # new check linked to original move line will be passed check
-                    new_check = check.create(failed_move_line._get_check_values(check.point_id))
+                    new_check_vals = failed_move_line._get_check_values(check.point_id)
+                    if not check.point_id:
+                        new_check_vals.update({
+                            'team_id': check.team_id.id,
+                            'measure_on': check.measure_on,
+                        })
+                    new_check = check.create(new_check_vals)
                     check.move_line_id = failed_move_line
                     new_check.move_line_id = move_line
                     new_check.qty_tested = 0
@@ -571,7 +601,7 @@ class QualityCheck(models.Model):
         self.ensure_one()
         if self.picking_id and failure_location_id:
             self.picking_id.move_ids.location_dest_id = failure_location_id
-            self.failure_location_id = failure_location_id
+        self.failure_location_id = failure_location_id
 
     def _move_to_failure_location_product(self, failure_location_id):
         self.ensure_one()
@@ -596,6 +626,17 @@ class QualityCheck(models.Model):
         domain = super()._get_type_default_domain()
         domain.append(('technical_name', '=', 'passfail'))
         return domain
+
+    def _is_to_do(self, checkable_products, check_picked=False):
+        self.ensure_one()
+        if self.quality_state != 'none':
+            return False
+        if self.measure_on != 'operation':
+            if self.product_id not in checkable_products:
+                return False
+            if self.move_line_id:
+                return self.move_line_id._is_checkable(check_picked)
+        return True
 
 
 class QualityAlert(models.Model):

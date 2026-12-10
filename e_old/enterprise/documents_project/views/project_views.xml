@@ -21,6 +21,7 @@
         <field name="parent_action_id" ref="project.act_project_project_2_project_task_all"/>
         <field name="action_id" eval="False"/>
         <field name="python_method">action_view_documents_project</field>
+        <field name="domain">[('documents_folder_id', '!=', False)]</field>
     </record>
 
     <record id="project_embedded_action_documents_dashboard" model="ir.embedded.actions">
@@ -30,6 +31,7 @@
         <field name="parent_action_id" ref="project.project_update_all_action"/>
         <field name="action_id" eval="False"/>
         <field name="python_method">action_view_documents_project</field>
+        <field name="domain">[('documents_folder_id', '!=', False)]</field>
     </record>
 
     <record id="project_view_kanban_inherit_documents" model="ir.ui.view">
@@ -40,7 +42,7 @@
         <field name="arch" type="xml">
             <xpath expr="//div[@name='card_menu_view']" position="inside">
                 <div role="menuitem"
-                    invisible="documents_folder_id.user_permission == 'none'">
+                    invisible="not documents_folder_id or documents_folder_id.user_permission == 'none'">
                     <a name="action_view_documents_project" type="object">Documents</a>
                 </div>
             </xpath>

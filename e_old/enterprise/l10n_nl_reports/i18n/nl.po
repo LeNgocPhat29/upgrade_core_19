@@ -1,26 +1,43 @@
 # Translation of Odoo Server.
 # This file contains the translation of the following modules:
-# 	* l10n_nl_reports
+# * l10n_nl_reports
 #
+# Weblate <noreply-mt-weblate@weblate.org>, 2025, 2026.
+# Bren Driesen <brdri@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server saas~18.2+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-03-10 12:11+0000\n"
-"PO-Revision-Date: 2025-03-10 12:11+0000\n"
-"Last-Translator: \n"
-"Language-Team: \n"
+"POT-Creation-Date: 2026-10-30 18:16+0000\n"
+"PO-Revision-Date: 2026-05-23 09:38+0000\n"
+"Last-Translator: Bren Driesen <brdri@odoo.com>\n"
+"Language-Team: Dutch <https://translate.odoo.com/projects/odoo-19-l10n/"
+"l10n_nl_reports/nl/>\n"
 "Language: nl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 5.17\n"
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/models/l10n_nl_reports_sbr_status_service.py:0
+msgid "%(attachment_name)s (detached).%(attachment_extension)s"
+msgstr ""
 
 #. module: l10n_nl_reports
 #. odoo-python
 #: code:addons/l10n_nl_reports/models/l10n_nl_reports_sbr_status_service.py:0
 msgid "%(report_name)s status retrieval failed"
 msgstr "Ophalen van de status van %(report_name)s mislukt"
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/models/l10n_nl_reports_sbr_status_service.py:0
+msgid ""
+"%(report_name)s status retrieval requires the submission certificate (%(id)s)"
+msgstr ""
 
 #. module: l10n_nl_reports
 #. odoo-python
@@ -47,6 +64,86 @@ msgid "- VAT number"
 msgstr "- Btw-nummer"
 
 #. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/models/dutch_report_custom_handler.py:0
+msgid "5e. End total"
+msgstr "5e. Eindtotaal"
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/models/dutch_report_custom_handler.py:0
+msgid "5f. Balance already declared amount"
+msgstr "5f. Saldo reeds aangegeven bedrag"
+
+#. module: l10n_nl_reports
+#: model:mail.template,body_html:l10n_nl_reports.email_template_vat_payment_instructions
+msgid ""
+"<div style=\"margin: 0px; padding: 0px;\">\n"
+"                <p>\n"
+"                    Dear <t t-out=\"object.company_id.name or ''\">NL "
+"Company</t>,\n"
+"                </p>\n"
+"                <p>\n"
+"                    Based on the documents and information received, the VAT "
+"return of <t t-out=\"object.company_id.name or ''\">NL Company</t>\n"
+"                    for period <t t-"
+"out=\"object.type_id._get_period_name(object.company_id, object.date_from, "
+"object.date_to)\"/> has been submitted.\n"
+"                </p>\n"
+"                <p>\n"
+"                    It has been determined that an amount of <t t-"
+"out=\"format_amount(object.total_amount_to_pay, "
+"object.amount_to_pay_currency_id)\"/> remains payable.\n"
+"                </p>\n"
+"                <t t-call=\"l10n_nl_reports.vat_payment_details_table\"/>\n"
+"                <p>Kind regards,</p>\n"
+"                <p><t t-out=\"user.name\">Mitchell Admin</t></p>\n"
+"            </div>\n"
+"        "
+msgstr ""
+"<div style=\"margin: 0px; padding: 0px;\">\n"
+"                <p>\n"
+"                    Beste <t t-out=\"object.company_id.name or ''\">NL "
+"Bedrijf</t>,\n"
+"                </p>\n"
+"                <p>\n"
+"                     Op basis van de ontvangen documenten en informatie is "
+"de btw-aangifte van <t t-out=\"object.company_id.name or ''\">NL Bedrijf</"
+"t>\n"
+"                    voor de periode <t t-"
+"out=\"object.type_id._get_period_name(object.company_id, object.date_from, "
+"object.date_to)\"/> ingediend.\n"
+"                </p>\n"
+"                <p>\n"
+"                    Vastgesteld is dat een bedrag van <t t-"
+"out=\"format_amount(object.total_amount_to_pay, "
+"object.amount_to_pay_currency_id)\"/> verschuldigd blijft.\n"
+"                </p>\n"
+"                <t t-call=\"l10n_nl_reports.vat_payment_details_table\"/>\n"
+"                <p>Met vriendelijke groet,</p>\n"
+"                <p><t t-out=\"user.name\">Mitchell Admin</t></p>\n"
+"            </div>\n"
+"        "
+
+#. module: l10n_nl_reports
+#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.res_config_settings_view_form_l10n_nl
+msgid ""
+"<span class=\"text-muted ms-2\">Use your own certificate instead of Odoo's.</"
+"span>"
+msgstr ""
+
+#. module: l10n_nl_reports
+#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.vat_payment_details_table
+msgid "<strong>Scan me with your banking app.</strong>"
+msgstr "<strong>Scan mij met je bank-app.</strong>"
+
+#. module: l10n_nl_reports
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_vat_pay_wizard__partner_id
+#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.vat_payment_details_table
+msgid "Account Holder"
+msgstr "Rekeninghouder"
+
+#. module: l10n_nl_reports
 #: model:ir.model.fields,help:l10n_nl_reports.field_res_config_settings__l10n_nl_rounding_difference_loss_account_id
 msgid "Account used for losses from rounding the lines of Dutch tax reports"
 msgstr ""
@@ -61,14 +158,43 @@ msgstr ""
 "belastingrapporten."
 
 #. module: l10n_nl_reports
+#: model:ir.model,name:l10n_nl_reports.model_account_return
+msgid "Accounting Return"
+msgstr "Btw-aangifte"
+
+#. module: l10n_nl_reports
+#: model:ir.model,name:l10n_nl_reports.model_account_return_type
+msgid "Accounting Return Type"
+msgstr "Type boekhoudkundige aangifte"
+
+#. module: l10n_nl_reports
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_vat_pay_wizard__amount_to_pay
+msgid "Amount To Pay"
+msgstr "Te betalen bedrag"
+
+#. module: l10n_nl_reports
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_vat_pay_wizard__currency_id
+msgid "Amount To Pay Currency"
+msgstr "Valuta van te betalen bedrag"
+
+#. module: l10n_nl_reports
+#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.vat_payment_details_table
+msgid "Amount to Pay"
+msgstr "Verschuldigd bedrag"
+
+#. module: l10n_nl_reports
 #. odoo-python
 #: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
 msgid ""
-"An error occurred while using your certificate. Please verify the "
-"certificate you uploaded and try again."
+"An internal error occurred on the IAP Odoo server. Please contact Odoo "
+"support."
 msgstr ""
-"Er is een fout opgetreden bij het gebruik van je certificaat. Controleer het"
-" certificaat dat je hebt geüpload en probeer het opnieuw."
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
+msgid "An unexpected error occurred while sending your report."
+msgstr ""
 
 #. module: l10n_nl_reports
 #: model:ir.model.fields,help:l10n_nl_reports.field_l10n_nl_reports_sbr_icp_wizard__contact_type
@@ -77,24 +203,14 @@ msgid ""
 "BPL: if the taxpayer files a turnover tax return as an individual "
 "entrepreneur.INT: if the turnover tax return is made by an intermediary."
 msgstr ""
-"BPL: Als de belastingplichtige zelf de aangifte omzetbelasting indient. INT:"
-" Als de aangifte omzetbelasting wordt ingediend door een intermediair."
+"BPL: Als de belastingplichtige zelf de aangifte omzetbelasting indient. INT: "
+"Als de aangifte omzetbelasting wordt ingediend door een intermediair."
 
 #. module: l10n_nl_reports
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_icp_wizard__can_report_be_sent
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_tax_report_wizard__can_report_be_sent
 msgid "Can Report Be Sent"
 msgstr "Kan rapport worden verzonden"
-
-#. module: l10n_nl_reports
-#: model:ir.model.fields,help:l10n_nl_reports.field_l10n_nl_reports_sbr_icp_wizard__is_test
-#: model:ir.model.fields,help:l10n_nl_reports.field_l10n_nl_reports_sbr_tax_report_wizard__is_test
-msgid ""
-"Check this if you want the system to use the pre-production environment with"
-" test certificates."
-msgstr ""
-"Vink dit aan als je de pre-productieomgeving met testcertificaten wilt "
-"gebruiken."
 
 #. module: l10n_nl_reports
 #: model_terms:ir.ui.view,arch_db:l10n_nl_reports.l10n_nl_reports_sbr_icp_wizard_form
@@ -110,6 +226,12 @@ msgid "Closing Entry"
 msgstr "Afsluitboeking"
 
 #. module: l10n_nl_reports
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_vat_pay_wizard__communication
+#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.vat_payment_details_table
+msgid "Communication"
+msgstr "Communicatie"
+
+#. module: l10n_nl_reports
 #: model:ir.model,name:l10n_nl_reports.model_res_company
 msgid "Companies"
 msgstr "Bedrijven"
@@ -118,6 +240,7 @@ msgstr "Bedrijven"
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_icp_wizard__company_id
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_status_service__company_id
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_tax_report_wizard__company_id
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_vat_pay_wizard__company_id
 msgid "Company"
 msgstr "Bedrijf"
 
@@ -171,8 +294,6 @@ msgstr "Ga verder en sla landvelden over"
 #. module: l10n_nl_reports
 #. odoo-python
 #: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
-#: code:addons/l10n_nl_reports/wizard/l10n_nl_sbr_icp_wizard.py:0
-#: model:ir.actions.server,name:l10n_nl_reports.action_open_closing_entry
 msgid "Create Closing Entry"
 msgstr "Afsluitboeking aanmaken"
 
@@ -190,6 +311,7 @@ msgstr "XBRL btw-aangifte voor SBR aanmaken"
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_icp_wizard__create_uid
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_status_service__create_uid
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_tax_report_wizard__create_uid
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_vat_pay_wizard__create_uid
 msgid "Created by"
 msgstr "Aangemaakt door"
 
@@ -197,8 +319,16 @@ msgstr "Aangemaakt door"
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_icp_wizard__create_date
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_status_service__create_date
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_tax_report_wizard__create_date
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_vat_pay_wizard__create_date
 msgid "Created on"
 msgstr "Aangemaakt op"
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_sbr_icp_wizard.py:0
+msgid "Digipoort"
+msgstr ""
 
 #. module: l10n_nl_reports
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_res_company__l10n_nl_reports_sbr_cert_id
@@ -207,13 +337,41 @@ msgid "Digipoort Certificate"
 msgstr "Digipoort-certificaat"
 
 #. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_sbr_icp_wizard.py:0
+msgid "Digipoort pre-production"
+msgstr ""
+
+#. module: l10n_nl_reports
+#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.l10n_nl_vat_pay_wizard_form
+msgid "Discard"
+msgstr "Negeren"
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_sbr_icp_wizard.py:0
+msgid "Discussion ID unavailable."
+msgstr ""
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_sbr_icp_wizard.py:0
+msgid "Discussion ID: %(id)s"
+msgstr ""
+
+#. module: l10n_nl_reports
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_account_general_ledger_report_handler__display_name
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_account_return__display_name
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_account_return_type__display_name
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_ec_sales_report_handler__display_name
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_icp_wizard__display_name
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_status_service__display_name
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_tax_report_wizard__display_name
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_tax_report_handler__display_name
-#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_tax_report_handler__display_name
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_vat_pay_wizard__display_name
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_res_company__display_name
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_res_config_settings__display_name
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_res_users__display_name
@@ -227,13 +385,17 @@ msgid "Download"
 msgstr "Downloaden"
 
 #. module: l10n_nl_reports
+#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.vat_payment_details_table
+msgid "Due By"
+msgstr "Te betalen voor"
+
+#. module: l10n_nl_reports
 #: model:ir.model,name:l10n_nl_reports.model_l10n_nl_reports_ec_sales_report_handler
 msgid "Dutch EC Sales Report Custom Handler"
 msgstr "Aangepaste handler voor Nederlandse ICP-aangifte"
 
 #. module: l10n_nl_reports
 #: model:ir.model,name:l10n_nl_reports.model_l10n_nl_reports_tax_report_handler
-#: model:ir.model,name:l10n_nl_reports.model_l10n_nl_tax_report_handler
 msgid "Dutch Report Custom Handler"
 msgstr "Aangepaste handler voor Nederlandse btw-aangifte"
 
@@ -254,24 +416,29 @@ msgid "EC Sales (ICP) SBR"
 msgstr "ICP SBR"
 
 #. module: l10n_nl_reports
-#: model:ir.model,name:l10n_nl_reports.model_account_general_ledger_report_handler
-msgid "General Ledger Custom Handler"
-msgstr "Aangepaste grootboekhandler"
+#: model:account.return.type,name:l10n_nl_reports.nl_ec_sales_list_return_type
+msgid "EC Sales List"
+msgstr "ICP-aangifte"
 
 #. module: l10n_nl_reports
 #. odoo-python
 #: code:addons/l10n_nl_reports/models/account_sales_report.py:0
 #: code:addons/l10n_nl_reports/models/dutch_report_custom_handler.py:0
-#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
-#: code:addons/l10n_nl_reports/wizard/l10n_nl_sbr_icp_wizard.py:0
 msgid "Go to Apps"
 msgstr "Ga naar Apps"
 
 #. module: l10n_nl_reports
 #. odoo-python
+#: code:addons/l10n_nl_reports/models/res_company.py:0
 #: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
 msgid "Go to the Accounting Settings"
 msgstr "Ga naar Boekhoudinstellingen"
+
+#. module: l10n_nl_reports
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_vat_pay_wizard__acc_number
+#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.vat_payment_details_table
+msgid "IBAN"
+msgstr "IBAN"
 
 #. module: l10n_nl_reports
 #. odoo-python
@@ -281,12 +448,14 @@ msgstr "ICP-rapportage verzonden"
 
 #. module: l10n_nl_reports
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_account_general_ledger_report_handler__id
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_account_return__id
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_account_return_type__id
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_ec_sales_report_handler__id
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_icp_wizard__id
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_status_service__id
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_tax_report_wizard__id
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_tax_report_handler__id
-#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_tax_report_handler__id
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_vat_pay_wizard__id
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_res_company__id
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_res_config_settings__id
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_res_users__id
@@ -298,6 +467,17 @@ msgstr "ID"
 #: model:ir.model.fields.selection,name:l10n_nl_reports.selection__l10n_nl_reports_sbr_tax_report_wizard__contact_type__int
 msgid "Intermediary (INT)"
 msgstr "Intermediair (INT)"
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/vat_pay_wizard.py:0
+msgid "Invalid tax periodicity. Please use one of the following: %s."
+msgstr "Ongeldige belastingperiodiciteit. Gebruik een van de volgende: %s."
+
+#. module: l10n_nl_reports
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_vat_pay_wizard__is_recoverable
+msgid "Is Recoverable"
+msgstr "Is terugvorderbaar"
 
 #. module: l10n_nl_reports
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_icp_wizard__is_test
@@ -344,6 +524,7 @@ msgstr "Laatste verzenddatum (ICP)"
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_icp_wizard__write_uid
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_status_service__write_uid
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_tax_report_wizard__write_uid
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_vat_pay_wizard__write_uid
 msgid "Last Updated by"
 msgstr "Laatst bijgewerkt door"
 
@@ -351,6 +532,7 @@ msgstr "Laatst bijgewerkt door"
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_icp_wizard__write_date
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_status_service__write_date
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_tax_report_wizard__write_date
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_vat_pay_wizard__write_date
 msgid "Last Updated on"
 msgstr "Laatst bijgewerkt op"
 
@@ -360,15 +542,43 @@ msgid "Last write"
 msgstr "Laatste schrijfdatum"
 
 #. module: l10n_nl_reports
+#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.l10n_nl_vat_pay_wizard_form
+msgid "Mark Paid"
+msgstr "Markeer als betaald"
+
+#. module: l10n_nl_reports
+#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.l10n_nl_vat_pay_wizard_form
+msgid "Mark as Recovered"
+msgstr "Markeren als Teruggevorderd"
+
+#. module: l10n_nl_reports
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_status_service__kenmerk
 msgid "Message Exchange ID"
 msgstr "Berichtuitwisselings-ID"
+
+#. module: l10n_nl_reports
+#: model:ir.model.fields.selection,name:l10n_nl_reports.selection__l10n_nl_reports_sbr_icp_wizard__tax_consultant_order__nba
+#: model:ir.model.fields.selection,name:l10n_nl_reports.selection__l10n_nl_reports_sbr_tax_report_wizard__tax_consultant_order__nba
+msgid "NBA - Accountants"
+msgstr "NBA - Accountants"
 
 #. module: l10n_nl_reports
 #: model:ir.actions.client,name:l10n_nl_reports.action_account_financial_report_nl_pnl
 #: model:ir.actions.client,name:l10n_nl_reports.action_account_financial_report_nl_pnl_tags
 msgid "NL Profit And Loss"
 msgstr "NL Winst-en-verliesrekening"
+
+#. module: l10n_nl_reports
+#: model:ir.model.fields.selection,name:l10n_nl_reports.selection__l10n_nl_reports_sbr_icp_wizard__tax_consultant_order__noab
+#: model:ir.model.fields.selection,name:l10n_nl_reports.selection__l10n_nl_reports_sbr_tax_report_wizard__tax_consultant_order__noab
+msgid "NOAB - Dutch Order of Administrative and Tax Experts"
+msgstr "NOAB - Nederlandse Orde van Administratie- en Belastingdeskundigen"
+
+#. module: l10n_nl_reports
+#: model:ir.model.fields.selection,name:l10n_nl_reports.selection__l10n_nl_reports_sbr_icp_wizard__tax_consultant_order__nob
+#: model:ir.model.fields.selection,name:l10n_nl_reports.selection__l10n_nl_reports_sbr_tax_report_wizard__tax_consultant_order__nob
+msgid "NOB - Dutch Order of Tax Advisors"
+msgstr "NOB - Nederlandse Orde van Belastingadviseurs"
 
 #. module: l10n_nl_reports
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_status_service__report_name
@@ -384,7 +594,6 @@ msgstr "Nieuw SBR-bestand"
 #. module: l10n_nl_reports
 #. odoo-python
 #: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
-#: code:addons/l10n_nl_reports/wizard/l10n_nl_sbr_icp_wizard.py:0
 msgid ""
 "No closing entry was found for the selected period. Please create one and "
 "post it before sending your report."
@@ -401,6 +610,33 @@ msgstr "Odoo"
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_res_company__l10n_nl_reports_sbr_ob_nummer
 msgid "Omzetbelastingnummer"
 msgstr "Omzetbelastingnummer"
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
+msgid "Only Enterprise databases can submit Dutch SBR reports through Odoo."
+msgstr ""
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
+msgid "Only production databases can submit Dutch SBR reports through Odoo."
+msgstr ""
+
+#. module: l10n_nl_reports
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_res_config_settings__l10n_nl_reports_sbr_use_own_certificate
+msgid "Own Certificate"
+msgstr ""
+
+#. module: l10n_nl_reports
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_vat_pay_wizard__partner_bank_id
+msgid "Partner Bank"
+msgstr "Bank van partner"
+
+#. module: l10n_nl_reports
+#: model:ir.model,name:l10n_nl_reports.model_l10n_nl_reports_vat_pay_wizard
+msgid "Payment instructions for VAT"
+msgstr "Betalingsinstructies voor btw"
 
 #. module: l10n_nl_reports
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_icp_wizard__date_to
@@ -425,9 +661,30 @@ msgstr ""
 "bedrijven wilt samenvoegen, maak dan een fiscale eenheid aan."
 
 #. module: l10n_nl_reports
+#: model:ir.model,name:l10n_nl_reports.model_account_general_ledger_report_handler
+msgid "Polish JPK KR PD Custom Handler"
+msgstr "Aangepaste handler voor Poolse KPK KR PD"
+
+#. module: l10n_nl_reports
+#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.res_config_settings_view_form
+msgid "Post difference from rounding tax closing entries in:"
+msgstr "Boek verschil door afronding van belastingafsluitingen in:"
+
+#. module: l10n_nl_reports
 #: model:ir.actions.server,name:l10n_nl_reports.cron_l10n_nl_reports_status_process_ir_actions_server
 msgid "Process statusses of the unfinished submitted SBR reports"
 msgstr "Verwerkingsstatussen van de niet-voltooide ingediende SBR-rapporten"
+
+#. module: l10n_nl_reports
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_vat_pay_wizard__qr_code
+msgid "Qr Code"
+msgstr "QR-code"
+
+#. module: l10n_nl_reports
+#: model:ir.model.fields.selection,name:l10n_nl_reports.selection__l10n_nl_reports_sbr_icp_wizard__tax_consultant_order__rb
+#: model:ir.model.fields.selection,name:l10n_nl_reports.selection__l10n_nl_reports_sbr_tax_report_wizard__tax_consultant_order__rb
+msgid "RB - Register of Tax Advisors"
+msgstr "RB - Register belastingadviseurs"
 
 #. module: l10n_nl_reports
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_status_service__closing_entry_id
@@ -435,12 +692,17 @@ msgid "Related closing entry"
 msgstr "Bijbehorende afsluitboeking"
 
 #. module: l10n_nl_reports
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_vat_pay_wizard__return_id
+msgid "Return"
+msgstr "Retour"
+
+#. module: l10n_nl_reports
 #: model:ir.model.fields,field_description:l10n_nl_reports.field_res_company__l10n_nl_reports_sbr_server_root_cert_id
 msgid "SBR Root Certificate"
 msgstr "SBR-rootcertificaat"
 
 #. module: l10n_nl_reports
-#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.res_config_settings_view_form_l10n_nl
 msgid "SBR Services"
 msgstr "SBR-diensten"
 
@@ -449,16 +711,17 @@ msgstr "SBR-diensten"
 #: model:ir.model.fields,help:l10n_nl_reports.field_res_config_settings__l10n_nl_reports_sbr_cert_id
 msgid ""
 "Select the certificate that will be used to connect to the Digipoort "
-"infrastructure. The private key from this certificate will be used if one is"
-" included."
+"infrastructure. The private key from this certificate will be used if one is "
+"included."
 msgstr ""
-"Selecteer het certificaat dat gebruikt zal worden om verbinding te maken met"
-" de Digipoort-infrastructuur. De privésleutel van dit certificaat wordt "
+"Selecteer het certificaat dat gebruikt zal worden om verbinding te maken met "
+"de Digipoort-infrastructuur. De privésleutel van dit certificaat wordt "
 "gebruikt als deze is inbegrepen."
 
 #. module: l10n_nl_reports
 #: model_terms:ir.ui.view,arch_db:l10n_nl_reports.l10n_nl_reports_sbr_icp_wizard_form
 #: model_terms:ir.ui.view,arch_db:l10n_nl_reports.l10n_nl_reports_sbr_tax_report_wizard_form
+#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.l10n_nl_vat_pay_wizard_form
 msgid "Send"
 msgstr "Verzenden"
 
@@ -468,6 +731,11 @@ msgstr "Verzenden"
 #: code:addons/l10n_nl_reports/wizard/l10n_nl_sbr_icp_wizard.py:0
 msgid "Sending your report"
 msgstr "Je rapport wordt verzonden"
+
+#. module: l10n_nl_reports
+#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.res_config_settings_view_form_l10n_nl
+msgid "Setup Digipoort SBR certificate settings"
+msgstr ""
 
 #. module: l10n_nl_reports
 #. odoo-python
@@ -483,22 +751,44 @@ msgid ""
 "Those countries are:\n"
 "\n"
 "%s\n"
-"If you continue, please note that the fields <country> and <taxRegistrationCountry> will be skipped in the report for those partners.\n"
+"If you continue, please note that the fields <country> and "
+"<taxRegistrationCountry> will be skipped in the report for those partners.\n"
 "\n"
-"Otherwise, please change the address of the partners located in those countries.\n"
+"Otherwise, please change the address of the partners located in those "
+"countries.\n"
 msgstr ""
-"Sommige partners zijn gevestigd in landen die verboden zijn in Nederlandse auditrapporten.\n"
+"Sommige partners zijn gevestigd in landen die verboden zijn in Nederlandse "
+"auditrapporten.\n"
 "Deze landen zijn:\n"
 "\n"
 "%s\n"
-"Als je doorgaat, houd er dan rekening mee dat de velden <country> en <taxRegistrationCountry> voor deze partners in het rapport worden overgeslagen.\n"
+"Als je doorgaat, houd er dan rekening mee dat de velden <country> en "
+"<taxRegistrationCountry> voor deze partners in het rapport worden "
+"overgeslagen.\n"
 "\n"
 "Wijzig anders het adres van de partners in deze landen.\n"
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/vat_pay_wizard.py:0
+msgid ""
+"Something went wrong while validating the VAT number: %s. You can modify it "
+"in the company settings."
+msgstr ""
+"Er is iets misgegaan bij het valideren van het btw-nummer: %s. Je kunt het "
+"wijzigen in de bedrijfsinstellingen."
 
 #. module: l10n_nl_reports
 #: model:ir.model,name:l10n_nl_reports.model_l10n_nl_reports_sbr_status_service
 msgid "Status checking service for Digipoort submission"
 msgstr "Dienst voor het controleren van de status van Digipoort-indiening"
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_sbr_icp_wizard.py:0
+msgid "Status polling is unavailable because no discussion ID was returned."
+msgstr ""
 
 #. module: l10n_nl_reports
 #: model:ir.model.fields,help:l10n_nl_reports.field_res_company__l10n_nl_reports_sbr_icp_last_sent_date_to
@@ -524,6 +814,12 @@ msgid "Tax Consultant Number"
 msgstr "Beconnummer"
 
 #. module: l10n_nl_reports
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_icp_wizard__tax_consultant_order
+#: model:ir.model.fields,field_description:l10n_nl_reports.field_l10n_nl_reports_sbr_tax_report_wizard__tax_consultant_order
+msgid "Tax Consultant Order"
+msgstr "Orde van belastingconsulenten"
+
+#. module: l10n_nl_reports
 #. odoo-python
 #: code:addons/l10n_nl_reports/models/dutch_report_custom_handler.py:0
 msgid "Tax Report SBR"
@@ -542,16 +838,56 @@ msgid "Taxpayer (BPL)"
 msgstr "Belastingplichtige (BPL)"
 
 #. module: l10n_nl_reports
+#: model:ir.model.fields,help:l10n_nl_reports.field_l10n_nl_reports_sbr_icp_wizard__is_test
+#: model:ir.model.fields,help:l10n_nl_reports.field_l10n_nl_reports_sbr_status_service__is_test
+#: model:ir.model.fields,help:l10n_nl_reports.field_l10n_nl_reports_sbr_tax_report_wizard__is_test
+msgid ""
+"Technical field kept for stable compatibility. The SBR mode is now "
+"configured with the l10n_nl_reports.sbr_mode system parameter."
+msgstr ""
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
+msgid ""
+"The Digipoort server is not accessible at the moment. Please try again later."
+msgstr ""
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
+msgid "The Digipoort server returned the following error:\n"
+msgstr ""
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
+msgid ""
+"The IAP Odoo server could not identify your database. Please contact Odoo "
+"support."
+msgstr ""
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
+msgid ""
+"The IAP Odoo server could not verify your subscription. Please try again "
+"later."
+msgstr ""
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/models/l10n_nl_reports_sbr_status_service.py:0
+msgid "The IAP authentication information is unavailable."
+msgstr ""
+
+#. module: l10n_nl_reports
 #. odoo-python
 #: code:addons/l10n_nl_reports/wizard/l10n_nl_sbr_icp_wizard.py:0
 msgid ""
-"The ICP report from %(date_from)s to %(date_to)s was sent to "
-"Digipoort.%(newline)sWe will post its processing status in this chatter once"
-" received.%(newline)sDiscussion ID: %(id)s"
+"The ICP report from %(date_from)s to %(date_to)s was sent to %(environment)s."
+"%(newline)s%(status_message)s%(newline)s%(discussion_id)s"
 msgstr ""
-"De ICP-aangifte van %(date_from)s tot %(date_to)s is verzonden naar "
-"Digipoort.%(newline)sWe zullen de verwerkingsstatus in deze chatter posten "
-"zodra we deze ontvangen hebben.%(newline)sDiscussie-ID: %(id)s"
 
 #. module: l10n_nl_reports
 #: model:ir.model.fields,help:l10n_nl_reports.field_res_company__l10n_nl_reports_sbr_server_root_cert_id
@@ -561,22 +897,21 @@ msgid ""
 "make the connection library trust the server."
 msgstr ""
 "Het SBR-certificaat voor de Belastingdienst wordt gebruikt om de verbinding "
-"met de server van de Belastingdienst via SBR te verifiëren. Het zorgt ervoor"
-" dat de verbindingsbibliotheek de server vertrouwt."
+"met de server van de Belastingdienst via SBR te verifiëren. Het zorgt ervoor "
+"dat de verbindingsbibliotheek de server vertrouwt."
 
 #. module: l10n_nl_reports
 #. odoo-python
 #: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
-#: code:addons/l10n_nl_reports/wizard/l10n_nl_sbr_icp_wizard.py:0
 msgid ""
-"The Tax Service returned the following error. Please upgrade your module and"
-" try again before submitting a support ticket."
+"The VAT return for a period before 2026 can no longer be filed "
+"electronically. Since September 1st 2026, older periods are no longer "
+"accepted in Digipoort."
 msgstr ""
-"De Belastingdienst heeft de volgende fout geretourneerd. Werk je module bij "
-"en probeer het opnieuw voordat je een supportticket indient."
 
 #. module: l10n_nl_reports
 #. odoo-python
+#: code:addons/l10n_nl_reports/models/res_company.py:0
 #: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
 msgid ""
 "The certificate or the private key is missing. Please upload it in the "
@@ -597,8 +932,15 @@ msgstr ""
 "deze voordat je je aangifte verzendt."
 
 #. module: l10n_nl_reports
+#: model:ir.model.fields,help:l10n_nl_reports.field_l10n_nl_reports_sbr_icp_wizard__tax_consultant_order
+#: model:ir.model.fields,help:l10n_nl_reports.field_l10n_nl_reports_sbr_tax_report_wizard__tax_consultant_order
+msgid "The order of tax consultants the tax consultant belongs to."
+msgstr "De beroepsorde waarbij de belastingconsulent is aangesloten."
+
+#. module: l10n_nl_reports
 #. odoo-python
 #: code:addons/l10n_nl_reports/models/res_company.py:0
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
 msgid ""
 "The server root certificate is not accessible at the moment. Please try "
 "again later."
@@ -610,29 +952,46 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_nl_reports/models/l10n_nl_reports_sbr_status_service.py:0
 msgid ""
+"The status could not be retrieved because of the following certificate "
+"error: %(error)s Status retrieval requires the same personal certificate "
+"that was used to submit this report. Restore it and click Refresh to try "
+"again. The report has already been submitted; do not submit it again."
+msgstr ""
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/models/l10n_nl_reports_sbr_status_service.py:0
+msgid ""
+"The status of the %(report_name)s submission with discussion ID '%(id)s' "
+"could not be retrieved because of the following error: %(error)s Correct the "
+"configuration and submit the report again."
+msgstr ""
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/models/l10n_nl_reports_sbr_status_service.py:0
+msgid ""
 "The status retrieval for the %(report_name)s with discussion ID '%(id)s' "
-"failed with the "
-"error:%(newline)s%(newline)s%(italic_start)s%(error)s%(italic_end)s%(newline)s%(newline)sTry"
-" submitting your report again."
+"failed with the error:%(newline)s%(newline)s%(italic_start)s%(error)s%"
+"(italic_end)s%(newline)s%(newline)sTry submitting your report again."
 msgstr ""
 "Het ophalen van de status voor de %(report_name)s met discussie-ID '%(id)s' "
-"is mislukt met de "
-"fout:%(newline)s%(newline)s%(italic_start)s%(error)s%(italic_end)s%(newline)s%(newline)sProbeer"
-" je aangifte opnieuw in te dienen."
+"is mislukt met de fout:%(newline)s%(newline)s%(italic_start)s%(error)s%"
+"(italic_end)s%(newline)s%(newline)sProbeer je aangifte opnieuw in te dienen."
 
 #. module: l10n_nl_reports
 #. odoo-python
 #: code:addons/l10n_nl_reports/models/l10n_nl_reports_sbr_status_service.py:0
 msgid ""
 "The submission for the %(report_name)s with discussion ID '%(id)s' failed "
-"with the "
-"error:%(newline)s%(newline)s%(italic_start)s%(error)s%(italic_end)s%(newline)s%(italic_start)s%(detailed_error)s%(italic_end)s%(newline)s%(newline)sTry"
-" submitting your report again."
+"with the error:%(newline)s%(newline)s%(italic_start)s%(error)s%(italic_end)s%"
+"(newline)s%(italic_start)s%(detailed_error)s%(italic_end)s%(newline)s%"
+"(newline)sTry submitting your report again."
 msgstr ""
-"De indiening van de %(report_name)s met discussie-ID '%(id)s' is mislukt met"
-" de "
-"fout:%(newline)s%(newline)s%(italic_start)s%(error)s%(italic_end)s%(newline)s%(italic_start)s%(detailed_error)s%(italic_end)s%(newline)s%(newline)sProbeer"
-" je aangifte opnieuw in te dienen."
+"De indiening van de %(report_name)s met discussie-ID '%(id)s' is mislukt met "
+"de fout:%(newline)s%(newline)s%(italic_start)s%(error)s%(italic_end)s%"
+"(newline)s%(italic_start)s%(detailed_error)s%(italic_end)s%(newline)s%"
+"(newline)sProbeer je aangifte opnieuw in te dienen."
 
 #. module: l10n_nl_reports
 #. odoo-python
@@ -657,13 +1016,9 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
 msgid ""
-"The tax report from %(date_from)s to %(date_to)s was sent to "
-"Digipoort.%(newline)sWe will post its processing status in this chatter once"
-" received.%(newline)sDiscussion ID: %(id)s"
+"The tax report from %(date_from)s to %(date_to)s was sent to %(environment)s."
+"%(newline)s%(status_message)s%(newline)s%(discussion_id)s"
 msgstr ""
-"De btw-aangifte van %(date_from)s tot %(date_to)s is verzonden naar "
-"Digipoort.%(newline)sWe zullen de verwerkingsstatus in deze chatter posten "
-"zodra we deze ontvangen hebben.%(newline)sDiscussie-ID: %(id)s"
 
 #. module: l10n_nl_reports
 #: model:ir.model.fields,help:l10n_nl_reports.field_res_company__l10n_nl_reports_sbr_ob_nummer
@@ -671,9 +1026,42 @@ msgid "This number is used for contacts with the Tax Administration."
 msgstr "Dit nummer wordt gebruikt voor contact met de Belastingdienst."
 
 #. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
+msgid ""
+"Too many requests were sent to the IAP Odoo server. Please try again later."
+msgstr ""
+
+#. module: l10n_nl_reports
 #: model:ir.model,name:l10n_nl_reports.model_res_users
 msgid "User"
 msgstr "Gebruiker"
+
+#. module: l10n_nl_reports
+#: model:account.return.type,name:l10n_nl_reports.nl_tax_return_type
+msgid "VAT"
+msgstr "Btw"
+
+#. module: l10n_nl_reports
+#: model:account.return.type,name:l10n_nl_reports.nl_tax_correction_return_type
+msgid "VAT Correction"
+msgstr "Btw-correctie"
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/models/account_return.py:0
+msgid "VAT Payment"
+msgstr "BTW-betaling"
+
+#. module: l10n_nl_reports
+#: model:mail.template,name:l10n_nl_reports.email_template_vat_payment_instructions
+msgid "VAT payment"
+msgstr "Btw-betaling"
+
+#. module: l10n_nl_reports
+#: model:mail.template,subject:l10n_nl_reports.email_template_vat_payment_instructions
+msgid "VAT return payment instructions"
+msgstr "Betaalinstructies btw-aangifte"
 
 #. module: l10n_nl_reports
 #. odoo-python
@@ -694,6 +1082,19 @@ msgstr ""
 
 #. module: l10n_nl_reports
 #. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_sbr_icp_wizard.py:0
+msgid "We will post its processing status in this chatter once received."
+msgstr ""
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_sbr_icp_wizard.py:0
+msgid "Your ICP report has been sent to Digipoort."
+msgstr ""
+
+#. module: l10n_nl_reports
+#. odoo-python
 #: code:addons/l10n_nl_reports/wizard/l10n_nl_sbr_icp_wizard.py:0
 msgid ""
 "Your ICP report is being sent to Digipoort. Check its status in the closing "
@@ -706,11 +1107,19 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
 msgid ""
-"Your accounting firm does not have a VAT number set. Please set it up before"
-" trying to send the report."
+"Your accounting firm does not have a VAT number set. Please set it up before "
+"trying to send the report."
 msgstr ""
 "Je accountantskantoor heeft geen btw-nummer ingesteld. Stel deze in voordat "
 "je de aangifte probeert te verzenden."
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
+msgid ""
+"Your certificate was not accepted by the server. Please verify the "
+"certificate you uploaded and try again."
+msgstr ""
 
 #. module: l10n_nl_reports
 #. odoo-python
@@ -726,6 +1135,20 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
 msgid ""
+"Your database is not active on the IAP Odoo server. Please contact Odoo "
+"support."
+msgstr ""
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
+msgid "Your tax report has been sent to Digipoort."
+msgstr ""
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
+msgid ""
 "Your tax report is being sent to Digipoort. Check its status in the closing "
 "entry's chatter."
 msgstr ""
@@ -733,9 +1156,88 @@ msgstr ""
 "chatter van de afsluitboeking."
 
 #. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_sbr_icp_wizard.py:0
+msgid "Your test ICP report has been sent to Digipoort pre-production."
+msgstr ""
+
+#. module: l10n_nl_reports
+#. odoo-python
+#: code:addons/l10n_nl_reports/wizard/l10n_nl_reports_sbr_tax_report_wizard.py:0
+msgid "Your test tax report has been sent to Digipoort pre-production."
+msgstr ""
+
+#. module: l10n_nl_reports
 #: model_terms:ir.ui.view,arch_db:l10n_nl_reports.icp_report_sbr
 #: model_terms:ir.ui.view,arch_db:l10n_nl_reports.icp_report_sbr_nt18
+#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.icp_report_sbr_nt19
+#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.suppletie_tax_report_sbr
+#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.suppletie_tax_report_sbr_nt19
 #: model_terms:ir.ui.view,arch_db:l10n_nl_reports.tax_report_sbr
 #: model_terms:ir.ui.view,arch_db:l10n_nl_reports.tax_report_sbr_nt18
+#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.tax_report_sbr_nt19
 msgid "iso4217:EUR"
 msgstr "iso4217:EUR"
+
+#. module: l10n_nl_reports
+#: model_terms:ir.ui.view,arch_db:l10n_nl_reports.vat_payment_details_table
+msgid "payment qr"
+msgstr "QR-code voor betaling"
+
+#~ msgid ""
+#~ "An error occured while using your certificate. Please verify the "
+#~ "certificate you uploaded and try again."
+#~ msgstr ""
+#~ "Er is een fout opgetreden bij het gebruik van je certificaat. Controleer "
+#~ "het geüploade certificaat en probeer het opnieuw."
+
+#~ msgid ""
+#~ "An error occurred while using your certificate. Please verify the "
+#~ "certificate you uploaded and try again."
+#~ msgstr ""
+#~ "Er is een fout opgetreden bij het gebruik van je certificaat. Controleer "
+#~ "het certificaat dat je hebt geüpload en probeer het opnieuw."
+
+#~ msgid ""
+#~ "Check this if you want the system to use the pre-production environment. "
+#~ "A valid PKIoverheid certificate is required for both pre-production and "
+#~ "production environments."
+#~ msgstr ""
+#~ "Vink dit aan als je wilt dat het systeem de pre-productieomgeving "
+#~ "gebruikt. Voor zowel de pre-productie- als de productieomgeving is een "
+#~ "geldig PKIoverheid-certificaat vereist."
+
+#~ msgid ""
+#~ "The ICP report from %(date_from)s to %(date_to)s was sent to Digipoort.%"
+#~ "(newline)sWe will post its processing status in this chatter once "
+#~ "received.%(newline)sDiscussion ID: %(id)s"
+#~ msgstr ""
+#~ "De ICP-aangifte van %(date_from)s tot %(date_to)s is verzonden naar "
+#~ "Digipoort.%(newline)sWe zullen de verwerkingsstatus in deze chatter "
+#~ "posten zodra we deze ontvangen hebben.%(newline)sDiscussie-ID: %(id)s"
+
+#~ msgid ""
+#~ "The Tax Service returned the following error. Please upgrade your module "
+#~ "and try again before submitting a support ticket."
+#~ msgstr ""
+#~ "De Belastingdienst heeft de volgende fout geretourneerd. Werk je module "
+#~ "bij en probeer het opnieuw voordat je een supportticket indient."
+
+#~ msgid "The signing certificate is not trusted."
+#~ msgstr "Het ondertekeningscertificaat is niet vertrouwd."
+
+#~ msgid ""
+#~ "The tax report from %(date_from)s to %(date_to)s was sent to Digipoort.%"
+#~ "(newline)sWe will post its processing status in this chatter once "
+#~ "received.%(newline)sDiscussion ID: %(id)s"
+#~ msgstr ""
+#~ "De btw-aangifte van %(date_from)s tot %(date_to)s is verzonden naar "
+#~ "Digipoort.%(newline)sWe zullen de verwerkingsstatus in deze chatter "
+#~ "posten zodra we deze ontvangen hebben.%(newline)sDiscussie-ID: %(id)s"
+
+#~ msgid ""
+#~ "Check this if you want the system to use the pre-production environment "
+#~ "with test certificates."
+#~ msgstr ""
+#~ "Vink dit aan als je de pre-productieomgeving met testcertificaten wilt "
+#~ "gebruiken."

@@ -8,7 +8,6 @@ import threading
 import time
 
 from itertools import groupby
-from pathlib import Path
 
 from odoo import http
 from odoo.addons.iot_drivers.tools import certificate, helpers, route, upgrade, wifi
@@ -71,8 +70,7 @@ class IotBoxOwlHomePage(http.Controller):
 
     @route.iot_route('/iot_drivers/iot_logs', type='http', cors='*')
     def get_iot_logs(self):
-        logs_path = "/var/log/odoo/odoo-server.log" if IS_RPI else Path().absolute().parent.joinpath('odoo.log')
-        with open(logs_path, encoding="utf-8") as file:
+        with open(helpers.get_log_path(), encoding="utf-8", errors="replace") as file:
             return json.dumps({
                 'status': 'success',
                 'logs': file.read(),
@@ -184,6 +182,7 @@ class IotBoxOwlHomePage(http.Controller):
             'wifi_ssid': helpers.get_conf('wifi_ssid'),
             'qr_code_wifi': network_qr_codes.get('qr_wifi'),
             'qr_code_url': network_qr_codes.get('qr_url'),
+            "l10n_eg_proxy_token": helpers.get_conf("proxy_access_token", "options"),
         })
 
     @route.iot_route('/iot_drivers/wifi', type="http", cors='*', linux_only=True)

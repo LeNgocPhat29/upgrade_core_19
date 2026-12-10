@@ -85,6 +85,7 @@ class TestJpkExport(TestAccountReportsCommon):
             # importation invoice
             {
                 'move_type': 'in_invoice',
+                'ref': 'FV/2023/01/0001',
                 'invoice_date': '2023-01-01',
                 'date': '2023-01-01',
                 'partner_id': cls.partner_b.id,
@@ -165,3 +166,15 @@ class TestJpkExport(TestAccountReportsCommon):
                 self.get_xml_tree_from_string(stringified_xml),
                 self.get_xml_tree_from_string(expected_xml_file.read()),
             )
+
+    def test_jpk_ksef_reference(self):
+        """ Test the KSeF reference: the KSeF number if any, else OFF for an invoice issued offline, DI for an entry and BFK otherwise """
+        handler = self.env['l10n_pl.tax.report.handler']
+        for move_data, expected in (
+            ({'ksef_number': '1234567883-20230110-ABCDEF-01', 'ksef_offline': True, 'move_type': 'out_invoice'}, '1234567883-20230110-ABCDEF-01'),
+            ({'ksef_number': None, 'ksef_offline': True, 'move_type': 'out_invoice'}, 'OFF'),
+            ({'ksef_number': None, 'ksef_offline': False, 'move_type': 'entry'}, 'DI'),
+            ({'ksef_number': None, 'ksef_offline': False, 'move_type': 'in_invoice'}, 'BFK'),
+        ):
+            with self.subTest(expected=expected):
+                self.assertEqual(handler._l10n_pl_get_ksef_reference(move_data), expected)

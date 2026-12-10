@@ -1,10 +1,14 @@
+import csv
+import io
 import json
 
 from collections import defaultdict
 from itertools import groupby
+from textwrap import shorten
 
 from odoo import models, fields, _
-from odoo.tools import SQL
+from odoo.tools import float_repr, Query, SQL
+from odoo.exceptions import UserError
 
 
 class AccountGeneralLedgerReportHandler(models.AbstractModel):
@@ -13,6 +17,14 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
     _description = 'General Ledger Custom Handler'
 
     def _custom_options_initializer(self, report, options, previous_options):
+        options['buttons'].append({
+            'name': _("CSV"),
+            'sequence': 50,
+            'action': 'export_file',
+            'action_param': 'generate_csv_export',
+            'file_export_type': _('CSV'),
+        })
+
         super()._custom_options_initializer(report, options, previous_options=previous_options)
         # Remove multi-currency columns if needed
         if self.env.user.has_group('base.group_multi_currency'):
@@ -25,6 +37,9 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
 
         # Automatically unfold the report when printing it, unless some specific lines have been unfolded
         options['unfold_all'] = (options['export_mode'] == 'print' and not options.get('unfolded_lines')) or options['unfold_all']
+
+        if options.get('force_not_unfold_all'):
+            options['unfold_all'] = False
 
         options['custom_display_config'] = {
             'templates': {
@@ -39,8 +54,15 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
             **default_caret,
             'id_with_accumulated_balance_caret': [
                 {'name': _("View Journal Entry"), 'action': 'caret_option_open_record_form_custom_id_groupby', 'action_param': 'move_id'},
-            ]
+            ],
+            'undistributed_profits_losses': [
+                {'name': _("Journal Items"), 'action': 'open_unallocated_items_journal_items'},
+            ],
         }
+
+    def open_unallocated_items_journal_items(self, options, params):
+        report = self.env['account.report'].browse(options['report_id'])
+        return report.open_unallocated_items_journal_items(options, params)
 
     def caret_option_open_record_form_custom_id_groupby(self, options, params):
         report = self.env['account.report'].browse(options['report_id'])
@@ -84,8 +106,9 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                     aml_keys.append(grouping_key)
 
             records_unsorted = self.env['account.move.line'].browse(ids_to_browse)
+            records_unsorted.fetch(['display_name'])
             for record, aml_key in zip(records_unsorted, aml_keys):
-                keys_names_in_sequence[aml_key] = record.display_name
+                keys_names_in_sequence[aml_key] = shorten(record.display_name, width=200)
 
             return keys_names_in_sequence
 
@@ -102,10 +125,6 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                 'caret_builder': lambda grouping_key: None if 'balance_line' in grouping_key else 'id_with_accumulated_balance_caret',
                 'label_builder': custom_label_builder,
             },
-            'account_or_unaff_id': {
-                'model': 'account.account',
-                'domain_builder': lambda grouping_key: [('account_id', '=', grouping_key)]
-            }
         }
 
     def _report_custom_engine_general_ledger(self, expressions, options, date_scope, current_groupby, next_groupby, offset=0, limit=None, warnings=None):
@@ -115,131 +134,16 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                     return f"balance_line_{row['account_id']}"
                 else:
                     return json.dumps([fields.Date.to_string(row['date']), row['id']])
-            elif groupby == 'account_or_unaff_id':
-                return row['account_id']
             return row[groupby] if groupby else None
 
-        report = self.env['account.report'].browse(options['report_id'])
-        options_date_from = fields.Date.from_string(options['date']['date_from'])
-        current_fiscalyear_date_from = self.env.company.compute_fiscalyear_dates(options_date_from)['date_from']
-
-        # We want to exclude move lines from expense and income accounts before the fiscal year for every groupby under account_or_unaff_id
-        additional_domain = [
-            '|',
-            ('account_id.include_initial_balance', '=', True),
-            ('date', '>=', current_fiscalyear_date_from),
-        ] if any(field == 'account_id' for field, _op, _val in options.get('forced_domain', [])) else []
-
-        report_query = report._get_report_query(options, 'from_beginning', additional_domain)
-
-        if options.get('export_mode') == 'print' and options.get('filter_search_bar') and current_groupby not in ('id_with_accumulated_balance', 'id'):
-            search_bar_sql = SQL(
-                """
-                AND result_account.id = ANY(%(search_bar_account_query)s)
-                """,
-                search_bar_account_query=self.env['account.account']._search([
-                    ('display_name', 'ilike', options.get('filter_search_bar')),
-                    *self.env['account.account']._check_company_domain(self.env['account.report'].get_report_company_ids(options)),
-                ]).select(SQL.identifier('id'))
-            )
-        else:
-            search_bar_sql = SQL()
-
-        additional_select = SQL("")
-        groupby = []
-        if current_groupby == 'id_with_accumulated_balance':
-            account_code_select = self.env['account.account']._field_to_sql('result_account', 'code', report_query)
-            account_name_select = self.env['account.account']._field_to_sql('result_account', 'name')
-            additional_select = SQL("""
-                CASE
-                    WHEN account_move_line.date >= %(date)s THEN account_move_line.id
-                    ELSE NULL
-                END AS id,
-                CASE
-                    WHEN account_move_line.date >= %(date)s THEN account_move_line.date
-                    ELSE NULL
-                END AS date,
-                MIN(move.name) AS move_name,
-
-                SUM(account_move_line.amount_currency) AS amount_currency,
-                MIN(partner.name) AS partner_name,
-                MIN(account_move_line.currency_id) AS currency_id,
-                MIN(result_account.id) AS account_id,
-
-                MIN(account_move_line.name) AS line_name,
-                MIN(%(account_name_select)s) AS account_name,
-                MIN(%(account_code_select)s) AS account_code,
-                """,
-                date=fields.Date.from_string(options['date']['date_from']),
-                account_name_select=account_name_select,
-                account_code_select=account_code_select,
-            )
-            groupby = [SQL("1"), SQL("2"), SQL("account_id")]
-        elif current_groupby == 'account_or_unaff_id':
-            additional_select = SQL("""
-                result_account.id AS account_id,
-                result_account.account_type AS account_type,
-                SUM(account_move_line.amount_currency) AS amount_currency,
-                result_account.currency_id AS currency_id,
-            """)
-            groupby = [SQL("result_account.id"), SQL("result_account.currency_id")]
-        elif current_groupby:
-            additional_select = SQL("%s,", self.env['account.move.line']._field_to_sql('account_move_line', current_groupby, report_query))
-            groupby = [SQL("%s", self.env['account.move.line']._field_to_sql('account_move_line', current_groupby, report_query))]
-
-        query = SQL(
-            """
-            SELECT
-                %(additional_select)s
-                COALESCE(SUM(%(select_debit)s), 0.0) AS debit,
-                COALESCE(SUM(%(select_credit)s), 0.0) AS credit,
-                COALESCE(SUM(%(select_balance)s), 0.0) AS balance
-            FROM %(from_clause)s
-
-            LEFT JOIN res_partner partner ON partner.id = account_move_line.partner_id
-            JOIN account_account account ON account.id = account_move_line.account_id
-            JOIN account_account result_account ON result_account.id = (
-                CASE
-                    WHEN account.account_type ILIKE ANY(ARRAY['income%%', 'expense%%'])
-                        AND account_move_line.date < %(fiscalyear_start)s
-                    THEN (
-                            %(unaffected_earnings_accounts_per_company)s::jsonb
-                            ->>(account_move_line.company_id::text)
-                    )::int
-                    ELSE account_move_line.account_id
-                END
-            )
-
-            JOIN account_move move ON move.id = account_move_line.move_id
-            %(currency_table_join)s
-
-            WHERE %(where_clause)s
-            %(search_bar_sql)s
-
-            %(additional_groupby)s
-            %(orderby_clause)s
-
-            %(offset_clause)s
-            LIMIT %(limit)s
-            """,
-            additional_select=additional_select,
-            fiscalyear_start=current_fiscalyear_date_from,
-            unaffected_earnings_accounts_per_company=json.dumps(self.env['account.report']._get_unaffected_earnings_accounts_per_company(options)),
-            select_balance=report._currency_table_apply_rate(SQL("account_move_line.balance")),
-            select_debit=report._currency_table_apply_rate(SQL("account_move_line.debit")),
-            select_credit=report._currency_table_apply_rate(SQL("account_move_line.credit")),
-            from_clause=report_query.from_clause,
-            currency_table_join=report._currency_table_aml_join(options),
-            where_clause=report_query.where_clause,
-            search_bar_sql=search_bar_sql,
-            additional_groupby=SQL("GROUP BY %s", SQL(",").join(groupby)) if groupby else SQL(),
-            orderby_clause=SQL("ORDER BY 2, move_name, 1") if current_groupby == 'id_with_accumulated_balance' else SQL(),
-            offset_clause=SQL("OFFSET %s", offset) if offset else SQL(),
-            limit=None if not limit else limit + 1  # Initial balance query line
-        )
+        query = self._get_query(options, current_groupby, offset=offset, limit=limit)
+        has_journal_column = any(column['expression_label'] in ('journal_code', 'journal_name') for column in options['columns'])
 
         rows_by_key = defaultdict(lambda: {
             'date': None,
+            'invoice_date': None,
+            'journal_code': None,
+            'journal_name': None,
             'partner_name': None,
             'amount_currency': None,
             'currency_id': self.env.company.currency_id.id,
@@ -270,12 +174,16 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                         rows_by_key[aml_key]['account_code'] = row['account_code']
                         rows_by_key[aml_key]['account_name'] = row['account_name']
                         rows_by_key[aml_key]['move_name'] = row['move_name']
+                        if any(column['expression_label'] == 'invoice_date' for column in options['columns']):
+                            rows_by_key[aml_key]['invoice_date'] = row['invoice_date']
+                        if has_journal_column:
+                            rows_by_key[aml_key]['journal_code'] = row['journal_code']
+                            rows_by_key[aml_key]['journal_name'] = row['journal_name']
                     if row['currency_id'] != self.env.company.currency_id.id:
                         rows_by_key[aml_key]['amount_currency'] = row['amount_currency']
                         rows_by_key[aml_key]['currency_id'] = row['currency_id']
-                elif current_groupby == 'account_or_unaff_id':
-                    # Unaffected earnings accounts should not be unfoldable
-                    rows_by_key[aml_key]['has_sublines'] = row['account_type'] != 'equity_unaffected'
+                elif current_groupby == 'account_id':
+                    rows_by_key[aml_key]['has_sublines'] = True
                     if row.get('currency_id'):
                         rows_by_key[aml_key]['amount_currency'] = row['amount_currency']
                         rows_by_key[aml_key]['currency_id'] = row['currency_id']
@@ -290,6 +198,199 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
             return rows_by_key[None]  # None is the key for total line as there is no groupby
 
         return [(key, entry) for key, entry in rows_by_key.items()]
+
+    def _get_query(self, options, current_groupby, order_by_account=False, offset=0, limit=None):
+        report = self.env['account.report'].browse(options['report_id'])
+        options_date_from = fields.Date.from_string(options['date']['date_from'])
+        current_fiscalyear_date_from = self.env.company.compute_fiscalyear_dates(options_date_from)['date_from']
+
+        # We want to exclude move lines from expense and income accounts before the fiscal year for every groupby under account_id
+        additional_domain = [
+            '|',
+            ('account_id.include_initial_balance', '=', True),
+            ('date', '>=', current_fiscalyear_date_from),
+        ]
+
+        report_query = report._get_report_query(options, 'from_beginning', additional_domain)
+
+        if options.get('export_mode') == 'print' and options.get('filter_search_bar') and current_groupby not in ('id_with_accumulated_balance', 'id'):
+            search_bar_sql = SQL(
+                """
+                AND account_move_line.account_id = ANY(%(search_bar_account_query)s)
+                """,
+                search_bar_account_query=self.env['account.account']._search([
+                    '|',
+                    ('display_name', 'ilike', options.get('filter_search_bar')),
+                    ('code', 'like', options.get('filter_search_bar')),
+                    *self.env['account.account']._check_company_domain(self.env['account.report'].get_report_company_ids(options)),
+                ]).select(SQL.identifier('id'))
+            )
+        else:
+            search_bar_sql = SQL()
+
+        additional_select = SQL("")
+        groupby = []
+        split_initial_balance = current_groupby == 'id_with_accumulated_balance'
+        if split_initial_balance:
+            show_invoice_date = any(column['expression_label'] == 'invoice_date' for column in options['columns'])
+            detail_select = """
+                %(id)s AS id,
+                %(date)s AS date,
+                %(invoice_date)s
+                CASE
+                    WHEN MIN(account_move_line.currency_id) = MAX(account_move_line.currency_id)
+                    THEN SUM(account_move_line.amount_currency)
+                    ELSE NULL
+                END AS amount_currency,
+                CASE
+                    WHEN MIN(account_move_line.currency_id) = MAX(account_move_line.currency_id)
+                    THEN MIN(account_move_line.currency_id)
+                    ELSE NULL
+                END AS currency_id,
+                account_move_line.account_id AS account_id,
+                MIN(account_move_line.partner_id) AS partner_id,
+                """
+            additional_select = SQL(
+                detail_select,
+                id=SQL("account_move_line.id"),
+                date=SQL("account_move_line.date"),
+                invoice_date=SQL("MIN(account_move_line.invoice_date) AS invoice_date,") if show_invoice_date else SQL(),
+            )
+            opening_select = SQL(
+                detail_select,
+                id=SQL("NULL::integer"),
+                date=SQL("NULL::date"),
+                invoice_date=SQL("NULL::date AS invoice_date,") if show_invoice_date else SQL(),
+            )
+            groupby = [SQL("1"), SQL("2"), SQL("account_move_line.account_id")]
+        elif current_groupby == 'account_id':
+            additional_select = SQL("""
+                account_move_line.account_id AS account_id,
+                SUM(account_move_line.amount_currency) AS amount_currency,
+            """)
+            groupby = [SQL("account_move_line.account_id")]
+        elif current_groupby:
+            groupby_field_sql = self.env['account.move.line']._field_to_sql('account_move_line', current_groupby, report_query)
+            additional_select = SQL("%s AS %s,", groupby_field_sql, SQL.identifier(current_groupby))
+            groupby = [groupby_field_sql]
+
+        aggregate_sql = """
+            SELECT
+                %(additional_select)s
+                COALESCE(SUM(%(select_debit)s), 0.0) AS debit,
+                COALESCE(SUM(%(select_credit)s), 0.0) AS credit,
+                COALESCE(SUM(%(select_balance)s), 0.0) AS balance
+            FROM %(from_clause)s
+
+            %(currency_table_join)s
+
+            WHERE %(where_clause)s
+            AND account_move_line.move_id IS NOT NULL
+            %(search_bar_sql)s
+
+            %(additional_groupby)s
+            """
+        aggregate_params = {
+            'select_balance': report._currency_table_apply_rate(SQL("account_move_line.balance")),
+            'select_debit': report._currency_table_apply_rate(SQL("account_move_line.debit")),
+            'select_credit': report._currency_table_apply_rate(SQL("account_move_line.credit")),
+            'from_clause': report_query.from_clause,
+            'currency_table_join': report._currency_table_aml_join(options),
+            'search_bar_sql': search_bar_sql,
+        }
+
+        where_clause = report_query.where_clause
+        aggregation_query = SQL(
+            aggregate_sql,
+            **aggregate_params,
+            additional_select=additional_select,
+            where_clause=SQL("(%s) AND account_move_line.date >= %s", where_clause, options_date_from) if split_initial_balance else where_clause,
+            additional_groupby=SQL("GROUP BY %s", SQL(",").join(groupby)) if groupby else SQL(),
+        )
+        if split_initial_balance:
+            opening_query = SQL(
+                aggregate_sql,
+                **aggregate_params,
+                additional_select=opening_select,
+                where_clause=SQL("(%s) AND account_move_line.date < %s", where_clause, options_date_from),
+                additional_groupby=SQL("GROUP BY account_move_line.account_id"),
+            )
+            aggregation_query = SQL("(%s) UNION ALL (%s)", opening_query, aggregation_query)
+
+        presentation_query = Query(self.env, 'aggregated', SQL("(%s)", aggregation_query))
+        presentation_select = SQL("aggregated.*")
+        order_clause = []
+
+        if current_groupby == 'id_with_accumulated_balance':
+            # Cash basis reports use an inherited temporary table whose rows reuse the original AML ids.
+            # Which introduces duplicates without JOIN ONLY.
+            aml_alias = presentation_query.left_join('aggregated', 'id', SQL("ONLY account_move_line"), 'id', 'id')
+            move_alias = presentation_query.left_join(aml_alias, 'move_id', 'account_move', 'id', 'move_id')
+            partner_alias = presentation_query.left_join('aggregated', 'partner_id', 'res_partner', 'id', 'partner_id')
+            account_alias = presentation_query.left_join('aggregated', 'account_id', 'account_account', 'id', 'account_id')
+            account_name_select = self.env['account.account']._field_to_sql(account_alias, 'name', presentation_query)
+            account_code_select = self.env['account.account']._field_to_sql(account_alias, 'code', presentation_query)
+            journal_select = SQL()
+            if any(column['expression_label'] in ('journal_code', 'journal_name') for column in options['columns']):
+                journal_alias = presentation_query.left_join(aml_alias, 'journal_id', 'account_journal', 'id', 'journal_id')
+                journal_select = SQL(
+                    """%(journal_code)s AS journal_code,
+                    %(journal_name)s AS journal_name,""",
+                    journal_code=SQL.identifier(journal_alias, 'code'),
+                    journal_name=self.env['account.journal']._field_to_sql(journal_alias, 'name'),
+                )
+            presentation_select = SQL(
+                """aggregated.*,
+                    %(journal_select)s
+                    %(move_name)s AS move_name,
+                    %(partner_name)s AS partner_name,
+                    %(line_name)s AS line_name,
+                    %(account_name)s AS account_name,
+                    %(account_code)s AS account_code""",
+                move_name=SQL.identifier(move_alias, 'name'),
+                partner_name=SQL.identifier(partner_alias, 'name'),
+                line_name=SQL.identifier(aml_alias, 'name'),
+                account_name=account_name_select,
+                account_code=account_code_select,
+                journal_select=journal_select,
+            )
+            order_clause.append(SQL(
+                "%(date)s NULLS FIRST, %(move_name)s, %(id)s NULLS FIRST",
+                date=SQL.identifier('aggregated', 'date'),
+                move_name=SQL.identifier(move_alias, 'name'),
+                id=SQL.identifier('aggregated', 'id'),
+            ))
+        elif current_groupby == 'account_id':
+            account_alias = presentation_query.left_join('aggregated', 'account_id', 'account_account', 'id', 'account_id')
+            presentation_select = SQL(
+                "aggregated.*, %(currency_id)s AS currency_id, %(account_type)s AS account_type",
+                currency_id=SQL.identifier(account_alias, 'currency_id'),
+                account_type=SQL.identifier(account_alias, 'account_type'),
+            )
+        else:
+            account_alias = None
+
+        if current_groupby == 'account_id' or order_by_account:
+            if account_alias is None:
+                account_alias = presentation_query.left_join('aggregated', 'account_id', 'account_account', 'id', 'account_id')
+            order_clause.insert(0, self.env['account.account']._order_to_sql(
+                self.env['account.account']._order, presentation_query, account_alias,
+            ))
+
+        return SQL(
+            """
+            SELECT %(presentation_select)s
+            FROM %(from_clause)s
+            %(orderby_clause)s
+            %(offset_clause)s
+            LIMIT %(limit)s
+            """,
+            presentation_select=presentation_select,
+            from_clause=presentation_query.from_clause,
+            orderby_clause=SQL("ORDER BY %s", SQL(",").join(order_clause)) if order_clause else SQL(),
+            offset_clause=SQL("OFFSET %s", offset) if offset else SQL(),
+            limit=limit
+        )
 
     def _report_expand_unfoldable_line_with_groupby(self, line_dict_id, groupby, options, progress, offset, unfold_all_batch_data=None):
         """
@@ -321,6 +422,8 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
             for col_group_key in col_group_keys
         })
         for col_group_key in col_group_keys:
+            if 'balance' not in colname_to_idx[col_group_key]:
+                continue
             for line in processed_lines:
                 line_balance = line['columns'][colname_to_idx[col_group_key]['balance']]['no_format']
                 accumulated_balance_by_colgroup[col_group_key] += line_balance
@@ -340,6 +443,17 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
             },
         }
 
+    def _get_fiscalyear_start_date(self, options):
+        options_date_from = fields.Date.to_date(options['date']['date_from'])
+        return self.env.company.compute_fiscalyear_dates(options_date_from)['date_from']
+
+    def _adjust_total_with_unaffected_earnings(self, total_line_columns, unaffected_earning_values):
+        for col in total_line_columns:
+            if col and col['expression_label'] in unaffected_earning_values:
+                col['no_format'] += unaffected_earning_values[col['expression_label']]
+                col['is_zero'] = not bool(col['no_format'])
+        return total_line_columns
+
     def _custom_line_postprocessor(self, report, options, lines):
         """
         This post processor move the total line below the report as it should always be under in the general ledger
@@ -348,10 +462,26 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
         processed_lines = []
         main_line_dict = None
         account_move_lines = []
-        for line in lines:
+        unaffected_earning_values = defaultdict(float)
+
+        # Get the unaffected earning lines if the whole report has been generated
+        # (e.g., not when loading more lines in a group)
+        if report._parse_line_id(lines[0]['id'])[-1] == ('', 'account.report.line', report.line_ids[0].id):
+            unaffected_earning_lines = report._get_unallocated_earnings_lines(options, 'from_beginning')
+        else:
+            unaffected_earning_lines = []
+
+        for line in lines + unaffected_earning_lines:
             markup, model, res_id = report._parse_line_id(line['id'])[-1]
             if model == 'account.report.line' and res_id == general_ledger_custom_engine_line.id:
                 main_line_dict = line
+            elif markup == 'undistributed_profits_losses':
+                for column in line['columns']:
+                    # Swap no_format from 0.0 to None for unaffected lines, to match the other lines
+                    if column['expression_label'] == 'amount_currency' and column['is_zero']:
+                        column['no_format'] = None
+                    elif column['figure_type'] == 'monetary':
+                        unaffected_earning_values[column['expression_label']] += column['no_format']
             else:
                 processed_lines.append(line)
 
@@ -373,13 +503,19 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                 line['chatter']['model'] = 'account.move'
 
         if self.env.company.totals_below_sections and not options.get('ignore_totals_below_sections'):
+            if unaffected_earning_lines:
+                total_line = processed_lines.pop(-1)
+                total_line['columns'] = self._adjust_total_with_unaffected_earnings(total_line['columns'], unaffected_earning_values)
+                processed_lines.extend(unaffected_earning_lines)
+                processed_lines.append(total_line)
             return processed_lines
 
+        processed_lines.extend(unaffected_earning_lines)
         if main_line_dict:
             processed_lines.append({
                 'id': report._get_generic_line_id(None, None, 'total'),
                 'name': _("Total General Ledger"),
-                'columns': main_line_dict['columns'],
+                'columns': self._adjust_total_with_unaffected_earnings(main_line_dict['columns'], unaffected_earning_values),
                 'level': 1
             })
 
@@ -406,8 +542,8 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                 for date_scope, expressions_by_date_scope in groupby(expressions, lambda e: e.date_scope):
                     expressions_by_date_scope = list(expressions_by_date_scope)
                     # Get the custom engine results for the given groupby level.
-                    engine_account_lines = self._report_custom_engine_general_ledger(expressions_by_date_scope, column_group_options, date_scope, 'account_or_unaff_id', 'id_with_accumulated_balance')
-                    account_expression_totals = results.setdefault(f"[{report_line_id}]=>account_or_unaff_id", {})\
+                    engine_account_lines = self._report_custom_engine_general_ledger(expressions_by_date_scope, column_group_options, date_scope, 'account_id', 'id_with_accumulated_balance')
+                    account_expression_totals = results.setdefault(f"[{report_line_id}]=>account_id", {})\
                                                         .setdefault(column_group_key, {expression: {'value': [], 'sublines_info': set()} for expression in expressions_by_date_scope})
                     for account_id, engine_account_result_dict in engine_account_lines:
                         for expression in expressions_by_date_scope:
@@ -424,7 +560,7 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                         aml_data_by_account.setdefault(engine_result_dict['account_id'], []).append(engine_result_dict)
 
                     for account_id, engine_result_list in aml_data_by_account.items():
-                        account_aml_expression_totals = results.setdefault(f"[{report_line_id}]account_or_unaff_id:{account_id}=>id_with_accumulated_balance", {})\
+                        account_aml_expression_totals = results.setdefault(f"[{report_line_id}]account_id:{account_id}=>id_with_accumulated_balance", {})\
                                                             .setdefault(column_group_key, {expression: {'value': [], 'sublines_info': set()} for expression in expressions_by_date_scope})
                         for engine_result_dict in engine_result_list:
                             for expression in expressions_by_date_scope:
@@ -433,3 +569,133 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                                 )
 
         return results
+
+    def generate_csv_export(self, options):
+        if len(options['column_groups']) > 1:
+            raise UserError(_("CSV export only works with one column group"))
+
+        report = self.env['account.report'].browse(options['report_id'])
+        return {
+            'file_content': self._generate_csv_lazy_export(options),
+            'file_type': 'csv',
+            'file_name': report.get_default_report_filename(options, 'csv')
+        }
+
+    def _generate_csv_lazy_export(self, options):
+        with self.pool.cursor() as new_cr:
+            self.env.flush_all()
+            handler = self.with_env(self.env(cr=new_cr))
+            cur_data = {
+                currency.id: {'name': currency.name, 'decimal_places': currency.decimal_places}
+                for currency in handler.env['res.currency'].with_context(active_test=False).search([])
+            }
+            company_currency_id = handler.env.company.currency_id.id
+
+            def csv_format_account_line(account_line, has_code=True):
+                if has_code:
+                    cells = list(handler.env['account.account']._split_code_name(account_line['name']))
+                else:
+                    cells = ['/', account_line['name']]
+
+                for col in account_line['columns']:
+                    cell = col['name']
+                    currency_id = col['currency'].id if col.get('currency') else company_currency_id
+
+                    if col['figure_type'] == 'monetary' and isinstance(cell, float):
+                        cell = float_repr(cell, cur_data[currency_id]['decimal_places'])
+
+                    if col['expression_label'] == 'amount_currency':
+                        cells.append(cell)
+                        cell = cur_data[currency_id]['name'] if currency_id != company_currency_id else ''
+
+                    cells.append(cell)
+
+                return csv_format(cells)
+
+            def csv_format_aml_res(aml_res):
+                cells = ['', aml_res.get('move_name', '')]
+                for col in options['columns']:
+                    cell = aml_res.get(col['expression_label'], '')
+
+                    if col['figure_type'] == 'monetary' and isinstance(cell, float):
+                        if col['expression_label'] == 'amount_currency':
+                            currency_id = aml_res['currency_id']
+                            amount_cur_cell = float_repr(cell, cur_data[currency_id]['decimal_places']) if currency_id != company_currency_id else ''
+                            cells.append(amount_cur_cell)
+                            cell = cur_data[currency_id]['name'] if currency_id != company_currency_id else ''
+                        else:
+                            cell = float_repr(cell, cur_data[company_currency_id]['decimal_places'])
+                    cells.append(cell)
+
+                return csv_format(cells)
+
+            def csv_format(cells):
+                with io.StringIO() as buf:
+                    writer = csv.writer(buf, delimiter=',', lineterminator='\n')
+                    writer.writerow(cells)
+                    return buf.getvalue().encode()
+
+            col_names = [col['name'] for col in options['columns']]
+            currency_idx = next((i for i, col in enumerate(options['columns']) if col.get('expression_label') == 'amount_currency'), None)
+            header = [_("Code"), _("Name")]
+
+            if currency_idx is not None:
+                header += [
+                    *col_names[:currency_idx],
+                    _("Amount Currency"),
+                    _("Currency"),
+                    *col_names[currency_idx + 1:]
+                ]
+            else:
+                header += col_names
+
+            yield csv_format(header)
+
+            report = handler.env['account.report'].browse(options['report_id'])
+            agg_lines_options = report.get_options(previous_options={**options, 'unfolded_lines': [], 'force_not_unfold_all': True})
+            agg_lines = report.with_context(no_format=True)._get_lines(agg_lines_options)
+
+            # Exclude total lines
+            account_lines = []
+            accounts = []
+            for agg_line in agg_lines:
+                line_id = agg_line['id']
+                markup, model, res_id = report._parse_line_id(line_id)[-1]
+                if markup != 'total':
+                    if model == 'account.account':
+                        accounts.append(res_id)
+                    account_lines.append(agg_line)
+
+            if not account_lines:
+                return
+
+            accounts_with_codes = {account.id for account in handler.env['account.account'].browse(accounts) if account.code}
+
+            account_lines_iter = iter(account_lines)
+            account_line = next(account_lines_iter)
+            _model, account_id = report._get_model_info_from_id(account_line['id'])
+            yield csv_format_account_line(account_line, has_code=account_id in accounts_with_codes)
+
+            aml_query = handler._get_query(options, 'id_with_accumulated_balance', order_by_account=True)
+            handler.env.cr.execute(SQL("%s", aml_query))
+            progress = 0
+            while aml_line := handler.env.cr.dictfetchone():
+                while account_id != aml_line['account_id']:
+                    account_line = next(account_lines_iter)
+                    _model, account_id = report._get_model_info_from_id(account_line['id'])
+                    yield csv_format_account_line(account_line, has_code=account_id in accounts_with_codes)
+                    progress = 0
+
+                if aml_line['id'] is None:
+                    aml_line['move_name'] = _("Initial Balance")
+                    aml_line['partner_name'] = ''
+
+                progress = aml_line['balance'] = (progress + aml_line['balance'])
+                yield csv_format_aml_res(aml_line)
+
+            # These are the "Result Brought Forward" lines
+            for account_line in account_lines_iter:
+                yield csv_format_account_line(account_line, has_code=False)
+
+            total_line = agg_lines[-1]
+            yield csv_format_account_line(total_line)

@@ -1,6 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from dateutil.relativedelta import relativedelta
+from freezegun import freeze_time
 
 from odoo import Command, fields
 from odoo.tests import Form, tagged
@@ -446,6 +447,7 @@ class TestInterCompanyPurchaseToSaleWithStock(TestInterCompanyRulesCommonStock):
         except ValueError:
             self.skipTest('This test requires the following module: stock_dropshipping')
 
+        self.env.user.group_ids |= self.env.ref('stock.group_production_lot')
         (self.company_a | self.company_b).write({
             'intercompany_generate_sales_orders': True,
             'intercompany_generate_purchase_orders': True,
@@ -580,3 +582,296 @@ class TestInterCompanyPurchaseToSaleWithStock(TestInterCompanyRulesCommonStock):
         # Lot should be preset from Company A
         self.assertEqual(purchase_from_a.picking_ids.move_ids.lot_ids, lot)
         self.assertEqual(purchase_from_a.picking_ids.location_id, interco_location)
+
+    @freeze_time('2025-10-10')
+    def test_10_dropship_chain_middle_company_delivered_qty(self):
+        """ Vendor -> C -> B -> A -> Customer, dropshipped at each step: B's transit to transit
+        dropship delivers its sale order, returning it brings the delivered quantity back to 0 and
+        returning that return delivers it again.
+        """
+        try:
+            dropship_route = self.env.ref('stock_dropshipping.route_drop_shipping')
+        except ValueError:
+            self.skipTest('This test requires the following module: stock_dropshipping')
+
+        company_c = self.setup_other_company(name='Test company 3')['company']
+        (self.company_b | company_c).write({
+            'intercompany_generate_sales_orders': True,
+            'intercompany_sync_delivery_receipt': True,
+        })
+        self.company_a.intercompany_sync_delivery_receipt = False
+        vendor, customer = self.env['res.partner'].create([{'name': name} for name in ['Vendor', 'Customer']])
+        product = self.env['product.product'].create({
+            'name': 'Chain Product',
+            'is_storable': True,
+            'route_ids': [Command.link(dropship_route.id)],
+            'seller_ids': [
+                Command.create({'partner_id': self.company_b.partner_id.id, 'company_id': self.company_a.id}),
+                Command.create({'partner_id': company_c.partner_id.id, 'company_id': self.company_b.id}),
+                Command.create({'partner_id': vendor.id, 'company_id': company_c.id}),
+            ],
+        })
+
+        sale_to_customer = self.env['sale.order'].with_company(self.company_a).create({
+            'partner_id': customer.id,
+            'order_line': [Command.create({'product_id': product.id})],
+        })
+        sale_to_customer.action_confirm()
+        purchase_from_b = self.env['purchase.order'].search([('order_line.product_id', '=', product.id), ('company_id', '=', self.company_a.id)])
+        purchase_from_b.button_confirm()
+        sale_to_a = self.env['sale.order'].with_company(self.company_b).search([('auto_purchase_order_id', '=', purchase_from_b.id)])
+        sale_to_a.action_confirm()
+        purchase_from_c = self.env['purchase.order'].search([('order_line.product_id', '=', product.id), ('company_id', '=', self.company_b.id)])
+        purchase_from_c.button_confirm()
+        sale_to_b = self.env['sale.order'].with_company(company_c).search([('auto_purchase_order_id', '=', purchase_from_c.id)])
+        sale_to_b.action_confirm()
+        purchase_from_vendor = self.env['purchase.order'].search([('order_line.product_id', '=', product.id), ('company_id', '=', company_c.id)])
+        purchase_from_vendor.button_confirm()
+        purchase_from_vendor.picking_ids.button_validate()
+
+        dropship_b = purchase_from_c.picking_ids
+        dropship_b.button_validate()
+        self.assertEqual(sale_to_a.order_line.qty_delivered, 1)
+
+        return_wizard = self.env['stock.return.picking'].with_context(active_id=dropship_b.id, active_model='stock.picking').create({})
+        return_picking = self.env['stock.picking'].browse(return_wizard.action_create_returns_all()['res_id'])
+        return_picking.button_validate()
+        self.assertEqual(sale_to_a.order_line.qty_delivered, 0)
+
+        return_wizard = self.env['stock.return.picking'].with_context(active_id=return_picking.id, active_model='stock.picking').create({})
+        return_of_return = self.env['stock.picking'].browse(return_wizard.action_create_returns_all()['res_id'])
+        return_of_return.button_validate()
+        self.assertEqual(sale_to_a.order_line.qty_delivered, 1)
+
+    def test_11_intercompany_receipt_accumulates_split_delivery(self):
+        """ A contact of company B buys the same product on two lines (24 and 6 units) from
+        company A. Company A ships one dozen of the first line, then a backorder in units with
+        the rest of the first line and the whole second line. Each receipt move of company B
+        reaches the quantity of its own sale line, in units. """
+        self.company_b.write({
+            'intercompany_generate_purchase_orders': True,
+            'intercompany_sync_delivery_receipt': True,
+            'intercompany_document_state': 'posted',  # Needed to create the receipt
+        })
+        product = self.env['product.product'].create({
+            'name': 'Accumulator',
+            'is_storable': True,
+        })
+        buyer_b = self.env['res.partner'].create({
+            'name': 'Buyer B',
+            'parent_id': self.company_b.partner_id.id,
+        })
+        warehouse_a = self.env['stock.warehouse'].search([('company_id', '=', self.company_a.id)], limit=1)
+        self.env['stock.quant']._update_available_quantity(product, warehouse_a.lot_stock_id, 30)
+
+        # Company A sells 24 + 6 to company B -> receipt auto-created in company B
+        sale_order = self.env['sale.order'].with_company(self.company_a).create({
+            'partner_id': buyer_b.id,
+            'order_line': [
+                Command.create({'product_id': product.id, 'product_uom_qty': 24}),
+                Command.create({'product_id': product.id, 'product_uom_qty': 6}),
+            ],
+        })
+        sale_order.action_confirm()
+        receipt = self.env['purchase.order'].sudo().search(
+            [('name', '=', sale_order.client_order_ref), ('company_id', '=', self.company_b.id)]).picking_ids
+
+        # Ship one dozen (12 units) of the first line recorded in dozens, backordering the rest
+        line_1, line_2 = sale_order.order_line
+        line_1.move_ids.move_line_ids.product_uom_id = self.env.ref('uom.product_uom_dozen')
+        line_1.move_ids.move_line_ids.quantity = 1
+        line_2.move_ids.quantity = 0
+        delivery = sale_order.picking_ids
+        action = delivery.button_validate()
+        Form(self.env['stock.backorder.confirmation'].with_context(action['context'])).save().process()
+
+        backorder = delivery.backorder_ids
+        (backorder.move_ids & line_1.move_ids).quantity = 12
+        backorder.button_validate()
+
+        self.assertRecordValues(receipt.move_ids, [{'quantity': 24.0}, {'quantity': 6.0}])
+
+    def test_12_intercompany_receipt_resupply_from_other_warehouse(self):
+        """ Company A sells 3 units from a warehouse holding only 1, resupplied from a
+        second warehouse for the missing 2. Confirming the sale creates an internal
+        resupply transfer alongside the delivery, and only the delivery into the
+        inter-company transit feeds company B's receipt, which reaches the full 3. """
+        self.company_b.write({
+            'intercompany_generate_purchase_orders': True,
+            'intercompany_sync_delivery_receipt': True,
+            'intercompany_document_state': 'posted',  # Needed to create the receipt
+        })
+        warehouse_a = self.company_a.intercompany_warehouse_id
+        wh2 = self.env['stock.warehouse'].sudo().create({
+            'name': 'Second WH', 'code': 'WH2A', 'company_id': self.company_a.id,
+        })
+        warehouse_a.sudo().resupply_wh_ids = [Command.link(wh2.id)]
+        resupply_route = warehouse_a.resupply_route_ids
+        resupply_route.rule_ids.filtered(
+            lambda r: r.location_dest_id == warehouse_a.lot_stock_id).sudo().procure_method = 'make_to_order'
+        # Deliver from WH1's own stock first and resupply only the shortfall from WH2
+        warehouse_a.delivery_route_id.rule_ids.sudo().procure_method = 'mts_else_mto'
+        product = self.env['product.product'].create({
+            'name': 'Resupplied',
+            'is_storable': True,
+            'route_ids': [Command.link(resupply_route.id)],
+        })
+        self.env['stock.quant']._update_available_quantity(product, warehouse_a.lot_stock_id, 1)
+        self.env['stock.quant']._update_available_quantity(product, wh2.lot_stock_id, 2)
+
+        sale_order = self.env['sale.order'].with_company(self.company_a).create({
+            'partner_id': self.company_b.partner_id.id,
+            'warehouse_id': warehouse_a.id,
+            'order_line': [Command.create({'product_id': product.id, 'product_uom_qty': 3})],
+        })
+        sale_order.action_confirm()
+        receipt = self.env['purchase.order'].sudo().search(
+            [('name', '=', sale_order.client_order_ref), ('company_id', '=', self.company_b.id)]).picking_ids
+
+        interco_transit = self.env.ref('stock.stock_location_inter_company')
+        company_a_pickings = self.env['stock.move'].with_company(self.company_a).search(
+            [('product_id', '=', product.id), ('company_id', '=', self.company_a.id)]).picking_id
+        resupply_out = company_a_pickings.filtered(lambda p: p.location_id == wh2.lot_stock_id)
+        resupply_in = company_a_pickings.filtered(lambda p: p.location_dest_id == warehouse_a.lot_stock_id)
+        delivery = company_a_pickings.filtered(lambda p: p.location_dest_id == interco_transit)
+
+        resupply_out.button_validate()
+        resupply_in.button_validate()
+        self.assertEqual(sum(receipt.move_ids.mapped('quantity')), 0.0)
+
+        delivery.action_assign()
+        delivery.button_validate()
+        self.assertEqual(sum(receipt.move_ids.mapped('quantity')), 3.0)
+
+    def test_13_intercompany_receipt_return_of_dropship_return(self):
+        """ Company B sells to company C a product it dropships from company A. Company B
+        validates the dropship, returns it, then returns that return. Company C's receipt
+        follows each shipment: 1 unit, then 0, then 1 again. """
+        if self.env['ir.module.module']._get('stock_dropshipping').state != 'installed':
+            self.skipTest('This test requires the following module: stock_dropshipping')
+
+        company_c = self.setup_other_company(name='Test company 3')['company']
+        self.company_a.intercompany_generate_sales_orders = True
+        self.company_b.intercompany_sync_delivery_receipt = True
+        company_c.write({
+            'intercompany_generate_purchase_orders': True,
+            'intercompany_sync_delivery_receipt': True,
+            'intercompany_document_state': 'posted',  # Needed to create the receipt
+        })
+        interco_location = self.env.ref('stock.stock_location_inter_company')
+        dropship_type = self.env['stock.picking.type'].search([('code', '=', 'dropship'), ('company_id', '=', self.company_b.id)])
+        # Avoids issue if mrp_subcontracting is already installed, as there will be two dropships per company, customer & subcontractor
+        dropship_type = dropship_type.filtered(lambda pt: pt.default_location_dest_id == self.env.ref('stock.stock_location_customers'))
+        dropship_A2C = self.env['stock.route'].create({
+            'name': 'Dropship A -> C',
+            'company_id': self.company_b.id,
+            'rule_ids': [Command.create({
+                'name': 'Company A -> Company C',
+                'action': 'buy',
+                'picking_type_id': dropship_type.id,
+                'location_dest_id': interco_location.id,
+                'company_id': self.company_b.id,
+            })],
+        })
+        product = self.env['product.product'].create({
+            'name': 'Dropshipped',
+            'is_storable': True,
+            'seller_ids': [Command.create({'partner_id': self.company_a.partner_id.id, 'company_id': self.company_b.id})],
+            'route_ids': [Command.link(dropship_A2C.id)],
+        })
+        self.env['stock.quant']._update_available_quantity(product, self.company_a.intercompany_warehouse_id.lot_stock_id, 1)
+
+        sale_to_c = self.env['sale.order'].with_company(self.company_b).create({
+            'partner_id': company_c.partner_id.id,
+            'order_line': [Command.create({'product_id': product.id, 'product_uom_qty': 1})],
+        })
+        sale_to_c.action_confirm()
+        receipt = self.env['purchase.order'].sudo().search(
+            [('name', '=', sale_to_c.client_order_ref), ('company_id', '=', company_c.id)]).picking_ids
+        purchase_from_a = self.env['purchase.order'].with_company(self.company_b).search([('origin', '=', sale_to_c.name)])
+        purchase_from_a.button_confirm()
+        sale_to_b = self.env['sale.order'].with_company(self.company_a).search([('client_order_ref', '=', purchase_from_a.name)], limit=1)
+        sale_to_b.action_confirm()
+        sale_to_b.picking_ids.button_validate()
+
+        dropship = purchase_from_a.picking_ids
+        self.assertEqual((dropship.location_id, dropship.location_dest_id), (interco_location, interco_location))
+        dropship.button_validate()
+        self.assertEqual(receipt.move_ids.quantity, 1.0)
+
+        # Return the dropship, then return that return
+        picking = dropship
+        for expected_qty in (0.0, 1.0):
+            return_form = Form(self.env['stock.return.picking'].with_company(self.company_b).with_context(active_id=picking.id, active_model='stock.picking'))
+            with return_form.product_return_moves.edit(0) as return_line:
+                return_line.quantity = 1
+            picking = self.env['stock.picking'].browse(return_form.save().action_create_returns()['res_id'])
+            picking.move_ids.quantity = 1
+            picking.button_validate()
+            self.assertEqual(receipt.move_ids.quantity, expected_qty)
+
+    def test_14_intercompany_receipt_after_receipt_return(self):
+        """ Company A ships 1 of 2 units to company B, which receives and returns it, and
+        company A receives it back. Company B's receipt backorder expects the unit company A
+        ships again. """
+        self.company_b.write({
+            'intercompany_generate_purchase_orders': True,
+            'intercompany_sync_delivery_receipt': True,
+            'intercompany_document_state': 'posted',  # Needed to create the receipt
+        })
+        sale_order = self.env['sale.order'].with_company(self.company_a).create({
+            'partner_id': self.company_b.partner_id.id,
+            'order_line': [Command.create({'product_id': self.product_a.id, 'product_uom_qty': 2})],
+        })
+        sale_order.action_confirm()
+        receipt = self.env['purchase.order'].sudo().search(
+            [('name', '=', sale_order.client_order_ref), ('company_id', '=', self.company_b.id)]).picking_ids
+
+        delivery = sale_order.picking_ids
+        delivery.move_ids.quantity = 1
+        Form.from_action(self.env, delivery.button_validate()).save().process()
+        Form.from_action(self.env, receipt.with_company(self.company_b).button_validate()).save().process()
+
+        for picking, company in ((receipt, self.company_b), (delivery, self.company_a)):
+            return_form = Form(self.env['stock.return.picking'].with_company(company).with_context(active_id=picking.id, active_model='stock.picking'))
+            return_picking = self.env['stock.picking'].browse(return_form.save().action_create_returns_all()['res_id'])
+            return_picking.move_ids.quantity = 1
+            return_picking.button_validate()
+
+        delivery.backorder_ids.move_ids.quantity = 1
+        delivery.backorder_ids.button_validate()
+        self.assertRecordValues(receipt.backorder_ids.move_ids, [{'quantity': 1.0}])
+
+    def test_15_intercompany_receipt_lots_split(self):
+        """ Company A ships 2 units of LOT-1 and 3 units of LOT-2 to company B. Company B's
+        receipt expects each lot with its own quantity. """
+        self.company_b.write({
+            'intercompany_generate_purchase_orders': True,
+            'intercompany_sync_delivery_receipt': True,
+            'intercompany_document_state': 'posted',  # Needed to create the receipt
+        })
+        product = self.env['product.product'].create({
+            'name': 'Lot Tracked',
+            'is_storable': True,
+            'tracking': 'lot',
+        })
+        stock_location_a = self.company_a.intercompany_warehouse_id.lot_stock_id
+        lot_1, lot_2 = self.env['stock.lot'].with_company(self.company_a).create([
+            {'name': 'LOT-1', 'product_id': product.id},
+            {'name': 'LOT-2', 'product_id': product.id},
+        ])
+        self.env['stock.quant']._update_available_quantity(product, stock_location_a, 2, lot_id=lot_1)
+        self.env['stock.quant']._update_available_quantity(product, stock_location_a, 3, lot_id=lot_2)
+        sale_order = self.env['sale.order'].with_company(self.company_a).create({
+            'partner_id': self.company_b.partner_id.id,
+            'order_line': [Command.create({'product_id': product.id, 'product_uom_qty': 5})],
+        })
+        sale_order.action_confirm()
+        receipt = self.env['purchase.order'].sudo().search(
+            [('name', '=', sale_order.client_order_ref), ('company_id', '=', self.company_b.id)]).picking_ids
+
+        sale_order.picking_ids.button_validate()
+        self.assertRecordValues(receipt.move_line_ids, [
+            {'lot_name': 'LOT-1', 'quantity': 2.0},
+            {'lot_name': 'LOT-2', 'quantity': 3.0},
+        ])

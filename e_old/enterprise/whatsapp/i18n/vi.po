@@ -8,8 +8,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:43+0000\n"
-"PO-Revision-Date: 2025-09-28 12:10+0000\n"
+"POT-Creation-Date: 2026-11-20 17:40+0000\n"
+"PO-Revision-Date: 2025-11-07 05:06+0000\n"
 "Last-Translator: \"Thi Huong Nguyen (thng)\" <thng@odoo.com>\n"
 "Language-Team: Vietnamese <https://translate.odoo.com/projects/odoo-19/"
 "whatsapp/vi/>\n"
@@ -37,6 +37,18 @@ msgstr "%(original_name)s (bản sao)"
 #: code:addons/whatsapp/models/whatsapp_template.py:0
 msgid "%(template_name)s [%(account_name)s]"
 msgstr "%(template_name)s [%(account_name)s]"
+
+#. module: whatsapp
+#. odoo-python
+#: code:addons/whatsapp/models/whatsapp_template.py:0
+msgid "%s (Archived)"
+msgstr ""
+
+#. module: whatsapp
+#. odoo-python
+#: code:addons/whatsapp/models/whatsapp_template.py:0
+msgid "%s (Draft)"
+msgstr ""
 
 #. module: whatsapp
 #. odoo-python
@@ -390,6 +402,14 @@ msgstr "Nút"
 #: model:ir.model.fields,field_description:whatsapp.field_whatsapp_template_button__name
 msgid "Button Text"
 msgstr "Văn bản nút"
+
+#. module: whatsapp
+#. odoo-python
+#: code:addons/whatsapp/wizard/whatsapp_composer.py:0
+msgid ""
+"Button URL %(input_url)s must start with %(original_url)s, only replace the "
+"placeholder."
+msgstr ""
 
 #. module: whatsapp
 #: model:ir.model.fields,field_description:whatsapp.field_whatsapp_composer__button_dynamic_url_1
@@ -2414,6 +2434,12 @@ msgid "Unknown error when processing whatsapp request."
 msgstr "Lỗi không xác định khi xử lý yêu cầu WhatsApp."
 
 #. module: whatsapp
+#. odoo-python
+#: code:addons/whatsapp/models/whatsapp_template.py:0
+msgid "Unnamed"
+msgstr ""
+
+#. module: whatsapp
 #: model:ir.model.fields.selection,name:whatsapp.selection__whatsapp_template__lang_code__ur
 msgid "Urdu"
 msgstr "Tiếng Urdu"
@@ -2573,7 +2599,7 @@ msgstr "Mẫu WA"
 #. odoo-python
 #: code:addons/whatsapp/models/whatsapp_account.py:0
 msgid "Warning"
-msgstr ""
+msgstr "Cảnh báo"
 
 #. module: whatsapp
 #: model:ir.model.fields,field_description:whatsapp.field_whatsapp_template__warning_message
@@ -2830,6 +2856,12 @@ msgstr ""
 #: code:addons/whatsapp/models/whatsapp_template.py:0
 msgid "You may only use one header attachment for each template"
 msgstr "Bạn chỉ có thể sử dụng một tệp đính kèm header cho một mẫu"
+
+#. module: whatsapp
+#. odoo-python
+#: code:addons/whatsapp/wizard/whatsapp_composer.py:0
+msgid "You must replace the placeholder in dynamic urls: %(input_url)s"
+msgstr ""
 
 #. module: whatsapp
 #. odoo-python

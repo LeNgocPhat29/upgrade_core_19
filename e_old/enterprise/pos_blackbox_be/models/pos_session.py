@@ -41,7 +41,7 @@ class PosSession(models.Model):
 
     def _load_pos_data_read(self, records, config):
         read_records = super()._load_pos_data_read(records, config)
-        if read_records and config.certified_blackbox_identifier:
+        if read_records and config._uses_blackbox_v1():
             record = read_records[0]
             session = self if self.exists() else self.env["pos.session"].browse(record["id"]).exists()
             record["_users_clocked_ids"] = session.users_clocked_ids.ids if session else []
@@ -58,9 +58,9 @@ class PosSession(models.Model):
         for rec in self:
             rec.amount_of_vat_tickets = len(rec.order_ids)
 
-    def set_opening_control(self, cashbox_value: int, notes: str):
+    def _set_opening_control_data(self, cashbox_value: int, notes: str):
         self.env['pos.blackbox.log.ip']._log_ip(self.config_id, None)
-        super().set_opening_control(cashbox_value, notes)
+        super()._set_opening_control_data(cashbox_value, notes)
 
     def increase_cash_box_opening_counter(self):
         self.cash_box_opening_number += 1

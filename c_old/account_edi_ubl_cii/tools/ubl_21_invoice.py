@@ -2,6 +2,7 @@
 # It can be passed as the `template` argument to `dict_to_xml` to enforce the order of nodes.
 
 import odoo.addons.account_edi_ubl_cii.tools.ubl_21_common as cac
+import odoo.addons.account_edi_ubl_cii.tools.ubl_21_extensions as ext
 
 InvoiceLine = {
     'cbc:ID': {},
@@ -26,7 +27,7 @@ InvoiceLine = {
 
 Invoice = {
     '_tag': 'Invoice',
-    'ext:UBLExtensions': {},
+    'ext:UBLExtensions': ext.UBLExtensions,
     'cbc:UBLVersionID': {},
     'cbc:CustomizationID': {},
     'cbc:ProfileID': {},
@@ -39,6 +40,7 @@ Invoice = {
     'cbc:DueDate': {},
     'cbc:InvoiceTypeCode': {},
     'cbc:Note': {},
+    'cbc:TaxPointDate': {},
     'cbc:DocumentCurrencyCode': {},
     'cbc:TaxCurrencyCode': {},
     'cbc:PricingCurrencyCode': {},
@@ -56,7 +58,9 @@ Invoice = {
     'cac:Signature': cac.Signature,
     'cac:AccountingSupplierParty': cac.SupplierParty,
     'cac:AccountingCustomerParty': cac.CustomerParty,
+    'cac:BuyerCustomerParty': cac.CustomerParty,
     'cac:SellerSupplierParty': cac.SupplierParty,
+    'cac:TaxRepresentativeParty': cac.Party,
     'cac:Delivery': cac.Delivery,
     'cac:PaymentMeans': cac.PaymentMeans,
     'cac:PaymentTerms': cac.PaymentTerms,

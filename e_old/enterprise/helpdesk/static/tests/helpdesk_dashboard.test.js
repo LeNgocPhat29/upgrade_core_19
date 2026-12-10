@@ -1,5 +1,5 @@
 import { describe, expect, test } from "@odoo/hoot";
-import { click } from "@odoo/hoot-dom";
+import { click, press } from "@odoo/hoot-dom";
 import { animationFrame } from "@odoo/hoot-mock";
 
 import {
@@ -33,7 +33,7 @@ const mountViewParams = {
     `,
 };
 
-onRpc("helpdesk.team", "retrieve_dashboard", () => ({
+const dashboardValues = {
     "7days": { count: 0, rating: 0, success: 0 },
     helpdesk_target_closed: 12,
     helpdesk_target_rating: 0,
@@ -45,7 +45,9 @@ onRpc("helpdesk.team", "retrieve_dashboard", () => ({
     show_demo: false,
     success_rate_enable: false,
     today: { count: 0, rating: 0, success: 0 },
-}));
+};
+
+onRpc("helpdesk.team", "retrieve_dashboard", () => ({ ...dashboardValues }));
 
 onRpc("check_modules_to_install", ({ method, args }) => {
     expect.step(method);
@@ -92,6 +94,27 @@ test("edit the target", async () => {
     });
     expect(".o_target_to_set > div:contains('1,200')").toHaveCount(1, {
         message: "should have correct targets",
+    });
+});
+
+test("the daily target is reachable with its hotkey", async () => {
+    await mountView(mountViewParams);
+    expect(".o_target_to_set[data-hotkey='v']").toHaveCount(1);
+
+    await press("alt+v");
+    await animationFrame();
+    expect(".o_helpdesk_banner .o_helpdesk_banner_table td > input").toHaveCount(1);
+});
+
+test("the daily target has no hotkey in demo mode", async () => {
+    onRpc("helpdesk.team", "retrieve_dashboard", () => ({ ...dashboardValues, show_demo: true }));
+    await mountView(mountViewParams);
+    expect(".o_helpdesk_banner [data-hotkey='v']").toHaveCount(0);
+
+    await press("alt+v");
+    await animationFrame();
+    expect(".o_helpdesk_banner .o_helpdesk_banner_table td > input").toHaveCount(0, {
+        message: "the demo values are not meant to be edited",
     });
 });
 

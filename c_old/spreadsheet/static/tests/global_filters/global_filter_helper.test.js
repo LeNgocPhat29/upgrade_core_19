@@ -102,6 +102,13 @@ test("getRelativeDateDomain > last_12_months (last 12 months)", async function (
     assertDateDomainEqual("field", "2021-05-01", "2022-04-30", domain);
 });
 
+test("getRelativeDateDomain > last_12_months (last 12 months) on the last day of the month", async function () {
+    const now = DateTime.fromISO("2022-05-31");
+    const domain = getRelativeDateDomain(now, 0, "last_12_months", "field", "date");
+    expect(getDateDomainDurationInDays(domain)).toBe(365);
+    assertDateDomainEqual("field", "2021-05-01", "2022-04-30", domain);
+});
+
 test("getRelativeDateDomain > simple date time", async function () {
     const now = DateTime.fromISO("2022-05-16T00:00:00+00:00", { zone: "utc" });
     const domain = getRelativeDateDomain(now, 0, "last_7_days", "field", "datetime");
@@ -217,7 +224,7 @@ test("dateFilterValueToString > year", function () {
 
 test("dateFilterValueToString > range", function () {
     expect(valueToString({ type: "range", from: "2022-01-01", to: "2022-12-31" })).toBe(
-        "January 1 – December 31, 2022"
+        "January 1 – December 31, 2022"
     );
     expect(valueToString({ type: "range", from: "2022-01-01", to: "2022-01-01" })).toBe(
         "January 1, 2022"
@@ -518,7 +525,7 @@ test("getFacetInfo for date values", async () => {
         id: "1",
         separator: "or",
         operator: "",
-        values: ["January 1 – December 31, 2022"],
+        values: ["January 1 – December 31, 2022"],
     });
     expect(await getFacetInfo(env, filter, { type: "range", from: "2022-01-01" })).toEqual({
         title: "Date Filter",

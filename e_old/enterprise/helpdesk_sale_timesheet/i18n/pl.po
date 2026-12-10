@@ -14,13 +14,14 @@
 # Krzysztof Przygoda, 2022
 # Tadeusz Karpiński <tadeuszkarpinski@gmail.com>, 2023
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Marta (wacm)" <wacm@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:46+0000\n"
-"PO-Revision-Date: 2025-09-16 12:11+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2025-12-30 18:45+0000\n"
+"PO-Revision-Date: 2026-04-21 11:38+0000\n"
+"Last-Translator: \"Marta (wacm)\" <wacm@odoo.com>\n"
 "Language-Team: Polish <https://translate.odoo.com/projects/odoo-19/"
 "helpdesk_sale_timesheet/pl/>\n"
 "Language: pl\n"
@@ -30,12 +31,12 @@ msgstr ""
 "Plural-Forms: nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && "
 "(n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && "
 "n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 5.16.2\n"
 
 #. module: helpdesk_sale_timesheet
 #: model:helpdesk.sla,name:helpdesk_sale_timesheet.helpdesk_sla_4
 msgid "4 hours to finish"
-msgstr "4 godziny do zakończenia"
+msgstr "4 godziny do końca"
 
 #. module: helpdesk_sale_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_sale_timesheet.helpdesk_ticket_view_form_inherit_helpdesk_sale_timesheet
@@ -46,21 +47,26 @@ msgid ""
 "the cancellation of the sales order.\" invisible=\"sale_order_state != "
 "'cancel'\"/>"
 msgstr ""
+"<span class=\"fa fa-exclamation-triangle text-warning\" title=\"Zamówienie "
+"sprzedaży powiązane z tym zgłoszeniem zostało anulowane. Zalecamy "
+"aktualizację pozycji zamówienia sprzedaży lub anulowanie tego zgłoszenia "
+"zgodnie z anulowaniem zamówienia sprzedaży.\" invisible=\"sale_order_state "
+"!= 'cancel'\"/>"
 
 #. module: helpdesk_sale_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_sale_timesheet.helpdesk_ticket_view_form_inherit_helpdesk_sale_timesheet
 msgid "<span class=\"o_stat_text\">Sales Order</span>"
-msgstr ""
+msgstr "<span class=\"o_stat_text\">Zamówienie sprzedaży</span>"
 
 #. module: helpdesk_sale_timesheet
 #: model:ir.model,name:helpdesk_sale_timesheet.model_account_analytic_line
 msgid "Analytic Line"
-msgstr ""
+msgstr "Pozycja analityczna"
 
 #. module: helpdesk_sale_timesheet
 #: model:ir.model.fields,field_description:helpdesk_sale_timesheet.field_sale_order_line__color
 msgid "Color"
-msgstr ""
+msgstr "Kolor"
 
 #. module: helpdesk_sale_timesheet
 #: model:ir.model,name:helpdesk_sale_timesheet.model_helpdesk_ticket_convert_wizard
@@ -75,7 +81,7 @@ msgstr "Przekształć zadania projektu na zgłoszenia"
 #. module: helpdesk_sale_timesheet
 #: model:ir.model,website_form_label:helpdesk_sale_timesheet.model_helpdesk_ticket
 msgid "Create a Ticket"
-msgstr ""
+msgstr "Utwórz zgłoszenie"
 
 #. module: helpdesk_sale_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_sale_timesheet.tickets_followup_timesheet
@@ -99,7 +105,7 @@ msgstr "Opis"
 #: model:ir.model.fields,field_description:helpdesk_sale_timesheet.field_sale_order__display_name
 #: model:ir.model.fields,field_description:helpdesk_sale_timesheet.field_sale_order_line__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Nazwa wyświetlana"
 
 #. module: helpdesk_sale_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_sale_timesheet.tickets_followup_timesheet
@@ -109,17 +115,17 @@ msgstr "Pracownik"
 #. module: helpdesk_sale_timesheet
 #: model:ir.model,name:helpdesk_sale_timesheet.model_helpdesk_sla
 msgid "Helpdesk SLA Policies"
-msgstr "Umowy SLA Punktu Pomocy"
+msgstr "Umowy SLA Helpdesk"
 
 #. module: helpdesk_sale_timesheet
 #: model:ir.model,name:helpdesk_sale_timesheet.model_helpdesk_team
 msgid "Helpdesk Team"
-msgstr "Zespół punktu pomocy"
+msgstr "Zespół Helpdesk"
 
 #. module: helpdesk_sale_timesheet
 #: model:ir.model,name:helpdesk_sale_timesheet.model_helpdesk_ticket
 msgid "Helpdesk Ticket"
-msgstr "Zgłoszenia Punktu Pomocy"
+msgstr "Zgłoszenia Helpdesk"
 
 #. module: helpdesk_sale_timesheet
 #: model:ir.model.fields,field_description:helpdesk_sale_timesheet.field_account_analytic_line__id
@@ -133,19 +139,19 @@ msgstr "Zgłoszenia Punktu Pomocy"
 #: model:ir.model.fields,field_description:helpdesk_sale_timesheet.field_sale_order__id
 #: model:ir.model.fields,field_description:helpdesk_sale_timesheet.field_sale_order_line__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: helpdesk_sale_timesheet
 #. odoo-python
 #: code:addons/helpdesk_sale_timesheet/models/helpdesk_ticket.py:0
 #: model_terms:ir.ui.view,arch_db:helpdesk_sale_timesheet.helpdesk_ticket_view_form_inherit_helpdesk_sale_timesheet
 msgid "Invoices"
-msgstr ""
+msgstr "Faktury"
 
 #. module: helpdesk_sale_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_sale_timesheet.portal_my_timesheets_inherit
 msgid "No Ticket"
-msgstr ""
+msgstr "Brak zgłoszenia"
 
 #. module: helpdesk_sale_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_sale_timesheet.helpdesk_ticket_view_form_inherit_helpdesk_sale_timesheet
@@ -156,7 +162,7 @@ msgstr "Nie podlega rozliczeniu"
 #. module: helpdesk_sale_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_sale_timesheet.portal_helpdesk_ticket_timesheet
 msgid "Not Billed"
-msgstr ""
+msgstr "Nierozliczane"
 
 #. module: helpdesk_sale_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_sale_timesheet.helpdesk_sla_view_form_inherit_sale_timesheet
@@ -196,7 +202,7 @@ msgstr "Pozostałe godziny z zamówienia"
 #. module: helpdesk_sale_timesheet
 #: model:ir.model,name:helpdesk_sale_timesheet.model_helpdesk_sla_report_analysis
 msgid "SLA Status Analysis"
-msgstr ""
+msgstr "Analiza statusu SLA"
 
 #. module: helpdesk_sale_timesheet
 #. odoo-python
@@ -227,58 +233,59 @@ msgid ""
 "You can also change or remove the sales order item of each timesheet entry "
 "individually."
 msgstr ""
-"Pozycja zamówienia sprzedaży, do której zostanie dodany czas spędzony na tym "
-"bilecie w celu zafakturowania go klientowi.\n"
-"Domyślnie wybrana zostanie ostatnia opłacona pozycja zamówienia sprzedaży, "
-"do której pozostał czas.\n"
-"Usuń pozycję zamówienia sprzedaży, aby ten bilet nie podlegał fakturowaniu.\n"
-"Można również zmienić lub usunąć pozycję zlecenia sprzedaży dla każdego "
-"wpisu w karcie pracy indywidualnie."
+"Pozycja zamówienia sprzedaży, do której zostanie dodany czas spędzony w tym "
+"zgłoszeniu na potrzeby wystawienia faktury klientowi.\n"
+"Domyślnie wybrana zostanie ostatnia opłacona pozycja zamówienia sprzedaży, w "
+"której pozostał czas.\n"
+"Usuń pozycję zamówienia sprzedaży, aby to zgłoszenie nie podlegało "
+"fakturowaniu.\n"
+"Można również zmienić lub usunąć pozycję zamówienia sprzedaży dla każdego "
+"wpisu w karcie czasu pracy indywidualnie."
 
 #. module: helpdesk_sale_timesheet
 #: model:ir.model,name:helpdesk_sale_timesheet.model_sale_order_line
 msgid "Sales Order Line"
-msgstr ""
+msgstr "Pozycja zamówienia sprzedaży"
 
 #. module: helpdesk_sale_timesheet
 #. odoo-python
 #: code:addons/helpdesk_sale_timesheet/controllers/portal.py:0
 msgid "Search in Sales Order Item"
-msgstr ""
+msgstr "Wyszukaj w pozycji zamówienia sprzedaży"
 
 #. module: helpdesk_sale_timesheet
 #. odoo-python
 #: code:addons/helpdesk_sale_timesheet/controllers/portal.py:0
 msgid "Search in Ticket"
-msgstr ""
+msgstr "Wyszukaj w zgłoszeniu"
 
 #. module: helpdesk_sale_timesheet
 #: model:ir.model.fields,field_description:helpdesk_sale_timesheet.field_helpdesk_sla__product_ids
 msgid "Services"
-msgstr ""
+msgstr "Usługi"
 
 #. module: helpdesk_sale_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_sale_timesheet.portal_my_timesheets_inherit
 msgid "Task/Ticket"
-msgstr ""
+msgstr "Zadnie/Zgłoszenie"
 
 #. module: helpdesk_sale_timesheet
 #. odoo-python
 #: code:addons/helpdesk_sale_timesheet/models/sale_order.py:0
 msgid "The Sales Order must contain at least one service product."
-msgstr ""
+msgstr "Zamówienie sprzedaży musi zawierać przynajmniej jeden produkt usługi."
 
 #. module: helpdesk_sale_timesheet
 #. odoo-python
 #: code:addons/helpdesk_sale_timesheet/controllers/portal.py:0
 #: code:addons/helpdesk_sale_timesheet/models/sale_order.py:0
 msgid "Ticket"
-msgstr ""
+msgstr "Zgłoszenie"
 
 #. module: helpdesk_sale_timesheet
 #: model:ir.model,name:helpdesk_sale_timesheet.model_helpdesk_ticket_report_analysis
 msgid "Ticket Analysis"
-msgstr ""
+msgstr "Analiza zgłoszeń"
 
 #. module: helpdesk_sale_timesheet
 #: model:ir.model.fields,field_description:helpdesk_sale_timesheet.field_sale_order__ticket_count
@@ -293,23 +300,23 @@ msgstr "Zgłoszenia"
 #. module: helpdesk_sale_timesheet
 #: model:ir.model.fields,field_description:helpdesk_sale_timesheet.field_helpdesk_sla__use_helpdesk_sale_timesheet
 msgid "Time Billing"
-msgstr ""
+msgstr "Rozliczanie czasu pracy"
 
 #. module: helpdesk_sale_timesheet
 #: model:ir.model.fields,field_description:helpdesk_sale_timesheet.field_helpdesk_ticket__remaining_hours_so
 msgid "Time Remaining on SO"
-msgstr ""
+msgstr "Pozostały czas na ZS"
 
 #. module: helpdesk_sale_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_sale_timesheet.tickets_followup_timesheet
 msgid "Time Remaining on SO:"
-msgstr ""
+msgstr "Pozostały czas na zamówieniu sprzedaży:"
 
 #. module: helpdesk_sale_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_sale_timesheet.portal_helpdesk_ticket_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_sale_timesheet.tickets_followup_timesheet
 msgid "Time Spent"
-msgstr ""
+msgstr "Poświęcony czas"
 
 #. module: helpdesk_sale_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_sale_timesheet.tickets_followup_timesheet
@@ -319,12 +326,12 @@ msgstr "Karty pracy"
 #. module: helpdesk_sale_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_sale_timesheet.tickets_followup_timesheet
 msgid "Total Time Spent:"
-msgstr ""
+msgstr "Całkowity poświęcony czas:"
 
 #. module: helpdesk_sale_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_sale_timesheet.portal_helpdesk_ticket_timesheet
 msgid "Total:"
-msgstr ""
+msgstr "Suma:"
 
 #. module: helpdesk_sale_timesheet
 #. odoo-python
@@ -333,12 +340,14 @@ msgid ""
 "You cannot link order item %(order_id)s - %(product_id)s to this ticket "
 "because it is not a service product."
 msgstr ""
+"Nie można powiązać pozycji zamówienia %(order_id)s - %(product_id)s z tym "
+"zgłoszeniem, ponieważ nie jest to produkt usługowy."
 
 #. module: helpdesk_sale_timesheet
 #. odoo-python
 #: code:addons/helpdesk_sale_timesheet/models/sale_order.py:0
 msgid "[Helpdesk] %(ticket_name)s"
-msgstr ""
+msgstr "[Helpdesk] %(ticket_name)s"
 
 #~ msgid "Analytic Account"
 #~ msgstr "Konto analityczne"

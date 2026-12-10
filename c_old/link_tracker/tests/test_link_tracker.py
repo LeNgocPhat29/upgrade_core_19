@@ -13,6 +13,7 @@ class TestLinkTracker(common.TransactionCase, MockLinkTracker):
         super(TestLinkTracker, self).setUp()
         self._web_base_url = 'https://test.odoo.com'
         self.env['ir.config_parameter'].sudo().set_param('web.base.url', self._web_base_url)
+        self.env['link.tracker'].search([]).unlink()
 
     def test_absolute_url(self):
         """
@@ -140,6 +141,28 @@ class TestLinkTracker(common.TransactionCase, MockLinkTracker):
         self.assertListEqual(trackers_55.ids, (new_tracker + new_tracker).ids)
         for fname, value in expected_values_5.items():
             self.assertEqual(new_tracker[fname], value)
+
+    def test_search_or_create_empty_label(self):
+        """ Empty labels ('' or False) match existing trackers. """
+        LinkTracker = self.env['link.tracker']
+        tracker_empty = LinkTracker.create({'url': 'https://test.com', 'label': ''})
+        tracker_test, tracker_new = LinkTracker.search_or_create([
+            {'url': 'https://test.com'},
+            {'url': 'https://test.be'},
+        ])
+        self.assertEqual(tracker_test, tracker_empty)
+        self.assertEqual(tracker_new.url, 'https://test.be')
+
+        # legacy data may hold several trackers for the same values
+        tracker_null = LinkTracker.create({'url': 'https://test.com', 'label': 'Legacy'})
+        self.env.cr.execute("UPDATE link_tracker SET label = NULL WHERE id = %s", [tracker_null.id])
+        tracker_null.invalidate_recordset(['label'])
+        tracker_test, tracker_new = LinkTracker.search_or_create([
+            {'url': 'https://test.com'},
+            {'url': 'https://test.org'},
+        ])
+        self.assertIn(tracker_test, tracker_empty + tracker_null)
+        self.assertEqual(tracker_new.url, 'https://test.org')
 
     def test_constraint(self):
         campaign_id = self.env['utm.campaign'].search([], limit=1)
@@ -277,3 +300,58 @@ class TestLinkTracker(common.TransactionCase, MockLinkTracker):
         self.assertIn('utm_campaign=campai.gn%2E%2E%2E', link.redirected_url)
         self.assertIn('utm_source=source%2E%2E%2E', link.redirected_url)
         self.assertIn('utm_medium=medium', link.redirected_url)
+
+    def test_search_short_url(self):
+        """Ensure that we can make a search based on the `short_url`, which is a
+        computed field"""
+        campaign_1 = self.env['utm.campaign'].create({'name': 'campai.gn1...'})
+        campaign_2 = self.env['utm.campaign'].create({'name': 'campai.gn2...'})
+        source_1 = self.env['utm.source'].create({'name': 'source_1...'})
+        source_2 = self.env['utm.source'].create({'name': 'source_2...'})
+        medium_1 = self.env['utm.medium'].create({'name': 'medium_1'})
+        medium_2 = self.env['utm.medium'].create({'name': 'medium_2'})
+        base = f'{self._web_base_url}/r/'
+        link1, link2, _ = self.env['link.tracker'].create([
+            {
+                'url': 'http://example1.com',
+                'title': 'Odoo',
+                'campaign_id': campaign_1.id,
+                'source_id': source_1.id,
+                'medium_id': medium_1.id,
+            },
+            {
+                'url': 'http://example2.com',
+                'title': 'Odoo',
+                'campaign_id': campaign_1.id,
+                'source_id': source_1.id,
+                'medium_id': medium_1.id,
+            },
+            {
+                'url': 'http://example3.com',
+                'title': 'Odoo',
+                'campaign_id': campaign_2.id,
+                'source_id': source_2.id,
+                'medium_id': medium_2.id,
+            }
+        ])
+
+        code1 = link1.code
+        # Testing on the campaign, source, and medium
+        res1 = self.env['link.tracker'].search([('short_url', '=', base + code1), ('campaign_id', '=', campaign_2.id)]).code
+        res2 = self.env['link.tracker'].search([('short_url', '=', base + code1), ('source_id', '=', source_2.id)]).code
+        res3 = self.env['link.tracker'].search([('short_url', '=', base + code1), ('medium_id', '=', medium_2.id)]).code
+        self.assertFalse(res1)
+        self.assertFalse(res2)
+        self.assertFalse(res3)
+        # Search on full short url (base + code)
+        res1 = self.env['link.tracker'].search([('short_url', '=', base + code1), ('campaign_id', '=', campaign_1.id)])
+        res2 = self.env['link.tracker'].search([('short_url', '!=', base + code1)])
+        self.assertEqual(link1, res1)
+        self.assertIn(link2, res2)
+        self.assertNotIn(link1, res2)
+        # Search on code only
+        res1 = self.env['link.tracker'].search([('short_url', "=", code1)])
+        res2 = self.env['link.tracker'].search([('short_url', "!=", code1)])
+        self.assertIn(link1, res1)
+        self.assertIn(link2, res2)
+        self.assertNotIn(link1, res2)

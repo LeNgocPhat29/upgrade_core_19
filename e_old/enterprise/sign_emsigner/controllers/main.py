@@ -132,8 +132,9 @@ class SignEmsigner(SignController):
         # Get the signature position on the pdf page
         signature_position = self._get_signature_fields_position(document_id, request_item_sudo)
         page_numbers = ",".join(str(item['page']) for item in signature_position)
+        # Offset (+8 left, -35 height) to prevent emSigner certificate from overlapping Odoo signature by placing it slightly below.
         page_coordinates_with_page = ";".join([
-            f"{item['page']},{item['left'] + 8},{item['top'] - (item['top'] - item['height'])},{item['width']},{item['height'] - 10}"
+            f"{item['page']},{item['left'] + 8},{item['top'] - (item['top'] - item['height'])},{item['width']},{item['height'] - 35}"
             for item in signature_position
         ])
 
@@ -143,12 +144,18 @@ class SignEmsigner(SignController):
             to_sign_data = compress_pdf_base64(to_sign_data)
 
         # Prepare the dynamic content for the emsigner
-        dyamic_content = [{
-            "Key": "Aadhaar eSign by",
-            "Value": request_item_sudo.partner_id.email
-        }]
-        dyamic_content_byes = json.dumps(dyamic_content).encode('utf-8')
-        dyamic_content_data = base64.b64encode(dyamic_content_byes)
+        dyamic_content = [
+            {
+                "Key": "eSigned using Aadhaar by",
+                "Value": request_item_sudo.partner_id.email
+            },
+            {
+                "Key": "Date",
+                "Value": "DateTime"
+            }
+        ]
+        dyamic_content_bytes = json.dumps(dyamic_content).encode('utf-8')
+        dyamic_content_data = base64.b64encode(dyamic_content_bytes)
 
         return {
             "Name": request_item_sudo.partner_id.name,
@@ -172,6 +179,7 @@ class SignEmsigner(SignController):
             "AuthenticationMode": 1,
             "Reason": f"Digitally Signed by {request_item_sudo.partner_id.email}",
             "DynamicContent": dyamic_content_data.decode('utf-8'),
+            'eMudhraV2SignatureType': 1,
         }
 
     def _validate_auth_method(self, request_item_sudo, **kwargs):
@@ -246,7 +254,10 @@ class SignEmsigner(SignController):
         )
         if sign_user_sudo:
             # sign as a known user
-            request_item = request_item.with_user(sign_user_sudo).sudo()
+            context = {}
+            if request.env.user != sign_user_sudo and not request.env.user._is_public():
+                context.update(logged_user_id=request.env.user.id)
+            request_item = request_item.with_context(context).with_user(sign_user_sudo).sudo()
 
         sign_request = request_item.sign_request_id
 

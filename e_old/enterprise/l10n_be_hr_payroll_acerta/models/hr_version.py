@@ -7,16 +7,16 @@ from odoo.tools import format_list
 class HrVersion(models.Model):
     _inherit = 'hr.version'
 
-    acerta_code = fields.Char("Acerta code", groups="hr_payroll.group_hr_payroll_user", copy=False)
+    acerta_code = fields.Char("Acerta code", groups="hr_payroll.group_hr_payroll_user")
 
     @api.constrains('acerta_code')
     def _check_acerta_code(self):
         problematic_versions = self.env['hr.version']
         for version in self:
-            if version.acerta_code and len(version.acerta_code) != 20:
-                if len(version.acerta_code) > 20:
+            if version.acerta_code and len(version.acerta_code) != 17:
+                if len(version.acerta_code) > 17:
                     problematic_versions |= version
-                version.acerta_code = version.acerta_code.zfill(20)
+                version.acerta_code = version.acerta_code.zfill(17)
 
         if problematic_versions:
             raise ValueError(self.env._(

@@ -22,7 +22,7 @@ class VoipQueueMixin(models.AbstractModel):
                     ("res_model", "=", self._name),
                     ("user_id", "=", self.env.uid),
                     ("activity_type_id.category", "=", "phonecall"),
-                    ("date_deadline", "<=", fields.Date.today()),
+                    ("date_deadline", "<=", fields.Date.context_today(self)),
                     ("phone", "!=", False),
                 ],
                 ["res_id"],
@@ -53,7 +53,7 @@ class VoipQueueMixin(models.AbstractModel):
                 "name": _("Call"),
                 "sequence": 999,
             }).id
-        date_deadline = fields.Date.today(self)
+        date_deadline = fields.Date.context_today(self)
         res_model_id = self.env["ir.model"]._get_id(self._name)
         activities = self.env["mail.activity"].create([
             {
@@ -85,7 +85,7 @@ class VoipQueueMixin(models.AbstractModel):
                 ("res_model", "=", self._name),
                 ("user_id", "=", self.env.uid),
                 ("activity_type_id.category", "=", "phonecall"),
-                ("date_deadline", "<=", fields.Date.today()),
+                ("date_deadline", "<=", fields.Date.context_today(self)),
                 ("phone", "!=", False),
             ]
         )

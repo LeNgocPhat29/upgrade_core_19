@@ -7,13 +7,14 @@
 # Martin Trigaux, 2022
 # Jolien De Paepe, 2023
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Manon Rondou (ronm)" <ronm@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0beta+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:44+0000\n"
-"PO-Revision-Date: 2025-09-15 11:59+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2025-12-30 18:43+0000\n"
+"PO-Revision-Date: 2026-05-06 13:29+0000\n"
+"Last-Translator: \"Manon Rondou (ronm)\" <ronm@odoo.com>\n"
 "Language-Team: French <https://translate.odoo.com/projects/odoo-19/"
 "hr_payroll_expense/fr/>\n"
 "Language: fr\n"
@@ -22,7 +23,7 @@ msgstr ""
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : ((n != 0 && n % "
 "1000000 == 0) ? 1 : 2);\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 5.17\n"
 
 #. module: hr_payroll_expense
 #: model_terms:ir.ui.view,arch_db:hr_payroll_expense.view_account_payment_register_form_inherit_hr_payroll_expense
@@ -32,11 +33,15 @@ msgid ""
 "payslip. Make sure this payment is intended.\n"
 "                        </span>"
 msgstr ""
+"<span class=\"fw-bold\">\n"
+"                            Les dépenses seront automatiquement remboursées "
+"sur une fiche de paie. Assurez-vous que ce paiement est prévu.\n"
+"                        </span>"
 
 #. module: hr_payroll_expense
 #: model_terms:ir.ui.view,arch_db:hr_payroll_expense.hr_expense_view_form_inherit_payroll
 msgid "<span class=\"o_stat_text\">Payslip</span>"
-msgstr ""
+msgstr "<span class=\"o_stat_text\">Fiche de paie</span>"
 
 #. module: hr_payroll_expense
 #: model:ir.model.fields,field_description:hr_payroll_expense.field_account_move__display_name
@@ -45,24 +50,25 @@ msgstr ""
 #: model:ir.model.fields,field_description:hr_payroll_expense.field_hr_payroll_structure__display_name
 #: model:ir.model.fields,field_description:hr_payroll_expense.field_hr_payslip__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Nom d'affichage"
 
 #. module: hr_payroll_expense
 #: model:ir.model,name:hr_payroll_expense.model_hr_expense
 msgid "Expense"
-msgstr ""
+msgstr "Dépense"
 
 #. module: hr_payroll_expense
 #. odoo-python
 #: code:addons/hr_payroll_expense/models/hr_expense.py:0
 msgid "Expense (\"%(name)s\") was removed from the next payslip."
 msgstr ""
+"La dépense (\"%(name)s\") a été supprimée de la prochaine fiche de paie."
 
 #. module: hr_payroll_expense
 #. odoo-python
 #: code:addons/hr_payroll_expense/models/hr_expense.py:0
 msgid "Expense (\"%(name)s\") will be added to the next payslip."
-msgstr ""
+msgstr "La dépense (\"%(name)s\") sera ajoutée à la prochaine fiche de paie."
 
 #. module: hr_payroll_expense
 #. odoo-python
@@ -73,12 +79,16 @@ msgid ""
 "Please create one salary rule with the \"%(code)s\" code on the relevant "
 "salary structures."
 msgstr ""
+"La règle de remboursement des dépenses doit être configurée pour ajouter les "
+"frais aux fiches de paie.\n"
+"Veuillez créer une règle salariale avec le code \"%(code)s\" sur les "
+"structures salariales concernées."
 
 #. module: hr_payroll_expense
 #. odoo-python
 #: code:addons/hr_payroll_expense/models/hr_payslip.py:0
 msgid "Expense rules"
-msgstr ""
+msgstr "Règles de frais"
 
 #. module: hr_payroll_expense
 #: model:hr.payslip.input.type,name:hr_payroll_expense.expense_other_input
@@ -106,7 +116,7 @@ msgstr "Dépenses à rembouser à l'employé."
 #. odoo-python
 #: code:addons/hr_payroll_expense/models/hr_expense.py:0
 msgid "Go to salary rules"
-msgstr ""
+msgstr "Aller aux règles salariales"
 
 #. module: hr_payroll_expense
 #: model:ir.model.fields,field_description:hr_payroll_expense.field_account_move__id
@@ -115,23 +125,23 @@ msgstr ""
 #: model:ir.model.fields,field_description:hr_payroll_expense.field_hr_payroll_structure__id
 #: model:ir.model.fields,field_description:hr_payroll_expense.field_hr_payslip__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: hr_payroll_expense
 #: model:ir.model.fields,field_description:hr_payroll_expense.field_account_payment_register__is_already_paid_through_a_payslip
 msgid "Is Already Paid Through A Payslip"
-msgstr ""
+msgstr "Est déjà payé via une fiche de paie"
 
 #. module: hr_payroll_expense
 #: model:ir.model,name:hr_payroll_expense.model_account_move
 msgid "Journal Entry"
-msgstr ""
+msgstr "Pièce comptable"
 
 #. module: hr_payroll_expense
 #. odoo-python
 #: code:addons/hr_payroll_expense/models/hr_payslip.py:0
 msgid "No debit account for EXPENSES rules"
-msgstr ""
+msgstr "Aucun compte de débit pour règles de FRAIS"
 
 #. module: hr_payroll_expense
 #. odoo-python
@@ -141,12 +151,15 @@ msgid ""
 "add a payable debit account to be able to create an accounting entry for the "
 "expenses linked to this payslip."
 msgstr ""
+"Aucun compte de débit trouvé dans la règle salariale '%(rule_name)s' de la "
+"fiche de paie. Veuillez ajouter un compte de débit payable pour pouvoir "
+"créer une écriture comptable pour les dépenses liées à cette fiche de paie."
 
 #. module: hr_payroll_expense
 #. odoo-python
 #: code:addons/hr_payroll_expense/models/hr_payslip.py:0
 msgid "No rule to handle expenses"
-msgstr ""
+msgstr "Aucune règle pour traiter les frais"
 
 #. module: hr_payroll_expense
 #. odoo-python
@@ -155,11 +168,13 @@ msgid ""
 "Only approved and posted expenses that were paid by an employee can be "
 "reimbursed in a payslip."
 msgstr ""
+"Seules les dépenses approuvées et comptabilisées, qui ont été payées par un "
+"employé, peuvent être remboursées sur une fiche de paie."
 
 #. module: hr_payroll_expense
 #: model:ir.model,name:hr_payroll_expense.model_account_payment_register
 msgid "Pay"
-msgstr ""
+msgstr "Payer"
 
 #. module: hr_payroll_expense
 #: model:ir.model,name:hr_payroll_expense.model_hr_payslip
@@ -187,7 +202,7 @@ msgstr "Dépenses remboursées"
 #. module: hr_payroll_expense
 #: model_terms:ir.ui.view,arch_db:hr_payroll_expense.hr_expense_view_form_inherit_payroll
 msgid "Remove from Payslip"
-msgstr ""
+msgstr "Supprimer de la fiche de paie"
 
 #. module: hr_payroll_expense
 #: model:ir.actions.server,name:hr_payroll_expense.hr_expense_add_to_payslip_action_server
@@ -199,12 +214,12 @@ msgstr "Rapporter dans la prochaine fiche de paie"
 #. odoo-python
 #: code:addons/hr_payroll_expense/models/hr_payslip.py:0
 msgid "Rules"
-msgstr ""
+msgstr "Règles"
 
 #. module: hr_payroll_expense
 #: model:ir.model,name:hr_payroll_expense.model_hr_payroll_structure
 msgid "Salary Structure"
-msgstr ""
+msgstr "Structure salariale"
 
 #. module: hr_payroll_expense
 #. odoo-python
@@ -213,12 +228,14 @@ msgid ""
 "The '%(account_name)s' account for the salary rule '%(rule_name)s' must be "
 "of type 'Payable'."
 msgstr ""
+"Le compte '%(account_name)s' pour la règle salariale '%(rule_name)s' doit "
+"être de type \" Payable \"."
 
 #. module: hr_payroll_expense
 #. odoo-python
 #: code:addons/hr_payroll_expense/models/hr_expense.py:0
 msgid "There are no valid expenses selected."
-msgstr ""
+msgstr "Aucune dépense valide sélectionnée."
 
 #. module: hr_payroll_expense
 #. odoo-python
@@ -228,12 +245,16 @@ msgid ""
 "validated.\n"
 "Expenses can only be removed from draft or canceled payslips."
 msgstr ""
+"Vous ne pouvez pas supprimer une dépense d'une fiche de paie déjà validée.\n"
+"Les dépenses peuvent uniquement être supprimées sur des fiches de paie "
+"provisoires ou annulées."
 
 #. module: hr_payroll_expense
 #. odoo-python
 #: code:addons/hr_payroll_expense/models/hr_expense.py:0
 msgid "You do not have permission to add this expense to a payslip."
 msgstr ""
+"Vous n'avez pas la permission d'ajouter cette dépense à une fiche de paie."
 
 #. module: hr_payroll_expense
 #. odoo-python
@@ -242,12 +263,14 @@ msgid ""
 "You don't have the access rights to link an expense to a payslip. You need "
 "to be a payroll officer to do that."
 msgstr ""
+"Vous n'avez pas les droits d'accès pour lier une dépense à une fiche de "
+"paie. Pour ce faire, vous devez être un gestionnaire payroll."
 
 #. module: hr_payroll_expense
 #. odoo-python
 #: code:addons/hr_payroll_expense/models/account_move.py:0
 msgid "You don't have the access rights to post an invoice."
-msgstr ""
+msgstr "Vous n'avez pas les droits suffisants pour comptabiliser une facture."
 
 #~ msgid "Expense Report"
 #~ msgstr "Rapport de notes de frais"

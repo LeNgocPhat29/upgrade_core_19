@@ -9,13 +9,18 @@ import mimetypes
 
 from odoo import http, tools, Command, _, fields
 from odoo.http import request, content_disposition
-from odoo.tools import consteq, format_date, posix_to_ldml
+from odoo.tools import consteq, format_date, posix_to_ldml, email_normalize
 from odoo.tools.pdf import PdfFileWriter, PdfFileReader
 from odoo.tools.misc import babel_locale_parse
 from odoo.addons.iap.tools import iap_tools
 from odoo.exceptions import UserError
+from odoo.tools.constants import PREFETCH_MAX
 
 _logger = logging.getLogger()
+
+# Sign values longer than this are rendered once in a pool and referenced by index. It sits
+# between text values (a few dozen chars) and signature/initials data URIs (several KB each).
+SIGN_VALUE_POOL_MIN_LENGTH = 1024
 
 
 class Sign(http.Controller):
@@ -77,10 +82,29 @@ class Sign(http.Controller):
 
         item_values = {}
         frame_values = {}
+        # Signatures and initials are stored as one data URI per sign item, so the same image is
+        # repeated on every page. Long values are rendered once in a pool and referenced by index.
+        value_pool = {}
+        item_value_refs = {}
+        frame_value_refs = {}
+
+        def pooled(val):
+            """ Return (inline value, pool reference); only one of them is set. """
+            if val and len(val) > SIGN_VALUE_POOL_MIN_LENGTH:
+                return None, str(value_pool.setdefault(val, len(value_pool)))
+            return val, None
+
         sr_values = http.request.env['sign.request.item.value'].sudo().search([('sign_request_id', '=', sign_request.id), '|', ('sign_request_item_id', '=', current_request_item.id), ('sign_request_item_id.state', '=', 'completed')])
-        for value in sr_values:
-            item_values[value.sign_item_id.id] = value.value
-            frame_values[value.sign_item_id.id] = value.frame_value
+        for values_batch in tools.split_every(PREFETCH_MAX, sr_values.ids, sr_values.browse):
+            values_batch.fetch(['sign_item_id', 'value', 'frame_value'])
+            for value in values_batch:
+                item_id = value.sign_item_id.id
+                # Convert False to an empty string to avoid omitting the data-value attribute.
+                # Both dicts are assigned so that the last value of a sign item wins, as before.
+                item_values[item_id], item_value_refs[item_id] = pooled('' if value.value is False else value.value)
+                frame_values[item_id], frame_value_refs[item_id] = pooled(value.frame_value)
+            # drop the per-record copies, only the pooled strings are kept
+            values_batch.invalidate_recordset(['value', 'frame_value'])
 
         if sign_request.state != 'shared':
             request.env['sign.log'].sudo().create({
@@ -89,12 +113,13 @@ class Sign(http.Controller):
                 'action': 'open',
             })
 
-        lang_code = sign_request.communication_company_id.partner_id.lang
+        lang_code = (sign_request.communication_company_id or sign_request.create_uid.company_id).partner_id.lang
         lang = request.env['res.lang']._lang_get(lang_code)
         locale = babel_locale_parse(lang_code)
         date_format = ""
         if lang:
             date_format = posix_to_ldml(lang.date_format, locale=locale)
+        portal = post.get('portal')
 
         result['rendering_context'] = {
             'sign_request': sign_request,
@@ -106,17 +131,20 @@ class Sign(http.Controller):
             'sign_items': sign_request.template_id.sign_item_ids,
             'item_values': item_values,
             'frame_values': frame_values,
+            'value_pool': list(value_pool),
+            'item_value_refs': item_value_refs,
+            'frame_value_refs': frame_value_refs,
             'frame_hash': current_request_item.frame_hash if current_request_item else '',
             'role': current_request_item.role_id.id if current_request_item else 0,
             'role_name': current_request_item.role_id.name if current_request_item else '',
             'readonly': not (current_request_item and current_request_item.state == 'sent' and sign_request.state in ['sent', 'shared']),
             'sign_item_types': sign_item_types,
             'sign_item_select_options': sign_request.template_id.sign_item_ids.mapped('option_ids'),
-            'portal': post.get('portal'),
+            'portal': portal,
             'company_id': (sign_request.communication_company_id or sign_request.create_uid.company_id).id,
             'today_formatted_date': format_date(http.request.env, fields.Date.today(), lang_code=lang_code),
             'date_format': date_format.lower(),
-            'show_thank_you_dialog': bool(sign_request.completed_document_attachment_ids),
+            'show_thank_you_dialog': bool(sign_request.completed_document_attachment_ids) and not portal,
         }
         return result
 
@@ -164,6 +192,18 @@ class Sign(http.Controller):
         res = self.get_document_qweb_context(sign_request_id, token, **post)
         if res.get('error'):
             return request.render(res['template']) if res.get('template') else request.not_found()
+
+        user = request.env.user
+        current_request_item = res['rendering_context']['current_request_item']
+        if user.has_group('sign.group_sign_user') and current_request_item and current_request_item.state == 'completed':
+            sign_request = res['rendering_context']['sign_request']
+            return request.redirect('/odoo/sign.request/%s/action-sign.Document?id=%s&token=%s&name=%s&state=%s' % (
+                sign_request_id,
+                sign_request_id,
+                token,
+                sign_request.reference,
+                sign_request.state
+            ))
 
         return http.request.render('sign.doc_sign', res.get('rendering_context'))
 
@@ -240,14 +280,14 @@ class Sign(http.Controller):
         Returns:
             http.Response: Response containing the document data or a ZIP file, or a 404 response if not found.
         """
+        template_documents_ids = sign_request.template_document_ids
         if sign_document_id:
-            document_id = request.env['sign.document'].sudo().browse(sign_document_id)
+            document_id = template_documents_ids.filtered(lambda d: d.id == sign_document_id)
             if not document_id:
                 return request.not_found()
             attachment_data = document_id.attachment_id.datas
             return self._create_document_response(sign_request, attachment_data, document_name=document_id.name)
 
-        template_documents_ids = sign_request.template_document_ids
         if len(template_documents_ids) == 1:
             attachment_data = template_documents_ids[0].attachment_id.datas
             return self._create_document_response(sign_request, attachment_data, document_name=template_documents_ids[0].name)
@@ -329,13 +369,7 @@ class Sign(http.Controller):
             subject = subject[:-4]
         if not doc_name.endswith('.pdf'):
             doc_name += '.pdf'
-        download_name = f'{subject}/{doc_name}'
-        counter = 1
-        while download_name in existing_document_names:
-            name, ext = download_name.rsplit('.', 1)
-            download_name = f'{name} ({counter}).{ext}'
-            counter += 1
-        existing_document_names.add(download_name)
+        download_name = f'{subject}_{sign_request.id}/{doc_name}'
         return download_name
 
     def _create_document_response(self, sign_request, attachment_data, document_name=None):
@@ -493,7 +527,16 @@ class Sign(http.Controller):
         if not sign_request or len(sign_request.request_item_ids) != 1 or sign_request.request_item_ids.partner_id:
             return False
 
-        partner = self.env['mail.thread'].sudo()._partner_find_from_emails_single([mail], no_create=False)
+        normalize_email = email_normalize(mail)
+        partner = self.env['mail.thread'].sudo()._partner_find_from_emails_single(
+            [mail],
+            additional_values={
+                normalize_email: {
+                    'name': name,
+                }
+            },
+            no_create=False
+        )
 
         new_sign_request_sudo = sign_request.with_user(sign_request.create_uid).with_context(no_sign_mail=True).sudo().copy({
             'reference': sign_request.reference.replace('-%s' % _("Shared"), ''),
@@ -558,17 +601,22 @@ class Sign(http.Controller):
         if not request_item_sudo or request_item_sudo.sign_request_id.validity and request_item_sudo.sign_request_id.validity < fields.Date.today():
             return {'success': False}
 
-        result = {'success': True}
+        sign_request = request_item_sudo.sign_request_id
+        company = sign_request.communication_company_id or sign_request.create_uid.company_id
+        result = {'success': True, 'company_country_code': company.country_id.code}
         if request_item_sudo.role_id.auth_method:
             result = self._validate_auth_method(request_item_sudo, sms_token=sms_token, **kwargs)
+            result['company_country_code'] = company.country_id.code
             if not result.get('success'):
                 return result
 
         sign_user = request.env['res.users'].sudo().search([('partner_id', '=', request_item_sudo.partner_id.id)], limit=1)
         if sign_user:
             # sign as a known user
-            request_item_sudo = request_item_sudo.with_user(sign_user).sudo()
-
+            context = {}
+            if request.env.user != sign_user and not request.env.user._is_public():
+                context.update(logged_user_id=request.env.user.id)
+            request_item_sudo = request_item_sudo.with_context(context).with_user(sign_user).sudo()
         request_item_sudo.sign(signature, **kwargs)
         return result
 
@@ -676,15 +724,17 @@ class Sign(http.Controller):
         """
         sign_request = request.env['sign.request'].browse(request_id).sudo()
         sign_item = request.env['sign.request.item'].browse(sign_item_id).sudo()
-        if not sign_request.exists() or not consteq(sign_request.access_token, token) or not sign_item.exists():
+        if not sign_request.exists() or not sign_item.exists() or not consteq(sign_item.access_token, token) or not sign_item.signer_email:
             return []
         uid = sign_request.create_uid.id
         items = request.env['sign.request.item'].sudo().search_read(
             domain=[
-                ('signer_email', '=', sign_item.signer_email),
+                ('signer_email', '!=', False),
+                ('partner_id', '=', sign_item.partner_id.id),
                 ('state', '=', 'sent'),
                 ('sign_request_id.state', '=', 'sent'),
-                ('id', '!=', sign_item.id)
+                ('id', '!=', sign_item.id),
+                ('is_mail_sent', '=', True),
             ],
             fields=['access_token', 'sign_request_id', 'create_uid', 'create_date'],
             order='create_date DESC',
@@ -697,8 +747,8 @@ class Sign(http.Controller):
             'token': item['access_token'],
             'requestId': item['sign_request_id'][0],
             'name': item['sign_request_id'][1],
-            'userId': item['create_uid'][0],
-            'user': item['create_uid'][1],
+            'userId': item['create_uid'][0] if item['create_uid'] else False,
+            'user': item['create_uid'][1] if item['create_uid'] else False,
             'date': item['create_date'].date(),
         } for item in items]
 

@@ -113,6 +113,25 @@ class TestProjectMailFeatures(TestProjectCommon, MailCommon):
                 elif key == 'user':
                     self.assertTrue(has_button_access)
 
+    def test_task_message_post_portal_author(self):
+        """ A portal user posting on a task of a portal-visible project must
+        not raise an AccessError when followers are notified by email. """
+        self.project_followers.privacy_visibility = 'portal'
+        self.test_task.message_subscribe(
+            partner_ids=(self.user_portal.partner_id + self.user_projectuser.partner_id).ids,
+        )
+
+        with self.mock_mail_gateway():
+            message = self.test_task.with_user(self.user_portal).message_post(
+                body='Portal comment',
+                message_type='comment',
+                subtype_xmlid='mail.mt_comment',
+            )
+            self.flush_tracking()
+
+        self.assertEqual(message.author_id, self.user_portal.partner_id)
+        self.assertSentEmail(message.author_id, [self.user_projectuser.partner_id])
+
     def test_task_creation_no_stage(self):
         """ Test receiving email in a project without stage, should create task as intended """
         internal_followers = self.user_projectuser.partner_id + self.user_projectmanager.partner_id
@@ -702,3 +721,25 @@ Content-Type: text/html;
         task = self.env['project.task'].browse(task_id)
         self.assertEqual(task.name, "In a cage")
         self.assertEqual(task.project_id, self.project_pigs)
+
+    def test_task_access_action(self):
+        """ Test that the access action link is correctly generated for portal users """
+        project_portal = self.env['project.project'].create({
+            'name': 'Portal Project',
+            'privacy_visibility': 'portal',
+        })
+        task_portal = self.env['project.task'].create({
+            'name': 'Test Task Portal',
+            'project_id': project_portal.id,
+        })
+
+        # Portal User + Project Sharing -> Project Sharing Link
+        project_portal.message_subscribe(partner_ids=self.user_portal.partner_id.ids)
+        project_portal._add_collaborators(self.user_portal.partner_id)
+        action = task_portal.with_user(self.user_portal)._get_access_action()
+        self.assertEqual(action['type'], 'ir.actions.act_url')
+        self.assertIn(
+            f'/my/projects/{project_portal.id}/project_sharing/{task_portal.id}',
+            action['url'],
+            "Portal user with edit access should get a link to project sharing",
+        )

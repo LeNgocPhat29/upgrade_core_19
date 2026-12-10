@@ -5,7 +5,9 @@ from collections import defaultdict
 from dateutil.relativedelta import relativedelta
 
 from odoo import Command, _, api, fields, models
-from odoo.tools import float_is_zero, format_date
+from odoo.fields import Domain
+from odoo.tools import float_is_zero, float_round, format_date
+from odoo.tools.sql import column_exists, create_column
 
 from .sale_order import SUBSCRIPTION_CLOSED_STATE
 
@@ -63,12 +65,16 @@ class SaleOrderLine(models.Model):
             currency_id = line.order_id.currency_id or self.env.company.currency_id
             next_invoice_date = line.order_id.next_invoice_date
             last_invoiced_date = line.last_invoiced_date
-            if not line.order_id.is_subscription or not line.recurring_invoice:
+            if (not line.order_id.is_subscription and line.order_id.subscription_state != '7_upsell') or not line.recurring_invoice:
                 continue
             # Subscriptions and upsells
             recurring_free = currency_id.compare_amounts(line.order_id.recurring_monthly, 0) < 1
-            if recurring_free:
-                # free subscription lines are never to invoice whatever the dates
+            closed_prepaid = (line.invoice_status == 'to invoice'
+                              and line.order_id.subscription_state in SUBSCRIPTION_CLOSED_STATE
+                              and not line._is_postpaid_line())
+            if recurring_free or closed_prepaid:
+                # free subscription lines are never to invoice whatever the dates.
+                # The subscription will no longer generate future bills, but pending postpaid charges may still be due
                 line.invoice_status = 'no'
                 continue
             to_invoice_check = next_invoice_date and line.state == 'sale' and next_invoice_date >= today
@@ -79,7 +85,7 @@ class SaleOrderLine(models.Model):
                 future_line = line.order_id.start_date and line.order_id.start_date > today or (currency_id.is_zero(line.price_subtotal))
                 if future_line:
                     line.invoice_status = 'no'
-                elif last_invoiced_date and last_invoiced_date <= today and next_invoice_date:
+                elif last_invoiced_date and next_invoice_date and next_invoice_date > today:
                     line.invoice_status = 'invoiced'
 
     @api.depends(
@@ -95,6 +101,7 @@ class SaleOrderLine(models.Model):
         """
         other_lines = self.env['sale.order.line']
         line_per_so = defaultdict(lambda: self.env['sale.order.line'])
+        discount_precision = self.env['decimal.precision'].precision_get('Discount')
         for line in self:
             if not line.recurring_invoice:
                 # normal sale line are handled by super if they are not belonging to closed subscription
@@ -122,9 +129,10 @@ class SaleOrderLine(models.Model):
                     # E.G. base price is 200€, parent line has a 10% discount and upsell has a 25% discount.
                     # We want to apply a final price equal to 200 * 0.75 (prorata) * 0.9 (discount) = 135 or 200*0,675
                     # We need 32.5 in the discount
-                    line.discount = (1 - ratio * (1 - line.parent_line_id.discount / 100)) * 100
+                    discount = (1 - ratio * (1 - line.parent_line_id.discount / 100)) * 100
                 else:
-                    line.discount = (1 - ratio) * 100
+                    discount = (1 - ratio) * 100
+                line.discount = float_round(discount, precision_digits=discount_precision)
         return super(SaleOrderLine, other_lines)._compute_discount()
 
     @api.depends('order_id.plan_id')
@@ -171,11 +179,17 @@ class SaleOrderLine(models.Model):
 
             is_order_active = (
                 order.subscription_state in ('3_progress', '4_paused')
+                and order.next_invoice_date
                 and (not order.end_date or order.next_invoice_date < order.end_date)
             )
             if line.recurring_invoice and is_order_active and not float_is_zero(line.price_subtotal, precision_rounding=line.currency_id.rounding):
                 recurring_monthly_tax_incl = line.recurring_monthly / line.price_subtotal * line.price_total
                 line.amount_to_invoice = recurring_monthly_tax_incl
+
+    def _auto_init(self):
+        if not column_exists(self.env.cr, 'sale_order_line', 'last_invoiced_date'):
+            create_column(self.env.cr, 'sale_order_line', 'last_invoiced_date', 'date')
+        return super()._auto_init()
 
     @api.depends('invoice_lines.deferred_end_date', 'invoice_lines.move_id.state', 'invoice_lines.subscription_id')
     def _compute_last_invoiced_date(self):
@@ -211,7 +225,7 @@ class SaleOrderLine(models.Model):
 
     def _get_invoice_lines(self):
         self.ensure_one()
-        if not self.recurring_invoice or (self.recurring_invoice and not self.order_id.plan_id):
+        if self._is_not_recurring_invoice():
             return super()._get_invoice_lines()
         else:
             last_invoice_date = self.order_id.last_invoice_date or self.order_id.start_date
@@ -229,7 +243,7 @@ class SaleOrderLine(models.Model):
             # trivial case where the values are known. Taking care of it here to allow overrides
             return last_invoiced_date, next_invoice_date
         deferred_start_date = self.last_invoiced_date and self.last_invoiced_date + relativedelta(days=1) or self.order_id.start_date
-        if self._is_postpaid_line():
+        if deferred_start_date and self._is_postpaid_line():
             deferred_end_date = deferred_start_date + self.order_id.plan_id.billing_period - relativedelta(days=1)
         else:
             # We invoice in the future. Regular line are based on next invoice date value to be resilient
@@ -285,14 +299,20 @@ class SaleOrderLine(models.Model):
 
     @api.depends('recurring_invoice', 'invoice_lines', 'invoice_lines.deferred_start_date', 'invoice_lines.deferred_end_date')
     def _compute_qty_invoiced(self):
+        super()._compute_qty_invoiced()
+
+    def _prepare_qty_invoiced(self):
+        subscription_invoiced_qties = defaultdict(float)
         other_lines = self.env['sale.order.line']
         subscription_qty_invoiced = self._get_subscription_qty_invoiced()
         for line in self:
-            if not line.recurring_invoice or (line.recurring_invoice and not line.order_id.plan_id):
+            if line._is_not_recurring_invoice():
                 other_lines |= line
                 continue
-            line.qty_invoiced = subscription_qty_invoiced.get(line.id, 0.0)
-        super(SaleOrderLine, other_lines)._compute_qty_invoiced()
+            subscription_invoiced_qties[line] = subscription_qty_invoiced.get(line.id, 0.0)
+        invoiced_qties = super(SaleOrderLine, other_lines)._prepare_qty_invoiced()
+        invoiced_qties.update(subscription_invoiced_qties)
+        return invoiced_qties
 
     @api.depends('recurring_invoice', 'price_subtotal')
     def _compute_recurring_monthly(self):
@@ -326,8 +346,13 @@ class SaleOrderLine(models.Model):
                     ) and l.id in parent_line_ids.ids
                 )
                 if matching_line_ids:
-                    line.parent_line_id = matching_line_ids._origin[-1]
-                    parent_line_ids -= matching_line_ids._origin[-1]
+                    # Keep the parent the line already has, so recomputing a single line does not move its link.
+                    matching_origin = matching_line_ids._origin
+                    parent = line.parent_line_id._origin
+                    if parent not in matching_origin:
+                        parent = matching_origin[0]
+                    line.parent_line_id = parent
+                    parent_line_ids -= parent
                 else:
                     line.parent_line_id = False
 
@@ -344,6 +369,8 @@ class SaleOrderLine(models.Model):
         start_date = self.order_id.start_date or today
         first_contract_date = self.order_id.first_contract_date or start_date
         is_upsell = self.order_id.subscription_state == '7_upsell'
+        # TODO MASTER: create a parameter
+        force_postpaid_next_invoice = self.env.context.get('force_postpaid_next_invoice')
         if is_upsell:
             # We start at the beginning of the upsell as it's a part of recurrence
             new_period_start = max(start_date, first_contract_date)
@@ -352,7 +379,7 @@ class SaleOrderLine(models.Model):
             # We need to invoice the next period: last_invoice_date will be today once this invoice is created. We use get_timedelta to avoid gaps
             # We always use next_invoice_date as the recurrence are synchronized with the invoicing periods.
             # Next invoice date is required and is equal to start_date at the creation of a subscription
-            if self._is_postpaid_line():
+            if self._is_postpaid_line() and not force_postpaid_next_invoice:
                 # fallback on self.order_id.last_invoice_date to allow invoicing correctly the first period after an upsell.
                 new_period_start = self.last_invoiced_date and self.last_invoiced_date + relativedelta(days=1) or self.order_id.last_invoice_date or start_date
                 theoretical_stop = new_period_start and new_period_start + self.order_id.plan_id.billing_period
@@ -361,22 +388,21 @@ class SaleOrderLine(models.Model):
                 new_period_start = self.order_id.next_invoice_date or max(start_date, first_contract_date)
                 new_period_stop = new_period_start + self.order_id.plan_id.billing_period
 
-        if not self.order_id.plan_id.billing_first_day or self.order_id.plan_id.billing_period_unit == 'week':
-            # Never apply billing_first_day for weekly plan.
-            return new_period_start, new_period_stop - relativedelta(days=1), 1, None
+        # For upsells, new_period_stop is already the parent's next_invoice_date (correct boundary)
+        # Never apply billing_first_day for weekly plan.
+        if is_upsell or not self.order_id.plan_id.billing_first_day or self.order_id.plan_id.billing_period_unit == 'week':
+            return new_period_start, new_period_stop - relativedelta(days=1), 1, (new_period_stop - new_period_start).days
         elif self.order_id.plan_id.billing_period_unit == 'month':
-            reference_date = new_period_stop if new_period_stop >= today else new_period_stop + relativedelta(months=1)
-            next_date_1st = reference_date + relativedelta(day=1)
+            # Align billing to calendar month: increment by `billing_period_value` months, then set day to 1st day of the month
+            next_date_1st = new_period_start + relativedelta(months=self.order_id.plan_id.billing_period_value, day=1)
         elif self.order_id.plan_id.billing_period_unit == 'year':
-            reference_date = new_period_stop if new_period_stop >= today else new_period_stop + relativedelta(years=1)
-            next_date_1st = reference_date + relativedelta(day=1, month=1)
+            # Align billing to calendar year: increment by `billing_period_value` years, then set month and day to January 1.
+            next_date_1st = new_period_start + relativedelta(years=self.order_id.plan_id.billing_period_value, month=1, day=1)
 
         number_of_days = (next_date_1st - new_period_start).days
         ratio = number_of_days / (new_period_stop - new_period_start).days
-
-        if not self.product_id.allow_prorated_price:
+        if self._is_delivery() or not self.product_id.allow_prorated_price:
             ratio = 1
-
         return new_period_start, next_date_1st - relativedelta(days=1), ratio, number_of_days
 
     def _prepare_invoice_line(self, **optional_values):
@@ -405,7 +431,7 @@ class SaleOrderLine(models.Model):
                 duration = _('%s days', number_of_days)
 
             description = res.get('name') or self.name
-            if self.recurring_invoice:
+            if self.recurring_invoice and not self._is_delivery():
                 format_start = format_date(self.env, new_period_start, lang_code=lang_code)
                 format_next = format_date(self.env, new_period_stop, lang_code=lang_code)
                 start_to_next = _("%(start)s to %(next)s", start=format_start, next=format_next)
@@ -422,12 +448,12 @@ class SaleOrderLine(models.Model):
                     qty_to_invoice = 0
             else:
                 # upsell
-                qty_to_invoice = self.qty_to_invoice
+                qty_to_invoice = self.qty_to_invoice if not self.is_downpayment else 1.0
             res.update({
                 'name': description,
                 'quantity': qty_to_invoice,
-                'deferred_start_date': new_period_start,
-                'deferred_end_date': new_period_stop,
+                'deferred_start_date': new_period_start if self.recurring_invoice else False,
+                'deferred_end_date': new_period_stop if self.recurring_invoice else False,
                 'subscription_id': parent_order_id,
             })
         elif self.order_id.is_subscription and not res.get('subscription_id'):
@@ -451,7 +477,6 @@ class SaleOrderLine(models.Model):
     def _reset_subscription_quantity_post_invoice(self):
         """ Update the Delivered quantity value of recurring line according to the periods
         """
-        # arj todo: reset only timesheet things. So reset nothing in standard but override in sale-subscription_timesheet (to be recreated...)
         return
 
     def _get_recurring_invoiceable_condition(self, automatic_invoice, date_from):
@@ -565,7 +590,11 @@ class SaleOrderLine(models.Model):
             })]
 
     def _need_renew_discount_domain(self):
-        return [('recurring_invoice', '=', True), ('product_id.allow_prorated_price', '=', True)]
+        domain = [('recurring_invoice', '=', True), ('product_id.allow_prorated_price', '=', True)]
+        if 'is_delivery' in self:
+            # excluding delivery products when the delivery module is installed
+            domain = Domain.AND([domain, [(('is_delivery', '=', False))]])
+        return domain
 
     def _get_renew_upsell_values(self, subscription_state):
         order_lines = []
@@ -585,15 +614,20 @@ class SaleOrderLine(models.Model):
             partner_lang = line.order_id.partner_id.lang
             line = line.with_context(lang=partner_lang) if partner_lang else line
             product = line.product_id
-            order_lines.append((0, 0, {
+            line_values = {
                 'parent_line_id': line.id,
                 'name': line.name + "(*)" if line in description_needed else line.name,
                 'product_id': product.id,
                 'product_uom_id': line.product_uom_id.id,
                 'product_uom_qty': 0 if subscription_state == '7_upsell' else line.product_uom_qty,
                 'price_unit': line.price_unit,
-                'display_type': line.display_type
-            }))
+                'display_type': line.display_type,
+                'is_optional': line.is_optional,
+            }
+            # If the line product is delivery product, set is_delivery=True to consider it as delivery line
+            if line._is_delivery():
+                line_values.update({'is_delivery': True})
+            order_lines.append((0, 0, line_values))
 
         order_lines = self._filter_non_empty_sections(order_lines)
 
@@ -669,7 +703,7 @@ class SaleOrderLine(models.Model):
     # === PRICE COMPUTING HOOKS === #
 
     def _get_pricelist_price(self):
-        if self.recurring_invoice:
+        if self.recurring_invoice and not self.pricelist_item_id:
             return super()._get_pricelist_price() or self.price_unit
         return super()._get_pricelist_price()
 
@@ -680,6 +714,12 @@ class SaleOrderLine(models.Model):
         return res
 
     # === UTILS === #
+
+    def _is_collapsed(self):
+        if not self:
+            return False
+        self.ensure_one()
+        return self.display_type in ('line_section', 'line_subsection') and self.collapse_composition
 
     def _is_postpaid_line(self):
         self.ensure_one()
@@ -699,6 +739,10 @@ class SaleOrderLine(models.Model):
             else:
                 results.append(False)
         return all(results)
+
+    def _is_not_recurring_invoice(self):
+        self.ensure_one()
+        return not (self.recurring_invoice and self.order_id.plan_id)
 
     def _subscription_is_one_time_sale(self):
         """

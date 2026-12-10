@@ -132,3 +132,34 @@ class TestCFDIPosOrderDocuments(TestMxEdiPosCommon):
             'l10n_mx_edi_cfdi_sat_state': 'cancelled',
             'l10n_mx_edi_cfdi_state': 'global_cancel',
         }])
+
+    def test_global_invoice_create_replacement(self):
+        """ Test the case that global invoice can be cancelled with replacement"""
+        self.env.company.l10n_mx_edi_pac_test_env = False
+        self.env.company.l10n_mx_edi_pac_username = 'test'
+        self.env.company.l10n_mx_edi_pac_password = 'test'
+
+        with freeze_time('2017-01-01'):
+            with self.with_pos_session() as _session:
+                order = self._create_order({
+                    'pos_order_lines_ui_args': [(self.product, 1)],
+                    'payments': [(self.bank_pm1, 1160.0)],
+                    'customer': self.partner_mx,
+                })
+                order.l10n_mx_edi_cfdi_to_public = True
+            with self.with_mocked_pac_sign_success():
+                order._l10n_mx_edi_cfdi_global_invoice_try_send()
+            gi_document = order.l10n_mx_edi_document_ids.filtered(lambda d: d.state == 'ginvoice_sent')
+            with self.with_mocked_pac_sign_success(), self.with_mocked_pac_cancel_success():
+                self.env['l10n_mx_edi.invoice.cancel'] \
+                    .with_context(gi_document.action_request_cancel()['context']) \
+                    .create({'cancellation_reason': '01'}) \
+                    .action_create_replacement_invoice()
+            sent_doc_values = {
+                'pos_order_ids': order.ids,
+                'state': 'ginvoice_sent',
+            }
+            edi_docs = order.l10n_mx_edi_document_ids.sorted()
+            self.assertRecordValues(edi_docs, [sent_doc_values, sent_doc_values])
+            msg = f"The new CFDI replaces the CFDI {edi_docs[1].attachment_uuid}, but the replaced CFDI can't be cancelled yet."
+            self.assertIn(msg, order.message_ids[0].body)

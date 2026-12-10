@@ -29,7 +29,7 @@ class TestHsbcAutoFile(TestL10NHkHrPayrollAccountCommon):
         })
 
         cls.company_bank_account = cls.env['res.partner.bank'].create({
-            'acc_number': "848987654321",
+            'acc_number': "848-987 654321",
             'bank_id': cls.bank_hsbc.id,
             'partner_id': cls.env.company.partner_id.id,
             'company_id': cls.env.company.id,

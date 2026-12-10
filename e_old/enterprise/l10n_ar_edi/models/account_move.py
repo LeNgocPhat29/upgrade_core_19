@@ -5,19 +5,120 @@ from odoo.tools.float_utils import float_repr, float_round
 from odoo.tools import html2plaintext, plaintext2html
 from odoo.tools.sql import column_exists, create_column
 from odoo.tools.float_utils import float_compare
+from odoo.tools.zeep.exceptions import Error as ZeepError, Fault, TransportError, XMLSyntaxError
+from collections import Counter
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from . import afip_errors
 import re
 import logging
 import base64
 import json
 from markupsafe import Markup
-from requests.exceptions import RequestException, Timeout, ConnectionError, HTTPError
+from requests.exceptions import ConnectionError as RequestsConnectionError, ConnectTimeout, RequestException
+from urllib3.exceptions import MaxRetryError, NewConnectionError
 
 
 _logger = logging.getLogger(__name__)
 
 WS_DATE_FORMAT = {'wsfe': '%Y%m%d', 'wsfex': '%Y%m%d', 'wsbfe': '%Y%m%d'}
+ARCA_RECOVERY_TIMEOUT = (5, 10)
+
+
+def _arca_value(value):
+    """ Comparable form of a value sent to ARCA or returned by ARCA, whose types differ: numbers as Decimal, equal
+    whatever their type and number of decimals ('121.00', 121.0, Decimal('121.0')), empty values as '' """
+    if value is None or value is False:
+        return ''
+    try:
+        return Decimal(str(value))
+    except InvalidOperation:
+        return str(value)
+
+
+def _arca_items(array, element, keys):
+    """ Comparable form of an array of items (e.g. VAT rates or invoice lines), whose order does not matter. Both the
+    request and the consulted document wrap the items: ArrayOfAlicIva(AlicIva=[...]) """
+    return Counter(tuple(_arca_value(item[key]) for key in keys) for item in (array and array[element]) or [])
+
+
+# How to find in ARCA a document of an authorization request, and to check it is the same document before taking its CAE
+# * number_refused_codes: what ARCA answers when the number is not the next one to authorize (e.g. already used)
+# * fields, arrays: what ARCA keeps about the document, all must match (but free texts like names and descriptions),
+#   using the same names in the request and the consulted document but for consulted_fields. For the arrays of items
+#   (e.g. VAT rates or invoice lines): the element wrapping the items and the keys of the items to compare
+# * authorized: values of the consulted document when it is authorized
+ARCA_DOCUMENTS = {
+    'wsfe': {
+        'number_refused_codes': {'10016'},
+        'number': 'CbteDesde',
+        'date': 'CbteFch',
+        'fields': [
+            'Concepto', 'DocTipo', 'DocNro', 'CbteFch', 'FchServDesde', 'FchServHasta', 'FchVtoPago', 'MonId',
+            'MonCotiz', 'ImpTotal', 'ImpTotConc', 'ImpNeto', 'ImpOpEx', 'ImpTrib', 'ImpIVA',
+        ],
+        'arrays': {
+            'Iva': ('AlicIva', ['Id', 'BaseImp', 'Importe']),
+            'Tributos': ('Tributo', ['Id', 'BaseImp', 'Importe']),
+            'CbtesAsoc': ('CbteAsoc', ['Tipo', 'PtoVta', 'Nro']),
+        },
+        'consulted_fields': {},
+        'authorized': {'EmisionTipo': 'CAE', 'Resultado': 'A'},
+        'cae': 'CodAutorizacion',
+        'cae_due': 'FchVto',
+    },
+    'wsfex': {
+        'number_refused_codes': {'1535'},
+        'number': 'Cbte_nro',
+        'date': 'Fecha_cbte',
+        'fields': [
+            'Fecha_cbte', 'Tipo_expo', 'Permiso_existente', 'Dst_cmp', 'Cuit_pais_cliente', 'Id_impositivo',
+            'Moneda_Id', 'Moneda_ctz', 'CanMisMonExt', 'Imp_total', 'Incoterms', 'Fecha_pago',
+        ],
+        'arrays': {
+            'Cmps_asoc': ('Cmp_asoc', ['Cbte_tipo', 'Cbte_punto_vta', 'Cbte_nro']),
+            'Items': ('Item', ['Pro_qty', 'Pro_umed', 'Pro_precio_uni', 'Pro_bonificacion', 'Pro_total_item']),
+        },
+        'consulted_fields': {},
+        'authorized': {'Resultado': 'A'},
+        'cae': 'Cae',
+        'cae_due': 'Fch_venc_Cae',
+    },
+    'wsbfe': {
+        'number_refused_codes': {'11', '12'},  # 11 not the next number, 12 number already authorized
+        'number': 'Cbte_nro',
+        'date': 'Fecha_cbte',
+        'fields': [
+            'Tipo_doc', 'Nro_doc', 'CondicionIVAReceptorId', 'Fecha_cbte', 'Fecha_vto_pago', 'Imp_moneda_Id',
+            'Imp_moneda_ctz', 'CanMisMonExt', 'Imp_total', 'Imp_tot_conc', 'Imp_neto', 'Impto_liq', 'Impto_liq_rni',
+            'Imp_op_ex', 'Imp_perc', 'Imp_iibb', 'Imp_perc_mun', 'Imp_internos',
+        ],
+        'arrays': {
+            'CbtesAsoc': ('CbteAsoc', ['Tipo_cbte', 'Punto_vta', 'Cbte_nro']),
+            'Items': ('Item', [
+                'Pro_codigo_ncm', 'Pro_qty', 'Pro_umed', 'Pro_precio_uni', 'Imp_bonif', 'Imp_total', 'Iva_id',
+            ]),
+            'Opcionales': ('Opcional', ['Id', 'Valor']),
+        },
+        'consulted_fields': {'Fecha_cbte': 'Fecha_cbte_orig'},
+        'authorized': {'Resultado': 'A'},
+        'cae': 'Cae',
+        'cae_due': 'Fch_venc_Cae',
+    },
+}
+
+
+def _is_request_sent(error):
+    if isinstance(error, ConnectTimeout):
+        return False
+    # e.g. connection refused, unknown host: requests raises ConnectionError(MaxRetryError(reason=NewConnectionError))
+    if not isinstance(error, RequestsConnectionError) or not error.args or not isinstance(error.args[0], MaxRetryError):
+        return True
+    return not isinstance(error.args[0].reason, NewConnectionError)
+
+
+def _is_number_refused(afip_ws, code):
+    return bool(ARCA_DOCUMENTS[afip_ws]['number_refused_codes'].intersection(str(code).split(';')))
 
 
 class AccountMove(models.Model):
@@ -103,7 +204,9 @@ class AccountMove(models.Model):
                     value = "Yes" if account.currency_id and account.currency_id != move.company_currency_id else "No"
                 move.l10n_ar_payment_foreign_currency = value
 
+    # -------------------------------------------------------------------------
     # Compute methods
+    # -------------------------------------------------------------------------
 
     @api.depends('l10n_ar_afip_result')
     def _compute_show_reset_to_draft_button(self):
@@ -133,7 +236,7 @@ class AccountMove(models.Model):
             data = {
                 'ver': 1,
                 'fecha': str(rec.invoice_date),
-                'cuit': int(rec.company_id.partner_id.l10n_ar_vat),
+                'cuit': int(cuit) if (cuit := rec.company_id.partner_id.l10n_ar_vat).isdigit() else '',
                 'ptoVta': rec.journal_id.l10n_ar_afip_pos_number,
                 'tipoCmp': int(rec.l10n_latam_document_type_id.code),
                 'nroCmp': int(self._l10n_ar_get_document_number_parts(
@@ -150,12 +253,15 @@ class AccountMove(models.Model):
                 nro_doc_rec = int(
                     commercial_partner_id.country_id.l10n_ar_legal_entity_vat
                     if commercial_partner_id.is_company else commercial_partner_id.country_id.l10n_ar_natural_vat)
+                tipo_doc_rec = 80  # Always send CUIT Pais for foreign partners
             else:
                 nro_doc_rec = commercial_partner_id._get_id_number_sanitize() or False
+                tipo_doc_rec = int(rec._get_partner_code_id(commercial_partner_id))
 
-            data.update({'nroDocRec': nro_doc_rec or 0})
-            if commercial_partner_id.l10n_latam_identification_type_id:
-                data.update({'tipoDocRec': int(rec._get_partner_code_id(commercial_partner_id))})
+            data.update({
+                'nroDocRec': nro_doc_rec or 0,
+                'tipoDocRec': tipo_doc_rec
+            })
             # For more info go to https://www.afip.gob.ar/fe/qr/especificaciones.asp
             rec.l10n_ar_afip_qr_code = 'https://www.afip.gob.ar/fe/qr/?p=%s' % base64.b64encode(json.dumps(
                 data).encode()).decode('ascii')
@@ -175,7 +281,10 @@ class AccountMove(models.Model):
         remaining = self - available_to_verify
         remaining.l10n_ar_afip_verification_type = 'not_available'
 
+    # -------------------------------------------------------------------------
     # Buttons
+    # -------------------------------------------------------------------------
+
     def _is_dummy_afip_validation(self):
         self.ensure_one()
         return self.company_id._get_environment_type() == 'testing' and \
@@ -188,7 +297,8 @@ class AccountMove(models.Model):
         sale_ar_invoices = ar_invoices.filtered(lambda x: x.move_type in ['out_invoice', 'out_refund'])
 
         # Verify only Vendor bills (only when verification is configured as 'required')
-        (ar_invoices - sale_ar_invoices)._l10n_ar_check_afip_auth_verify_required()
+        if ar_bills := ar_invoices - sale_ar_invoices:
+            ar_bills._l10n_ar_check_afip_auth_verify_required()
 
         # Send invoices to ARCA and get the return info
         ar_edi_invoices = ar_invoices.filtered(lambda x: x.journal_id.l10n_ar_afip_ws)
@@ -222,7 +332,7 @@ class AccountMove(models.Model):
                     partner_name=error_invoice.partner_id.name, invoice=error_invoice.id)
             else:
                 msg = _('We couldn\'t validate the invoice in ARCA.')
-            msg += _('This is what we get:\n%s\n\nPlease make the required corrections and try again', return_info)
+            msg += _('\n\nThis is what we get:\n%s\n\nPlease make the required corrections and try again', return_info)
 
             # if we've already validate any invoice, we've commit and we want to inform which invoices were validated
             # which one were not and the detail of the error we get. This ins neccesary because is not usual to have a
@@ -246,44 +356,51 @@ class AccountMove(models.Model):
 
         return validated + super(AccountMove, self - ar_edi_invoices)._post(soft=soft)
 
+    def _l10n_ar_edi_get_request_data_verify(self):
+        self.ensure_one()
+
+        if not self.l10n_ar_afip_auth_mode or not self.l10n_ar_afip_auth_code:
+            raise UserError(_('Please set AFIP Authorization Mode and Code to continue!'))
+
+        # get Issuer and Receptor depending on the document type
+        issuer, receptor = (self.commercial_partner_id, self.company_id.partner_id) \
+            if self.move_type in ['in_invoice', 'in_refund'] else (self.company_id.partner_id, self.commercial_partner_id)
+        issuer_vat = issuer.ensure_vat()
+
+        receptor_identification_code = receptor.l10n_latam_identification_type_id.l10n_ar_afip_code or '99'
+        receptor_id_number = (receptor_identification_code and str(receptor._get_id_number_sanitize()))
+
+        if self.l10n_latam_document_type_id.l10n_ar_letter in ['A', 'M'] and receptor_identification_code != '80' or not receptor_id_number:
+            raise UserError(_('For type A and M documents the receiver identification is mandatory and should be VAT'))
+
+        document_parts = self._l10n_ar_get_document_number_parts(self.l10n_latam_document_number, self.l10n_latam_document_type_id.code)
+        if not document_parts['point_of_sale'] or not document_parts['invoice_number']:
+            raise UserError(_('Point of sale and document number are required!'))
+        if not self.l10n_latam_document_type_id.code:
+            raise UserError(_('No document type selected or document type is not available for validation!'))
+        if not self.invoice_date:
+            raise UserError(_('Invoice Date is required!'))
+
+        return {
+            'CbteModo': self.l10n_ar_afip_auth_mode,
+            'CuitEmisor': issuer_vat,
+            'PtoVta': document_parts['point_of_sale'],
+            'CbteTipo': self.l10n_latam_document_type_id.code,
+            'CbteNro': document_parts['invoice_number'],
+            'CbteFch': self.invoice_date.strftime('%Y%m%d'),
+            'ImpTotal': float_repr(self.amount_total, precision_digits=2),
+            'CodAutorizacion': self.l10n_ar_afip_auth_code,
+            'DocTipoReceptor': receptor_identification_code,
+            'DocNroReceptor': receptor_id_number,
+        }
+
     def l10n_ar_verify_on_afip(self):
         """ This method let us to connect to ARCA using WSCDC webservice to verify if a vendor bill is valid on ARCA """
         for inv in self:
-            if not inv.l10n_ar_afip_auth_mode or not inv.l10n_ar_afip_auth_code:
-                raise UserError(_('Please set ARCA Authorization Mode and Code to continue!'))
-
-            # get Issuer and Receptor depending on the document type
-            issuer, receptor = (inv.commercial_partner_id, inv.company_id.partner_id) \
-                if inv.move_type in ['in_invoice', 'in_refund'] else (inv.company_id.partner_id, inv.commercial_partner_id)
-            issuer_vat = issuer.ensure_vat()
-
-            receptor_identification_code = receptor.l10n_latam_identification_type_id.l10n_ar_afip_code or '99'
-            receptor_id_number = (receptor_identification_code and str(receptor._get_id_number_sanitize()))
-
-            if inv.l10n_latam_document_type_id.l10n_ar_letter in ['A', 'M'] and receptor_identification_code != '80' or not receptor_id_number:
-                raise UserError(_('For type A and M documents the receiver identification is mandatory and should be VAT'))
-
-            document_parts = self._l10n_ar_get_document_number_parts(inv.l10n_latam_document_number, inv.l10n_latam_document_type_id.code)
-            if not document_parts['point_of_sale'] or not document_parts['invoice_number']:
-                raise UserError(_('Point of sale and document number are required!'))
-            if not inv.l10n_latam_document_type_id.code:
-                raise UserError(_('No document type selected or document type is not available for validation!'))
-            if not inv.invoice_date:
-                raise UserError(_('Invoice Date is required!'))
-
+            verfiy_request_data = inv._l10n_ar_edi_get_request_data_verify()
             connection = self.company_id._l10n_ar_get_connection('wscdc')
             client, auth = connection._get_client()
-            response = client.service.ComprobanteConstatar(auth, {
-                'CbteModo': inv.l10n_ar_afip_auth_mode,
-                'CuitEmisor': issuer_vat,
-                'PtoVta': document_parts['point_of_sale'],
-                'CbteTipo': inv.l10n_latam_document_type_id.code,
-                'CbteNro': document_parts['invoice_number'],
-                'CbteFch': inv.invoice_date.strftime('%Y%m%d'),
-                'ImpTotal': float_repr(inv.amount_total, precision_digits=2),
-                'CodAutorizacion': inv.l10n_ar_afip_auth_code,
-                'DocTipoReceptor': receptor_identification_code,
-                'DocNroReceptor': receptor_id_number})
+            response = client.service.ComprobanteConstatar(auth, verfiy_request_data)
             inv.write({'l10n_ar_afip_verification_result': response.Resultado})
             if response.Observaciones or response.Errors:
                 inv.message_post(body=_('ARCA authorization verification result: %(observations)s%(errors)s', observations=response.Observaciones, errors=response.Errors))
@@ -323,7 +440,9 @@ class AccountMove(models.Model):
                     arca_date=arca_date,
                 ))
 
+    # -------------------------------------------------------------------------
     # Main methods
+    # -------------------------------------------------------------------------
 
     def _l10n_ar_do_afip_ws_request_cae(self, client, auth, transport):
         """ Submits the invoice information to ARCA and gets a response of ARCA in return.
@@ -345,9 +464,9 @@ class AccountMove(models.Model):
         for inv in self.filtered(lambda x: x.journal_id.l10n_ar_afip_ws and not x.l10n_ar_afip_auth_code):
             afip_ws = inv.journal_id.l10n_ar_afip_ws
             errors = obs = events = ''
-            request_data = False
             return_codes = []
             values = {}
+            lost_answer_error = None
 
             self.l10n_ar_check_rate()
 
@@ -355,110 +474,145 @@ class AccountMove(models.Model):
             if afip_ws == 'wsfe':
                 ws_method = 'FECAESolicitar'
                 request_data = inv.wsfe_get_cae_request(client)
-                self._ws_verify_request_data(client, auth, ws_method, request_data)
-                response = client.service[ws_method](auth, request_data)
-                if response.FeDetResp:
-                    result = response.FeDetResp.FECAEDetResponse[0]
-                    if result.Observaciones:
-                        obs = ''.join(['\n* Code %s: %s' % (ob.Code, ob.Msg) for ob in result.Observaciones.Obs])
-                        return_codes += [str(ob.Code) for ob in result.Observaciones.Obs]
-                    if result.Resultado == 'A':
-                        values = {'l10n_ar_afip_auth_mode': 'CAE',
-                                  'l10n_ar_afip_auth_code': result.CAE and str(result.CAE) or "",
-                                  'l10n_ar_afip_auth_code_due': datetime.strptime(result.CAEFchVto, '%Y%m%d').date(),
-                                  'l10n_ar_afip_result': result.Resultado}
-
-                if response.Events:
-                    events = ''.join(['\n* Code %s: %s' % (evt.Code, evt.Msg) for evt in response.Events.Evt])
-                    return_codes += [str(evt.Code) for evt in response.Events.Evt]
-
-                if response.Errors:
-                    errors = ''.join(['\n* Code %s: %s' % (err.Code, err.Msg) for err in response.Errors.Err])
-                    return_codes += [str(err.Code) for err in response.Errors.Err]
-
-                    # Manage 10016 error origin
-                    if '10016' in return_codes:
-                        try:
-                            client2, _auth2, _transport2 = inv.company_id._l10n_ar_get_connection(inv.journal_id.l10n_ar_afip_ws)._get_client(return_transport=True)
-                            last_number_afip = self.journal_id._l10n_ar_get_afip_last_invoice_number(self.l10n_latam_document_type_id)
-                            response2 = client2.service.FECompConsultar(auth, {
-                                'CbteTipo': self.l10n_latam_document_type_id.code, 'CbteNro': last_number_afip,
-                                'PtoVta': self.journal_id.l10n_ar_afip_pos_number})
-                            odoo_current_invoice_dict = request_data['FeDetReq'][0]['FECAEDetRequest']
-                            odoo_current_invoice_number = odoo_current_invoice_dict['CbteDesde']
-                            # verify if the invoice that is being validated in Odoo has lower date than the last one registered in afip
-                            last_afip_inv_date = response2.ResultGet.CbteFch
-                            odoo_current_invoice_date = odoo_current_invoice_dict['CbteFch']
-                        except (Timeout, ConnectionError, RequestException, HTTPError, KeyError):
-                            return_codes.extend(['10016-1', '10016-2'])
-                        else:
-                            if last_afip_inv_date > odoo_current_invoice_date:
-                                return_codes.remove('10016')
-                                return_codes.append('10016-1')
-                            # verify if the invoice that is being validated in Odoo follows the sequence of the last invoice registered in afip
-                            # if the sequence is reset (number 00000001) then is not necessary to know the last afip number because number 00000000 does
-                            # not exists
-                            elif odoo_current_invoice_number <= last_number_afip and odoo_current_invoice_number != 1:
-                                return_codes.remove('10016')
-                                return_codes.append('10016-2')
-
             elif afip_ws == 'wsfex':
                 ws_method = 'FEXAuthorize'
                 last_id = client.service.FEXGetLast_ID(auth).FEXResultGet.Id
                 request_data = inv.wsfex_get_cae_request(last_id+1, client)
-                self._ws_verify_request_data(client, auth, ws_method, request_data)
-                response = client.service[ws_method](auth, request_data)
-                result = response.FEXResultAuth
-                if response.FEXErr.ErrCode != 0 or response.FEXErr.ErrMsg != 'OK':
-                    errors = '\n* Code %s: %s' % (response.FEXErr.ErrCode, response.FEXErr.ErrMsg)
-                    return_codes += [str(response.FEXErr.ErrCode)]
-                if response.FEXEvents.EventCode != 0 or response.FEXEvents.EventMsg != 'Ok':
-                    events = '\n* Code %s: %s' % (response.FEXEvents.EventCode, response.FEXEvents.EventMsg)
-                    return_codes += [str(response.FEXEvents.EventCode)]
+            elif afip_ws == 'wsbfe':
+                ws_method = 'BFEAuthorize'
+                last_id = client.service.BFEGetLast_ID(auth).BFEResultGet.Id
+                request_data = inv.wsbfe_get_cae_request(last_id + 1, client)
+            self._ws_verify_request_data(client, auth, ws_method, request_data)
 
-                if result:
-                    if result.Motivos_Obs:
-                        obs = '\n* Code ???: %s' % result.Motivos_Obs
-                        return_codes += [result.Motivos_Obs]
+            try:
+                response = client.service[ws_method](auth, request_data)
+            except Fault as fault:
+                # ARCA answered: it refused the request
+                errors = '\n* Code %s: %s' % (fault.code, fault.message)
+            except (RequestException, TransportError, XMLSyntaxError) as error:
+                if _is_request_sent(error):
+                    # we don't know whether ARCA processed the request, flag with `lost_answer_error`
+                    _logger.warning("No answer from ARCA when requesting the CAE of %s: %r", inv.name, error)
+                    lost_answer_error = error
+                else:
+                    errors = self.env._(
+                        "We could not connect to ARCA (%(error)s): the document has not been sent. Please try again later.",
+                        error=error,
+                    )
+            else:
+                if afip_ws == 'wsfe':
+                    if response.FeDetResp:
+                        result = response.FeDetResp.FECAEDetResponse[0]
+                        if result.Observaciones:
+                            obs = ''.join(['\n* Code %s: %s' % (ob.Code, ob.Msg) for ob in result.Observaciones.Obs])
+                            return_codes += [str(ob.Code) for ob in result.Observaciones.Obs]
+                        if result.Resultado == 'A':
+                            values = {'l10n_ar_afip_auth_mode': 'CAE',
+                                      'l10n_ar_afip_auth_code': result.CAE and str(result.CAE) or "",
+                                      'l10n_ar_afip_auth_code_due': datetime.strptime(result.CAEFchVto, '%Y%m%d').date(),
+                                      'l10n_ar_afip_result': result.Resultado}
+
+                    if response.Events:
+                        events = ''.join(['\n* Code %s: %s' % (evt.Code, evt.Msg) for evt in response.Events.Evt])
+                        return_codes += [str(evt.Code) for evt in response.Events.Evt]
+
+                    if response.Errors:
+                        errors = ''.join(['\n* Code %s: %s' % (err.Code, err.Msg) for err in response.Errors.Err])
+                        return_codes += [str(err.Code) for err in response.Errors.Err]
+
+                elif afip_ws == 'wsfex':
+                    result = response.FEXResultAuth
+                    if response.FEXErr.ErrCode != 0 or response.FEXErr.ErrMsg != 'OK':
+                        errors = '\n* Code %s: %s' % (response.FEXErr.ErrCode, response.FEXErr.ErrMsg)
+                        return_codes += [str(response.FEXErr.ErrCode)]
+                    if response.FEXEvents.EventCode != 0 or response.FEXEvents.EventMsg != 'Ok':
+                        events = '\n* Code %s: %s' % (response.FEXEvents.EventCode, response.FEXEvents.EventMsg)
+                        return_codes += [str(response.FEXEvents.EventCode)]
+
+                    if result:
+                        if result.Motivos_Obs:
+                            obs = '\n* Code ???: %s' % result.Motivos_Obs
+                            return_codes += [result.Motivos_Obs]
+                        if result.Reproceso == 'S':
+                            return_codes += ['reprocess']
+                        if result.Resultado != 'A':
+                            if not errors:
+                                return_codes += ['rejected']
+                        else:
+                            values = {'l10n_ar_afip_auth_mode': 'CAE',
+                                      'l10n_ar_afip_auth_code': result.Cae,
+                                      'l10n_ar_afip_auth_code_due': datetime.strptime(result.Fch_venc_Cae, '%Y%m%d').date(),
+                                      'l10n_ar_afip_result': result.Resultado}
+
+                elif afip_ws == 'wsbfe':
+                    result = response.BFEResultAuth
+                    if response.BFEErr.ErrCode != 0 or response.BFEErr.ErrMsg != 'OK':
+                        errors = '\n* Code %s: %s' % (response.BFEErr.ErrCode, response.BFEErr.ErrMsg)
+                        return_codes += [str(response.BFEErr.ErrCode)]
+                    if response.BFEEvents.EventCode != 0 or response.BFEEvents.EventMsg:
+                        events = '\n* Code %s: %s' % (response.BFEEvents.EventCode, response.BFEEvents.EventMsg)
+                    if result.Obs:
+                        obs = result.Obs
+                        return_codes += [result.Obs]
                     if result.Reproceso == 'S':
                         return_codes += ['reprocess']
                     if result.Resultado != 'A':
                         if not errors:
                             return_codes += ['rejected']
                     else:
-                        values = {'l10n_ar_afip_auth_mode': 'CAE',
-                                  'l10n_ar_afip_auth_code': result.Cae,
-                                  'l10n_ar_afip_auth_code_due': datetime.strptime(result.Fch_venc_Cae, '%Y%m%d').date(),
-                                  'l10n_ar_afip_result': result.Resultado}
+                        values = {'l10n_ar_afip_auth_code': result.Cae,
+                                  'l10n_ar_afip_auth_mode': 'CAE',
+                                  'l10n_ar_afip_result': result.Resultado if not obs else 'O',
+                                  'l10n_ar_afip_auth_code_due': datetime.strptime(result.Fch_venc_Cae, '%Y%m%d').date()}
 
-            elif afip_ws == 'wsbfe':
-                ws_method = 'BFEAuthorize'
-                last_id = client.service.BFEGetLast_ID(auth).BFEResultGet.Id
-                request_data = inv.wsbfe_get_cae_request(last_id + 1, client)
-                self._ws_verify_request_data(client, auth, ws_method, request_data)
-                response = client.service[ws_method](auth, request_data)
-                result = response.BFEResultAuth
-                if response.BFEErr.ErrCode != 0 or response.BFEErr.ErrMsg != 'OK':
-                    errors = '\n* Code %s: %s' % (response.BFEErr.ErrCode, response.BFEErr.ErrMsg)
-                    return_codes += [str(response.BFEErr.ErrCode)]
-                if response.BFEEvents.EventCode != 0 or response.BFEEvents.EventMsg:
-                    events = '\n* Code %s: %s' % (response.BFEEvents.EventCode, response.BFEEvents.EventMsg)
-                if result.Obs:
-                    obs = result.Obs
-                    return_codes += [result.Obs]
-                if result.Reproceso == 'S':
-                    return_codes += ['reprocess']
-                if result.Resultado != 'A':
-                    if not errors:
-                        return_codes += ['rejected']
+            # Snapshot the exchange of the main call: the recovery requests below go through the same transport
+            xml_request, xml_response = transport.xml_request, transport.xml_response
+
+            # ARCA refuses the number when it is not the next one to authorize, most likely because ARCA authorized it
+            # during a previous attempt whose answer has been lost
+            number_refused = not values and any(_is_number_refused(afip_ws, code) for code in return_codes)
+            if lost_answer_error or number_refused:
+                with transport.settings(timeout=ARCA_RECOVERY_TIMEOUT):
+                    recovery = inv._l10n_ar_recover_cae(client, auth, request_data)
+                if recovery['state'] == 'authorized':
+                    _logger.info("The CAE of %s has been recovered from ARCA", inv.name)
+                    values = recovery['values']
+                    obs = recovery['message']
+                    errors = ''
+                    return_codes = recovery['return_codes']
+                    # The XML fields keep the exchange of the authorization request, log where the CAE comes from
+                    inv.message_post(body=self.env._(
+                        "The CAE %(cae)s has been recovered from ARCA: this number was already authorized there with the"
+                        " same data.",
+                        cae=values['l10n_ar_afip_auth_code'],
+                    ))
                 else:
-                    values = {'l10n_ar_afip_auth_code': result.Cae,
-                              'l10n_ar_afip_auth_mode': 'CAE',
-                              'l10n_ar_afip_result': result.Resultado if not obs else 'O',
-                              'l10n_ar_afip_auth_code_due': datetime.strptime(result.Fch_venc_Cae, '%Y%m%d').date()}
+                    if lost_answer_error:
+                        errors = self.env._("We did not get an answer from ARCA (%(error)s).", error=lost_answer_error)
+                        if recovery['state'] == 'unknown':
+                            errors += ' ' + self.env._("We could not check whether the document has been authorized.")
+                        elif recovery['state'] == 'not_authorized':
+                            errors += ' ' + (
+                                self.env._("ARCA cannot authorize the document as it is.") if recovery['return_codes']
+                                else self.env._("The document is not authorized in ARCA so far.")
+                            )
+                        if not recovery['return_codes']:
+                            # Even when the number is not authorized yet, ARCA may still be processing our request
+                            errors += ' ' + self.env._(
+                                "Please send this document again, without changing it and before any other document of"
+                                " the same type: Odoo will recover its authorization if ARCA authorized it in the meantime."
+                            )
+                    elif recovery['state'] == 'unknown':
+                        # We could not find out why ARCA refused the number: give all the possible reasons
+                        return_codes += ['date_before_last', 'number_mismatch']
+                    if recovery['message']:
+                        errors += '\n' + recovery['message']
+                    if recovery['return_codes']:
+                        return_codes = [code for code in return_codes if not _is_number_refused(afip_ws, code)]
+                        return_codes += recovery['return_codes']
+
             return_info = inv._prepare_return_msg(afip_ws, errors, obs, events, return_codes)
             afip_result = values.get('l10n_ar_afip_result')
-            xml_response, xml_request = transport.xml_response, transport.xml_request
             if afip_result not in ['A', 'O']:
                 if not self.env.context.get('l10n_ar_invoice_skip_commit'):
                     self.env.cr.rollback()
@@ -476,13 +630,148 @@ class AccountMove(models.Model):
             if return_info:
                 inv.message_post(body=Markup('<p><b>%s%s</b></p>') % (_('ARCA Messages'), plaintext2html(return_info, 'em')))
 
+    def _l10n_ar_recover_cae(self, client, auth, request_data):
+        """ Check in ARCA whether the document number of the given authorization request has already been authorized.
+        Different recovering cases:
+            * 'authorized': ARCA authorized this number with the **same data**, values has the CAE fields to write
+            * 'conflict': ARCA authorized this number with **other data**, message details the differences
+            * 'not_authorized': ARCA did not authorize this number, return_codes may explain why it is refused
+            * 'unknown': we could not get or read the information from ARCA, message has the reason
+        """
+        self.ensure_one()
+        res = {'state': 'unknown', 'message': '', 'return_codes': []}
+        journal = self.journal_id
+        afip_ws = journal.l10n_ar_afip_ws
+        document_spec = ARCA_DOCUMENTS[afip_ws]
+        # WSFE can authorize several documents at once, we send one
+        sent = request_data['FeDetReq'][0]['FECAEDetRequest'] if afip_ws == 'wsfe' else request_data
+        number = sent[document_spec['number']]
+
+        document = None
+        try:
+            last_number, errors = journal._l10n_ar_get_arca_last_number(client, auth, self.l10n_latam_document_type_id)
+            # Consult the document with our number if ARCA already has it, else the last one to compare the dates
+            consult_number = min(number, last_number)
+            if not errors and consult_number:
+                document, errors = journal._l10n_ar_consult_arca_document(
+                    client, auth, self.l10n_latam_document_type_id, consult_number)
+        except (RequestException, ZeepError) as error:
+            _logger.warning("Could not check in ARCA whether %s has been authorized: %r", self.name, error)
+            res['message'] = repr(error)
+            return res
+        if errors:
+            res['message'] = '; '.join('%s: %s' % error for error in errors)
+            return res
+
+        try:
+            return self._l10n_ar_check_arca_document(sent, number, last_number, document)
+        except (AttributeError, KeyError, TypeError, ValueError) as error:
+            # The answer of ARCA is not the expected one (e.g. missing element or empty value): we cannot tell
+            _logger.warning("Could not read the document of %s consulted in ARCA: %r", self.name, error, exc_info=True)
+            res['message'] = repr(error)
+            return res
+
+    def _l10n_ar_check_arca_document(self, sent, number, last_number, document):
+        """ Find out whether the document of an authorization request is the one authorized in ARCA with its number
+        :param sent: the document of the authorization request
+        :param number: the number of the document of the authorization request
+        :param last_number: the last number authorized in ARCA
+        :param document: the document consulted in ARCA: the one with our number if ARCA authorized it, else the last
+            authorized one (None if there is none)
+        :return: the recovery result, see _l10n_ar_recover_cae
+        """
+        self.ensure_one()
+        res = {'state': 'unknown', 'message': '', 'return_codes': []}
+        afip_ws = self.journal_id.l10n_ar_afip_ws
+        document_spec = ARCA_DOCUMENTS[afip_ws]
+        if number > last_number:
+            res['state'] = 'not_authorized'
+            date_field = document_spec['date']
+            if document and document[document_spec['consulted_fields'].get(date_field, date_field)] > sent[date_field]:
+                res['return_codes'] = ['date_before_last']
+            elif number > last_number + 1:
+                res['return_codes'] = ['number_mismatch']
+                res['message'] = self.env._(
+                    "The last number authorized in ARCA is %(last_number)s, there are missing numbers before %(number)s.",
+                    last_number=last_number, number=number)
+            return res
+
+        differences = [
+            (field, expected, document[field])
+            for field, expected in document_spec['authorized'].items()
+            if document[field] != expected
+        ] + self._l10n_ar_get_arca_document_differences(sent, document)
+        if differences:
+            res['state'] = 'conflict'
+            res['return_codes'] = ['number_mismatch']
+            res['message'] = self.env._(
+                "The number %(number)s is already authorized in ARCA (CAE %(cae)s) for another document:%(differences)s",
+                number=number, cae=document[document_spec['cae']],
+                differences=''.join('\n* %s: %s (Odoo) / %s (ARCA)' % difference for difference in differences))
+            return res
+
+        # The observations of ARCA on the document, as in the answer to the authorization request
+        if afip_ws == 'wsfe':
+            observations = document.Observaciones.Obs if document.Observaciones else []
+            obs = ''.join('\n* Code %s: %s' % (ob.Code, ob.Msg) for ob in observations)
+            obs_codes = [str(ob.Code) for ob in observations]
+        elif afip_ws == 'wsfex':
+            obs = document.Motivos_Obs and '\n* Code ???: %s' % document.Motivos_Obs
+            obs_codes = [document.Motivos_Obs] if document.Motivos_Obs else []
+        else:
+            obs = document.Obs
+            obs_codes = [document.Obs] if document.Obs else []
+        res.update({
+            'state': 'authorized',
+            'values': {
+                'l10n_ar_afip_auth_mode': 'CAE',
+                'l10n_ar_afip_auth_code': str(document[document_spec['cae']]),
+                'l10n_ar_afip_auth_code_due': datetime.strptime(document[document_spec['cae_due']], '%Y%m%d').date(),
+                'l10n_ar_afip_result': 'O' if afip_ws == 'wsbfe' and obs else 'A',
+            },
+            'message': obs or '',
+            'return_codes': obs_codes,
+        })
+        return res
+
+    def _l10n_ar_get_arca_document_differences(self, sent, document):
+        """ Compare the document of an authorization request with a document consulted in ARCA. Everything ARCA keeps
+        about the document must match before taking its CAE (see ARCA_DOCUMENTS).
+        :return: list of (field, Odoo value, ARCA value)
+        """
+        document_spec = ARCA_DOCUMENTS[self.journal_id.l10n_ar_afip_ws]
+
+        def consulted(field):
+            return document[document_spec['consulted_fields'].get(field, field)]
+
+        def items_repr(items):
+            return '; '.join(sorted(' / '.join(map(str, item)) for item in items.elements())) or '-'
+
+        # What is not sent is not compared: ARCA uses its default value (e.g. its own rate when MonCotiz is not sent,
+        # WSFE 10241)
+        differences = []
+        for field in document_spec['fields']:
+            if field in sent:
+                odoo_value, arca_value = _arca_value(sent[field]), _arca_value(consulted(field))
+                if odoo_value != arca_value:
+                    differences.append((field, str(odoo_value) or '-', str(arca_value) or '-'))
+        for field, (element, keys) in document_spec['arrays'].items():
+            if field in sent:
+                odoo_items = _arca_items(sent[field], element, keys)
+                arca_items = _arca_items(consulted(field), element, keys)
+                if odoo_items != arca_items:
+                    differences.append((field, items_repr(odoo_items), items_repr(arca_items)))
+        return differences
+
+    # -------------------------------------------------------------------------
     # Helpers
+    # -------------------------------------------------------------------------
 
     def _dummy_afip_validation(self):
         """ Only when we want to skip ARCA validation in testing environment. Fill the ARCA fields with dummy values in
         order to continue with the invoice validation without passing to ARCA validations
         """
-        self.write({'l10n_ar_afip_auth_mode': 'CAE',
+        self.sudo().write({'l10n_ar_afip_auth_mode': 'CAE',
                     'l10n_ar_afip_auth_code': '68448767638166',
                     'l10n_ar_afip_auth_code_due': self.invoice_date,
                     'l10n_ar_afip_result': ''})
@@ -556,20 +845,32 @@ class AccountMove(models.Model):
         else:
             return self.browse()
 
-    def _get_tributes(self):
+    def _get_tributes(self, base_lines=None):
         """ Applies on wsfe web service """
         res = []
-        not_vat_taxes = self.line_ids.filtered(lambda x: x.tax_line_id and x.tax_line_id.tax_group_id.l10n_ar_tribute_afip_code)
-        for tribute in not_vat_taxes:
-            base_imp = sum(self.invoice_line_ids.filtered(lambda x: x.tax_ids.filtered(
-                lambda y: y.tax_group_id.l10n_ar_tribute_afip_code == tribute.tax_line_id.tax_group_id.l10n_ar_tribute_afip_code)).mapped(
-                    'price_subtotal'))
-            res.append({'Id': tribute.tax_line_id.tax_group_id.l10n_ar_tribute_afip_code,
-                        'Alic': 0,
-                        'Desc': tribute.tax_line_id.tax_group_id.name,
-                        'BaseImp': float_repr(base_imp, precision_digits=2),
-                        'Importe': float_repr(abs(tribute.amount_currency), precision_digits=2)})
-        return res if res else None
+        base_lines = base_lines or []
+
+        def tax_grouping_by_tribute_afip_code(_arg_base_line, arg_tax_data):
+            arg_tax_data = arg_tax_data or {'tax': self.env['account.tax']}
+            return {
+                'tribute_afip_code': arg_tax_data['tax'].tax_group_id.l10n_ar_tribute_afip_code,
+                'group_name': arg_tax_data['tax'].tax_group_id.name,
+            }
+
+        base_lines_aggregated_values = self.env['account.tax']._aggregate_base_lines_tax_details(base_lines, tax_grouping_by_tribute_afip_code)
+        aggregated_tax_details = self.env['account.tax']._aggregate_base_lines_aggregated_values(base_lines_aggregated_values)
+
+        for grouping_key, values in aggregated_tax_details.items():
+            if grouping_key['tribute_afip_code']:
+                res.append({
+                    'Id': grouping_key['tribute_afip_code'],
+                    'Alic': 0,
+                    'Desc': grouping_key['group_name'],
+                    'BaseImp': float_round(values['base_amount_currency'], precision_digits=2),
+                    'Importe': float_round(values['tax_amount_currency'], precision_digits=2),
+                })
+
+        return res
 
     def _get_related_invoice_data(self):
         """ Applies on wsfe and wsfex web services """
@@ -605,61 +906,70 @@ class AccountMove(models.Model):
 
         return res
 
-    def _get_line_details(self):
+    def _get_line_details(self, base_lines=None):
         """ Used only in wsbfe and wsfex """
         self.ensure_one()
         details = []
         afip_ws = self.journal_id.l10n_ar_afip_ws
-        for line in self.invoice_line_ids.filtered(lambda x: x.display_type not in ('line_section', 'line_subsection', 'line_note')):
+        uom_precision_digits = min(self.env['decimal.precision'].precision_get('Product Unit'), 6)
+        price_precision_digits = min(self.env['decimal.precision'].precision_get('Product Price'), 3)
+
+        for base_line in base_lines:
+            line = base_line['record']
 
             # Unit of measure of the product if it sale in a unit of measures different from has been purchase
             if not line.product_uom_id.l10n_ar_afip_code:
                 raise UserError(_('No ARCA code in %s UOM', line.product_uom_id.name))
 
-            Pro_umed = line.product_uom_id.l10n_ar_afip_code
+            product_afip_code = line.product_uom_id.l10n_ar_afip_code
+            unit_price_truncated_amount = float_repr(line.price_unit, precision_digits=price_precision_digits)
             values = {
                 'Pro_ds': line.name,
-                'Pro_qty': line.quantity,
-                'Pro_umed': Pro_umed,
-                'Pro_precio_uni': line.price_unit,
+                'Pro_qty': float_repr(base_line['quantity'], precision_digits=uom_precision_digits),
+                'Pro_umed': product_afip_code,
+                'Pro_precio_uni': unit_price_truncated_amount,
             }
 
-            # We compute bonus by substracting theoretical minus amount
-            bonus = line.discount and \
-                float_repr(line.price_unit * line.quantity - line.price_subtotal, precision_digits=2) or 0.0
-
+            # We compute bonus by subtracting theoretical minus amount
+            bonus_amount = (
+                    base_line['discount'] and
+                    (float(unit_price_truncated_amount) * base_line['quantity'] - base_line['tax_details']['raw_total_excluded_currency']) or
+                    0.0
+            )
             if afip_ws == 'wsbfe':
                 if not line.product_id.uom_id.l10n_ar_afip_code:
                     raise UserError(_('No ARCA code in %s UOM', line.product_id.uom_id.name))
 
                 vat_tax = line.tax_ids.filtered(lambda x: x.tax_group_id.l10n_ar_vat_afip_code)
-                vat_taxes_amounts = vat_tax.compute_all(
-                    line.price_unit, self.currency_id, line.quantity, product=line.product_id, partner=self.partner_id,
-                )
 
                 line.product_id.product_tmpl_id._check_l10n_ar_ncm_code()
-                values.update({'Pro_codigo_ncm': line.product_id.l10n_ar_ncm_code or '',
-                               'Imp_bonif': bonus,
-                               'Iva_id': vat_tax.tax_group_id.l10n_ar_vat_afip_code,
-                               'Imp_total': vat_taxes_amounts['total_included']})
+                values.update({
+                    'Pro_codigo_ncm': line.product_id.l10n_ar_ncm_code or '',
+                    'Imp_bonif': float_repr(bonus_amount, precision_digits=2),
+                    'Iva_id': vat_tax.tax_group_id.l10n_ar_vat_afip_code,
+                    'Imp_total': float_repr(base_line['tax_details']['total_included_currency'], precision_digits=2),
+                })
             elif afip_ws == 'wsfex':
-                if Pro_umed != ['97', '99', '00']:
+                if product_afip_code not in ('97', '99', '00'):
                     if line._get_downpayment_lines():
-                        Pro_umed = '97'
+                        product_afip_code = '97'
                     elif line.price_unit < 0:
-                        Pro_umed = '99'
-                if Pro_umed in ['97', '99', '00']:
-                    values = {
-                        'Pro_ds': line.name,
-                        'Pro_umed': Pro_umed,
-                        'Pro_total_item': line.price_unit,
-                        'Pro_qty': 0,
-                        'Pro_precio_uni': 0,
-                        'Pro_bonificacion': 0,
-                    }
-                values.update({'Pro_codigo': line.product_id.default_code or '',
-                               'Pro_total_item': float_repr(line.price_subtotal, precision_digits=2),
-                               'Pro_bonificacion': bonus})
+                        product_afip_code = '99'
+
+                if product_afip_code in ('97', '99', '00'):
+                    values.update({
+                        'Pro_qty': '0.00',
+                        'Pro_precio_uni': '0.00',
+                    })
+
+                values.update({
+                    'Pro_codigo': line.product_id.default_code or '',
+                    'Pro_total_item': float_repr(
+                        base_line['tax_details']['total_excluded_currency'] + base_line['tax_details']['delta_total_excluded_currency'],
+                        precision_digits=2,
+                    ),
+                    'Pro_bonificacion': float_repr(bonus_amount, precision_digits=2),
+                })
             details.append(values)
 
         return details
@@ -684,10 +994,9 @@ class AccountMove(models.Model):
         ARCA it_Sigd identification type (Sin Categoria / Venta Global)
         """
         partner_id_code = partner.l10n_latam_identification_type_id.l10n_ar_afip_code
-        if partner_id_code:
-            return partner_id_code
         final_consumer = self.env.ref('l10n_ar.res_CF')
-        if partner.l10n_ar_afip_responsibility_type_id == final_consumer:
+        partner_number = partner._get_id_number_sanitize()
+        if partner.l10n_ar_afip_responsibility_type_id == final_consumer and not partner_number:
             return '99'
         return partner_id_code
 
@@ -721,26 +1030,40 @@ class AccountMove(models.Model):
         except Exception as error:
             raise UserError(repr(error))
 
+    def _l10n_ar_check_final_consumer_doc_type(self, vat):
+        self.ensure_one()
+        partner = self.commercial_partner_id
+        if (
+            partner.country_id.code == 'AR'
+            and partner.l10n_ar_afip_responsibility_type_id == self.env.ref('l10n_ar.res_CF')
+            and not str(vat).isdigit()
+        ):
+            raise UserError(_(
+                'For Argentinean contacts with AFIP Responsibility Type "Consumidor Final", the identification type must be DNI or CUIL/CUIT.'
+            ))
+
+    # -------------------------------------------------------------------------
     # Prepare Request Data for webservices
+    # -------------------------------------------------------------------------
 
     def wsfe_get_cae_request(self, client=None):
         self.ensure_one()
+        base_lines, _tax_lines = self._get_rounded_base_and_tax_lines()
         partner_id_code = self._get_partner_code_id(self.commercial_partner_id)
-        invoice_number = self._l10n_ar_get_document_number_parts(
-            self.l10n_latam_document_number, self.l10n_latam_document_type_id.code)['invoice_number']
-        amounts = self._l10n_ar_get_amounts()
+        invoice_number = self._l10n_ar_get_document_number_parts(self.l10n_latam_document_number, self.l10n_latam_document_type_id.code)['invoice_number']
+        amounts = self._l10n_ar_get_amounts(base_lines=base_lines)
         due_payment_date = self._due_payment_date()
         service_start, service_end = self._service_dates()
 
         related_invoices = self._get_related_invoice_data()
-        vat_items = self._get_vat()
+        vat_items = self._get_vat(base_lines=base_lines)
         for item in vat_items:
             if 'BaseImp' in item and 'Importe' in item:
                 item['BaseImp'] = float_repr(item['BaseImp'], precision_digits=2)
                 item['Importe'] = float_repr(item['Importe'], precision_digits=2)
         vat = partner_id_code and self.commercial_partner_id._get_id_number_sanitize()
 
-        tributes = self._get_tributes()
+        tributes = self._get_tributes(base_lines=base_lines)
         optionals = self._get_optionals_data()
 
         ArrayOfAlicIva = client.get_type('ns0:ArrayOfAlicIva')
@@ -752,6 +1075,8 @@ class AccountMove(models.Model):
             self.commercial_partner_id.l10n_ar_afip_responsibility_type_id == self.env.ref('l10n_ar.res_EXT') or
                 self.commercial_partner_id.country_id.code not in ['AR', False]):
             vat = self.get_vat_country()
+
+        self._l10n_ar_check_final_consumer_doc_type(vat)
 
         res = {
             'Concepto': int(self.l10n_ar_afip_concept),
@@ -779,7 +1104,8 @@ class AccountMove(models.Model):
             'Tributos': ArrayOfTributo(tributes) if tributes else None,
             'Opcionales': ArrayOfOpcional(optionals) if optionals else None,
             'CondicionIVAReceptorId': self.partner_id.l10n_ar_afip_responsibility_type_id.code,
-            'Compradores': None}
+            'Compradores': None,
+        }
 
         if res.get('MonId') != 'PES':  # WSFE 10241
             # if currency date in future then do not send MonCotiz
@@ -789,9 +1115,12 @@ class AccountMove(models.Model):
 
         return {
             'FeCabReq': {
-                'CantReg': 1, 'PtoVta': self.journal_id.l10n_ar_afip_pos_number,
-                'CbteTipo': self.l10n_latam_document_type_id.code},
-            'FeDetReq': [{'FECAEDetRequest': res}]}
+                'CantReg': 1,
+                'PtoVta': self.journal_id.l10n_ar_afip_pos_number,
+                'CbteTipo': self.l10n_latam_document_type_id.code,
+            },
+            'FeDetReq': [{'FECAEDetRequest': res}],
+        }
 
     def get_vat_country(self):
         """ CUIT PAIS: Is default VAT(CUIT) that ARCA define per country to identify a foreign country partner, We have
@@ -820,40 +1149,46 @@ class AccountMove(models.Model):
             raise RedirectWarning(msg, self.env.ref('l10n_ar_edi.action_help_afip').id, _('Go to ARCA page'))
 
         related_invoices = self._get_related_invoice_data()
+        base_lines, _tax_lines = self._get_rounded_base_and_tax_lines()
 
         ArrayOfItem = client.get_type('ns0:ArrayOfItem')
         ArrayOfCmp_asoc = client.get_type('ns0:ArrayOfCmp_asoc')
 
-        res = {'Id': last_id,
-               'Fecha_cbte': self.invoice_date.strftime(WS_DATE_FORMAT['wsfex']),
-               'Cbte_Tipo': self.l10n_latam_document_type_id.code,
-               'Punto_vta': self.journal_id.l10n_ar_afip_pos_number,
-               'Cbte_nro': self._l10n_ar_get_document_number_parts(
-                   self.l10n_latam_document_number, self.l10n_latam_document_type_id.code)['invoice_number'],
-               'Tipo_expo': int(self.l10n_ar_afip_concept),
-               'permisos': None,
-               'Dst_cmp': self.commercial_partner_id.country_id.l10n_ar_afip_code,
-               'Cliente': self.commercial_partner_id.name,
-               'Domicilio_cliente': " - ".join([
-                   self.commercial_partner_id.name or '', self.commercial_partner_id.street or '',
-                   self.commercial_partner_id.street2 or '', self.commercial_partner_id.zip or '', self.commercial_partner_id.city or '']),
-               'Id_impositivo': self.commercial_partner_id.vat or "",
-               'Cuit_pais_cliente': self.get_vat_country(),
-               'Moneda_Id': self.currency_id.l10n_ar_afip_code,
-               'Moneda_ctz': float_repr(1 / self.invoice_currency_rate, precision_digits=6),
-               'Obs_comerciales': self.invoice_payment_term_id.name if self.invoice_payment_term_id else None,
-               'Imp_total': float_repr(self.amount_total, precision_digits=2),
-               'Obs': html2plaintext(self.narration),
-               'Forma_pago': self.invoice_payment_term_id.name if self.invoice_payment_term_id else None,
-               'Idioma_cbte': 1,  # invoice language: spanish / español
-               'Incoterms': self.invoice_incoterm_id.code if self.invoice_incoterm_id else None,
-               # incoterms_ds only admit max 20 characters admite
-               'Incoterms_Ds': self.invoice_incoterm_id.name[:20] if self.invoice_incoterm_id and self.invoice_incoterm_id.name else None,
-               # Is required only when afip concept = 1 (Products/Exportation) and if doc code = 19, for all the rest we
-               # pass empty string. At the moment we do not have feature to manage permission Id or send 'S'
-               'Permiso_existente': "N" if int(self.l10n_latam_document_type_id.code) == 19 and int(self.l10n_ar_afip_concept) == 1 else "",
-               'Items': ArrayOfItem(self._get_line_details()),
-               'Cmps_asoc': ArrayOfCmp_asoc([related_invoices]) if related_invoices else None}
+        res = {
+            'Id': last_id,
+            'Fecha_cbte': self.invoice_date.strftime(WS_DATE_FORMAT['wsfex']),
+            'Cbte_Tipo': self.l10n_latam_document_type_id.code,
+            'Punto_vta': self.journal_id.l10n_ar_afip_pos_number,
+            'Cbte_nro': self._l10n_ar_get_document_number_parts(self.l10n_latam_document_number, self.l10n_latam_document_type_id.code)['invoice_number'],
+            'Tipo_expo': int(self.l10n_ar_afip_concept),
+            'permisos': None,
+            'Dst_cmp': self.commercial_partner_id.country_id.l10n_ar_afip_code,
+            'Cliente': self.commercial_partner_id.name,
+            'Domicilio_cliente': " - ".join([
+                self.commercial_partner_id.name or '',
+                self.commercial_partner_id.street or '',
+                self.commercial_partner_id.street2 or '',
+                self.commercial_partner_id.zip or '',
+                self.commercial_partner_id.city or '',
+            ]),
+            'Id_impositivo': self.commercial_partner_id.vat or "",
+            'Cuit_pais_cliente': self.get_vat_country(),
+            'Moneda_Id': self.currency_id.l10n_ar_afip_code,
+            'Moneda_ctz': float_repr(1 / self.invoice_currency_rate, precision_digits=6),
+            'Obs_comerciales': self.invoice_payment_term_id.name if self.invoice_payment_term_id else None,
+            'Imp_total': float_repr(self.amount_total, precision_digits=2),
+            'Obs': html2plaintext(self.narration),
+            'Forma_pago': self.invoice_payment_term_id.name if self.invoice_payment_term_id else None,
+            'Idioma_cbte': 1,  # invoice language: spanish / español
+            'Incoterms': self.invoice_incoterm_id.code if self.invoice_incoterm_id else None,
+            # incoterms_ds only admit max 20 characters admite
+            'Incoterms_Ds': self.invoice_incoterm_id.name[:20] if self.invoice_incoterm_id and self.invoice_incoterm_id.name else None,
+            # Is required only when afip concept = 1 (Products/Exportation) and if doc code = 19, for all the rest we
+            # pass empty string. At the moment we do not have feature to manage permission Id or send 'S'
+            'Permiso_existente': "N" if int(self.l10n_latam_document_type_id.code) == 19 and int(self.l10n_ar_afip_concept) == 1 else "",
+            'Items': ArrayOfItem(self._get_line_details(base_lines=base_lines)),
+            'Cmps_asoc': ArrayOfCmp_asoc([related_invoices]) if related_invoices else None,
+        }
 
         # 1671 Report fecha_pago with format YYYMMDD
         # 1672 Is required only doc_type 19. concept (2,4)
@@ -870,35 +1205,38 @@ class AccountMove(models.Model):
 
     def wsbfe_get_cae_request(self, last_id, client=None):
         partner_id_code = self._get_partner_code_id(self.commercial_partner_id)
-        amounts = self._l10n_ar_get_amounts()
+        base_lines, _tax_lines = self._get_rounded_base_and_tax_lines()
+        amounts = self._l10n_ar_get_amounts(base_lines=base_lines)
         related_invoices = self._get_related_invoice_data()
         ArrayOfItem = client.get_type('ns0:ArrayOfItem')
         ArrayOfCbteAsoc = client.get_type('ns0:ArrayOfCbteAsoc')
         vat = partner_id_code and self.commercial_partner_id._get_id_number_sanitize()
-        res = {'Id': last_id,
-               'Tipo_doc': int(partner_id_code) or 0,
-               'Nro_doc': vat and int(vat) or 0,
-               'Zona': 1,  # National (the only one returned by ARCA)
-               'Tipo_cbte': int(self.l10n_latam_document_type_id.code),
-               'Punto_vta': int(self.journal_id.l10n_ar_afip_pos_number),
-               'Cbte_nro': self._l10n_ar_get_document_number_parts(
-                   self.l10n_latam_document_number, self.l10n_latam_document_type_id.code)['invoice_number'],
-               'Imp_total': float_round(self.amount_total, precision_digits=2),
-               'Imp_tot_conc': float_round(amounts['vat_untaxed_base_amount'], precision_digits=2),  # Not Taxed VAT
-               'Imp_neto': float_round(amounts['vat_taxable_amount'], precision_digits=2),
-               'Impto_liq': amounts['vat_amount'],
-               'Impto_liq_rni': 0.0,  # "no categorizado / responsable no inscripto " figure is not used anymore
-               'Imp_op_ex': float_round(amounts['vat_exempt_base_amount'], precision_digits=2),
-               'Imp_perc': amounts['vat_perc_amount'] + amounts['profits_perc_amount'] + amounts['other_perc_amount'],
-               'Imp_iibb': amounts['iibb_perc_amount'],
-               'Imp_perc_mun': amounts['mun_perc_amount'],
-               'Imp_internos': amounts['intern_tax_amount'] + amounts['other_taxes_amount'],
-               'Imp_moneda_Id': self.currency_id.l10n_ar_afip_code,
-               'Imp_moneda_ctz': float_repr(1 / self.invoice_currency_rate, precision_digits=6),
-               'Fecha_cbte': self.invoice_date.strftime(WS_DATE_FORMAT['wsbfe']),
-               'CbtesAsoc': ArrayOfCbteAsoc([related_invoices]) if related_invoices else None,
-               'CondicionIVAReceptorId': int(self.partner_id.l10n_ar_afip_responsibility_type_id.code),
-               'Items': ArrayOfItem(self._get_line_details())}
+        self._l10n_ar_check_final_consumer_doc_type(vat)
+        res = {
+            'Id': last_id,
+            'Tipo_doc': int(partner_id_code) or 0,
+            'Nro_doc': vat and int(vat) or 0,
+            'Zona': 1,  # National (the only one returned by ARCA)
+            'Tipo_cbte': int(self.l10n_latam_document_type_id.code),
+            'Punto_vta': int(self.journal_id.l10n_ar_afip_pos_number),
+            'Cbte_nro': self._l10n_ar_get_document_number_parts(self.l10n_latam_document_number, self.l10n_latam_document_type_id.code)['invoice_number'],
+            'Imp_total': float_repr(self.amount_total, precision_digits=2),
+            'Imp_tot_conc': float_repr(amounts['vat_untaxed_base_amount'], precision_digits=2),  # Not Taxed VAT
+            'Imp_neto': float_repr(amounts['vat_taxable_amount'], precision_digits=2),
+            'Impto_liq': float_repr(amounts['vat_amount'], precision_digits=2),
+            'Impto_liq_rni': float_repr(0.0, precision_digits=2),  # "no categorizado / responsable no inscripto " figure is not used anymore
+            'Imp_op_ex': float_repr(amounts['vat_exempt_base_amount'], precision_digits=2),
+            'Imp_perc': float_repr(amounts['vat_perc_amount'] + amounts['profits_perc_amount'] + amounts['other_perc_amount'], precision_digits=2),
+            'Imp_iibb': float_repr(amounts['iibb_perc_amount'], precision_digits=2),
+            'Imp_perc_mun': float_repr(amounts['mun_perc_amount'], precision_digits=2),
+            'Imp_internos': float_repr(amounts['intern_tax_amount'] + amounts['other_taxes_amount'], precision_digits=2),
+            'Imp_moneda_Id': self.currency_id.l10n_ar_afip_code,
+            'Imp_moneda_ctz': float_repr(1 / self.invoice_currency_rate, precision_digits=6),
+            'Fecha_cbte': self.invoice_date.strftime(WS_DATE_FORMAT['wsbfe']),
+            'CbtesAsoc': ArrayOfCbteAsoc([related_invoices]) if related_invoices else None,
+            'CondicionIVAReceptorId': int(self.partner_id.l10n_ar_afip_responsibility_type_id.code),
+            'Items': ArrayOfItem(self._get_line_details(base_lines=base_lines)),
+        }
         if self.l10n_latam_document_type_id.code in ['201', '206']:  # WS4900
             res.update({'Fecha_vto_pago': self._due_payment_date().strftime(WS_DATE_FORMAT['wsbfe'])})
 

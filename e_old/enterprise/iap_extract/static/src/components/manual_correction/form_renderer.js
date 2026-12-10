@@ -63,9 +63,9 @@ export const ExtractMixinFormRenderer = (T) => class extends T {
         });
 
         useExternalListener(window, "focusin", (event) => {
-            const fieldWidget = event.target.closest(".o_field_widget,.o_field_cell");
+            const fieldWidget = event.target.closest(".o_field_widget[name],.o_field_cell");
             if (fieldWidget){
-                this.onFocusFieldWidget(fieldWidget);
+                this.onFocusFieldWidget(fieldWidget, event.target);
             }
         });
 
@@ -291,6 +291,9 @@ export const ExtractMixinFormRenderer = (T) => class extends T {
     }
 
     getBoxType(fullFieldName) {
+        if (!fullFieldName) {
+            return false;
+        }
         let modelFieldType;
         if (fullFieldName.includes('.')) {
             const [parentField, fieldName] = fullFieldName.split('.');
@@ -334,16 +337,22 @@ export const ExtractMixinFormRenderer = (T) => class extends T {
         return newFieldValue;
     }
 
-    async getNewRecordValues(record, line, field) {
+    async getNewRecordValues(record, line, field, boxType) {
         const value = await this.handleFieldChanged(
             record.fields[field],
-            this.getValueFromBoxes(line.boxes, this.activeBoxType),
+            this.getValueFromBoxes(line.boxes, boxType),
         );
         return { [field]: value };
     }
 
-    getFullFieldName(fieldEl) {
+    getFullFieldName(fieldEl, target) {
         let fullFieldName = fieldEl.getAttribute('name');
+        if (fieldEl.classList.contains("o_field_daterange")) {
+            const selectedDateRangeField = target.getAttribute("data-field");
+            if (selectedDateRangeField) {
+                fullFieldName = selectedDateRangeField;
+            }
+        }
 
         const parentField = fieldEl.parentElement.closest('.o_field_widget');
         if (parentField) {
@@ -375,7 +384,7 @@ export const ExtractMixinFormRenderer = (T) => class extends T {
             newValue = registry.category("parsers").get("date")(newValue.split(' ')[0]);
         }
         else if (type === 'number') {
-            newValue = registry.category("parsers").get("float")(newValue.split(' ')[0]);
+            newValue = Number(newValue);
         }
         return newValue;
     }
@@ -458,8 +467,8 @@ export const ExtractMixinFormRenderer = (T) => class extends T {
      * Called when a field widget gains focus.
      * It serves as the entry point to render the boxes of the focused field.
      */
-    onFocusFieldWidget(fieldWidget) {
-        const fullFieldName = this.getFullFieldName(fieldWidget);
+    onFocusFieldWidget(fieldWidget, target) {
+        const fullFieldName = this.getFullFieldName(fieldWidget, target);
         const fieldType = this.getBoxType(fullFieldName);
         if (!fieldType) {
             this.resetActiveField();
@@ -549,6 +558,7 @@ export const ExtractMixinFormRenderer = (T) => class extends T {
                 });
 
                 const existingLines = this.x2ManyLines[parentField].filter((x2ManyLine) => x2ManyLine.line.page === pageNumber);
+                existingLines.sort((a, b) => a.line.minY - b.line.minY);
                 let i = 0;
                 const updates = {};
                 lines.forEach(async (line) => {
@@ -581,8 +591,9 @@ export const ExtractMixinFormRenderer = (T) => class extends T {
             if (!linesHandled && ['date', 'number'].includes(this.activeBoxType)) {
                 linesHandled = true;
 
+                const boxType = this.activeBoxType;
                 // Update the current record
-                this.getNewRecordValues(recordToUpdate, lines[0], fieldToUpdate).then((recordValues) => {
+                this.getNewRecordValues(recordToUpdate, lines[0], fieldToUpdate, boxType).then((recordValues) => {
                     recordToUpdate.update(recordValues);
                 });
                 if (!this.x2ManyLines[parentField]) {
@@ -595,8 +606,13 @@ export const ExtractMixinFormRenderer = (T) => class extends T {
 
                 // Create a new record for each additional line
                 lines.slice(1, lines.length).forEach((line) => {
-                    this.props.record.data[parentField].addNewRecord({ mode: 'readonly', position: 'bottom' }).then(async (newRecord) => {
-                        const recordValues = await this.getNewRecordValues(newRecord, line, fieldToUpdate);
+                    const newRecordParams = {
+                        mode: 'readonly',
+                        position: 'bottom',
+                        context: this.props.record.context,
+                    };
+                    this.props.record.data[parentField].addNewRecord(newRecordParams).then(async (newRecord) => {
+                        const recordValues = await this.getNewRecordValues(newRecord, line, fieldToUpdate, boxType);
                         newRecord.update(recordValues);
                         this.x2ManyLines[parentField].push({
                             'record': newRecord,

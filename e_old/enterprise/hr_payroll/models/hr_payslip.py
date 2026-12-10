@@ -5,15 +5,16 @@ import random
 import math
 import pytz
 
-from collections import defaultdict, Counter
+from collections import defaultdict
 from datetime import date, datetime, time
 from dateutil.relativedelta import relativedelta
 from functools import reduce
+from itertools import zip_longest
 
 from odoo import api, Command, fields, models, _
 from odoo.fields import Domain
 from odoo.exceptions import UserError, ValidationError
-from odoo.tools import float_round, date_utils, convert_file, format_amount
+from odoo.tools import float_round, convert_file, format_amount
 from odoo.tools.float_utils import float_compare
 from odoo.tools.misc import format_date
 from odoo.tools.safe_eval import safe_eval, datetime as safe_eval_datetime, dateutil as safe_eval_dateutil
@@ -49,7 +50,7 @@ class HrPayslip(models.Model):
         compute='_compute_name', store=True, readonly=False)
     employee_id = fields.Many2one(
         'hr.employee', string='Employee', required=True, index=True,
-        domain="['|', ('company_id', '=', False), ('company_id', '=', company_id), '|', ('active', '=', True), ('active', '=', False)]")
+        domain="['|', ('company_id', '=', False), ('company_id', 'child_of', company_id), '|', ('active', '=', True), ('active', '=', False)]")
     employee_reference = fields.Char(related='employee_id.registration_number')
     image_128 = fields.Image(related='employee_id.image_128')
     image_1920 = fields.Image(related='employee_id.image_1920')
@@ -59,7 +60,7 @@ class HrPayslip(models.Model):
     job_id = fields.Many2one('hr.job', string='Job Position', related='employee_id.job_id', readonly=True, store=True)
     date_from = fields.Date(
         string='From', readonly=False, required=True, tracking=True,
-        compute="_compute_date_from", store=True, precompute=True)
+        default=lambda self: date.today().replace(day=1))
     date_to = fields.Date(
         string='To', readonly=False, required=True, tracking=True,
         compute="_compute_date_to", store=True, precompute=True)
@@ -95,7 +96,7 @@ class HrPayslip(models.Model):
         default=lambda self: self.env.company)
     country_id = fields.Many2one(
         'res.country', string='Country',
-        related='company_id.country_id', readonly=True
+        related='company_id.country_id', readonly=True, search='_search_country_id'
     )
     country_code = fields.Char(related='country_id.code', depends=['country_id'], readonly=True)
     worked_days_line_ids = fields.One2many(
@@ -120,8 +121,8 @@ class HrPayslip(models.Model):
         readonly=False,
         index=True,
         domain="""[
-            ('contract_date_start', '<=', date_end),
-            '|', ('contract_date_end', '=', False), ('contract_date_end', '>=', date_from)
+            ('date_start', '<=', date_to),
+            '|', ('date_end', '=', False), ('date_end', '>=', date_from)
         ]""",
     )
     credit_note = fields.Boolean(
@@ -183,6 +184,7 @@ class HrPayslip(models.Model):
     def _get_salary_advance_balances(self):
         return defaultdict(float)
 
+    @api.model
     def _schedule_period_start(self, schedule, today, country_code=False):
         week_start = self.env["res.lang"]._get_data(code=self.env.user.lang).week_start
         if schedule == 'quarterly':
@@ -202,7 +204,7 @@ class HrPayslip(models.Model):
             is_second_week = week % 2 == 0
             date_from = today + relativedelta(days=-week_day - 7 * int(is_second_week))
         elif schedule == 'semi-monthly':
-            date_from = today.replace(day=1 if today.day < 15 else 15)
+            date_from = today.replace(day=1 if today.day < 16 else 16)
         elif schedule == 'bi-monthly':
             current_year_slice = math.ceil(today.month / 2)
             date_from = today.replace(day=1, month=(current_year_slice - 1) * 2 + 1)
@@ -211,11 +213,6 @@ class HrPayslip(models.Model):
         else:  # if not handled, put the monthly behaviour
             date_from = today.replace(day=1)
         return date_from
-
-    def _get_schedule_period_start(self):
-        self.ensure_one()
-        schedule = self.version_id.schedule_pay or self.version_id.structure_type_id.default_schedule_pay
-        return self._schedule_period_start(schedule, date.today())
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -240,14 +237,6 @@ class HrPayslip(models.Model):
                 'payslip_properties': payslip_properties
             })
 
-    @api.depends('version_id', 'struct_id')
-    def _compute_date_from(self):
-        for payslip in self:
-            if self.env.context.get('default_date_from'):
-                payslip.date_from = self.env.context.get('default_date_from')
-            else:
-                payslip.date_from = payslip._get_schedule_period_start()
-
     @api.depends('error_count', 'warning_count', 'state')
     def _compute_state_display(self):
         for payslip in self:
@@ -258,6 +247,7 @@ class HrPayslip(models.Model):
             else:
                 payslip.state_display = payslip.state
 
+    @api.model
     def _schedule_timedelta(self, schedule, date_from, country_code=False):
         if schedule == 'quarterly':
             timedelta = relativedelta(months=3, days=-1)
@@ -270,7 +260,7 @@ class HrPayslip(models.Model):
         elif schedule == 'bi-weekly':
             timedelta = relativedelta(days=13)
         elif schedule == 'semi-monthly':
-            timedelta = relativedelta(day=15 if date_from.day < 15 else 31)
+            timedelta = relativedelta(day=15 if date_from.day < 16 else 31)
         elif schedule == 'bi-monthly':
             timedelta = relativedelta(months=2, days=-1)
         elif schedule == 'daily':
@@ -282,7 +272,7 @@ class HrPayslip(models.Model):
     def _get_schedule_timedelta(self):
         self.ensure_one()
         schedule = self.version_id.schedule_pay or self.version_id.structure_type_id.default_schedule_pay
-        return self._schedule_timedelta(schedule, self.date_from)
+        return self._schedule_timedelta(schedule, self.date_from, self.country_code)
 
     @api.depends('date_from', 'version_id', 'struct_id')
     def _compute_date_to(self):
@@ -406,7 +396,7 @@ class HrPayslip(models.Model):
         for payslip in self:
             payslip.is_regular = payslip.struct_id.type_id.default_struct_id == payslip.struct_id
 
-    @api.depends('employee_id.current_version_id', 'version_id.last_modified_date', 'date_from')
+    @api.depends('employee_id.current_version_id', 'version_id.last_modified_date', 'date_from', 'done_date')
     def _compute_is_wrong_version(self):
         for payslip in self.filtered(lambda slip: slip.state in ("validated", "paid")):
             payslip.is_wrong_version = payslip.employee_id and payslip.version_id \
@@ -439,14 +429,15 @@ class HrPayslip(models.Model):
 
     @api.depends('line_ids.total', 'struct_id.rule_ids.appears_on_employee_cost_dashboard')
     def _compute_basic_net(self):
-        line_values = (self._origin)._get_line_values(['BASIC', 'GROSS', 'NET'])
+        to_compute_payslips = self.filtered(lambda p: p.state in ('draft', 'validated')).with_prefetch()
+        line_values = (to_compute_payslips._origin)._get_line_values(['BASIC', 'GROSS', 'NET'])
         employer_cost_codes = set(self.env['hr.salary.rule'].search([
             ('appears_on_employee_cost_dashboard', '=', True)
         ]).mapped('code'))
         employer_cost_values = {}
         if employer_cost_codes:
-            employer_cost_values = (self._origin)._get_line_values(employer_cost_codes)
-        for payslip in self:
+            employer_cost_values = (to_compute_payslips._origin)._get_line_values(employer_cost_codes)
+        for payslip in to_compute_payslips:
             employer_cost_total = 0.0
             payslip_employer_codes = payslip.struct_id.rule_ids.filtered(
                 'appears_on_employee_cost_dashboard'
@@ -484,7 +475,31 @@ class HrPayslip(models.Model):
         amount = sum(sl.total for sl in slip_lines) if not all(attachments.other_input_type_id.mapped("is_quantity")) else sum(sl.quantity for sl in slip_lines)
         attachments.record_payment(sign * abs(amount))
 
+    def _get_attachment_payment_amount(self, attachments, deduction_code):
+        self.ensure_one()
+        slip_lines = self.line_ids.filtered(lambda r: r.code == deduction_code)
+        return abs(sum(slip_lines.mapped('quantity' if all(attachments.other_input_type_id.mapped('is_quantity')) else 'total')))
+
+    def _cancel_attachment_payment(self, attachments, deduction_code, paid_slips):
+        self.ensure_one()
+        other_slips = attachments.payslip_ids.filtered(lambda p: p.state == 'paid') - paid_slips
+        all_attachments = attachments | other_slips.salary_attachment_ids.filtered(lambda a: a.other_input_type_id.code == deduction_code)
+        # The other paid payslips still deduct their lines and the paid refunds take theirs back, so the part of the paid amounts they cover stays.
+        other_amount = sum((-1 if other.credit_note else 1) * other._get_attachment_payment_amount(attachments, deduction_code) for other in other_slips)
+        paid_amount = sum(all_attachments.mapped('paid_amount'))
+        attachments._cancel_payment(min(self._get_attachment_payment_amount(attachments, deduction_code), paid_amount - other_amount))
+
     def write(self, vals):
+        if 'state' in vals and vals['state'] != 'paid':
+            paid_slips = self.filtered(lambda r: r.state == 'paid')
+            # A refund is a copy of the payslip it refunds, so it is newer than that payslip and older than a correction made after it.
+            last_refund_ids = {row[:-1]: row[-1] for row in self._read_group(
+                [('credit_note', '=', True), ('state', '!=', 'cancel'), ('employee_id', 'in', paid_slips.employee_id.ids)],
+                ['employee_id', 'date_from:day', 'date_to:day', 'version_id', 'struct_id'], ['id:max'])}
+            # Only a payslip newer than every refund of its period gives back, because what a refund took back is not stored.
+            for slip in paid_slips.filtered(lambda r: last_refund_ids.get((r.employee_id, r.date_from, r.date_to, r.version_id, r.struct_id), 0) < r.id):
+                for deduction_code, attachments in slip.salary_attachment_ids.grouped(lambda x: x.other_input_type_id.code).items():
+                    slip._cancel_attachment_payment(attachments, deduction_code, paid_slips)
         res = super().write(vals)
 
         if 'state' in vals and vals['state'] == 'paid':
@@ -492,9 +507,9 @@ class HrPayslip(models.Model):
             # NOTE: Since we combine multiple attachments on one input line, it's not possible to compute
             #  how much per attachment needs to be taken record_payment will consume monthly payments (child_support) before other attachments
             for slip in self.filtered(lambda r: r.salary_attachment_ids):
-                for deduction_codes, attachments in slip.salary_attachment_ids.grouped(lambda x: x.other_input_type_id.code).items():
+                for deduction_code, attachments in slip.salary_attachment_ids.grouped(lambda x: x.other_input_type_id.code).items():
                     # Use the amount from the computed value in the payslip lines not the input
-                    salary_lines = slip.line_ids.filtered(lambda r: r.code in deduction_codes)
+                    salary_lines = slip.line_ids.filtered(lambda r: r.code == deduction_code)
                     if not attachments or not salary_lines:
                         continue
                     slip._record_attachment_payment(attachments, salary_lines)
@@ -508,15 +523,33 @@ class HrPayslip(models.Model):
                 & Domain('state', '=', 'validated')
             )
         linked_entries = self.env['hr.work.entry']
+        similar_payslips = self._get_similar_payslips()
         for regular_payslip in self:
             payslip_start = regular_payslip.date_from
             payslip_end = regular_payslip.date_to
+            key = (regular_payslip.version_id.id, regular_payslip.struct_id.id, payslip_start, payslip_end)
+            duplicates = similar_payslips[key].filtered(lambda dup: dup.id != regular_payslip.id)
+            if duplicates:
+                continue
             linked_entries |= work_entries.filtered(
-                lambda entry: entry.employee_id == regular_payslip.employee_id and payslip_start <= entry.date <= payslip_end)
+                lambda entry: entry.employee_id == regular_payslip.employee_id
+                              and payslip_start <= entry.date <= payslip_end
+                              and not entry.has_payslip)
+
         if linked_entries:
             linked_entries.action_set_to_draft()
 
     def action_payslip_draft(self):
+        paid_payslips = self.filtered(lambda p: p.state == 'paid')
+        if paid_payslips:
+            raise UserError(self.env._(
+                "The following payslips are paid. Mark them as unpaid before setting them to draft:\n%(payslips)s",
+                payslips="\n".join(f"- {name}" for name in paid_payslips.mapped('name')),
+            ))
+        # Validated payslips are cancelled first, so the rules of Cancel apply.
+        payslips_to_cancel = self.filtered(lambda p: p.state == 'validated')
+        if payslips_to_cancel:
+            payslips_to_cancel.action_payslip_cancel()
         self.env['ir.attachment'].sudo().search([
             ('res_model', '=', 'hr.payslip'),
             ('res_id', 'in', self.ids),
@@ -526,7 +559,8 @@ class HrPayslip(models.Model):
             'payment_report': False,
             'payment_report_filename': False,
             'payment_report_date': False,
-            'state': 'draft'
+            'state': 'draft',
+            'done_date': False,
         })
         self.action_draft_linked_entries()
         return True
@@ -546,11 +580,14 @@ class HrPayslip(models.Model):
             'hr_payroll.mail_template_new_payslip', raise_if_not_found=False
         )
 
+    def _check_send_payslip_mail(self):
+        self.ensure_one()
+        return True
+
     def _generate_pdf(self):
         mapped_reports = self._get_pdf_reports()
         attachments_vals_list = []
         generic_name = _("Payslip")
-        template = self._get_email_template()
         for report, payslips in mapped_reports.items():
             for payslip in payslips:
                 pdf_content, dummy = self.env['ir.actions.report'].sudo().with_context(lang=payslip.employee_id.lang or self.env.lang)._render_qweb_pdf(report, payslip.id)
@@ -567,15 +604,39 @@ class HrPayslip(models.Model):
                 })
 
         self.env['ir.attachment'].sudo().create(attachments_vals_list)
-        if not template:
-            return
         # Send email to employees (after attachment is created to include it in the mail by other bridge module)
         for payslips in mapped_reports.values():
             for payslip in payslips:
-                template.send_mail(payslip.id, email_layout_xmlid='mail.mail_notification_light')
+                template = payslip._get_email_template()
+                if template and payslip._check_send_payslip_mail():
+                    template.send_mail(payslip.id, email_layout_xmlid='mail.mail_notification_light')
 
-    def _filter_out_of_versions_payslips(self):
-        return self.filtered(lambda p: p.version_id and not p.version_id._is_overlapping_period(p.date_from, p.date_to) and not p.is_refund_payslip)
+    def _filter_not_in_contract_payslips(self):
+        return self.filtered(
+            lambda p:
+            not p.is_refund_payslip and p.version_id and p.date_from and p.date_to and
+            (
+                not p.version_id.contract_date_start or p.version_id.contract_date_start > p.date_to or
+                (p.version_id.contract_date_end and p.version_id.contract_date_end < p.date_from)
+            ))
+
+    def _get_payslip_send_trigger(self):
+        """ Return when payslips should be generated and sent ('on_confirmed', 'on_paid', or 'never'). """
+        # Read the global parameter, fall back to on_confirmed to preserve the historical behaviour.
+        return self.env['ir.config_parameter'].sudo().get_param(
+            'hr_payroll.payslip_generate_and_send_trigger', default='on_confirmed'
+        )
+
+    def _queue_for_send(self):
+        """ Mark payslips as queued for PDF generation and wake the cron. """
+        self.write({'queued_for_pdf': True})
+        # Do flush_all so the cron sees the updated queued_for_pdf flags right away.
+        self.env.flush_all()
+        payslip_cron = self.env.ref(
+            'hr_payroll.ir_cron_generate_payslip_pdfs', raise_if_not_found=False
+        )
+        if payslip_cron:
+            payslip_cron._trigger()
 
     def action_payslip_done(self):
         if any(slip.state == 'cancel' for slip in self):
@@ -592,34 +653,33 @@ class HrPayslip(models.Model):
         self.filtered(lambda p: not p.credit_note and line_values['NET'][p.id]['total'] < 0).write({'has_negative_net_to_report': True})
         # Validate work entries for regular payslips (exclude end of year bonus, ...)
         regular_payslips = self.filtered(lambda p: p.struct_id.type_id.default_struct_id == p.struct_id)
-        work_entries = self.env['hr.work.entry']
-        for regular_payslip in regular_payslips:
-            work_entries |= self.env['hr.work.entry'].search([
+        work_entries_domain = Domain.OR([
+            [
                 ('date', '<=', regular_payslip.date_to),
                 ('date', '>=', regular_payslip.date_from),
-                ('employee_id', '=', regular_payslip.employee_id.id),
-            ])
+                ('employee_id', '=', regular_payslip.employee_id.id)
+            ] for regular_payslip in regular_payslips
+        ])
+        work_entries = self.env['hr.work.entry'].search(work_entries_domain)
         if work_entries:
             work_entries.action_validate()
 
         if self.env.context.get('payslip_generate_pdf'):
-            if self.env.context.get('payslip_generate_pdf_direct'):
+            if self.env.context.get('payslip_generate_pdf_direct') or (
+                len(self) == 1 and self._get_payslip_send_trigger() == 'on_confirmed'
+            ):
+                # Single payslip confirmed: generate immediately so it appears in the chatter right away.
                 self._generate_pdf()
-            else:
-                self.write({'queued_for_pdf': True})
-                payslip_cron = self.env.ref('hr_payroll.ir_cron_generate_payslip_pdfs', raise_if_not_found=False)
-                if payslip_cron:
-                    payslip_cron._trigger()
+            elif self._get_payslip_send_trigger() == 'on_confirmed':
+                # Batch confirmation: queue so the cron can spread the work.
+                self._queue_for_send()
 
     def action_validate(self):
         self.filtered(lambda slip: slip.state == 'draft' and not slip.line_ids).compute_sheet()
         self.filtered(lambda slip: slip.state == 'draft').action_payslip_done()
 
     def action_payslip_cancel(self):
-        if not self.env.user.has_group('hr_payroll.group_hr_payroll_manager') \
-            and self.filtered(lambda slip: slip.state == 'validated'):
-            raise UserError(_("Cannot cancel a payslip that is validated."))
-        self.write({'state': 'cancel'})
+        self.write({'state': 'cancel', 'done_date': False})
         self.action_draft_linked_entries()
 
     def action_payslip_paid(self):
@@ -631,12 +691,16 @@ class HrPayslip(models.Model):
             'state': 'paid',
             'paid_date': fields.Date.today(),
         })
+        # Send payslips now if the company chose to deliver them on payment.
+        if self._get_payslip_send_trigger() == 'on_paid':
+            self._queue_for_send()
 
     def action_payslip_payment_report(self, export_format='csv'):
         self.ensure_one()
         if len(self.payslip_run_id) > 1:
             raise UserError(_('The selected payslips should be linked to the same batch'))
         return {
+            'name': self.env._('Generate a Payment Report'),
             'type': 'ir.actions.act_window',
             'res_model': 'hr.payroll.payment.report.wizard',
             'view_mode': 'form',
@@ -744,6 +808,7 @@ class HrPayslip(models.Model):
             corrected_payslips_values.append({
                 'name': corrected_name,
                 'origin_payslip_id': payslip.id,
+                'employee_id': payslip.employee_id.id,
                 'version_id': payslip.employee_id._get_version(date=payslip.date_from).id,
                 'date_from': payslip.date_from,
                 'date_to': payslip.date_to,
@@ -774,9 +839,18 @@ class HrPayslip(models.Model):
         self.action_draft_linked_entries()
 
     def compute_sheet(self):
+        """
+        Compute payslip lines for draft payslips sequentially by employee to ensure accurate cumulative/YTD calculations.
+
+        When processing a batch, some employees may have multiple payslips in the same period (e.g., due to a
+        mid-month contract version change). To ensure cumulative salary rules evaluate correctly,
+        an employee's first payslip must be fully computed before their second payslip is evaluated.
+
+        To do so, we group payslips by employee, sort them chronologically, and evaluate them in horizontal "layers":
+            - Layer 1: Computes the 1st payslip for ALL employees simultaneously.
+            - Layer 2: Computes the 2nd payslip for the subset of employees who have one, etc
+        """
         payslips = self.filtered(lambda slip: slip.state == 'draft')
-        if payslips.filtered('error_count'):
-            self._get_error_message()
         # delete old payslip lines
         payslips.line_ids.unlink()
         # this guarantees consistent results
@@ -787,7 +861,15 @@ class HrPayslip(models.Model):
                 'state': 'draft',
                 'compute_date': today
             })
-        self.env['hr.payslip.line'].create(payslips._get_payslip_lines())
+
+        sorted_lists = [
+            sorted(v, key=lambda p: (p.version_id.date_version, p.date_from))
+            for v in payslips.grouped('employee_id').values()
+        ]
+        for batch_tuple in zip_longest(*sorted_lists):
+            batch = self.env['hr.payslip'].union(*(p for p in batch_tuple if p))
+            self.env['hr.payslip.line'].create(batch._get_payslip_lines())
+
         if any(payslips.mapped('ytd_computation')):
             self._compute_worked_days_ytd()
         return True
@@ -821,7 +903,8 @@ class HrPayslip(models.Model):
 
     def _get_worked_day_lines_hours_per_day(self):
         self.ensure_one()
-        return self.version_id.resource_calendar_id.hours_per_day
+        calendar = self.version_id.resource_calendar_id or self.employee_id.resource_calendar_id or self.company_id.resource_calendar_id
+        return calendar.hours_per_day
 
     def _get_worked_day_lines_hours_per_week(self):
         self.ensure_one()
@@ -830,7 +913,7 @@ class HrPayslip(models.Model):
 
     def _get_out_of_contract_calendar(self):
         self.ensure_one()
-        return self.version_id.resource_calendar_id
+        return self.version_id.resource_calendar_id or self.employee_id.resource_calendar_id or self.company_id.resource_calendar_id
 
     def _get_worked_day_lines_values(self, domain=None):
         self.ensure_one()
@@ -863,40 +946,47 @@ class HrPayslip(models.Model):
         """
         :returns: a list of dict containing the worked days values that should be applied for the given payslip
         """
-        res = []
-        # fill only if the version as a working schedule linked
         self.ensure_one()
         version = self.version_id
-        if version.resource_calendar_id:
-            res = self._get_worked_day_lines_values(domain=domain)
-            if not check_out_of_version:
-                return res
+        res = self._get_worked_day_lines_values(domain=domain)
+        if not check_out_of_version:
+            return res
 
-            # If the version doesn't cover the whole month, create
-            # worked_days lines to adapt the wage accordingly
-            out_days, out_hours = 0, 0
-            reference_calendar = self._get_out_of_contract_calendar()
+        # If the version doesn't cover the whole month, create
+        # worked_days lines to adapt the wage accordingly
+        out_days, out_hours = 0, 0
+        reference_calendar = self._get_out_of_contract_calendar()
+        out_periods = []
+        if not version.contract_date_start:
+            start = fields.Datetime.to_datetime(self.date_from)
+            stop = fields.Datetime.to_datetime(self.date_to) + relativedelta(hour=23, minute=59)
+            out_periods.append((start, stop))
+        else:
             if self.date_from < version.date_start:
                 start = fields.Datetime.to_datetime(self.date_from)
-                stop = fields.Datetime.to_datetime(version.date_start) + relativedelta(days=-1, hour=23, minute=59)
-                out_time = reference_calendar.get_work_duration_data(start, stop, compute_leaves=False, domain=['|', ('work_entry_type_id', '=', False), ('work_entry_type_id.is_leave', '=', False)])
-                out_days += out_time['days']
-                out_hours += out_time['hours']
+                stop = min(fields.Datetime.to_datetime(version.date_start) + relativedelta(days=-1, hour=23, minute=59),
+                           fields.Datetime.to_datetime(self.date_to) + relativedelta(hour=23, minute=59))
+                out_periods.append((start, stop))
             if version.date_end and version.date_end < self.date_to:
-                start = fields.Datetime.to_datetime(version.date_end) + relativedelta(days=1)
+                start = max(fields.Datetime.to_datetime(version.date_end) + relativedelta(days=1),
+                            fields.Datetime.to_datetime(self.date_from))
                 stop = fields.Datetime.to_datetime(self.date_to) + relativedelta(hour=23, minute=59)
-                out_time = reference_calendar.get_work_duration_data(start, stop, compute_leaves=False, domain=['|', ('work_entry_type_id', '=', False), ('work_entry_type_id.is_leave', '=', False)])
-                out_days += out_time['days']
-                out_hours += out_time['hours']
+                out_periods.append((start, stop))
+        for out_period in out_periods:
+            out_time = reference_calendar.get_work_duration_data(out_period[0], out_period[1], compute_leaves=False,
+                                                                 domain=['|', ('work_entry_type_id', '=', False),
+                                                                         ('work_entry_type_id.is_leave', '=', False)])
+            out_days += out_time['days']
+            out_hours += out_time['hours']
 
-            work_entry_type = self.env.ref('hr_work_entry.hr_work_entry_type_out_of_contract', raise_if_not_found=False)
-            if work_entry_type and (out_days or out_hours):
-                res.append({
-                    'sequence': work_entry_type.sequence,
-                    'work_entry_type_id': work_entry_type.id,
-                    'number_of_days': out_days,
-                    'number_of_hours': out_hours,
-                })
+        work_entry_type = self.env.ref('hr_work_entry.hr_work_entry_type_out_of_contract', raise_if_not_found=False)
+        if work_entry_type and (out_days or out_hours):
+            res.append({
+                'sequence': work_entry_type.sequence,
+                'work_entry_type_id': work_entry_type.id,
+                'number_of_days': out_days,
+                'number_of_hours': out_hours,
+            })
         return res
 
     @property
@@ -907,6 +997,8 @@ class HrPayslip(models.Model):
     @property
     def is_outside_contract(self):
         self.ensure_one()
+        if self.env.context.get('salary_simulation'):
+            return False
         return self._is_outside_contract_dates()
 
     def _rule_parameter(self, code, reference_date=False):
@@ -1016,7 +1108,8 @@ class HrPayslip(models.Model):
                 'rules': DefaultDictPayroll(lambda: dict(total=0, amount=0, quantity=0)),
                 'payslip': self,
                 'worked_days': {line.code: line for line in self.worked_days_line_ids if line.code},
-                'property_inputs': {self.env['hr.salary.rule'].browse(int(rule_id)).id: float(value) for rule_id, value in employee_properties.items()},
+                'property_inputs': {self.env['hr.salary.rule'].browse(int(rule_id)).id: float(value) for rule_id, value in employee_properties.items()
+                                    if rule_id.isdigit()},
                 'inputs': {line.code: line for line in self.input_line_ids if line.code},
                 'employee': self.employee_id,
                 'version': self.version_id,
@@ -1204,16 +1297,19 @@ class HrPayslip(models.Model):
         for slip in self.filtered(lambda p: p.employee_id):
             slip.company_id = slip.employee_id.company_id
 
-    @api.depends('employee_id')
+    @api.depends('employee_id', 'date_from')
     def _compute_version_id(self):
         for slip in self:
-            slip.version_id = slip.employee_id.current_version_id if slip.employee_id else False
+            slip.version_id = slip.employee_id._get_version(slip.date_from) if slip.employee_id else False
 
     @api.depends('version_id')
     def _compute_struct_id(self):
         for slip in self.filtered(lambda p: not p.struct_id):
             slip.struct_id = slip.version_id.structure_type_id.default_struct_id\
                 or slip.employee_id.version_id.structure_type_id.default_struct_id
+
+    def _search_country_id(self, operator, value):
+        return [('company_id.partner_id.country_id', operator, value)]
 
     def _get_period_name(self, cache):
         self.ensure_one()
@@ -1229,7 +1325,7 @@ class HrPayslip(models.Model):
         week_start = self.env["res.lang"]._get_data(code=lang).week_start
         schedule = self.version_id.schedule_pay or self.version_id.structure_type_id.default_schedule_pay
         if schedule == 'monthly':
-            period_name = self._format_date_cached(cache, start_date, "MMMM Y")
+            period_name = self._format_date_cached(cache, start_date, "MMMM y")
         elif schedule == 'quarterly':
             current_year_quarter = math.ceil(start_date.month / 3)
             period_name = _("Quarter %(quarter)s of %(year)s", quarter=current_year_quarter, year=start_date.year)
@@ -1250,15 +1346,15 @@ class HrPayslip(models.Model):
             period_name = _("Weeks %(week)s and %(week1)s of %(year)s",
                 week=first_week, week1=first_week + 1, year=start_date.year)
         elif schedule == 'bi-monthly':
-            start_date_string = self._format_date_cached(cache, start_date, "MMMM Y")
-            end_date_string = self._format_date_cached(cache, end_date, "MMMM Y")
+            start_date_string = self._format_date_cached(cache, start_date, "MMMM y")
+            end_date_string = self._format_date_cached(cache, end_date, "MMMM y")
             period_name = _("%(start_date_string)s and %(end_date_string)s", start_date_string=start_date_string, end_date_string=end_date_string)
         return period_name
 
     def _format_date_cached(self, cache, date, date_format=False):
-        key = (date, date_format)
+        lang = self.employee_id.lang or self.env.user.lang
+        key = (date, date_format, lang)
         if key not in cache:
-            lang = self.employee_id.lang or self.env.user.lang
             cache[key] = format_date(env=self.env, value=date, lang_code=lang, date_format=date_format)
         return cache[key]
 
@@ -1291,7 +1387,7 @@ class HrPayslip(models.Model):
         by_state = self.grouped('state')
         draft_slips = by_state.get('draft', self.env['hr.payslip'])
         errors_by_slip = {slip: [] for slip in self}
-        for slip in draft_slips._filter_out_of_versions_payslips():
+        for slip in draft_slips._filter_not_in_contract_payslips():
             errors_by_slip[slip].append({
                 'message': _('No running contract over payslip period'),
                 'action_text': _("Contract"),
@@ -1328,9 +1424,18 @@ class HrPayslip(models.Model):
                     'level': 'warning',
                 })
 
-            if slip.employee_id and slip.struct_id and slip.date_from and slip.date_to:
-                key = (slip.employee_id.id, slip.struct_id.id, slip.date_from, slip.date_to)
+            if slip.version_id and slip.struct_id and slip.date_from and slip.date_to:
+                key = (slip.version_id.id, slip.struct_id.id, slip.date_from, slip.date_to)
                 duplicates = similar_payslips[key].filtered(lambda dup: dup.id != slip.id)
+                # Ignore duplicate warning if this slip is a refund of the original
+                if duplicates:
+                    related_payslips = self.env['hr.payslip']
+                    if slip.origin_payslip_id:
+                        related_payslips |= slip.origin_payslip_id | slip.origin_payslip_id.related_payslip_ids
+                    if slip.related_payslip_ids:
+                        related_payslips |= slip.related_payslip_ids
+                    duplicates -= related_payslips
+
                 if duplicates:
                     warnings.append({
                         'message': _("Similar payslips found"),
@@ -1367,10 +1472,11 @@ class HrPayslip(models.Model):
 
     @api.depends(lambda self: self._issues_dependencies())
     def _compute_issues(self):
-        errors_by_slip = self._get_errors_by_slip()
-        warnings_by_slip = self._get_warnings_by_slip()
+        to_compute_payslips = self.filtered(lambda p: p.state in ('draft', 'validated')).with_prefetch()
+        errors_by_slip = to_compute_payslips._get_errors_by_slip()
+        warnings_by_slip = to_compute_payslips._get_warnings_by_slip()
 
-        for slip in self:
+        for slip in to_compute_payslips:
             warnings = warnings_by_slip[slip]
             errors = errors_by_slip[slip]
             slip.warning_count = len(warnings)
@@ -1381,7 +1487,13 @@ class HrPayslip(models.Model):
                 slip.issues = dict(enumerate(errors + warnings))
 
     def _get_error_message(self):
-        return ('\n').join([f' • {slip.name}: ' + issue['message']
+        if len(self) == 1:
+            return '\n'.join([
+                f' • {issue["message"]}'
+                for issue in self.issues.values() if issue['level'] == 'danger'
+            ])
+        return '\n'.join([
+            f' • {slip.name}: {issue["message"]}'
             for slip in self
             for issue in (slip.issues or {}).values() if issue['level'] == 'danger'
         ])
@@ -1400,15 +1512,16 @@ class HrPayslip(models.Model):
     def _compute_worked_days_line_ids(self):
         if not self or self.env.context.get('salary_simulation'):
             return
+        # Reset worked days before filtering valid slips to clear lines on structures without worked days
+        self.update({'worked_days_line_ids': [(5, 0, 0)]})
+
         valid_slips = self.filtered(lambda p: p.employee_id and p.date_from and p.date_to and p.version_id and p.struct_id and p.struct_id.use_worked_day_lines)
         if not valid_slips:
             return
-        # Make sure to reset invalid payslip's worked days line
-        self.update({'worked_days_line_ids': [(5, 0, 0)]})
         # Ensure work entries are generated for all contracts
         generate_from = min(p.date_from for p in valid_slips) + relativedelta(days=-1)
         generate_to = max(p.date_to for p in valid_slips) + relativedelta(days=1)
-        self.version_id.filtered('resource_calendar_id').generate_work_entries(generate_from, generate_to)
+        self.version_id.generate_work_entries(generate_from, generate_to)
         work_entries = self.env['hr.work.entry'].search([
             ('date', '<=', generate_to),
             ('date', '>=', generate_from),
@@ -1436,20 +1549,20 @@ class HrPayslip(models.Model):
             slip.update({'worked_days_line_ids': slip._get_new_worked_days_lines()})
 
     def _get_similar_payslips(self):
-        done_payslips = self.filtered(lambda p: p.employee_id and p.struct_id and p.date_from and p.date_to)
+        done_payslips = self.filtered(lambda p: p.version_id and p.struct_id and p.date_from and p.date_to)
         search_domain = [
-            ('employee_id', 'in', done_payslips.employee_id.ids),
             ('struct_id', 'in', done_payslips.struct_id.ids),
             ('date_from', 'in', done_payslips.mapped('date_from')),
             ('date_to', 'in', done_payslips.mapped('date_to')),
-            ('state', 'in', ['validated', 'paid'])
+            ('state', 'in', ['validated', 'paid']),
+            ('version_id', 'in', done_payslips.version_id.ids),
         ]
         all_existing_payslips = self.env['hr.payslip'].search(search_domain)
 
         # Group existing slips for easy lookup
         existing_payslip_map = defaultdict(lambda: self.env['hr.payslip'])
         for slip in all_existing_payslips:
-            key = (slip.employee_id.id, slip.struct_id.id, slip.date_from, slip.date_to)
+            key = (slip.version_id.id, slip.struct_id.id, slip.date_from, slip.date_to)
             existing_payslip_map[key] |= slip
 
         return existing_payslip_map
@@ -1595,6 +1708,8 @@ class HrPayslip(models.Model):
         return res
 
     def action_print_payslip(self):
+        if self.filtered('error_count'):
+            raise ValidationError(self._get_error_message())
         return {
             'name': 'Payslip',
             'type': 'ir.actions.act_url',
@@ -1602,12 +1717,7 @@ class HrPayslip(models.Model):
         }
 
     def action_export_payslip(self):
-        self.ensure_one()
-        return {
-            "name": self.env._("Debug Payslip"),
-            "type": "ir.actions.act_url",
-            "url": "/debug/payslip/%s" % self.id,
-        }
+        pass
 
     def _get_contract_wage(self):
         self.ensure_one()
@@ -1656,7 +1766,7 @@ class HrPayslip(models.Model):
             'payslip_id': self.id,
             'line_ids': [(0, 0, {
                 'sequence': line.sequence,
-                'code': line.code,
+                'code': line.salary_rule_id.code,
                 'name': line.name,
                 'salary_rule_id': line.salary_rule_id.id,
                 'version_id': line.version_id.id,
@@ -1791,6 +1901,10 @@ class HrPayslip(models.Model):
         }
 
     @api.model
+    def _get_dashboard_warnings_domain(self):
+        return []
+
+    @api.model
     def get_dashboard_warnings(self):
         # Retrieve the different warnings to display on the actions section (box on the left)
         result = []
@@ -1809,7 +1923,7 @@ class HrPayslip(models.Model):
         else:
             last_batches = self.env['hr.payslip.run']
 
-        for warning in self.env['hr.payroll.dashboard.warning'].search([]):
+        for warning in self.env['hr.payroll.dashboard.warning'].search(self._get_dashboard_warnings_domain()):
             context = {
                 'date': safe_eval_datetime.date,
                 'datetime': safe_eval_datetime.datetime,
@@ -2156,20 +2270,15 @@ class HrPayslip(models.Model):
 
     def action_configure_payslip_inputs(self):
         self.ensure_one()
-        current_structure = self.env.context.get('structure_id')
-        return {
-            'type': 'ir.actions.act_window',
-            'view_mode': 'list',
-            'view_id': self.env.ref("hr_payroll.hr_salary_rule_benefit_selector_list", False).id,
-            'res_model': 'hr.salary.rule',
-            'target': 'new',
-            'domain': [
-                ('struct_id', '=', current_structure),
-                ('condition_select', '=', 'property_input'),
-                ('input_usage_payslip', '=', True),
+        action = self.struct_id.action_get_structure_inputs()
+        existing_ids = [int(definition['name']) for definition in self.struct_id.payslip_properties_definition if definition.get('name', '').isdigit()]
+        action['domain'].extend([
+            ('input_usage_payslip', '=', True),
+            ('id', 'not in', existing_ids),
+            '|',
                 ('dependent_input_id', '=', False),
-            ]
-        }
+                ('dependent_input_id', 'in', existing_ids)])
+        return action
 
     def compute_salary_allocations(self, total_amount=None):
         self.ensure_one()

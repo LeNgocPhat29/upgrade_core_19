@@ -4,11 +4,12 @@
 from odoo import fields, models, _
 from odoo.exceptions import RedirectWarning, UserError
 import odoo.release
-from odoo.tools import SQL, float_is_zero
+from odoo.tools import SQL
 from odoo.tools.float_utils import float_split_str, float_compare
 
 from datetime import datetime
 from dateutil.relativedelta import relativedelta
+import math
 import re
 import unicodedata
 
@@ -77,6 +78,14 @@ MOD_347_CUSTOM_ENGINES_DOMAINS = {
         ('tax_line_id.l10n_es_type', '=', 'retencion'),
     ],
 
+    '_report_custom_engine_threshold_insurance_sold': [
+        ('move_id.l10n_es_reports_mod347_invoice_type', '=', 'insurance'),
+        ('move_id.move_type', 'in', ('out_invoice', 'out_refund', 'out_receipt')),
+        '|',
+        ('account_type', '=', 'asset_receivable'),
+        ('tax_line_id.l10n_es_type', '=', 'retencion'),
+    ],
+
     '_report_custom_engine_threshold_regular_bought': [
         ('move_id.l10n_es_reports_mod347_invoice_type', '=', 'regular'),
         ('move_id.move_type', 'in', ('in_invoice', 'in_refund', 'in_receipt')),
@@ -136,6 +145,7 @@ class L10n_EsTaxReportHandler(models.AbstractModel):
                 'action': 'open_boe_wizard',
                 'action_param': boe_number,
                 'file_export_type': _('BOE'),
+                'branch_allowed': True,
             })
 
     def open_boe_wizard(self, options, boe_number):
@@ -391,13 +401,14 @@ class L10n_EsTaxReportHandler(models.AbstractModel):
 
     def _extract_spanish_tin(self, partner, except_if_foreign=False):
         formatted_tin = self._extract_tin(partner, error_if_no_tin=True)
-        if formatted_tin[:2] != 'ES':
-            if except_if_foreign:
-                raise UserError(_("Reading a non-Spanish TIN as a Spanish TIN."))
-            else:
-                return ''
-        return formatted_tin[2:]
+        is_spanish = formatted_tin[:2] == 'ES' or not partner.country_id or partner.country_code == 'ES'
+        if is_spanish:
+            return formatted_tin.removeprefix('ES')
+        elif except_if_foreign:
+            raise UserError(_("Reading a non-Spanish TIN as a Spanish TIN."))
+        return ''
 
+    # TODO: change name in master
     def _generate_111_115_common_header(self, options, period, year, modelo_number):
         rslt = b''
 
@@ -561,24 +572,20 @@ class L10n_EsMod130TaxReportHandler(models.AbstractModel):
 
     def export_boe(self, options):
         period, year = self._get_mod_period_and_year(options)
+        if not period or not period.endswith('T'):
+            m = int(period) if period else 1
+            period = '%01dT' % math.ceil(m / 3)
+
         # Legal requirement for the export of boe file for modelo 130
         boe_modelo_id = 'T13001000'
 
-        rslt = f"<{boe_modelo_id}>".encode()
+        rslt = self._generate_111_115_common_header(options, period, year, 130)
         report = self.env['account.report'].browse(options['report_id'])
         report_lines = report._get_lines(options)
         casilla_lines_map = self._retrieve_casilla_lines(report_lines)
 
         # Wizard with manually-entered data
         boe_wizard = self._retrieve_boe_manual_wizard(options, 130)
-
-        rslt += self._l10n_es_boe_format_string(' ' * 1)
-        rslt += self._l10n_es_boe_format_string(f'{boe_wizard.declaration_type}')
-        rslt += self._l10n_es_boe_format_string(boe_wizard.taxpayer_id or 'n/a', length=9)
-        rslt += self._l10n_es_boe_format_string(boe_wizard.taxpayer_last_name or 'n/a', length=60)
-        rslt += self._l10n_es_boe_format_string(boe_wizard.taxpayer_first_name or 'n/a', length=20)
-        rslt += self._l10n_es_boe_format_string(year, length=4)
-        rslt += self._l10n_es_boe_format_string(period, length=2)
 
         # Content of the report
         for casilla in casilla_lines_map.values():
@@ -592,6 +599,7 @@ class L10n_EsMod130TaxReportHandler(models.AbstractModel):
         rslt += self._l10n_es_boe_format_string(' ' * 13)
 
         rslt += self._l10n_es_boe_format_string(f'</{boe_modelo_id}>')
+        rslt += self._l10n_es_boe_format_string(f"<T1300{year}{period}0000>")
 
         return {
             'file_name': report.get_default_report_filename(options, 'txt'),
@@ -690,6 +698,9 @@ class L10n_EsMod303TaxReportHandler(models.AbstractModel):
             annual_volume_indicator = 0
 
         rslt += self._l10n_es_boe_format_number(options, annual_volume_indicator)
+        if int(year) >= 2026:
+            number = period not in ('01', '1T', '2T', '3T', '4T') and 2 or 0
+            rslt += self._l10n_es_boe_format_number(options, number, length=1)
 
         # Casillas
         if options['date']['date_from'] >= '2023-01-01':
@@ -697,6 +708,10 @@ class L10n_EsMod303TaxReportHandler(models.AbstractModel):
             rslt += self._l10n_es_boe_format_number(options, 0, length=5)  # Casilla 151 is constant
             rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('152', 0), length=17, decimal_places=2, in_currency=True)
 
+        if int(year) >= 2026:
+            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('165', 0), length=17, decimal_places=2, in_currency=True)
+            rslt += self._l10n_es_boe_format_number(options, 0, length=5)  # 166
+            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('167', 0), length=17, decimal_places=2, in_currency=True)
         rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['01'], length=17, decimal_places=2, in_currency=True)
         rslt += self._l10n_es_boe_format_number(options, 400, length=5)  # Casilla 02 is constant
         rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['03'], length=17, decimal_places=2, in_currency=True)
@@ -728,6 +743,11 @@ class L10n_EsMod303TaxReportHandler(models.AbstractModel):
             rslt += self._l10n_es_boe_format_number(options, 175, length=5)  # Casilla 157 is constant
             rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('158', 0), length=17, decimal_places=2, in_currency=True)
 
+        if int(year) >= 2026:
+            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('168', 0), length=17, decimal_places=2, in_currency=True)
+            rslt += self._l10n_es_boe_format_number(options, 50, length=5)
+            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('170', 0), length=17, decimal_places=2, in_currency=True)
+
         rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['16'], length=17, decimal_places=2, in_currency=True)
         if options['date']['date_from'] >= '2025-01-01':
             casilla_17 = 0
@@ -752,24 +772,26 @@ class L10n_EsMod303TaxReportHandler(models.AbstractModel):
             rslt += self._l10n_es_boe_format_number(options, casilla_lines_map[str(casilla)], length=17, decimal_places=2, signed=True, in_currency=True)
 
         reserved_empty_chars = 600
-        if options['date']['date_from'] >= '2024-10-01':
-            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('165', 0), length=17, decimal_places=2, in_currency=True)
-            if options['date']['date_from'] >= '2025-01-01':
-                rslt += self._l10n_es_boe_format_number(options, 0, length=5)
-            else:
-                rslt += self._l10n_es_boe_format_number(options, 200, length=5)
-            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('167', 0), length=17, decimal_places=2, in_currency=True)
-            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('168', 0), length=17, decimal_places=2, in_currency=True)
-            if options['date']['date_from'] >= '2025-01-01':
-                rslt += self._l10n_es_boe_format_number(options, 50, length=5)
-            else:
-                rslt += self._l10n_es_boe_format_number(options, 26, length=5)
-            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('170', 0), length=17, decimal_places=2, in_currency=True)
-            reserved_empty_chars = 522
-        elif options['date']['date_to'] >= '2024-09-30':
-            rslt += self._l10n_es_boe_format_number(options, 0, length=78)
-            reserved_empty_chars = 522
-
+        if int(year) < 2026:
+            if options['date']['date_from'] >= '2024-10-01':
+                rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('165', 0), length=17, decimal_places=2, in_currency=True)
+                if options['date']['date_from'] >= '2025-01-01':
+                    rslt += self._l10n_es_boe_format_number(options, 0, length=5)
+                else:
+                    rslt += self._l10n_es_boe_format_number(options, 200, length=5)
+                rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('167', 0), length=17, decimal_places=2, in_currency=True)
+                rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('168', 0), length=17, decimal_places=2, in_currency=True)
+                if options['date']['date_from'] >= '2025-01-01':
+                    rslt += self._l10n_es_boe_format_number(options, 50, length=5)
+                else:
+                    rslt += self._l10n_es_boe_format_number(options, 26, length=5)
+                rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('170', 0), length=17, decimal_places=2, in_currency=True)
+                reserved_empty_chars = 522
+            elif options['date']['date_to'] >= '2024-09-30':
+                rslt += self._l10n_es_boe_format_number(options, 0, length=78)
+                reserved_empty_chars = 522
+        else:
+            reserved_empty_chars = 521
         # Footer of page 1
         rslt += self._l10n_es_boe_format_string(' ' * reserved_empty_chars)  # Reserved for AEAT
         rslt += self._l10n_es_boe_format_string(' ' * 13)  # Reserved for AEAT
@@ -811,6 +833,8 @@ class L10n_EsMod303TaxReportHandler(models.AbstractModel):
         rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('78', 0), length=17, decimal_places=2, in_currency=True)
         rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('87', 0), length=17, decimal_places=2, in_currency=True)
         rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['68'], length=17, decimal_places=2, signed=True, in_currency=True)
+        if int(year) >= 2026:
+            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('108', 0), length=17, decimal_places=2, signed=True, in_currency=True)
         rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['69'], length=17, decimal_places=2, signed=True, in_currency=True)
 
         if options['date']['date_from'] >= '2023-01-01':
@@ -821,6 +845,8 @@ class L10n_EsMod303TaxReportHandler(models.AbstractModel):
         if options['date']['date_from'] >= '2023-01-01':
             rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('109', 0.0), length=17, decimal_places=2, in_currency=True)
 
+        if int(year) >= 2026:
+            rslt += self._l10n_es_boe_format_number(options, 0, length=17, decimal_places=2, signed=True, in_currency=True)
         rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['71'], length=17, decimal_places=2, signed=True, in_currency=True)
 
         # Information about declaration
@@ -876,14 +902,19 @@ class L10n_EsMod303TaxReportHandler(models.AbstractModel):
         reserved_empty_chars = 600
         if options['date']['date_to'] >= '2024-09-30':
             rslt += self._l10n_es_boe_format_string('rectification_direct_debit' in boe_wizard_fields and boe_wizard.rectification_direct_debit and 'X' or ' ')
-            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('108', 0), length=17, decimal_places=2, signed=True, in_currency=True)
+            if int(year) < 2026:
+                rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('108', 0), length=17, decimal_places=2, signed=True, in_currency=True)
             rslt += self._l10n_es_boe_format_number(options, casilla_lines_map.get('111', 0), length=17, decimal_places=2, in_currency=True)
-            rslt += self._l10n_es_boe_format_string(' ' * 120)
+            if int(year) < 2026:
+                rslt += self._l10n_es_boe_format_string(' ' * 120)
             rslt += self._l10n_es_boe_format_string('rectification_motive_rectifications' in boe_wizard_fields and boe_wizard.rectification_motive_rectifications and 'X' or ' ')
             rslt += self._l10n_es_boe_format_string('rectification_motive_discrepancy_adm_crit' in boe_wizard_fields and boe_wizard.rectification_motive_discrepancy_adm_crit and 'X' or ' ')
             reserved_empty_chars = 443
         elif options['date']['date_from'] < '2022-01-01':
             reserved_empty_chars = 445
+
+        if int(year) >= 2026:
+            reserved_empty_chars = 546
 
         rslt += self._l10n_es_boe_format_string(' ' * reserved_empty_chars)
 
@@ -947,6 +978,10 @@ class L10n_EsMod347TaxReportHandler(models.AbstractModel):
         super()._custom_options_initializer(report, options, previous_options=previous_options)
         super()._append_boe_button(options, 347)
 
+    def _report_custom_engine_threshold_insurance_sold(self, expressions, options, date_scope, current_groupby, next_groupby, offset=0, limit=None, warnings=None):
+        domain = MOD_347_CUSTOM_ENGINES_DOMAINS['_report_custom_engine_threshold_insurance_sold']
+        return self._custom_threshold_common(domain, expressions, options, date_scope, current_groupby, next_groupby, offset=offset, limit=limit)
+
     def _report_custom_engine_threshold_insurance_bought(self, expressions, options, date_scope, current_groupby, next_groupby, offset=0, limit=None, warnings=None):
         domain = MOD_347_CUSTOM_ENGINES_DOMAINS['_report_custom_engine_threshold_insurance_bought']
         return self._custom_threshold_common(domain, expressions, options, date_scope, current_groupby, next_groupby, offset=offset, limit=limit)
@@ -993,7 +1028,14 @@ class L10n_EsMod347TaxReportHandler(models.AbstractModel):
             WHERE %(search_condition)s
             AND account_move_line.partner_id IS NOT NULL
             GROUP BY account_move_line.partner_id
-            HAVING SUM(%(balance_select)s * (CASE WHEN account_move_line__move_id.move_type IN ('in_invoice', 'in_refund', 'in_receipt') THEN -1 ELSE 1 END)) <= %(threshold_value)s
+            HAVING
+                ABS(COALESCE(SUM(%(balance_select)s)
+                    FILTER (WHERE account_move_line__move_id.move_type IN ('out_invoice', 'out_refund', 'out_receipt')),
+                0)) <= %(threshold_value)s
+            AND
+                ABS(COALESCE(SUM(%(balance_select)s)
+                    FILTER (WHERE account_move_line__move_id.move_type IN ('in_invoice', 'in_refund', 'in_receipt')),
+                0)) <= %(threshold_value)s
         """
 
         # Then, add a forced domain because it could be too long later when ast.literal_eval will be applied on it
@@ -1076,8 +1118,8 @@ class L10n_EsMod347TaxReportHandler(models.AbstractModel):
         rslt += self._l10n_es_boe_format_string(boe_wizard.contact_person_name, length=40)
         mod_347_boe_sequence = current_company.sudo()._get_mod_boe_sequence("347")
         rslt += self._l10n_es_boe_format_number(yearly_options, 347) + self._l10n_es_boe_format_string(mod_347_boe_sequence.next_by_id(), length=10)
-        rslt += self._l10n_es_boe_format_string(boe_wizard.complementary_declaration and 'X' or ' ')
-        rslt += self._l10n_es_boe_format_string(boe_wizard.substitutive_declaration and 'X' or ' ')
+        rslt += self._l10n_es_boe_format_string(boe_wizard.complementary_declaration and 'C' or ' ')
+        rslt += self._l10n_es_boe_format_string(boe_wizard.substitutive_declaration and 'S' or ' ')
         rslt += self._l10n_es_boe_format_string(boe_wizard.previous_report_number or '', length=13, fill_char=b'0', align='right')
 
         declarados_count = self._retrieve_report_expression(yearly_options, 'l10n_es_reports.mod_347_statistics_operations_count_balance')
@@ -1110,6 +1152,7 @@ class L10n_EsMod347TaxReportHandler(models.AbstractModel):
     def _get_invoice_types_xmlids(self):
         return {
             'l10n_es_reports.mod_347_operations_insurance_bought': 'insurance',
+            'l10n_es_reports.mod_347_operations_insurance_sold': 'insurance',
             'l10n_es_reports.mod_347_operations_regular_sold': 'regular',
             'l10n_es_reports.mod_347_operations_regular_bought': 'regular',
         }
@@ -1212,12 +1255,14 @@ class L10n_EsMod347TaxReportHandler(models.AbstractModel):
 
         rslt += self._l10n_es_boe_format_number(options, cash_basis_data or 0, length=16, decimal_places=2, signed=True, sign_pos=' ', in_currency=True)
 
-        rslt += self._l10n_es_boe_format_string(' ' * 201)
+        rslt += self._l10n_es_boe_format_string('000000', length=6)
+        rslt += self._l10n_es_boe_format_string(' ' * 195)
         rslt += b'\r\n'
 
         return rslt
 
     def export_boe(self, options):
+        self.env.flush_all()
         dummy, year = self._get_mod_period_and_year(options)
         current_company = self.env.company
         report = self.env['account.report'].browse(options['report_id'])
@@ -1232,14 +1277,25 @@ class L10n_EsMod347TaxReportHandler(models.AbstractModel):
 
         # Header
         rslt = self._write_type2_header_record(current_company, boe_wizard, boe_report_options, year=year)
-        seguros_required_b = self._get_required_partner_ids_for_boe('insurance', year + '-01-01', year + '-12-31', boe_wizard, 'A', 'seguros')
+        seguros_required_a = self._get_required_partner_ids_for_boe('insurance', year + '-01-01', year + '-12-31', boe_wizard, 'A', 'seguros')
         rslt += self._call_on_partner_sublines(
             boe_report_options,
             'l10n_es_reports.mod_347_operations_insurance_bought',
             lambda report_data: self._write_type2_partner_record(boe_report_options, report_data, year, current_company, 'A',
                                                                  manual_parameters_map=manual_params, insurance=True),
-            required_ids_set=seguros_required_b
+            required_ids_set=seguros_required_a
         )
+
+        # TODO master: remove if. Introduced in a bugfix, so won't necessarily exist.
+        if self.env.ref('l10n_es_reports.mod_347_operations_insurance_sold', raise_if_not_found=False):
+            seguros_required_b = self._get_required_partner_ids_for_boe('insurance', year + '-01-01', year + '-12-31', boe_wizard, 'B', 'seguros')
+            rslt += self._call_on_partner_sublines(
+                boe_report_options,
+                'l10n_es_reports.mod_347_operations_insurance_sold',
+                lambda report_data: self._write_type2_partner_record(boe_report_options, report_data, year, current_company, 'B',
+                                                                    manual_parameters_map=manual_params, insurance=True),
+                required_ids_set=seguros_required_b
+            )
 
         otras_required_a = self._get_required_partner_ids_for_boe('regular', year + '-01-01', year + '-12-31', boe_wizard, 'B', 'otras')
         rslt += self._call_on_partner_sublines(
@@ -1264,6 +1320,15 @@ class L10n_EsMod347TaxReportHandler(models.AbstractModel):
             'file_content': rslt,
             'file_type': 'txt',
         }
+
+    def action_audit_cell(self, options, params):
+        report_line = self.env['account.report.line'].browse(params['report_line_id'])
+        action = report_line.report_id.action_audit_cell(options, params)
+        action['context'] = {
+            **(action.get('context') or {}),
+            'group_by': ['move_type', 'invoice_date:quarter'],
+        }
+        return action
 
 
 class L10n_EsMod349TaxReportHandler(models.AbstractModel):
@@ -1354,8 +1419,6 @@ class L10n_EsMod349TaxReportHandler(models.AbstractModel):
         else:
             domain += [
                 ('move_id.l10n_es_reports_mod349_invoice_type', '!=', False),
-                '|', ('move_id.reversed_entry_id', '=', False),
-                '|', ('move_id.reversed_entry_id.amount_residual', '>', 0), ('move_id.amount_residual', '>', 0)
             ]
         return domain
 
@@ -1367,12 +1430,15 @@ class L10n_EsMod349TaxReportHandler(models.AbstractModel):
         ]
 
     def _custom_modelo349_common(self, options, current_groupby, key=None, move_type=None):
+        def is_rectification(res_line):
+            # A refund of an invoice of a previous period
+            original_invoice = reversed_moves_dict.get(res_line['reversed_entry_id'])
+            return res_line['move_type'] in ('in_refund', 'out_refund') and bool(original_invoice) and original_invoice.date.strftime('%Y-%m-%d') < options['date']['date_from']
+
         def build_result_dict(query_res_lines, reversed_moves_dict):
             result_dict = {'value': 0}
             if key:
                 # Manage all the lines with specific keys, either refunds and invoices
-                treated_moves = []
-
                 for res_line in query_res_lines:
                     if res_line['move_type'] in ('in_refund', 'out_refund') and res_line['reversed_entry_id']:
                         # If we find a refund, we need the move which is linked to the refund
@@ -1383,16 +1449,9 @@ class L10n_EsMod349TaxReportHandler(models.AbstractModel):
                             result_dict['value'] -= res_line['amount_untaxed']
 
                         elif move_type == 'refund' and matching_move.date.strftime('%Y-%m-%d') < options['date']['date_from']:
-                            # If the linked move is in a previous period, we need to add to the result the amount_total
-                            # of the linked move minus the sum of it's credit note
-                            # To be sure we don't add a move value twice (in case there is multiple refunds for a same move),
-                            # we add it to a list
-                            # In the case of the file export, we need the amount_total in order to write the rectification lines
-                            if matching_move.id not in treated_moves:
-                                if float_is_zero(matching_move.amount_residual, precision_digits=2) and options.get('export_mode') == 'file':
-                                    result_dict['value'] += matching_move.amount_total
-                                result_dict['value'] += matching_move.amount_total - sum(refund.amount_total for refund in matching_move.reversal_move_ids)
-                                treated_moves.append(matching_move.id)
+                            # If the linked move is in a previous period, the refund is a rectification: the report shows
+                            # the refunded amount, while the file export restates the whole rectified period
+                            result_dict['value'] += res_line['amount_untaxed']
 
                     elif ((res_line['move_type'] in ('in_invoice', 'out_invoice') and move_type == 'invoice') or
                             (res_line['move_type'] in ('in_refund', 'out_refund') and move_type == 'refund')):
@@ -1402,31 +1461,26 @@ class L10n_EsMod349TaxReportHandler(models.AbstractModel):
             elif current_groupby == 'partner_id':
                 # Compute the sublines for the firsts line (1 & 3)
                 result_dict['value'] = len([line for line in query_res_lines if (line['move_type'] in ('in_refund', 'out_refund') and move_type == 'refund') or (line['move_type'] in ('in_invoice', 'out_invoice') and move_type == 'invoice')])
+            elif move_type == 'refund':
+                # Manage the third line to display the number of rectifications, one per partner, key and rectified period
+                is_trimester = fields.Date.to_date(options['date']['date_from']).month != fields.Date.to_date(options['date']['date_to']).month
+                result_dict['value'] = len({
+                    (res_line['partner_id'], res_line['invoice_type'], self._retrieve_period_and_year(reversed_moves_dict[res_line['reversed_entry_id']].date, trimester=is_trimester))
+                    for res_line in query_res_lines if is_rectification(res_line)
+                })
             else:
-                # Manage the firsts lines (1 & 3) to display the total number of partners
-                partner_ids = set()
-                treated_moves = set()
+                # Manage the first line to display the number of operations, one per partner and key with a positive
+                # balance once corrected in the same period
+                balances = {}
                 for res_line in query_res_lines:
-                    if res_line['move_type'] in ('in_invoice', 'out_invoice') and move_type == 'refund':
-                        matching_move = reversed_moves_dict.get(res_line['move_id'])
+                    is_invoice = res_line['move_type'] in ('in_invoice', 'out_invoice')
+                    is_same_period_refund = res_line['reversed_entry_id'] and not is_rectification(res_line) and not is_invoice
+                    if is_invoice or is_same_period_refund:
+                        balance_key = (res_line['partner_id'], res_line['invoice_type'])
+                        balances[balance_key] = balances.get(balance_key, 0) + (res_line['amount_untaxed'] if is_invoice else -res_line['amount_untaxed'])
+                result_dict['value'] = len({(partner_id, key) for (partner_id, key), balance in balances.items() if float_compare(balance, 0, precision_digits=2) > 0})
 
-                        if matching_move and options['date']['date_from'] <= matching_move.date.strftime('%Y-%m-%d') <= options['date']['date_to']:
-                            # If the linked move invoice date is in the same period as the report, we won't count it in refund operators
-                            treated_moves.add(res_line['move_id'])
-
-                    elif ((res_line['move_type'] in ('in_invoice', 'out_invoice') and move_type == 'invoice') or
-                            (res_line['move_type'] in ('in_refund', 'out_refund') and move_type == 'refund')):
-                        if res_line['partner_id'] in partner_ids or res_line['reversed_entry_id'] in treated_moves:
-                            continue
-                        partner_ids.add(res_line['partner_id'])
-                        if move_type == 'refund':
-                            reversed_move = reversed_moves_dict.get(res_line['reversed_entry_id'])
-                            if reversed_move and reversed_move.date.strftime('%Y-%m-%d') <= options['date']['date_from']:
-                                result_dict['value'] += 1
-                        else:
-                            result_dict['value'] += 1
-
-            result_dict['has_sublines'] = float_compare(result_dict['value'], 0, precision_rounding=2)
+            result_dict['has_sublines'] = float_compare(result_dict['value'], 0, precision_digits=2)
 
             return result_dict
 
@@ -1445,7 +1499,7 @@ class L10n_EsMod349TaxReportHandler(models.AbstractModel):
                 account_move.l10n_es_reports_mod349_invoice_type AS invoice_type,
                 account_move.move_type AS move_type,
                 account_move.reversed_entry_id AS reversed_entry_id,
-                account_move.partner_id AS partner_id,
+                account_move.commercial_partner_id AS partner_id,
                 account_move.amount_untaxed_signed * (CASE WHEN account_move.move_type IN ('in_invoice', 'out_refund') THEN -1 ELSE 1 END) AS amount_untaxed
             FROM %(tables)s
             JOIN account_move on account_move.id = account_move_line.move_id
@@ -1477,7 +1531,7 @@ class L10n_EsMod349TaxReportHandler(models.AbstractModel):
 
         for grouping_key, query_res_lines in all_res_per_grouping_key.items():
             result_dict = build_result_dict(query_res_lines, reversed_moves_dict)
-            if float_compare(result_dict['value'], 0, precision_rounding=2):
+            if float_compare(result_dict['value'], 0, precision_digits=2):
                 rslt.append((grouping_key, result_dict))
 
         return rslt
@@ -1499,7 +1553,14 @@ class L10n_EsMod349TaxReportHandler(models.AbstractModel):
         rslt += self._l10n_es_boe_format_number(options, self._retrieve_report_expression(options, 'l10n_es_reports.mod_349_statistics_invoices_partners_count_balance'), length=9)
         rslt += self._l10n_es_boe_format_number(options, self._retrieve_report_expression(options, 'l10n_es_reports.mod_349_statistics_invoices_total_amount_balance'), length=15, in_currency=True, decimal_places=2)
         rslt += self._l10n_es_boe_format_number(options, self._retrieve_report_expression(options, 'l10n_es_reports.mod_349_statistics_refunds_partners_count_balance'), length=9)
-        rslt += self._l10n_es_boe_format_number(options, self._retrieve_report_expression(options, 'l10n_es_reports.mod_349_statistics_refunds_total_amount_balance'), length=15, in_currency=True, decimal_places=2)
+        # The amount of the refund records, not the simplified one of the report
+        rectifications = self._get_modelo349_rectifications(options)
+        rectifications_new_balance = 0
+        for partners in rectifications.values():
+            for periods in partners.values():
+                for rectification in periods.values():
+                    rectifications_new_balance += rectification['new_balance']
+        rslt += self._l10n_es_boe_format_number(options, rectifications_new_balance, length=15, in_currency=True, decimal_places=2)
         rslt += self._l10n_es_boe_format_string(boe_wizard.trimester_2months_report and 'X' or ' ')
         rslt += self._l10n_es_boe_format_string(' ' * 204)
         rslt += self._l10n_es_boe_format_string(' ' * 9)  # TIN of the legal representative, if under 14 years old
@@ -1526,45 +1587,11 @@ class L10n_EsMod349TaxReportHandler(models.AbstractModel):
 
     def _write_type2_refund_records(self, options, report_data, current_company, mod_349_type, invoice_report_line_xml_id, report_period, report_year):
         line_partner = self.env['res.partner'].browse(self.env['account.report']._get_model_info_from_id(report_data['line_data']['id'])[1])
-        report_date_from = options['date']['date_from']
-        report_date_to = options['date']['date_to']
-
-        matched_moves = []
-        period_dict = {}
-        for refund_invoice in self.env['account.move'].search([
-            ('date', '<=', report_date_to),
-            ('date', '>=', report_date_from),
-            ('move_type', 'in', ['in_refund', 'out_refund']),
-            ('l10n_es_reports_mod349_invoice_type', '=', mod_349_type),
-            ('partner_id', '=', line_partner.id),
-            ('state', '=', 'posted'),
-        ]):
-            original_invoice = refund_invoice.reversed_entry_id
-
-            if not original_invoice:
-                raise UserError(_('Refund Invoice %s was created without a link to the original invoice that was credited, '
-                                  'while we need that information for this report. ', refund_invoice.display_name))
-
-            invoice_period, invoice_year = self._retrieve_period_and_year(original_invoice.date, trimester=report_period[-1] == 'T')
-
-            if original_invoice.date <= datetime.strptime(report_date_to, '%Y-%m-%d').date() and original_invoice.date >= datetime.strptime(report_date_from, '%Y-%m-%d').date():
-                continue
-
-            if f"{invoice_period}{invoice_year}" not in period_dict:
-                period_dict[f"{invoice_period}{invoice_year}"] = {
-                    'old_balance': 0,
-                    'new_balance': 0,
-                }
-
-            if original_invoice.id not in matched_moves:
-                period_dict[f"{invoice_period}{invoice_year}"]['old_balance'] += original_invoice.amount_total
-                period_dict[f"{invoice_period}{invoice_year}"]['new_balance'] += original_invoice.amount_total - sum(refund.amount_total for refund in original_invoice.reversal_move_ids)
-                matched_moves.append(original_invoice.id)
-
         rslt = self._l10n_es_boe_format_string('')
+        refund_records = self._get_modelo349_rectifications(options, partner_ids=line_partner.ids).get(mod_349_type, {}).get(line_partner.id, {})
 
         # Now, we can report the record !
-        for period, line_vals in period_dict.items():
+        for period, line_vals in refund_records.items():
             rslt += self._l10n_es_boe_format_string('2349')
             rslt += self._l10n_es_boe_format_string(report_year, length=4)
             rslt += self._l10n_es_boe_format_string(self._extract_spanish_tin(current_company.partner_id), length=9)
@@ -1581,6 +1608,115 @@ class L10n_EsMod349TaxReportHandler(models.AbstractModel):
             rslt += b'\r\n'
 
         return rslt
+
+    def _get_modelo349_rectifications(self, options, partner_ids=None):
+        """ Retrieve the mod349 rectifications of the period grouped by operation key, partner and rectified period.
+        The credit notes of invoices of the same period are already subtracted from the operations of the period,
+        only the ones of invoices of a previous period are rectifications. Per partner and key, each previous period
+        rectified by at least one credit note of the report period is restated as a whole, with all the operations
+        made with the operator in that period, and not only the credited invoices:
+          - 'old_balance' is the amount last declared for that period, i.e. its invoices net of the credit notes issued
+            before the report, either declared with that period or by a previous rectification of it
+          - 'new_balance' is the amount of the invoices of that period corrected by all their credit notes issued until
+            the end of the report, including the ones of the intermediate periods
+        e.g. invoices of 500 and 1000 in P1, a credit note of 250 on the first one in P2 and of 400 on the second one in
+        P3: the report of P2 rectifies P1 from 1500 to 1250, the one of P3 from 1250 to 850.
+
+        :param partner_ids: the commercial partners to restrict the rectifications to, all of them if not set
+        """
+        rectifications = {}
+
+        company_ids = self.env['account.report'].browse(options['report_id']).get_report_company_ids(options)
+        report_date_from = fields.Date.to_date(options['date']['date_from'])
+        report_date_to = fields.Date.to_date(options['date']['date_to'])
+        is_trimester = report_date_from.month != report_date_to.month
+
+        # The periods rectified by the credit notes of the period, per key and partner
+        rectified_periods = {}
+        refund_domain = [
+            ('company_id', 'in', company_ids),
+            ('date', '>=', report_date_from),
+            ('date', '<=', report_date_to),
+            ('move_type', 'in', ['in_refund', 'out_refund']),
+            ('l10n_es_reports_mod349_invoice_type', '!=', False),
+            ('l10n_es_reports_mod349_available', '=', True),
+            ('state', '=', 'posted'),
+        ]
+        if partner_ids is not None:
+            refund_domain.append(('commercial_partner_id', 'in', partner_ids))
+        for refund in self.env['account.move'].search(refund_domain):
+            original_invoice = refund.reversed_entry_id
+            if not original_invoice:
+                if options.get('export_mode') == 'file':
+                    raise UserError(_('Refund Invoice %s was created without a link to the original invoice that was credited, '
+                                      'while we need that information for this report. ', refund.display_name))
+                continue
+
+            if original_invoice.date >= report_date_from:
+                continue
+
+            rectified_periods.setdefault((refund.l10n_es_reports_mod349_invoice_type, refund.commercial_partner_id.id), set()).add(
+                self._retrieve_period_and_year(original_invoice.date, trimester=is_trimester)
+            )
+
+        if not rectified_periods:
+            return rectifications
+
+        for (key, partner_id), periods in rectified_periods.items():
+            for invoice_period, invoice_year in periods:
+                rectifications.setdefault(key, {}).setdefault(partner_id, {})[f"{invoice_period}{invoice_year}"] = {'old_balance': 0.0, 'new_balance': 0.0}
+
+        # The invoices of the rectified periods, and their credit notes, summed per period
+        granularity = 'quarter' if is_trimester else 'month'
+        period_dates = [self._convert_period_to_dates(*period) for periods in rectified_periods.values() for period in periods]
+        invoice_domain = [
+            ('company_id', 'in', company_ids),
+            ('date', '>=', min(period_date_from for period_date_from, _period_date_to in period_dates).date()),
+            ('date', '<=', max(period_date_to for _period_date_from, period_date_to in period_dates).date()),
+            ('move_type', 'in', ['in_invoice', 'out_invoice']),
+            ('l10n_es_reports_mod349_invoice_type', 'in', list({key for key, _partner_id in rectified_periods})),
+            ('l10n_es_reports_mod349_available', '=', True),
+            ('commercial_partner_id', 'in', list({partner_id for _key, partner_id in rectified_periods})),
+            ('state', '=', 'posted'),
+        ]
+        Move = self.env['account.move']
+        for partner, key, invoice_period_start, move_type, amount in Move._read_group(
+            invoice_domain,
+            ['commercial_partner_id', 'l10n_es_reports_mod349_invoice_type', f'date:{granularity}', 'move_type'],
+            ['amount_untaxed_signed:sum'],
+        ):
+            invoice_period, invoice_year = self._retrieve_period_and_year(fields.Date.to_date(invoice_period_start), trimester=is_trimester)
+            rectification = rectifications.get(key, {}).get(partner.id, {}).get(f"{invoice_period}{invoice_year}")
+            if rectification is None:
+                continue
+            # Untaxed amount in company currency, positive for the invoices
+            if move_type != 'out_invoice':
+                amount = -amount
+            rectification['old_balance'] += amount
+            rectification['new_balance'] += amount
+
+        for invoice, refund_period_start, move_type, amount in Move._read_group(
+            [
+                ('reversed_entry_id', 'any', invoice_domain),
+                ('move_type', 'in', ['in_refund', 'out_refund']),
+                ('state', '=', 'posted'),
+                ('date', '<=', report_date_to),
+            ],
+            ['reversed_entry_id', f'date:{granularity}', 'move_type'],
+            ['amount_untaxed_signed:sum'],
+        ):
+            invoice_period, invoice_year = self._retrieve_period_and_year(invoice.date, trimester=is_trimester)
+            rectification = rectifications.get(invoice.l10n_es_reports_mod349_invoice_type, {}).get(invoice.commercial_partner_id.id, {}).get(f"{invoice_period}{invoice_year}")
+            if rectification is None:
+                continue
+            # Untaxed amount in company currency, negative for the credit notes
+            if move_type != 'out_refund':
+                amount = -amount
+            # The credit notes issued before the report were already declared, with the period or by a previous rectification
+            if fields.Date.to_date(refund_period_start) < report_date_from:
+                rectification['old_balance'] += amount
+            rectification['new_balance'] += amount
+        return rectifications
 
     def export_boe(self, options):
         period, year = self._get_mod_period_and_year(options)
@@ -1647,7 +1783,7 @@ class L10n_EsMod390TaxReportHandler(models.AbstractModel):
         casilla_lines_map = {}
         for section in options['sections']:
             section_report = self.env['account.report'].browse(section['id'])
-            report_lines = section_report._get_lines(section_report.get_options({}))
+            report_lines = section_report._get_lines({**options, 'report_id': section_report.id})
             casilla_lines_map.update(self._retrieve_casilla_lines(report_lines))
 
         # Header
@@ -1663,6 +1799,7 @@ class L10n_EsMod390TaxReportHandler(models.AbstractModel):
 
         rslt += self._generate_mod_390_page1(options, current_company, year, boe_wizard)
         rslt += self._generate_mod_390_page2(options, casilla_lines_map)
+        rslt += self._generate_mod_390_page2b(options, casilla_lines_map)
         rslt += self._generate_mod_390_page3(options, casilla_lines_map)
         rslt += self._generate_mod_390_page4(options, casilla_lines_map)
         # We don't handle page 5 for now (Simplified regime operations, including agricultural, livestock and forestry)
@@ -1728,7 +1865,8 @@ class L10n_EsMod390TaxReportHandler(models.AbstractModel):
         # Only one persona juridica is mandatory, the others are left blank
         rslt += self._l10n_es_boe_format_string(boe_wizard.judicial_person_name, length=80)
         rslt += self._l10n_es_boe_format_string(boe_wizard.judicial_person_nif, length=9)
-        rslt += self._l10n_es_boe_format_string(datetime.strftime(boe_wizard.judicial_person_procuration_date, "%d%m%Y") if boe_wizard.judicial_person_procuration_date else '', length=8)
+        date = boe_wizard.judicial_person_procuration_date
+        rslt += self._l10n_es_boe_format_string(datetime.strftime(date, "%d%m%Y") if date else '00000000', length=8)
         rslt += self._l10n_es_boe_format_string(boe_wizard.judicial_person_notary, length=12)
         rslt += self._l10n_es_boe_format_string(((' ' * (80 + 9)) + '00000000' + (' ' * 12)) * 2)
 
@@ -1743,17 +1881,37 @@ class L10n_EsMod390TaxReportHandler(models.AbstractModel):
         # Header
         rslt = self._l10n_es_boe_format_string('<T39002000> ')
         casillas = [700, 701, 667, 668, 1, 2, 702, 703, 669, 670, 3, 4, 5, 6, 704, 705, 671, 672,
-        500, 501, 706, 707, 673, 674, 502, 503, 504, 505, 708, 709, 675, 675, 643, 644, 710, 711,
+        500, 501, 706, 707, 673, 674, 502, 503, 504, 505, 708, 709, 675, 676, 643, 644, 710, 711,
         677, 678, 645, 646, 647, 648, 712, 713, 679, 680, 7, 8, 714, 715, 681, 682, 9, 10, 11, 12,
-        13, 14, 716, 717, 683, 684, 23, 24, 25, 26, 720, 721, 687, 688, 545, 546, 722, 723, 689,
-        690, 547, 548, 551, 552, 27, 28, 29, 30, 649, 650, 31, 32, 33, 34]
+        13, 14, 716, 717, 683, 684, 21, 22, 718, 719, 685, 686, 23, 24, 25, 26, 720, 721, 687, 688,
+        545, 546, 722, 723, 689, 690, 547, 548, 551, 552, 27, 28, 29, 30, 649, 650, 31, 32, 33, 34]
         for casilla in casillas:
             rslt += self._l10n_es_boe_format_number(options, casilla_lines_map[f'{casilla:02d}'],
-                                                    length=17, decimal_places=2, in_currency=True)
+                                                    length=17, decimal_places=2, signed=True, in_currency=True)
         # Blank space for AEAT
         rslt += self._l10n_es_boe_format_string(' ' * 150)
         # Footer
         rslt += self._l10n_es_boe_format_string('</T39002000>')
+
+        return rslt
+
+    def _generate_mod_390_page2b(self, options, casilla_lines_map):
+        # Header
+        rslt = self._l10n_es_boe_format_string('<T39002B00> ')
+        rslt += self._l10n_es_boe_format_string('0' * (17 * 4))  # Reserve space for fields 663, 664, 691, and 692 (4 fixed-width values of 17 characters each)
+        casillas = [35, 36]
+        for casilla in casillas:
+            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map[str(casilla)],
+                                                    length=17, decimal_places=2, signed=True, in_currency=True)
+        rslt += self._l10n_es_boe_format_string('0' * (17 * 4))  # Reserve space for fields 665, 666, 693, and 694 (4 fixed-width values of 17 characters each)
+        casillas = [599, 600, 601, 602, 41, 42, 43, 44, 45, 46, 47]
+        for casilla in casillas:
+            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map[str(casilla)],
+                                                    length=17, decimal_places=2, signed=True, in_currency=True)
+        # Blank space for AEAT
+        rslt += self._l10n_es_boe_format_string(' ' * 150)
+        # Footer
+        rslt += self._l10n_es_boe_format_string('</T39002B00>')
 
         return rslt
 
@@ -1771,7 +1929,7 @@ class L10n_EsMod390TaxReportHandler(models.AbstractModel):
         768, 627, 628, 629, 630, 56, 57]
         for casilla in casillas:
             rslt += self._l10n_es_boe_format_number(options, casilla_lines_map[str(casilla)],
-                                                    length=17, decimal_places=2, in_currency=True)
+                                                    length=17, decimal_places=2, signed=True, in_currency=True)
 
         # Blank space for AEAT
         rslt += self._l10n_es_boe_format_string(' ' * 150)
@@ -1789,7 +1947,7 @@ class L10n_EsMod390TaxReportHandler(models.AbstractModel):
         652, 63, 522, 64, 65]
         for casilla in casillas:
             rslt += self._l10n_es_boe_format_number(options, casilla_lines_map[str(casilla)],
-                                                    length=17, decimal_places=2, in_currency=True)
+                                                    length=17, decimal_places=2, signed=True, in_currency=True)
         # Blank space for AEAT
         rslt += self._l10n_es_boe_format_string(' ' * 150)
         # Footer
@@ -1802,11 +1960,11 @@ class L10n_EsMod390TaxReportHandler(models.AbstractModel):
         rslt = self._l10n_es_boe_format_string('<T39006000> ')
         # Section 7  : Annual settlement result (Only for taxpayers who are taxed exclusively in common territory)
         # Casillas
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['658'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['84'], length=17, decimal_places=2, in_currency=True)
+        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['658'], length=17, decimal_places=2, signed=True, in_currency=True)
+        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['84'], length=17, decimal_places=2, signed=True, in_currency=True)
         rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['659'], length=17, decimal_places=2, in_currency=True)
         rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['85'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['86'], length=17, decimal_places=2, in_currency=True)
+        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['86'], length=17, decimal_places=2, signed=True, in_currency=True)
         # We don't cover the section 8 of the modelo 390, the casillas are replaced by zeros.
         # 87 --> 91: Administraciones : Territorio commùn (5), Álava (5), Guipúzcoa(5), Vizcaya(5), Navarra(5)
         rslt += self._l10n_es_boe_format_string('0' * 5 * 5)
@@ -1829,24 +1987,9 @@ class L10n_EsMod390TaxReportHandler(models.AbstractModel):
         rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['525'], length=17, decimal_places=2, in_currency=True)
         rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['526'], length=17, decimal_places=2, in_currency=True)
         # Section 10 : Trading volume
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['99'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['653'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['103'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['104'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['105'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['110'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['125'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['126'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['127'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['128'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['100'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['101'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['102'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['227'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['228'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['106'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['107'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['108'], length=17, decimal_places=2, in_currency=True)
+        casillas = [99, 653, 103, 104, 105, 110, 125, 126, 127, 128, 100, 101, 102, 227, 228, 106, 107, 108]
+        for casilla in casillas:
+            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map[str(casilla)], length=17, decimal_places=2, signed=True, in_currency=True)
 
         # Blank space for AEAT
         rslt += self._l10n_es_boe_format_string(' ' * 150)
@@ -1861,15 +2004,11 @@ class L10n_EsMod390TaxReportHandler(models.AbstractModel):
 
         # Casillas
         # Section 11: Specific operations in the carried out during the year
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['230'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['109'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['231'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['232'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['111'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['113'], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['523'], length=17, decimal_places=2, in_currency=True)
+        casillas = [230, 109, 231, 232, 111, 113, 523]
+        for casilla in casillas:
+            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map[str(casilla)], length=17, decimal_places=2, signed=True, in_currency=True)
         for casilla in range(654, 658):
-            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map[str(casilla)], length=17, decimal_places=2, in_currency=True)
+            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map[str(casilla)], length=17, decimal_places=2, signed=True, in_currency=True)
         # We don't cover the section 12 of the modelo 390, the casillas are replaced by blank spaces
         for _i in range(0, 5):
             rslt += self._l10n_es_boe_format_string(' ' * 40)  # Prorratas - Actividad desarrollada
@@ -1893,16 +2032,16 @@ class L10n_EsMod390TaxReportHandler(models.AbstractModel):
 
         # Casillas
         for casilla in range(139, 153):
-            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map[str(casilla)], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['640'], length=17, decimal_places=2, in_currency=True)
+            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map[str(casilla)], length=17, decimal_places=2, signed=True, in_currency=True)
+        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['640'], length=17, decimal_places=2, signed=True, in_currency=True)
         for casilla in range(153, 170):
-            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map[str(casilla)], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['641'], length=17, decimal_places=2, in_currency=True)
+            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map[str(casilla)], length=17, decimal_places=2, signed=True, in_currency=True)
+        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['641'], length=17, decimal_places=2, signed=True, in_currency=True)
         for casilla in range(170, 187):
-            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map[str(casilla)], length=17, decimal_places=2, in_currency=True)
-        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['642'], length=17, decimal_places=2, in_currency=True)
+            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map[str(casilla)], length=17, decimal_places=2, signed=True, in_currency=True)
+        rslt += self._l10n_es_boe_format_number(options, casilla_lines_map['642'], length=17, decimal_places=2, signed=True, in_currency=True)
         for casilla in range(187, 190):
-            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map[str(casilla)], length=17, decimal_places=2, in_currency=True)
+            rslt += self._l10n_es_boe_format_number(options, casilla_lines_map[str(casilla)], length=17, decimal_places=2, signed=True, in_currency=True)
 
         # Blank space for AEAT
         rslt += self._l10n_es_boe_format_string(' ' * 150)

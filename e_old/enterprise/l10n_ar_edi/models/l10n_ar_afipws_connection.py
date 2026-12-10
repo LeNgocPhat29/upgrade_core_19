@@ -35,6 +35,7 @@ class ARTransport(Transport):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.session.mount('https://', L10nArHTTPAdapter())  # block DH ciphers for ARCA servers
+        self.xml_request = self.xml_response = None
 
     def post(self, address, message, headers):
         """ We overwrite this method only to be able to save the xml request and response.
@@ -42,11 +43,17 @@ class ARTransport(Transport):
         Transport class of zeep package.
 
         NOTE: we try using the HistoryPlugin to save the xml request/reponse but seems this one could have problems when using with multi thread/workers"""
-        response = super().post(address, message, headers)
+        # Save the request before sending it, so we keep it even if we never get the response
         self.xml_request = etree.tostring(
             etree.fromstring(message), pretty_print=True).decode('utf-8')
-        self.xml_response = etree.tostring(
-            etree.fromstring(response.content), pretty_print=True).decode('utf-8')
+        self.xml_response = None
+        response = super().post(address, message, headers)
+        try:
+            self.xml_response = etree.tostring(
+                etree.fromstring(response.content), pretty_print=True).decode('utf-8')
+        except etree.XMLSyntaxError:
+            # e.g. the HTML error page of a proxy: keep it as is, zeep raises the proper error when parsing it
+            self.xml_response = response.text
         return response
 
 
@@ -62,6 +69,10 @@ class SimpleTransport:
     @property
     def xml_response(self):
         return self.__obj.xml_response
+
+    def settings(self, timeout):
+        """ Context manager to temporarily use another timeout for the operations """
+        return self.__obj.settings(timeout=timeout)
 
 
 class L10n_ArAfipwsConnection(models.Model):

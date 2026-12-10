@@ -63,7 +63,7 @@ class TestRoSaftReport(TestSaftReport):
         cls.partner_bank = cls.env['res.partner.bank'].create({
             'acc_type': 'iban',
             'partner_id': cls.company_data['company'].partner_id.id,
-            'acc_number': 'RO08429863697813',
+            'acc_number': 'RO08 4298 6369 7813',
             'allow_out_payment': True,
             'bank_id': cls.bank_ro.id,
             'currency_id': cls.env.ref('base.RON').id,
@@ -147,7 +147,31 @@ class TestRoSaftReport(TestSaftReport):
                     'price_unit': 600.0,
                     'tax_ids': [Command.set(self.company_data['default_tax_purchase'].ids)],
                 })]
-            }
+            },
+            {
+                'move_type': 'in_invoice',
+                'invoice_date': '2023-10-27',
+                'date': '2023-10-27',
+                'partner_id': self.partner_b.id,
+                'invoice_line_ids': [Command.create({
+                    'product_id': self.product_b.id,
+                    'quantity': 1.0,
+                    'price_unit': 500.0,
+                    'tax_ids': [Command.set(self.env['account.chart.template'].ref('tva_ned_19_50').ids)],
+                })],
+            },
+            {
+                'move_type': 'out_invoice',
+                'invoice_date': '2023-10-28',
+                'date': '2023-10-28',
+                'partner_id': self.partner_a.id,
+                'invoice_line_ids': [Command.create({
+                    'product_id': self.product_a.id,
+                    'quantity': 1.0,
+                    'price_unit': 300.0,
+                    'tax_ids': [Command.set(self.env['account.chart.template'].ref('tvatiscded').ids)],
+                })],
+            },
         ])
         invoices.action_post()
 
@@ -335,3 +359,125 @@ class TestRoSaftReport(TestSaftReport):
             self.report_handler.l10n_ro_export_saft_to_xml_monthly(self._generate_options()),
             'saft_report_zero_line.xml'
         )
+
+    def test_saft_reverse_charge(self):
+        """The TaxInformation of a reverse charge should be the amount of the tax and not 0."""
+        reverse_chart_tax = self.env['account.chart.template'].ref('tvati_intrap19b')
+        self.env['account.move'].create([
+            {
+                'move_type': 'in_invoice',
+                'invoice_date': '2023-10-01',
+                'partner_id': self.partner_a.id,
+                'invoice_line_ids': [
+                    Command.create({
+                        'name': 'product',
+                        'price_unit': 100,
+                        'tax_ids': [Command.set(reverse_chart_tax.ids)]
+                    }),
+                ],
+            },
+        ]).action_post()
+
+        self._report_compare_with_test_file(
+            self.report_handler.l10n_ro_export_saft_to_xml_monthly(self._generate_options()),
+            'saft_report_reverse_charge.xml'
+        )
+
+    def test_saft_report_direct_payment(self):
+        """Test that a payment posted directly to the journal's default account
+        (without bank statement matching) appears in the <Payments> section of the SAF-T XML.
+        """
+        # Configure the bank journal's inbound payment method to post directly
+        # to the journal's default account instead of an outstanding account.
+        bank_journal = self.company_data['default_journal_bank']
+        bank_journal.inbound_payment_method_line_ids.payment_account_id = bank_journal.default_account_id
+
+        payment = self.env['account.payment'].create({
+            'date': '2023-10-15',
+            'amount': 500.0,
+            'payment_type': 'inbound',
+            'partner_type': 'customer',
+            'partner_id': self.partner_a.id,
+            'journal_id': bank_journal.id,
+        })
+        payment.action_post()
+
+        report = self.report_handler.l10n_ro_export_saft_to_xml_monthly(self._generate_options())
+        report_xml = self.get_xml_tree_from_string(report['file_content'])
+
+        payments = report_xml.xpath('//*[local-name()="Payments"]/*[local-name()="Payment"]')
+        self.assertEqual(len(payments), 1)
+
+        payment_elem = payments[0]
+        self.assertEqual(payment_elem.findtext('{*}PaymentRefNo'), payment.move_id.name)
+        self.assertEqual(payment_elem.findtext('{*}PaymentMethod'), '03')
+        self.assertEqual(payment_elem.findtext('{*}SystemID'), str(payment.move_id.id))
+        self.assertEqual(float(payment_elem.findtext('{*}PaymentLine/{*}PaymentLineAmount/{*}Amount')), 500.0)
+
+    def test_saft_report_payment_and_statement_line_reconciliation(self):
+        """Test that in a flow where a payment is registered using an outstanding
+        account (move A) and subsequently matched with a bank statement line (move B),
+        only move B (linked to the statement line) is included in the <Payments> section,
+        avoiding double counting.
+        """
+        bank_journal = self.company_data['default_journal_bank']
+
+        # 1. Register a payment posting to the outstanding receipts account (move A)
+        payment = self.env['account.payment'].create({
+            'date': '2023-10-15',
+            'amount': 500.0,
+            'payment_type': 'inbound',
+            'partner_type': 'customer',
+            'partner_id': self.partner_a.id,
+            'journal_id': bank_journal.id,
+        })
+        payment.action_post()
+        move_a = payment.move_id
+
+        # 2. Create bank statement line (move B)
+        st_line = self.env['account.bank.statement.line'].create({
+            'date': '2023-10-15',
+            'payment_ref': 'Statement line matching payment',
+            'partner_id': self.partner_a.id,
+            'journal_id': bank_journal.id,
+            'amount': 500.0,
+        })
+        move_b = st_line.move_id
+
+        # 3. Reconcile the statement line with the payment using bank.rec.widget
+        payment_line = move_a.line_ids.filtered(lambda l: l.account_id == payment.payment_method_line_id.payment_account_id)
+        # wizard = self.env['bank.rec.widget'].with_context(default_st_line_id=st_line.id).new({})
+        # wizard._action_add_new_amls(payment_line, allow_partial=False)
+        # wizard._action_validate()
+        suspense_line = move_b.line_ids.filtered(lambda l: l.account_id == bank_journal.suspense_account_id)
+        suspense_line.account_id = payment_line.account_id
+        (payment_line + suspense_line).reconcile()
+
+        report = self.report_handler.l10n_ro_export_saft_to_xml_monthly(self._generate_options())
+        report_xml = self.get_xml_tree_from_string(report['file_content'])
+
+        payments = report_xml.xpath('//*[local-name()="Payments"]/*[local-name()="Payment"]')
+        # Only the statement line move (move B) should be present; move A should not be counted.
+        self.assertEqual(len(payments), 1)
+
+        payment_elem = payments[0]
+        self.assertEqual(payment_elem.findtext('{*}SystemID'), str(move_b.id))
+        self.assertEqual(payment_elem.findtext('{*}PaymentRefNo'), move_b.name)
+        self.assertEqual(float(payment_elem.findtext('{*}PaymentLine/{*}PaymentLineAmount/{*}Amount')), 500.0)
+
+    def test_saft_customer_and_supplier_partner(self):
+        """ An invoice must carry exactly one of CustomerInfo / SupplierInfo (xs:choice),
+        based on the document type, even if the partner is both customer and supplier. """
+        self._create_invoice('out_invoice', '2023-10-01', partner_id=self.partner_a, post=True)
+        self._create_invoice('in_invoice', '2023-10-02', partner_id=self.partner_a, post=True)
+
+        report = self.report_handler.l10n_ro_export_saft_to_xml_monthly(self._generate_options())
+        report_xml = self.get_xml_tree_from_string(report['file_content'])
+
+        sales_invoice = report_xml.find('.//{*}SalesInvoices/{*}Invoice')
+        self.assertEqual(len(sales_invoice.findall('{*}CustomerInfo')), 1)
+        self.assertEqual(len(sales_invoice.findall('{*}SupplierInfo')), 0)
+
+        purchase_invoice = report_xml.find('.//{*}PurchaseInvoices/{*}Invoice')
+        self.assertEqual(len(purchase_invoice.findall('{*}SupplierInfo')), 1)
+        self.assertEqual(len(purchase_invoice.findall('{*}CustomerInfo')), 0)

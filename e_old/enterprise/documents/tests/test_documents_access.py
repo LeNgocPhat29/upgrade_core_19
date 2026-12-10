@@ -3,14 +3,55 @@ from unittest.mock import patch
 
 from odoo import Command, fields
 from odoo.addons.documents.tests.test_documents_common import TransactionCaseDocuments
-from odoo.addons.mail.tests.common import MockEmail
+from odoo.addons.mail.tests.common import MailCase
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import freeze_time, users
 from odoo.tools import html2plaintext, mute_logger
 from odoo.tests.common import RecordCapturer
 
 
-class TestDocumentsAccess(TransactionCaseDocuments, MockEmail):
+class TestDocumentsAccess(TransactionCaseDocuments, MailCase):
+
+    def test_batched_access_updates_preserve_previous_values_and_propagation(self):
+        parents = self.env['documents.document'].create([{
+            'name': f'Batch root {index}', 'type': 'folder',
+            'owner_id': self.doc_user.id,
+            'access_internal': 'none', 'access_via_link': 'edit',
+            'is_access_via_link_hidden': False,
+        } for index in range(2)])
+        children = self.env['documents.document'].create([{
+            'name': f'Batch child {parent.id}', 'type': 'url',
+            'url': 'https://example.com', 'folder_id': parent.id,
+            'owner_id': self.doc_user.id,
+            'access_internal': 'none', 'access_via_link': 'edit',
+            'is_access_via_link_hidden': False,
+        } for parent in parents])
+        with patch('odoo.addons.documents.models.documents_document.ACCESS_UPDATE_BATCH_SIZE', 1):
+            changes = parents.with_user(self.doc_user)._action_update_access(
+                'view', 'none', True, no_propagation=True)
+        self.assertEqual(changes, {parent.id: {
+            'access_internal': 'none', 'access_via_link': 'edit',
+            'is_access_via_link_hidden': False,
+        } for parent in parents})
+        self.assertEqual(set(parents.mapped('access_internal')), {'view'})
+        self.assertEqual(set(parents.mapped('access_via_link')), {'none'})
+        self.assertTrue(all(parents.mapped('is_access_via_link_hidden')))
+        self.assertEqual(set(children.mapped('access_internal')), {'none'})
+        self.assertEqual(set(children.mapped('access_via_link')), {'edit'})
+        self.assertFalse(any(children.mapped('is_access_via_link_hidden')))
+
+        with patch('odoo.addons.documents.models.documents_document.ACCESS_UPDATE_BATCH_SIZE', 1):
+            changes = parents.with_user(self.doc_user)._action_update_access('edit', 'view', False)
+        self.assertEqual(changes, {
+            **{parent.id: {
+                'access_internal': 'view', 'access_via_link': 'none',
+                'is_access_via_link_hidden': True,
+            } for parent in parents},
+            **{child.id: {'access_internal': 'none', 'access_via_link': 'edit'} for child in children},
+        })
+        self.assertEqual(set((parents | children).mapped('access_internal')), {'edit'})
+        self.assertEqual(set((parents | children).mapped('access_via_link')), {'view'})
+        self.assertFalse(any((parents | children).mapped('is_access_via_link_hidden')))
 
     @mute_logger('odoo.addons.base.models.ir_model', 'odoo.addons.base.models.ir_rule')
     def test_access_type_internal(self):
@@ -104,6 +145,48 @@ class TestDocumentsAccess(TransactionCaseDocuments, MockEmail):
         self.folder_a.access_via_link = 'none'
         self._assert_raises_check_access_rule(folder_a_as_portal)
         self._assert_raises_check_access_rule(folder_a_a_as_portal)  # logged access it to parent, now mute.
+
+    @mute_logger('odoo.addons.base.models.ir_rule')
+    def test_access_from_search_panel_token(self):
+        """Check that a shared folder (e.g. embedded view) is unlocked by its token."""
+        (self.folder_a + self.folder_a_a).write({'access_internal': 'none', 'access_via_link': 'none'})
+        self._assert_no_members(self.folder_a)
+        folder_a_as_internal = self.folder_a.with_user(self.internal_user)
+        self._assert_raises_check_access_rule(folder_a_as_internal, 'read')
+
+        def select_range(folder_id=None, access_token=None):
+            """Return the {folder name: parent} of the search panel of the folder."""
+            context = {
+                **({'documents_unique_folder_id': folder_id} if folder_id else {}),
+                **({'documents_shared_access_token': access_token} if access_token else {}),
+            }
+            values = self.env['documents.document'].with_user(self.internal_user).with_context(
+                context).search_panel_select_range('user_folder_id')['values']
+            return {vals['display_name']: vals.get('user_folder_id') for vals in values}
+
+        self.assertFalse(select_range(self.folder_a.id, self.folder_a.access_token), msg="Not shared via link")
+        self.assertEqual(folder_a_as_internal.user_permission, "none")
+
+        (self.folder_a + self.folder_a_a).access_via_link = 'view'
+        self.assertFalse(select_range(self.folder_a.id), msg="No token")
+        self.assertEqual(folder_a_as_internal.user_permission, "none")
+
+        self.assertFalse(select_range(self.folder_a.id), msg="No token")
+        self.assertEqual(folder_a_as_internal.user_permission, "none")
+
+        all_range = select_range(None, self.folder_a.access_token)
+        self.assertNotIn("folder a", all_range, msg="id not provided with token, save resources")
+        self.assertNotIn("folder a - a", all_range)
+        self.assertEqual(folder_a_as_internal.user_permission, "none")
+
+        # With both, the folder and its content are unlocked
+        expected = {'folder A': False, 'folder A - A': self.folder_a.id}
+        with RecordCapturer(self.env["documents.access"]) as capture:
+            self.assertEqual(select_range(self.folder_a.id, self.folder_a.access_token), expected)
+        self.assertEqual(self.folder_a.with_user(self.internal_user).user_permission, "view")
+        logged_access = capture.records
+        self.assertEqual(logged_access.document_id, self.folder_a)
+        self.assertFalse(logged_access.role)
 
     def test_access_rights_inherited_on_create(self):
         (self.folder_a + self.folder_b).write({
@@ -474,12 +557,13 @@ class TestDocumentsAccess(TransactionCaseDocuments, MockEmail):
 
     @users('documents@example.com')
     def test_moving_documents(self):
-        """Check that documents can be moved to a new location and have their rights updated."""
+        """Check that documents can be moved to a new location and have their rights updated except discoverability."""
         self.folder_b.write({
             'access_internal': 'none',
             'access_via_link': 'none',
+            'is_access_via_link_hidden': True,
         })
-        self.folder_a.write({'access_via_link': 'view'})
+        self.folder_a.write({'access_via_link': 'view', 'is_access_via_link_hidden': False})
         self.folder_a_a.folder_id = self.folder_b.id
         self.assertEqual(self.folder_a_a.folder_id, self.folder_b)
 
@@ -488,6 +572,7 @@ class TestDocumentsAccess(TransactionCaseDocuments, MockEmail):
         self.assertEqual(self.folder_b.folder_id, self.folder_a)
         self.assertEqual(self.folder_b.access_internal, 'view', 'Internal access should have been updated.')
         self.assertEqual(self.folder_b.access_via_link, 'view', 'link access should have been updated.')
+        self.assertEqual(self.folder_b.is_access_via_link_hidden, True, 'Discoverability should not be updated')
 
         self.document_gif.folder_id = False
         shortcut = self.folder_b.with_user(self.doc_user).action_create_shortcut(location_user_folder_id='MY')
@@ -504,69 +589,13 @@ class TestDocumentsAccess(TransactionCaseDocuments, MockEmail):
         # Can't move out if not editor on folder
         self.folder_a.action_update_access_rights(partners={self.internal_user.partner_id.id: ('edit', False)})
         self.folder_b.action_update_access_rights(partners={self.internal_user.partner_id.id: ('view', False)})
+        self.document_gif.action_update_access_rights(partners={self.internal_user.partner_id.id: ('edit', False)})
         with self.assertRaises(AccessError):
             self.document_gif.with_user(self.internal_user).folder_id = self.folder_a
-
-        with self.assertRaises(AccessError):
-            self.document_gif.with_user(self.internal_user).folder_id = self.folder_a.id
 
         # Unless user is the owner
         self.document_gif.owner_id = self.internal_user
         self.document_gif.with_user(self.internal_user).folder_id = self.folder_a
-
-    def test_ir_actions_server(self):
-        """Check the behavior of the documents actions.
-
-        To be able to use those actions, they need to be embedded on the folder of
-        the documents on which we execute the action.
-        """
-        self.internal_user.group_ids |= self.env.ref('documents.group_documents_user')
-        document = self.document_gif.with_user(self.internal_user)
-        document.sudo().access_internal = 'edit'
-
-        # Sanity check
-        self.assertEqual(document.user_permission, 'edit')
-        self.assertEqual(document.folder_id.user_permission, 'view')
-        self.assertEqual(self.folder_a.user_permission, 'edit')
-        with self.assertRaises(AccessError):
-            document.folder_id = self.folder_a
-
-        action_base_values = {
-            'name': 'Test Action',
-            'model_id': self.env['ir.model']._get_id('documents.document'),
-            'update_path': 'folder_id',
-            'usage': 'documents_embedded',
-            'resource_ref': f'documents.document,{self.folder_a.id}',
-        }
-
-        action = self.env['ir.actions.server'].create({
-            **action_base_values,
-            'state': 'multi',
-            # Check that the child actions can be executed
-            'child_ids': [Command.create({
-                **action_base_values,
-                'state': 'multi',
-                'child_ids': [Command.create({
-                    **action_base_values,
-                    'state': 'object_write',
-                })],
-            })],
-        }).with_user(self.internal_user)
-
-        # We can not execute the action because it's not pinned on the folder
-        with self.assertRaises(UserError):
-            action.with_context(active_model='documents.document', active_id=document.id).run()
-
-        # Pin the action on the folder, so we can execute it
-        self.env['documents.document'].action_folder_embed_action(document.folder_id.id, action.id)
-
-        # We can move the documents even if we have no write access on the initial folder
-        action.with_context(active_model='documents.document', active_id=document.id).run()
-        self.assertEqual(document.folder_id, self.folder_a)
-
-        # Check that we can not execute the action if it's pinned on a different folder
-        with self.assertRaises(UserError):
-            action.with_context(active_model='documents.document', active_id=document.id).run()
 
     @mute_logger('odoo.addons.base.models.ir_model', 'odoo.addons.base.models.ir_rule')
     def test_create_document_access(self):
@@ -750,6 +779,10 @@ class TestDocumentsAccess(TransactionCaseDocuments, MockEmail):
         # with SUDO, a normal user can move a pinned a folder
         self.folder_a.with_user(self.internal_user).sudo().owner_id = self.internal_user
 
+        # Internal user cannot copy a company root folder
+        with self.assertRaises(AccessError):
+            self.company_root_folder.with_user(self.internal_user).copy(default={'user_folder_id': "COMPANY"})
+
     @mute_logger('odoo.addons.base.models.ir_rule')
     def test_unlink_with_children(self):
         """Check that deletion handles children items and checks access rights
@@ -766,6 +799,18 @@ class TestDocumentsAccess(TransactionCaseDocuments, MockEmail):
         self.folder_a_a.action_update_access_rights(access_internal='edit')
         self.folder_a.with_user(self.internal_user).unlink()
         self.assertFalse(self.folder_a_a.exists())
+
+    @mute_logger('odoo.addons.base.models.ir_rule')
+    def test_archiving_as_portal(self):
+        """Check that (un)archiving is not allowed to portal users."""
+        self.folder_a.action_update_access_rights(partners={self.portal_user.partner_id: ("edit", False)})
+        with self.assertRaises(UserError):
+            self.folder_a.with_user(self.portal_user).action_archive()
+        self.folder_a.action_archive()
+        self.assertFalse(self.folder_a.active)
+        with self.assertRaises(UserError):
+            self.folder_a.with_user(self.portal_user).action_unarchive()
+        self.folder_a.with_user(self.portal_user).sudo().action_unarchive()
 
     @mute_logger('odoo.addons.base.models.ir_rule')
     def test_archiving_with_children(self):
@@ -1211,6 +1256,39 @@ class TestDocumentsAccess(TransactionCaseDocuments, MockEmail):
         self.assertFalse(copied_document.folder_id)
         self.assertEqual(copied_document.owner_id, self.internal_user)
 
+        # Cannot copy in the drive of someone else
+        with self.assertRaises(AccessError):
+            documents.with_user(self.internal_user).copy({'owner_id': self.doc_user.id})
+
+        # Cannot read an attachment through the copy
+        secret_document = self.env['documents.document'].create({
+            'name': 'secret.txt',
+            'raw': b'secret',
+            'owner_id': self.doc_user.id,
+            'access_internal': 'none',
+            'access_via_link': 'none',
+        })
+        self.assertEqual(secret_document.with_user(self.internal_user).user_permission, 'none')
+        secret_attachment_id = secret_document.attachment_id.id
+        self.env.invalidate_all()
+        with self.assertRaises(AccessError):
+            self.document_txt.with_user(self.internal_user).copy({'attachment_id': secret_attachment_id})
+
+        # Cannot copy in a folder without edit permission
+        private_folder = self.env['documents.document'].create({
+            'type': 'folder',
+            'name': 'Private Folder',
+            'owner_id': self.doc_user.id,
+            'access_internal': 'none',
+            'access_via_link': 'none',
+        })
+        self.assertEqual(private_folder.with_user(self.internal_user).user_permission, 'none')
+        my_folder = self.env['documents.document'].with_user(self.internal_user).create({'type': 'folder', 'name': 'My Folder'})
+        with self.assertRaises(AccessError):
+            my_folder.copy({'folder_id': private_folder.id})
+        with self.assertRaises(AccessError):
+            self.document_txt.with_user(self.internal_user).copy({'folder_id': private_folder.id})
+
         self.folder_b.action_update_access_rights(partners={self.internal_user.partner_id: ('edit', False)})
         self.document_gif.action_update_access_rights(partners={self.internal_user.partner_id: (False, False)})
         self.document_gif.access_internal = 'none'
@@ -1221,6 +1299,8 @@ class TestDocumentsAccess(TransactionCaseDocuments, MockEmail):
         self.document_gif.action_update_access_rights(partners={self.internal_user.partner_id: ('view', False)})
         # Copying folders is also possible
         (documents | self.folder_b).with_user(self.internal_user).copy()
+        with self.assertRaises(AccessError, msg='Only Documents Managers can set aliases'):
+            self.folder_b.with_user(self.internal_user).copy({'alias_name': 'copy_alias'})
 
         gif_copy, txt_copy = documents.with_user(self.internal_user).copy()
         self.assertEqual((gif_copy | txt_copy).owner_id, self.internal_user)
@@ -1294,10 +1374,15 @@ class TestDocumentsAccess(TransactionCaseDocuments, MockEmail):
         self.assertFalse(copied_folder.folder_id)
         self.assertEqual(copied_folder.owner_id, self.internal_user)
 
+        # Check that portal cannot copy, even in a folder they can edit
+        self.folder_b.action_update_access_rights(partners={self.portal_user.partner_id: ('edit', False)})
+        with self.assertRaises(AccessError):
+            self.document_gif.with_user(self.portal_user).copy()
+
         # Check that portal can not copy in his drive (no drive)
         self.folder_b.action_update_access_rights(access_via_link = 'edit', partners={self.portal_user.partner_id: ('edit', False)})
         with self.assertRaises(ValidationError):
-            self.folder_b.with_user(self.portal_user).copy()
+            self.folder_b.with_user(self.portal_user).sudo().copy()
 
     @mute_logger('odoo.addons.base.models.ir_rule')
     def test_deleting_in_non_edit_folder(self):
@@ -1314,11 +1399,11 @@ class TestDocumentsAccess(TransactionCaseDocuments, MockEmail):
             'access_ids': [Command.create({'partner_id': self.doc_user.partner_id.id, 'role': 'edit'})],
         })
         # User creates two documents in that folder
-        user_doc_1, user_doc_2 = user_docs = self.env['documents.document'].with_user(self.doc_user).create([{
+        user_doc_1, user_doc_2, user_doc_3 = user_docs = self.env['documents.document'].with_user(self.doc_user).create([{
             'folder_id': folder.id,
             'name': f'User doc #{idx}',
             'type': 'binary',
-        } for idx in range(2)])
+        } for idx in range(3)])
         self.assertEqual(user_docs.owner_id, self.doc_user)
         # Manager removes user's role on the folder
         folder.with_user(self.document_manager).action_update_access_rights(
@@ -1339,6 +1424,8 @@ class TestDocumentsAccess(TransactionCaseDocuments, MockEmail):
         self.assertEqual(user_doc_2.with_user(self.doc_user).user_permission, 'edit')
         with self.assertRaises(UserError, msg="Editor without edit permission on folder shouldn't be able to archive"):
             user_doc_2.with_user(self.doc_user).action_archive()
+        with self.assertRaises(AccessError, msg="Editor without edit permission on folder shouldn't be able to archive"):
+            user_doc_2.with_user(self.doc_user).active = False
         with self.assertRaises(UserError, msg="Editor without edit permission on folder shouldn't be able to delete"):
             user_doc_2.with_user(self.doc_user).unlink()
 
@@ -1349,6 +1436,12 @@ class TestDocumentsAccess(TransactionCaseDocuments, MockEmail):
         user_doc_2.folder_id.sudo().access_internal = 'view'
         with self.assertRaises(UserError, msg="Editor with view permission on folder shouldn't be able to delete"):
             user_doc_2.with_user(self.doc_user).unlink()
+
+        user_doc_3.with_user(self.document_manager).owner_id = self.document_manager
+        user_doc_3.with_user(self.document_manager).action_update_access_rights(
+            partners={self.doc_user.partner_id: ('view', None)},
+        )
+        self.assertFalse((user_doc_2 | user_doc_3)._filtered_access('unlink'))
 
     def test_updating_owner(self):
         self.assertEqual(self.folder_a_a.owner_id, self.doc_user)
@@ -1659,6 +1752,107 @@ class TestDocumentsAccess(TransactionCaseDocuments, MockEmail):
             ], strict=True)
             self.assertIn('Portal user rights changed from\nViewer\nto\nEditor', html2plaintext(message.body))
 
+    def test_tracking_with_deleted_partners(self):
+        """Members can be deleted between the access change and the cron run.
+        The cron must not crash on missing partners, whether they were added,
+        updated or removed."""
+        Partner = self.env['res.partner']
+        added, updated, removed = Partner.create([
+            {'name': 'Added partner'},
+            {'name': 'Updated partner'},
+            {'name': 'Removed partner'},
+        ])
+        document = self.env['documents.document'].create({
+            'name': 'Tracked document',
+            'access_ids': [
+                Command.create({'partner_id': updated.id, 'role': 'view'}),
+                Command.create({'partner_id': removed.id, 'role': 'view'}),
+            ],
+        })
+        self.env['documents.access.tracking'].search([]).unlink()
+        with RecordCapturer(self.env['documents.access.tracking']) as capture:
+            document.action_update_access_rights(partners={
+                added.id: ('view', False),
+                updated.id: ('edit', False),
+                removed.id: (False, False),
+            })
+        tracking = capture.records
+        self.assertEqual(len(tracking), 1)
+        self.assertEqual(
+            {action: len(partners) for action, partners in tracking.changes['members'].items()},
+            {'added': 1, 'updated': 1, 'removed': 1},
+        )
+
+        (added | updated | removed).unlink()
+
+        with self.mock_mail_gateway(), self.mock_mail_app(), self.enter_registry_test_mode():
+            self.env.ref('documents.ir_cron_documents_access_tracking').method_direct_trigger()
+        self.assertFalse(self.env['documents.access.tracking'].search([]))
+
+        expected_msg = f"""<span>The following members gained access:</span>
+                <ul class="mb-1">
+                    <li>
+                        Deleted Contact (#{added.id}) has gained access as
+                        Viewer
+                    </li>
+                </ul>
+                <span>The following members had their rights changed:</span>
+                <ul class="mb-1">
+                    <li>
+                            <span>Deleted Contact (#{updated.id})</span> rights changed from
+                            Viewer
+                            to
+                            Editor
+                    </li>
+                </ul>
+                <span>The following members access were removed:</span>
+                <ul class="mb-1">
+                    <li>
+                        <span>Deleted Contact (#{removed.id})</span>
+                    </li>
+                </ul>"""
+        self.assertEqual(str(self._new_msgs.body), expected_msg)
+
+    def test_tracking_deleted_document(self):
+        """The document can be deleted between the access change and the cron run."""
+        partner_id = self.internal_user.partner_id.id
+        access_ids = [Command.create({'partner_id': partner_id, 'role': 'view'})]
+        deleted, kept = self.env['documents.document'].create([
+            {'name': 'Deleted document', 'access_ids': access_ids},
+            {'name': 'Kept document', 'access_ids': access_ids}
+        ])
+        self.env['documents.access.tracking'].search([]).unlink()
+        with RecordCapturer(self.env['documents.access.tracking']) as capture:
+            (deleted | kept).action_update_access_rights(partners={
+                partner_id: ('edit', False),
+            })
+        tracking = capture.records
+        self.assertEqual(len(tracking), 1)
+
+        deleted.unlink()
+
+        with self.mock_mail_gateway(), self.mock_mail_app(), self.enter_registry_test_mode():
+            self.env.ref('documents.ir_cron_documents_access_tracking').method_direct_trigger()
+        self.assertFalse(self.env['documents.access.tracking'].search([]))
+        self.assertEqual(self._new_msgs.mapped('res_id'), kept.ids)
+
+    def test_tracking_deleted_document_access_fields(self):
+        """The document can be deleted between the access field change and the cron run."""
+        deleted, kept = self.env['documents.document'].create([
+            {'name': 'Deleted document', 'access_internal': 'view'},
+            {'name': 'Kept document', 'access_internal': 'view'},
+        ])
+        self.env['documents.access.tracking'].search([]).unlink()
+        with RecordCapturer(self.env['documents.access.tracking']) as capture:
+            (deleted | kept).action_update_access_rights(access_internal='edit')
+        self.assertEqual(len(capture.records), 1)
+        deleted.unlink()
+
+        with self.mock_mail_gateway(), self.mock_mail_app(), self.enter_registry_test_mode():
+            self.env.ref('documents.ir_cron_documents_access_tracking').method_direct_trigger()
+        self.assertFalse(self.env['documents.access.tracking'].search([]))
+        self.assertEqual(self._new_msgs.mapped('res_id'), kept.ids)
+
     def test_members_access_on_move_documents(self):
         self.document_txt.action_update_access_rights(partners={self.internal_user.partner_id.id: ('view', False)})
         self.env['documents.access'].create({
@@ -1677,3 +1871,144 @@ class TestDocumentsAccess(TransactionCaseDocuments, MockEmail):
         self.assertIn(
             (self.internal_user.partner_id, 'view'),
             self.document_txt.access_ids.mapped(lambda a: (a.partner_id, a.role)))
+
+    def test_members_invitation(self):
+        Access = self.env['documents.access']
+        internal_access = Access.create({
+            'document_id': self.folder_a.id,
+            'partner_id': self.internal_user.partner_id.id,
+            'last_access_date': fields.Datetime.now(),
+            'role': 'view',
+        })
+        with self.assertRaises(UserError):
+            internal_access._get_member_signup_token()
+
+        portal_access = Access.create({
+            'document_id': self.folder_a.id,
+            'partner_id': self.portal_user.partner_id.id,
+            'last_access_date': fields.Datetime.now(),
+            'role': 'view',
+        })
+        with self.assertRaises(UserError):
+            portal_access._get_member_signup_token()
+
+        public_access = Access.create({
+            'document_id': self.folder_a.id,
+            'partner_id': self.env["res.partner"].create({'name': 'Test'}).id,
+            'last_access_date': fields.Datetime.now(),
+            'role': 'view',
+        })
+        token = public_access._get_member_signup_token()
+        self.assertEqual(Access._get_member_from_token(public_access.id, token), public_access)
+        self.assertNotEqual(Access._get_member_from_token(public_access.id, 'invalid' + token), public_access)
+
+        public_access.expiration_date = fields.Datetime.now() + datetime.timedelta(days=1)
+        token = public_access._get_member_signup_token()
+        self.assertEqual(Access._get_member_from_token(public_access.id, token), public_access)
+
+        # use an old token
+        token = public_access._get_member_signup_token()
+        public_access.expiration_date = fields.Datetime.now() - datetime.timedelta(days=1)
+        self.assertFalse(Access._get_member_from_token(public_access.id, token))
+
+        public_access = Access.create({
+            'document_id': self.folder_a.id,
+            'partner_id': self.env["res.partner"].create({'name': 'Test'}).id,
+            'last_access_date': fields.Datetime.now(),
+        })
+        with self.assertRaises(UserError):
+            public_access._get_member_signup_token()
+
+    def test_permissions_internal_propagation_on_folder_moves(self):
+        not_secret_folder = self.env['documents.document'].create({
+            'name': 'Not Secret Folder',
+            'type': 'folder',
+            'access_internal': 'edit',
+            'children_ids': [
+                Command.create({
+                    'name': 'Secret Folder',
+                    'type': 'folder',
+                    'access_internal': 'none',
+                }),
+            ],
+            'owner_id': self.document_manager.id  # not odoobot
+        })
+        secret_folder = not_secret_folder.children_ids[0]
+        self.assertEqual(secret_folder.with_user(self.internal_user).user_permission, 'none')
+        none = self.env['documents.document'].with_user(self.internal_user).create({
+            'name': 'none',
+            'type': 'folder',
+            'access_internal': 'none',
+        })
+        editor = self.env['documents.document'].with_user(self.internal_user).create({
+            'name': 'editor',
+            'type': 'folder',
+            'access_internal': 'edit',
+        })
+
+        not_secret_folder.with_user(self.internal_user).action_move_folder(target=str(none.id))
+        none.with_user(self.internal_user).action_move_folder(target=str(editor.id))
+        with self.assertRaises(AccessError):
+            secret_folder.with_user(self.internal_user).check_access('read')
+        self.assertEqual(secret_folder.access_internal, 'none')
+
+    def test_permissions_member_and_owner_propagation_on_folder_moves(self):
+        member_folder = self.env['documents.document'].create({
+            'name': 'Member Folder',
+            'type': 'folder',
+            'access_internal': 'none',
+            'children_ids': [
+                Command.create({
+                    'name': 'Secret Folder',
+                    'type': 'folder',
+                    'access_internal': 'none',
+                    'access_ids': False,
+                }),
+            ],
+            'access_ids': [Command.create({'partner_id': self.internal_user.partner_id.id, 'role': 'edit'})],
+            'owner_id': self.document_manager.id  # not odoobot
+        })
+        secret_folder = member_folder.children_ids[0]
+        self.assertEqual(secret_folder.with_user(self.doc_user).user_permission, 'none')
+        none = self.env['documents.document'].with_user(self.internal_user).create({
+            'name': 'none',
+            'type': 'folder',
+            'access_internal': 'none',
+        })
+        doc_user_editor = self.env['documents.document'].with_user(self.internal_user).create({
+            'name': 'editor',
+            'type': 'folder',
+            'access_internal': 'none',
+            'access_ids': [Command.create({'partner_id': self.doc_user.partner_id.id, 'role': 'edit'})]
+        })
+
+        member_folder.with_user(self.internal_user).action_move_folder(target=str(none.id))
+        none.with_user(self.internal_user).action_move_folder(target=str(doc_user_editor.id))
+
+        none.with_user(self.doc_user).check_access('read')
+        member_folder.with_user(self.doc_user).check_access("read")
+        self.assertIn(self.doc_user.partner_id, member_folder.access_ids.partner_id)
+
+        with self.assertRaises(AccessError):
+            secret_folder.with_user(self.internal_user).check_access('read')
+        with self.assertRaises(AccessError):
+            secret_folder.with_user(self.doc_user).check_access('read')
+
+        self.assertNotIn(self.internal_user.partner_id, secret_folder.access_ids.partner_id)
+        self.assertNotIn(self.doc_user.partner_id, secret_folder.access_ids.partner_id)
+
+    @users('documents@example.com')
+    def test_owner_edition(self):
+        """Check that with edit permission, users can change the owner of a document he owns or without owners."""
+        document = self.env['documents.document'].create({'name': 'test'})
+        self.assertEqual(document.owner_id, self.env.user)
+        self.assertEqual(document.user_folder_id, 'MY')
+        document.owner_id = False
+        self.assertEqual(document.user_permission, 'edit', 'Removing the owner gives him edit permission')
+        self.assertEqual(document.user_folder_id, 'COMPANY')
+        document.owner_id = self.env.user
+        self.assertEqual(document.user_folder_id, 'MY')
+        document.owner_id = False
+        document.owner_id = self.document_manager
+        with self.assertRaises(AccessError, msg='You cannot change the owner of documents you do not own.'):
+            document.owner_id = self.env.user

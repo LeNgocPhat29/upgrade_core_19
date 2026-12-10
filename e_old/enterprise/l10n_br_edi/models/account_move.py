@@ -2,6 +2,8 @@
 import contextlib
 import json
 import logging
+import re
+from datetime import timedelta
 
 from markupsafe import Markup
 from stdnum.br.cnpj import format as format_cnpj
@@ -14,6 +16,8 @@ from odoo.tools import html2plaintext
 from odoo.tools.xml_utils import find_xml_value
 
 _logger = logging.getLogger(__name__)
+
+STATUS_CHECK_INTERVAL = timedelta(hours=12)
 
 FREIGHT_MODEL_SELECTION = [
     ("CIF", "Freight contracting on behalf of the Sender (CIF)"),
@@ -323,6 +327,12 @@ class AccountMove(models.Model):
         )
         return super().button_draft()
 
+    def button_cancel(self):
+        # EXTENDS 'account'
+        res = super().button_cancel()
+        self.l10n_br_last_edi_status = "cancelled"
+        return res
+
     def _get_fields_to_detach(self):
         # EXTENDS account
         fields_list = super()._get_fields_to_detach()
@@ -357,6 +367,9 @@ class AccountMove(models.Model):
             },
         )
         if error := self._l10n_br_get_error_from_response(response):
+            # BR_AVATAX_* codes come from the IAP proxy itself, the city hall never saw the request
+            if response["error"]["code"].startswith("BR_AVATAX_"):
+                raise UserError(error)
             self.l10n_br_last_edi_status = "error"
             self.l10n_br_edi_error = error
             self.message_post(body=_("E-invoice was not accepted:\n%s", error))
@@ -368,6 +381,9 @@ class AccountMove(models.Model):
         subtype_xmlid = None
         if response_code == "105":
             message = _("E-invoice is pending: %s", status.get("desc"))
+        elif response_code == "101":
+            self.button_cancel()
+            message = _("E-invoice was cancelled: %s", status.get("desc") or status.get("message"))
         elif response_code in ("100", "200"):
             self.l10n_br_last_edi_status = "accepted"
             self.l10n_br_nfse_number = status.get("nfseNumber")
@@ -509,12 +525,22 @@ class AccountMove(models.Model):
         else:
             return 1, "Normal"
 
+    def _l10n_br_edi_references_original_per_line(self):
+        """Returns whether Avalara expects the original NF-e on each line rather than in the header."""
+        return self.move_type in ("out_refund", "in_refund") and not self.l10n_br_is_service_transaction
+
+    @api.model
+    def _l10n_br_edi_normalize_access_key(self, access_key):
+        """Removes non-numeric characters from the access key."""
+        return re.sub(r'\D', '', access_key or '') or None
+
     def _get_l10n_br_avatax_service_params(self):
         """ EXTENDS 'account.move'
         For credit and debit notes this returns the appropriate reference to the original invoice. For tax
         calculation we send these references as documentCode, which are Odoo references (e.g. account.move_31).
         For EDI the government requires these references as refNFe instead. They should contain the access key
-        assigned when the original invoice was e-invoiced. """
+        assigned when the original invoice was e-invoiced. Goods returns are the exception: Avalara wants them
+        referenced per line, so _l10n_br_prepare_invoice_payload drops this from the header again. """
         params = super()._get_l10n_br_avatax_service_params()
 
         params['invoice_refs_edi'] = {}
@@ -524,12 +550,39 @@ class AccountMove(models.Model):
                 'invoicesRefs': [
                     {
                         'type': 'refNFe',
-                        'refNFe': origin.l10n_br_access_key,
+                        'refNFe': self._l10n_br_edi_normalize_access_key(origin.l10n_br_access_key),
                     }
                 ]
             }
 
         return params
+
+    def _l10n_br_edi_add_referenced_access_key(self, tax_calculation_response):
+        """Sets the access key SEFAZ requires on each referenced line, replacing the calculate-time code."""
+        if not self._l10n_br_edi_references_original_per_line():
+            return
+
+        access_key = self._l10n_br_edi_normalize_access_key(self.reversed_entry_id.l10n_br_access_key)
+        if not access_key:
+            return
+
+        nitem_per_line = {
+            line.id: number
+            for number, line in enumerate(
+                self.reversed_entry_id.invoice_line_ids.filtered(lambda l:
+                    l.display_type == 'product'
+                    and not l.product_id.l10n_br_transport_cost_type
+                ).sorted('sequence'),
+                start=1
+            )
+        }
+
+        for line in tax_calculation_response.get("lines", []):
+            # Lines the response did not reference are left alone: there is nothing to key them to.
+            if referenced_item := line.get("referencedItem"):
+                referenced_item.pop("documentCode", None)
+                referenced_item["invoiceAccessKey"] = access_key
+                referenced_item["lineCode"] = nitem_per_line[referenced_item["lineCode"]]
 
     def _l10n_br_edi_get_tax_data(self):
         """Due to Avalara bugs they're unable to resolve we have to change their tax calculation response before
@@ -539,11 +592,22 @@ class AccountMove(models.Model):
         keys_to_remove_when_null = ("ruleId", "ruleCode")
 
         tax_calculation_response = json.loads(self.l10n_br_edi_avatax_data)
+
+        # Avalara turns these *Net* values into an optional net value
+        # group (vUnComLiq, vProdLiq), which states that didn't load
+        # the new schema reject. Avalara's recommendation for us is to
+        # remove them. It's optional anyway, so omitting this can not
+        # cause rejections.
+        tax_calculation_response.get("summary", {}).pop("totalLineNetFigure", None)
         for line in tax_calculation_response.get("lines", []):
+            line.pop("lineNetFigure", None)
+            line.pop("lineUnitNetFigure", None)
             for detail in line.get("taxDetails", []):
                 for key in keys_to_remove_when_null:
                     if key in detail and detail[key] is None:
                         del detail[key]
+
+        self._l10n_br_edi_add_referenced_access_key(tax_calculation_response)
 
         return tax_calculation_response, tax_calculation_response.pop("header")
 
@@ -668,6 +732,11 @@ class AccountMove(models.Model):
 
     def _l10n_br_get_additional_info(self):
         info = self.narration and html2plaintext(self.narration)  # html2plaintext turns False into "False"
+        tax_data, _ = self._l10n_br_edi_get_tax_data()  # TODO: Pass as a parameter in master
+        informative_taxes = tax_data.get('summary', {}).get('taxImpactHighlights', {}).get('informative', [])
+        approximate_taxes = {tax['taxType']: tax['tax'] for tax in informative_taxes if tax['taxType'] in ('aproxtribState', 'aproxtribFed', 'aproxtribCity')}
+        aprox_line = f"Trib. Aprox. R$ {approximate_taxes.get('aproxtribFed', 0.0)} Federal, R$ {approximate_taxes.get('aproxtribState', 0.0)} Estadual e R$ {approximate_taxes.get('aproxtribCity', 0.0)} Municipal. Fonte: IBPT"
+        info = "\n".join(line for line in (info, aprox_line) if line)  # skip the None line if there's no narration since we always want the approx line
         return {
             "additionalInfo": {"otherInfo" if self.l10n_br_is_service_transaction else "complementaryInfo": info}
         }
@@ -710,6 +779,9 @@ class AccountMove(models.Model):
         customer = self.partner_id
         company_partner = self.company_id.partner_id
         transporter = self._l10n_br_get_transporter()
+        partner_shipping_id = service_params['partner_shipping']
+        if partner_shipping_location := (payload['header']['locations'].get('rendered', {}) or payload['header']['locations'].get('delivery', {})):
+            partner_shipping_location['address']['countryCode'] = partner_shipping_id.country_id.l10n_br_edi_code
 
         tax_data_to_include, tax_data_header = self._l10n_br_edi_get_tax_data()
         extra_payload = {
@@ -717,11 +789,13 @@ class AccountMove(models.Model):
                 "companyLocation": company_partner.vat,
                 **service_params['invoice_refs_edi'],
                 **self._l10n_br_type_specific_header(tax_data_header),
-                "locations": self._l10n_br_get_locations(
+                "locations": {
+                    **self._l10n_br_get_locations(
                     customer,
                     company_partner,
                     transporter,
-                ),
+                    ),
+                },
                 "payment": {
                     "paymentInfo": {
                         "paymentMode": [
@@ -738,6 +812,10 @@ class AccountMove(models.Model):
         # Avatax return various errors: e.g. "Falha na estrutura enviada". This is to avoid having lots of if
         # statements.
         deep_update(payload, deep_clean(extra_payload))
+
+        if self._l10n_br_edi_references_original_per_line():
+            # The reference goes on the lines instead, see _l10n_br_edi_add_referenced_access_key.
+            payload.get("header", {}).pop("invoicesRefs", None)
 
         # This adds the "lines" and "summary" dicts received during tax calculation.
         payload.update(tax_data_to_include)
@@ -763,12 +841,43 @@ class AccountMove(models.Model):
             return None, str(e)
 
     def _cron_l10n_br_get_invoice_statuses(self, batch_size=10):
-        pending_invoices = self.search([("l10n_br_last_edi_status", "=", "pending")], limit=batch_size)
-        for invoice in pending_invoices[:batch_size]:
-            invoice.button_l10n_br_edi_get_service_invoice()
+        now = fields.Datetime.now()
+        domain = [
+            ("l10n_br_last_edi_status", "=", "pending"),
+            # each status check posts a notification, the latest one marks when it was last checked
+            ("message_ids", "not any", [
+                ("message_type", "=", "notification"),
+                ("tracking_value_ids", "=", False),
+                ("create_date", ">=", now - STATUS_CHECK_INTERVAL),
+            ]),
+        ]
+        pending_invoices = self.search(domain, order="id", limit=batch_size)
+        remaining = len(pending_invoices) if len(pending_invoices) < batch_size else self.search_count(domain)
+        IrCron = self.env["ir.cron"]
+        IrCron._commit_progress(remaining=remaining)
 
-        if len(pending_invoices) > batch_size:
-            self.env.ref("l10n_br_edi.ir_cron_l10n_br_edi_check_status")._trigger()
+        for invoice in pending_invoices:
+            if not invoice.try_lock_for_update(allow_referencing=True):
+                continue
+            try:
+                invoice.button_l10n_br_edi_get_service_invoice()
+            except UserError as e:
+                self.env.cr.rollback()
+                _logger.warning("Could not check the NFS-e status of invoice %s: %s", invoice.id, e)
+                invoice.message_post(body=self.env._("Could not check the NFS-e status: %(error)s", error=e))
+            else:
+                attachment = invoice.l10n_br_edi_xml_attachment_id
+                if invoice.l10n_br_last_edi_status == "pending" and attachment and (now - attachment.create_date).days > 10:
+                    invoice.l10n_br_last_edi_status = "error"
+                    invoice.message_post(
+                        body=Markup("%s<br/><br/><b>%s</b><br/>%s") % (
+                            self.env._("The NFS-e has remained in pending status for more than 10 days."),
+                            self.env._("The system has stopped checking the NFS-e status automatically."),
+                            self.env._("Please verify the situation with your city hall before trying again."),
+                        ),
+                    )
+            if not IrCron._commit_progress(1):
+                break
 
     def _l10n_br_edi_import_invoice(self, invoice, data, is_new):
         if invoice.invoice_line_ids:
@@ -919,7 +1028,7 @@ class AccountMove(models.Model):
             'name': get_xml_text(tree, './/nfe:nNF'),
             'invoice_date': get_xml_text(tree, './/nfe:dhEmi'),  # ignore timezone offset, because this is a date field
             'delivery_date': get_xml_text(tree, './/nfe:dhSaiEnt'),  # ignore timezone offset, because this is a date field
-            'l10n_br_access_key': get_xml_attribute('.//nfe:infNFe', 'Id'),
+            'l10n_br_access_key': self._l10n_br_edi_normalize_access_key(get_xml_attribute('.//nfe:infNFe', 'Id')),
             'invoice_line_ids': [Command.create(line) for line in get_lines_vals(vendor)],
             'l10n_br_edi_payment_method': get_payment_method(),
             'l10n_br_edi_transporter_id': get_partner_id('.//nfe:transporta'),
@@ -930,7 +1039,7 @@ class AccountMove(models.Model):
         """ Identify NFe files. """
         # EXTENDS 'account'
 
-        if b"<nfeProc " in file_data['raw'] and b"<NFe " in file_data['raw']:
+        if b"<nfeProc " in file_data['raw'] and b"<NFe" in file_data['raw']:
             return 'l10n_br.nfe'
 
         return super()._get_import_file_type(file_data)

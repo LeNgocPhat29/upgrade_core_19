@@ -20,6 +20,27 @@ import {
  * Controller/View hooks
  */
 
+export const DETAIL_PANEL_REQUIRED_FIELDS = [
+    "lock_uid",
+    "shortcut_document_id",
+    "res_name",
+    "res_model_name",
+    "file_size",
+    "res_model",
+    "mail_alias_domain_count",
+    "alias_name",
+    "alias_domain_id",
+    "create_activity_type_id",
+    "type",
+    "name",
+    "folder_id",
+    "company_id",
+    "owner_id",
+    "user_permission",
+    "partner_id",
+    "tag_ids",
+];
+
 export function preSuperSetupFolder() {
     const component = useComponent();
     const orm = useService("orm");
@@ -146,6 +167,7 @@ export function useDocumentView(helpers) {
             return typeof folder.id !== "number" && !selectedRecords;
         },
         userIsInternal: documentService.userIsInternal,
+        userIsDocumentUser: documentService.userIsDocumentUser,
         userIsDocumentManager: documentService.userIsDocumentManager,
         // Listeners
         onClickDocumentsRequest: () => {
@@ -295,8 +317,10 @@ function useDocumentsViewFilePreviewer({
                 const getRecordAttachment = (rec) => {
                     rec = rec.shortcutTarget;
                     return {
-                        id: rec.data.attachment_id.id ?? rec.data.id,
-                        name: rec.data.attachment_id.display_name ?? rec.data.display_name,
+                        // A negative ID prevents a reload from resolving to a real record, ensuring that the document name
+                        // is always shown instead of the potentially non renamed attachment name.
+                        id: -rec.resId,
+                        name: rec.data.name,
                         mimetype: rec.data.mimetype,
                         url: rec.data.url,
                         documentId: rec.resId,
@@ -374,6 +398,42 @@ function useDocumentsViewFilePreviewer({
 }
 
 /**
+ * Waits for a selector on observeNode to be matched within the timeout. It returns the node if found or null.
+ */
+async function waitFor(observeNode, selector, timeout = 500) {
+    if (!observeNode) {
+        return Promise.resolve(null);
+    }
+    const { promise, resolve } = Promise.withResolvers();
+    let timeoutHandler = null;
+    let observer = null;
+    const check = () => {
+        const node = observeNode.querySelector(selector);
+        if (!node) {
+            return false;
+        }
+        if (timeoutHandler) {
+            clearTimeout(timeoutHandler);
+        }
+        if (observer) {
+            observer.disconnect();
+        }
+        resolve(node);
+        return true;
+    };
+    if (check()) {
+        return;
+    }
+    observer = new MutationObserver(() => check());
+    timeoutHandler = setTimeout(() => {
+        observer.disconnect();
+        resolve(null);
+    }, timeout);
+    observer.observe(observeNode, { childList: true, subtree: true });
+    return promise;
+}
+
+/**
  * Hook to setup file upload
  */
 function useDocumentsViewFileUpload() {
@@ -383,6 +443,7 @@ function useDocumentsViewFileUpload() {
     const notification = useService("notification");
     const fileUpload = useService("file_upload");
     const documentService = useService("document.document");
+    const actionService = useService("action");
 
     const handleUploadError = (result) => {
         notification.add(result.error, {
@@ -425,13 +486,47 @@ function useDocumentsViewFileUpload() {
         const response = JSON.parse(xhr.response);
         const newDocumentIds = Array.isArray(response) ? response : undefined;
         await env.model.load(component.props);
+        env.model.notify();
+
         if (!newDocumentIds) {
             return;
         }
-        component.model.root.selection.forEach((el) => el.toggleSelection(false));
-        const newRecords = env.model.root.records.filter((r) => newDocumentIds.includes(r.resId));
-        newRecords.map((record) => record.toggleSelection(true));
-        documentService.focusRecord(newRecords[0]);
+
+        const firstNewRecord = env.model.root.records.find((r) =>
+            newDocumentIds.includes(r.resId)
+        );
+        if (!firstNewRecord) {
+            return;
+        }
+
+        // need to change the selection one by one to have the right selection
+        // otherwise the web client show the wrong selection
+        await Promise.all(
+            component.model.root.records.map((r) =>
+                r.toggleSelection(newDocumentIds.includes(r.resId))
+            )
+        );
+
+        documentService.focusRecord(firstNewRecord, true);
+
+        // Wait the record to be rendered and then focus it and scroll to it.
+        const viewType = actionService.currentController?.view?.type;
+        let recordElement;
+        if (["kanban", "list"].includes(viewType)) {
+            recordElement = await waitFor(
+                document.querySelector(
+                    viewType === "kanban" ? ".o_kanban_renderer" : ".o_list_renderer"
+                ),
+                viewType === "kanban"
+                    ? `.o_kanban_record[data-value-id="${firstNewRecord.resId}"]`
+                    : `.o_data_row[data-value-id="${firstNewRecord.resId}"]`
+            );
+        }
+
+        recordElement?.scrollIntoView?.({
+            behavior: "instant",
+            block: viewType === "kanban" ? "start" : "center",
+        });
     });
 
     /**
@@ -439,9 +534,14 @@ function useDocumentsViewFileUpload() {
      * the document's attachment by the given single file (binary accessToken).
      */
     const uploadFiles = async ({ files, accessToken, context }) => {
-        const selectedUserFolderId = env.searchModel.getSelectedFolderId() || "MY"; // False='ALL'
-        if (["COMPANY", "MY"].includes(selectedUserFolderId)) {
-            context.default_user_folder_id = selectedUserFolderId;
+        const selectedUserFolderId =
+            env.searchModel.getSelectedFolderId() || context.documents_unique_folder_id || "MY"; // False='ALL'
+        if (!accessToken) {
+            if (["COMPANY", "MY"].includes(selectedUserFolderId)) {
+                context.default_user_folder_id = selectedUserFolderId;
+            } else {
+                accessToken = env.searchModel.getFolderById(selectedUserFolderId)?.access_token;
+            }
         }
         await documentService.uploadDocument(files, accessToken, context);
     };

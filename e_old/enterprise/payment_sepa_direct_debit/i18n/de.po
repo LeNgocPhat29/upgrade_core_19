@@ -8,13 +8,13 @@
 # Felix Schubert <felix.schubert@go-erp.com>, 2022
 # Larissa Manderfeld, 2023
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
-# "Larissa Manderfeld (lman)" <lman@odoo.com>, 2025.
+# "Larissa Manderfeld (lman)" <lman@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:51+0000\n"
-"PO-Revision-Date: 2025-10-10 08:36+0000\n"
+"POT-Creation-Date: 2025-12-30 18:49+0000\n"
+"PO-Revision-Date: 2026-06-08 15:33+0000\n"
 "Last-Translator: \"Larissa Manderfeld (lman)\" <lman@odoo.com>\n"
 "Language-Team: German <https://translate.odoo.com/projects/odoo-19/"
 "payment_sepa_direct_debit/de/>\n"
@@ -23,7 +23,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: payment_sepa_direct_debit
 #: model_terms:ir.ui.view,arch_db:payment_sepa_direct_debit.sdd_mandate_form
@@ -36,22 +36,29 @@ msgid ""
 "                claimed within 8 weeks starting from the date on which your "
 "account was debited."
 msgstr ""
+". Im Rahmen Ihrer Rechte haben Sie Anspruch auf eine Rückerstattung\n"
+"                  von Ihrer Bank gemäß den Bedingungen Ihrer Vereinbarung "
+"mit Ihrer Bank. Ihre Rechte\n"
+"                  werden in einer Erklärung erläutert, die Sie bei Ihrer "
+"Bank erhalten können. Eine Rückerstattung muss\n"
+"                  innerhalb von 8 Wochen ab dem Datum, an dem Ihr Konto "
+"belastet wurde, beantragt werden."
 
 #. module: payment_sepa_direct_debit
 #: model_terms:ir.ui.view,arch_db:payment_sepa_direct_debit.sdd_mandate_form
 #: model_terms:ir.ui.view,arch_db:payment_sepa_direct_debit.sepa_state_header
 msgid "<strong>Amount: </strong>"
-msgstr ""
+msgstr "<strong>Betrag: </strong>"
 
 #. module: payment_sepa_direct_debit
 #: model_terms:ir.ui.view,arch_db:payment_sepa_direct_debit.sdd_mandate_form
 msgid "<strong>Date: </strong>"
-msgstr ""
+msgstr "<strong>Datum: </strong>"
 
 #. module: payment_sepa_direct_debit
 #: model_terms:ir.ui.view,arch_db:payment_sepa_direct_debit.sdd_mandate_form
 msgid "<strong>Label: </strong>"
-msgstr ""
+msgstr "<strong>Verwendungszweck: </strong>"
 
 #. module: payment_sepa_direct_debit
 #: model:mail.template,body_html:payment_sepa_direct_debit.mail_template_sepa_notify_validation
@@ -195,9 +202,9 @@ msgstr ""
 "\"company.name\"/>\n"
 "                </td></tr>\n"
 "                <tr><td colspan=\"2\" style=\"text-align:center;\">\n"
-"                    <hr width=\"100%\" style=\"background-"
-"color:rgb(204,204,204);border:medium none;clear:both;display:block;font-"
-"size:0px;min-height:1px;line-height:0; margin:16px 0px 16px 0px;\"/>\n"
+"                    <hr width=\"100%\" style=\"background-color:rgb"
+"(204,204,204);border:medium none;clear:both;display:block;font-size:0px;min-"
+"height:1px;line-height:0; margin:16px 0px 16px 0px;\"/>\n"
 "                </td></tr>\n"
 "            </table>\n"
 "        </td>\n"
@@ -209,8 +216,8 @@ msgstr ""
 "\"590\" style=\"min-width: 590px; background-color: white; padding: 0px 8px "
 "0px 8px; border-collapse:separate;\">\n"
 "                <tr><td valign=\"top\" style=\"font-size: 13px;\">\n"
-"                    Hallo <t t-out=\"object.partner_id.name or ''\">Brandon "
-"Freeman</t>,<br/><br/>\n"
+"                    Guten Tag <t t-out=\"object.partner_id.name or ''\""
+">Brandon Freeman</t>,<br/><br/>\n"
 "\n"
 "                    <p>eine SEPA-Lastschriftmandatsermächtigung wurde soeben "
 "für <t t-out=\"company.name or ''\">IhrUnternehmen</t> validiert.</p>\n"
@@ -222,9 +229,9 @@ msgstr ""
 "kontaktieren.</p>\n"
 "                </td></tr>\n"
 "                <tr><td style=\"text-align:center;\">\n"
-"                    <hr width=\"100%\" style=\"background-"
-"color:rgb(204,204,204);border:medium none;clear:both;display:block;font-"
-"size:0px;min-height:1px;line-height:0; margin: 16px 0px 16px 0px;\"/>\n"
+"                    <hr width=\"100%\" style=\"background-color:rgb"
+"(204,204,204);border:medium none;clear:both;display:block;font-size:0px;min-"
+"height:1px;line-height:0; margin: 16px 0px 16px 0px;\"/>\n"
 "                </td></tr>\n"
 "            </table>\n"
 "        </td>\n"
@@ -279,12 +286,12 @@ msgstr ""
 #. module: payment_sepa_direct_debit
 #: model_terms:ir.ui.view,arch_db:payment_sepa_direct_debit.sdd_mandate_form
 msgid "Bank Statement"
-msgstr ""
+msgstr "Bankauszug"
 
 #. module: payment_sepa_direct_debit
 #: model:ir.model,name:payment_sepa_direct_debit.model_account_bank_statement_line
 msgid "Bank Statement Line"
-msgstr ""
+msgstr "Kontoauszugszeile"
 
 #. module: payment_sepa_direct_debit
 #: model_terms:ir.ui.view,arch_db:payment_sepa_direct_debit.sdd_mandate_form
@@ -293,6 +300,9 @@ msgid ""
 "you\n"
 "                authorize (A)"
 msgstr ""
+"Durch die Ausführung der ersten Überweisung mit dem angegebenen Betrag und "
+"Verwendungszweck\n"
+"                ermächtigen (A)"
 
 #. module: payment_sepa_direct_debit
 #: model:ir.model,name:payment_sepa_direct_debit.model_res_partner
@@ -302,12 +312,12 @@ msgstr "Kontakt"
 #. module: payment_sepa_direct_debit
 #: model:ir.model,website_form_label:payment_sepa_direct_debit.model_res_partner
 msgid "Create a Customer"
-msgstr ""
+msgstr "Kunde erstellen"
 
 #. module: payment_sepa_direct_debit
 #: model:ir.model.fields,field_description:payment_sepa_direct_debit.field_payment_provider__custom_mode
 msgid "Custom Mode"
-msgstr ""
+msgstr "Benutzerdefinierter Modus"
 
 #. module: payment_sepa_direct_debit
 #: model:ir.model.fields,field_description:payment_sepa_direct_debit.field_account_bank_statement_line__display_name
@@ -318,7 +328,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:payment_sepa_direct_debit.field_res_partner__display_name
 #: model:ir.model.fields,field_description:payment_sepa_direct_debit.field_sdd_mandate__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Anzeigename"
 
 #. module: payment_sepa_direct_debit
 #: model_terms:ir.ui.view,arch_db:payment_sepa_direct_debit.inline_form
@@ -334,17 +344,17 @@ msgstr "IBAN"
 #: model:ir.model.fields,field_description:payment_sepa_direct_debit.field_res_partner__id
 #: model:ir.model.fields,field_description:payment_sepa_direct_debit.field_sdd_mandate__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: payment_sepa_direct_debit
 #: model:ir.model.fields,field_description:payment_sepa_direct_debit.field_sdd_mandate__is_online_payment
 msgid "Is Online Payment"
-msgstr ""
+msgstr "Ist Online-Zahlung"
 
 #. module: payment_sepa_direct_debit
 #: model:ir.model.fields,field_description:payment_sepa_direct_debit.field_payment_transaction__mandate_id
 msgid "Mandate"
-msgstr ""
+msgstr "Mandat"
 
 #. module: payment_sepa_direct_debit
 #. odoo-python
@@ -355,12 +365,12 @@ msgstr "Fehlende oder ungültige IBAN."
 #. module: payment_sepa_direct_debit
 #: model:ir.model.fields,field_description:payment_sepa_direct_debit.field_sdd_mandate__payment_transaction_count
 msgid "No. of Payment Transactions"
-msgstr ""
+msgstr "Anzahl Zahlungstransaktionen"
 
 #. module: payment_sepa_direct_debit
 #: model_terms:ir.ui.view,arch_db:payment_sepa_direct_debit.sdd_mandate_form
 msgid "Odoo PVT LTD"
-msgstr ""
+msgstr "Odoo PVT LTD"
 
 #. module: payment_sepa_direct_debit
 #: model:ir.model,name:payment_sepa_direct_debit.model_account_payment_method
@@ -385,19 +395,19 @@ msgstr "Zahlungstransaktion"
 #. module: payment_sepa_direct_debit
 #: model:ir.model.fields,field_description:payment_sepa_direct_debit.field_sdd_mandate__payment_transaction_ids
 msgid "Payment Transactions"
-msgstr ""
+msgstr "Zahlungstransaktionen"
 
 #. module: payment_sepa_direct_debit
 #. odoo-javascript
 #: code:addons/payment_sepa_direct_debit/static/src/interactions/payment_form.js:0
 msgid "Payment processing failed"
-msgstr ""
+msgstr "Zahlungsverarbeitung fehlgeschlagen"
 
 #. module: payment_sepa_direct_debit
 #. odoo-python
 #: code:addons/payment_sepa_direct_debit/models/sdd_mandate.py:0
 msgid "Payments Transactions"
-msgstr ""
+msgstr "Zahlungstransaktionen"
 
 #. module: payment_sepa_direct_debit
 #. odoo-python
@@ -428,7 +438,7 @@ msgstr "SEPA-Lastschriftmandat"
 #. module: payment_sepa_direct_debit
 #: model:ir.actions.server,name:payment_sepa_direct_debit.cron_auto_confirm_paid_sepa_txs_ir_actions_server
 msgid "SEPA Direct Debit: Confirm paid transactions"
-msgstr ""
+msgstr "SEPA-Lastschrift: Bezahlte Transaktionen bestätigen"
 
 #. module: payment_sepa_direct_debit
 #: model:mail.template,name:payment_sepa_direct_debit.mail_template_sepa_notify_validation
@@ -473,21 +483,23 @@ msgid ""
 "This mandate was created from an online payment. Do you want to manually "
 "validate it?"
 msgstr ""
+"Dieses Mandat wurde über eine Online-Zahlung erstellt. Möchten Sie es "
+"manuell validieren?"
 
 #. module: payment_sepa_direct_debit
 #: model_terms:ir.ui.view,arch_db:payment_sepa_direct_debit.sdd_mandate_form_view
 msgid "Transactions"
-msgstr ""
+msgstr "Transaktionen"
 
 #. module: payment_sepa_direct_debit
 #: model_terms:ir.ui.view,arch_db:payment_sepa_direct_debit.sdd_mandate_form_view
 msgid "Validate"
-msgstr ""
+msgstr "Validieren"
 
 #. module: payment_sepa_direct_debit
 #: model:mail.template,subject:payment_sepa_direct_debit.mail_template_sepa_notify_validation
 msgid "Your SEPA Direct Debit Mandate with {{ object.company_id.name }}"
-msgstr ""
+msgstr "Ihr SEPA-Lastschriftmandat mit {{ object.company_id.name }}"
 
 #. module: payment_sepa_direct_debit
 #. odoo-python
@@ -504,7 +516,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/payment_sepa_direct_debit/models/sdd_mandate.py:0
 msgid "id"
-msgstr ""
+msgstr "ID"
 
 #. module: payment_sepa_direct_debit
 #: model_terms:ir.ui.view,arch_db:payment_sepa_direct_debit.sdd_mandate_form
@@ -514,6 +526,10 @@ msgid ""
 "bank to debit your\n"
 "                account in accordance with the instructions from"
 msgstr ""
+",\n"
+"                Anweisungen an Ihre Bank zu senden, um Ihr Konto zu belasten "
+"und (B) Ihre Bank, um Ihr Konto zu belasten, \n"
+"                und zwar gemäß den Anweisungen von"
 
 #~ msgid "+32123456789"
 #~ msgstr "+32123456789"

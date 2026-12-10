@@ -8,7 +8,7 @@ import { closestBlock } from "@html_editor/utils/blocks";
 
 export class KnowledgeDeleteFirstLinePlugin extends Plugin {
     static id = "deleteFirstLinePlugin";
-    static dependencies = ["selection", "history"];
+    static dependencies = ["baseContainer", "selection", "history"];
     resources = {
         delete_backward_overrides: this.handleDeleteBackward.bind(this),
     };

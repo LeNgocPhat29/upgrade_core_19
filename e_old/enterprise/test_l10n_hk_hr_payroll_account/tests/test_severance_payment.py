@@ -3,6 +3,7 @@ from datetime import date
 from dateutil.relativedelta import relativedelta
 from dateutil.rrule import rrule, MONTHLY
 
+from odoo.fields import Command
 from odoo.tests import tagged
 
 from .common import TestL10NHkHrPayrollAccountCommon
@@ -21,6 +22,7 @@ class TestSeverancePay(TestL10NHkHrPayrollAccountCommon):
             'date_version': date_start,
             'contract_date_start': date_start,
             'contract_date_end': date_end,
+            "l10n_hk_member_class_id": self.member_class.id,
         })
 
         for dt in rrule(MONTHLY, dtstart=date_start, until=date_end + relativedelta(day=31)):
@@ -47,6 +49,7 @@ class TestSeverancePay(TestL10NHkHrPayrollAccountCommon):
             'date_version': date_start,
             'contract_date_start': date_start,
             'contract_date_end': date_end,
+            "l10n_hk_member_class_id": self.member_class.id,
         })
 
         for dt in rrule(MONTHLY, dtstart=date_start, until=date_end):
@@ -75,9 +78,9 @@ class TestSeverancePay(TestL10NHkHrPayrollAccountCommon):
             'date_version': date_start,
             'contract_date_start': date_start,
             'contract_date_end': date_end,
-            'l10n_hk_mpf_vc_option': 'custom',
-            'l10n_hk_mpf_vc_percentage': 0.05,
+            "l10n_hk_member_class_id": self.member_class.id,
         })
+        self.employee.l10n_hk_member_class_ct_eevc_id.contribution_option = 'percentage'
 
         for dt in rrule(MONTHLY, dtstart=date_start, until=date_end):
             payslip = self._generate_payslip(dt.date(), dt.date() + relativedelta(day=31))
@@ -107,9 +110,9 @@ class TestSeverancePay(TestL10NHkHrPayrollAccountCommon):
             'date_version': date_start,
             'contract_date_start': date_start,
             'contract_date_end': date_end,
-            'l10n_hk_mpf_vc_option': 'custom',
-            'l10n_hk_mpf_vc_percentage': 0.05,
+            "l10n_hk_member_class_id": self.member_class.id,
         })
+        self.employee.l10n_hk_member_class_ct_eevc_id.contribution_option = 'percentage'
 
         for dt in rrule(MONTHLY, dtstart=date_start, until=date_end):
             payslip = self._generate_payslip(dt.date(), dt.date() + relativedelta(day=31))
@@ -126,5 +129,40 @@ class TestSeverancePay(TestL10NHkHrPayrollAccountCommon):
             'SEVERANCE_PAYMENT': 30318.4,
             'SEVERANCE_PAYMENT_POST_TRANSITION_OFFSET': -29543.88,
             'NET': 774.52,
+        }
+        self._validate_payslip(payslip, result)
+
+    def test_long_service_payment_multiple_versions(self):
+        """ Validate that the post-transition part is computed up to the end of the contract, not of the first version. """
+        date_start = date(2015, 1, 1)
+        self.contract.write({
+            'date_version': date_start,
+            'contract_date_start': date_start,
+            "l10n_hk_member_class_id": self.member_class.id,
+        })
+        version = self.employee.create_version({'date_version': date(2024, 1, 1)})
+
+        for date_from in (date(2025, 4, 1), date(2026, 9, 1)):
+            payslip = self._generate_payslip(date_from, date_from + relativedelta(day=31), version_id=version.id)
+            payslip.action_payslip_done()
+            payslip.action_payslip_paid()
+
+        self.env['hr.departure.wizard'].create({
+            'employee_ids': [Command.link(self.employee.id)],
+            'departure_reason_id': self.env.ref('hr.departure_fired').id,
+            'departure_date': date(2026, 10, 31),
+            'departure_description': '',
+            'set_date_end': True,
+        }).with_context(toggle_active=True).action_register_departure()
+        payslip = self._generate_payslip(
+            date(2026, 10, 1), date(2026, 10, 31),
+            struct_id=self.env.ref('l10n_hk_hr_payroll.hr_payroll_structure_cap57_long_service_payment').id,
+            version_id=version.id,
+        )
+        result = {
+            'LONG_SERVICE_PAYMENT_PRE_TRANSITION': 139094.06,
+            'LONG_SERVICE_PAYMENT_POST_TRANSITION': 20255.34,
+            'LONG_SERVICE_PAYMENT': 159349.41,
+            'NET': 159349.41,
         }
         self._validate_payslip(payslip, result)

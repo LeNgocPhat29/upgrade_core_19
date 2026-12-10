@@ -38,6 +38,83 @@ class TestDeduplication(test_common.TestCommon):
 
         self.assertEqual(self.MyModel.records_to_merge_count, 2, '2 records should have been found')
 
+    def test_deduplication_many2one_unstored_rec_name(self):
+        """ The _rec_name of the comodel can't be converted to SQL: match on the related record itself """
+        unstored_model = self.env['ir.model'].create({
+            'name': 'Test Model Unstored Name',
+            'model': 'x_dm_test_model_unstored',
+            'field_id': [
+                (0, 0, {'name': 'x_code', 'ttype': 'char', 'field_description': 'Code'}),
+            ]
+        })
+        self.env['ir.model.fields'].create([{
+            'model_id': unstored_model.id,
+            'name': 'x_name',
+            'ttype': 'char',
+            'field_description': 'Name',
+            'store': False,
+            'depends': 'x_code',
+            'compute': "for record in self:\n    record['x_name'] = record.x_code",
+        }, {
+            'model_id': self.DMTestModel.id,
+            'name': 'x_unstored_id',
+            'ttype': 'many2one',
+            'relation': 'x_dm_test_model_unstored',
+            'field_description': 'Unstored Name Ref',
+        }])
+        self._create_rule('x_unstored_id', 'exact')
+
+        ref_1 = self._create_record('x_dm_test_model_unstored', x_code='code_1')
+        ref_2 = self._create_record('x_dm_test_model_unstored', x_code='code_2')
+        self._create_record('x_dm_test_model', x_name='toto', x_unstored_id=ref_1.id)
+        self._create_record('x_dm_test_model', x_name='titi', x_unstored_id=ref_2.id)
+        self._create_record('x_dm_test_model', x_name='tutu')
+        self.MyModel.find_duplicates()
+        self.MyModel._compute_records_to_merge_count()
+
+        self.assertEqual(self.MyModel.records_to_merge_count, 0, '0 record should have been found')
+
+        self._create_record('x_dm_test_model', x_name='tata', x_unstored_id=ref_1.id)
+        self.MyModel.find_duplicates()
+        self.MyModel._compute_records_to_merge_count()
+
+        self.assertEqual(self.MyModel.records_to_merge_count, 2, '2 records should have been found')
+
+    def test_deduplication_many2one_no_rec_name(self):
+        """ The comodel has no _rec_name: match on the related record itself """
+        no_name_model = self.env['ir.model'].create({
+            'name': 'Test Model No Name',
+            'model': 'x_dm_test_model_no_name',
+            'field_id': [
+                (0, 0, {'name': 'x_code', 'ttype': 'char', 'field_description': 'Code'}),
+            ]
+        })
+        self.assertFalse(self.env[no_name_model.model]._rec_name)
+        self.env['ir.model.fields'].create({
+            'model_id': self.DMTestModel.id,
+            'name': 'x_no_name_id',
+            'ttype': 'many2one',
+            'relation': 'x_dm_test_model_no_name',
+            'field_description': 'No Name Ref',
+        })
+        self._create_rule('x_no_name_id', 'exact')
+
+        ref_1 = self._create_record('x_dm_test_model_no_name', x_code='code_1')
+        ref_2 = self._create_record('x_dm_test_model_no_name', x_code='code_2')
+        self._create_record('x_dm_test_model', x_name='toto', x_no_name_id=ref_1.id)
+        self._create_record('x_dm_test_model', x_name='titi', x_no_name_id=ref_2.id)
+        self._create_record('x_dm_test_model', x_name='tutu')
+        self.MyModel.find_duplicates()
+        self.MyModel._compute_records_to_merge_count()
+
+        self.assertEqual(self.MyModel.records_to_merge_count, 0, '0 record should have been found')
+
+        self._create_record('x_dm_test_model', x_name='tata', x_no_name_id=ref_1.id)
+        self.MyModel.find_duplicates()
+        self.MyModel._compute_records_to_merge_count()
+
+        self.assertEqual(self.MyModel.records_to_merge_count, 2, '2 records should have been found')
+
     def test_deduplication_multiple(self):
         self._create_rule('x_name', 'exact')
         self._create_rule('x_email', 'exact')

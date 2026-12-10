@@ -32,15 +32,16 @@ class TestBillsPrediction(AccountTestInvoicingCommon):
 
         cls.frozen_today = fields.Date.today()
 
-    def _create_bill(self, vendor, line_name, expected_account, account_to_set=None, post=True):
+    def _create_bill(self, vendor, line_name, expected_account, account_to_set=None, post=True, move_type='in_invoice'):
         ''' Create a new vendor bill to test the prediction.
         :param vendor:              The vendor to set on the invoice.
         :param line_name:           The name of the invoice line that will be used to predict.
         :param expected_account:    The expected predicted account.
         :param account_to_set:      The optional account to set as a correction of the predicted account.
+        :param move_type:           The type of the purchase document to create.
         :return:                    The newly created vendor bill.
         '''
-        invoice_form = Form(self.env['account.move'].with_context(default_move_type='in_invoice'))
+        invoice_form = Form(self.env['account.move'].with_context(default_move_type=move_type))
         invoice_form.partner_id = vendor
         invoice_form.invoice_date = self.frozen_today
         with invoice_form.invoice_line_ids.new() as invoice_line_form:
@@ -84,6 +85,11 @@ class TestBillsPrediction(AccountTestInvoicingCommon):
         self._create_bill(self.test_partners[4], "Crate of coca-cola", default_account, account_to_set=self.test_accounts[4])
         self._create_bill(self.test_partners[4], "Crate of coca-cola", self.test_accounts[4])
         self._create_bill(self.test_partners[1], "March", self.test_accounts[2])
+
+    def test_account_prediction_on_refund(self):
+        default_account = self.company_data['default_journal_purchase'].default_account_id
+        self._create_bill(self.test_partners[0], "Blue widgets", default_account, account_to_set=self.test_accounts[0], move_type='in_refund')
+        self._create_bill(self.test_partners[0], "Blue widgets", self.test_accounts[0], move_type='in_refund')
 
     def test_account_prediction_from_label_expected_behavior(self):
         """Prevent the prediction from being annoying."""
@@ -206,6 +212,7 @@ class TestBillsPrediction(AccountTestInvoicingCommon):
         default_account = self.company_data['default_journal_purchase'].default_account_id
         bill_1 = self.env['account.move'].create({
             'move_type': 'in_invoice',
+            'invoice_date': fields.Date.today(),
             'partner_id': self.test_partners[0].id,
             'line_ids': [
                 Command.create({'name': "Laptop", 'deductible_amount': 80.0, 'account_id': default_account.id, 'quantity': 1, 'price_unit': 100.0}),

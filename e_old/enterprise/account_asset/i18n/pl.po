@@ -26,13 +26,14 @@
 # Grzegorz Grzelak <grzegorz.grzelak@openglobe.pl>, 2022
 # Tadeusz Karpiński <tadeuszkarpinski@gmail.com>, 2023
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Marta (wacm)" <wacm@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:44+0000\n"
-"PO-Revision-Date: 2025-09-16 12:11+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2026-08-21 17:44+0000\n"
+"PO-Revision-Date: 2026-04-13 09:40+0000\n"
+"Last-Translator: \"Marta (wacm)\" <wacm@odoo.com>\n"
 "Language-Team: Polish <https://translate.odoo.com/projects/odoo-19/"
 "account_asset/pl/>\n"
 "Language: pl\n"
@@ -42,7 +43,7 @@ msgstr ""
 "Plural-Forms: nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && "
 "(n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && "
 "n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 5.16.2\n"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__total_depreciation_entries_count
@@ -63,37 +64,37 @@ msgstr "# Zaksięgowane wpisy amortyzacji"
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "%(asset)s: Disposal"
-msgstr ""
+msgstr "%(asset)s: Zbycie"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "%(asset)s: Sale"
-msgstr ""
+msgstr "%(asset)s: Sprzedaż"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_assets_report.py:0
 msgid "%(months)s m"
-msgstr ""
+msgstr "%(months)s m"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "%(move_line)s (%(current)s of %(total)s)"
-msgstr ""
+msgstr "%(move_line)s (%(current)s z %(total)s)"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_assets_report.py:0
 msgid "%(years)s y"
-msgstr ""
+msgstr "%(years)s l"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "%s (copy)"
-msgstr ""
+msgstr "%s (kopia)"
 
 #. module: account_asset
 #. odoo-python
@@ -114,7 +115,7 @@ msgstr "%s: Amortyzacja"
 #. odoo-python
 #: code:addons/account_asset/models/account_assets_report.py:0
 msgid "(No %s)"
-msgstr ""
+msgstr "(Brak %s)"
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
@@ -124,7 +125,7 @@ msgstr "(wł."
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
 msgid "<span> per year</span>"
-msgstr ""
+msgstr "<span>rocznie</span>"
 
 #. module: account_asset
 #. odoo-python
@@ -134,6 +135,9 @@ msgid ""
 "> %(extra_text)s Future entries will be recomputed to depreciate the asset "
 "following the changes."
 msgstr ""
+"Amortyzacja zostanie zaksięgowana z datą %(date)s. <br/> %(extra_text)s "
+"Przyszłe wpisy zostaną obliczone ponownie aby zamortyzować aktywa po "
+"zmianach."
 
 #. module: account_asset
 #. odoo-python
@@ -143,6 +147,9 @@ msgid ""
 "A disposal entry will be posted on the %(account_type)s account <b>%"
 "(account)s</b>."
 msgstr ""
+"Wpis amortyzacyjny zostanie zaksięgowany w dniu i z dniem %(date)s. <br/> "
+"Zapis o zbyciu zostanie zaksięgowany na koncie %(account_type)s<b>%"
+"(account)s</b>."
 
 #. module: account_asset
 #. odoo-python
@@ -152,6 +159,9 @@ msgid ""
 "A second entry will neutralize the original income and post the  outcome of "
 "this sale on account <b>%(account)s</b>."
 msgstr ""
+"Zapis o amortyzacji zostanie zaksięgowany w dniu i z dniem %(date)s .<br/> "
+"Drugi zapis zneutralizuje pierwotny przychód i zaksięguje wynik tej "
+"sprzedaży na koncie<b>%(account)s</b> ."
 
 #. module: account_asset
 #. odoo-python
@@ -163,7 +173,7 @@ msgstr "Wpis amortyzacji zostanie zaksięgowany w dniu i z dniem %s."
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "A document linked to %(move_line_name)s has been deleted: %(link)s"
-msgstr ""
+msgstr "Dokument powiązany z %(move_line_name)s został usunięty: %(link)s"
 
 #. module: account_asset
 #. odoo-python
@@ -175,7 +185,7 @@ msgstr "Dokument związany z tym ruchem został usunięty: %s"
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "A gross increase has been created: %(link)s"
-msgstr ""
+msgstr "Utworzono wzrost brutto: %(link)s"
 
 #. module: account_asset
 #. odoo-python
@@ -184,6 +194,8 @@ msgid ""
 "A non deductible tax value of %(tax_value)s was added to %(name)s's initial "
 "value of %(purchase_value)s"
 msgstr ""
+"Wartość podatku niepodlegająca odliczeniu w wysokości %(tax_value)s została "
+"dodana do początkowej wartości %(name)s %(purchase_value)s"
 
 #. module: account_asset
 #: model:ir.model,name:account_asset.model_account_account
@@ -193,7 +205,7 @@ msgstr "Konto"
 #. module: account_asset
 #: model:ir.model,name:account_asset.model_account_chart_template
 msgid "Account Chart Template"
-msgstr ""
+msgstr "Szablon planów kont"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__account_type
@@ -266,7 +278,7 @@ msgstr "Raport księgowy"
 #. module: account_asset
 #: model:ir.model,name:account_asset.model_account_return
 msgid "Accounting Return"
-msgstr ""
+msgstr "Zwrot księgowy"
 
 #. module: account_asset
 #. odoo-python
@@ -322,25 +334,25 @@ msgstr "Dodaj notatkę wewnętrzną"
 #: code:addons/account_asset/models/account_asset.py:0
 #: code:addons/account_asset/models/account_move.py:0
 msgid "All the lines should be from the same account"
-msgstr "Wszystkie wiersze powinny pochodzić z tego samego konta"
+msgstr "Wszystkie pozycje powinny pochodzić z tego samego konta"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "All the lines should be from the same company"
-msgstr ""
+msgstr "Wszystkie pozycje powinny pochodzić z tej samej firmy"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 #: code:addons/account_asset/models/account_move.py:0
 msgid "All the lines should be posted"
-msgstr "Wszystkie linie powinny zostać opublikowane"
+msgstr "Wszystkie pozycje powinny zostać opublikowane"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__already_depreciated_amount_import
 msgid "Already Depreciated Amount Import"
-msgstr "Zaimportowana kwota już zamortyzowana"
+msgstr "Zaimportowana kwota jest już zamortyzowana"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__parent_id
@@ -353,7 +365,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "An asset has been created for this move:"
-msgstr "Dla tego ruchu został utworzony zasób:"
+msgstr "Dla tego ruchu zostały utworzone aktywa:"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_account__asset_model_ids
@@ -361,6 +373,8 @@ msgid ""
 "An asset wil be created for each asset model when this account is used on a "
 "vendor bill or a refund"
 msgstr ""
+"Dla każdego modelu aktywów zostaną utworzone aktywa, gdy konto to zostanie "
+"użyte na rachunku sprzedawcy lub zwrocie środków"
 
 #. module: account_asset
 #. odoo-python
@@ -421,7 +435,7 @@ msgstr "Konto kontrahenta aktywów"
 #: model_terms:ir.ui.view,arch_db:account_asset.asset_group_form_view
 #: model_terms:ir.ui.view,arch_db:account_asset.asset_group_list_view
 msgid "Asset Group"
-msgstr ""
+msgstr "Grupa aktywów"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_bank_statement_line__asset_id_display_name
@@ -459,7 +473,7 @@ msgstr "Modele aktywów"
 #: model:ir.model.fields,field_description:account_asset.field_account_bank_statement_line__asset_move_type
 #: model:ir.model.fields,field_description:account_asset.field_account_move__asset_move_type
 msgid "Asset Move Type"
-msgstr ""
+msgstr "Rodzaj ruchu aktywów"
 
 #. module: account_asset
 #. odoo-python
@@ -494,18 +508,18 @@ msgstr "Utworzono środek trwały"
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "Asset created from invoice: %s"
-msgstr ""
+msgstr "Środek trwały utworzony na podstawie faktury: %s"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
-msgid "Asset disposed. %s"
-msgstr "Rozdysponowany środek. %s"
+msgid "Asset disposed. %(message)s"
+msgstr ""
 
 #. module: account_asset
 #: model:account.return.check.template,name:account_asset.account_return_check_template_asset_movement_and_accounting_treatment
 msgid "Asset movement and accounting treatment"
-msgstr ""
+msgstr "Transakcje i księgowe ujęcie środków trwałych"
 
 #. module: account_asset
 #. odoo-python
@@ -516,8 +530,14 @@ msgstr "Środek zapauzowany. %s"
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
-msgid "Asset sold. %s"
-msgstr "Środek sprzedany. %s"
+msgid "Asset sold. %(message)s See %(invoice_links)s"
+msgstr ""
+
+#. module: account_asset
+#. odoo-python
+#: code:addons/account_asset/models/account_asset.py:0
+msgid "Asset sold: %s"
+msgstr ""
 
 #. module: account_asset
 #. odoo-python
@@ -642,6 +662,9 @@ msgid ""
 "Check depreciation periods for new acquisitions and ensure consistency with "
 "similar assets. Document any changes in accounting methods."
 msgstr ""
+"Sprawdź okresy amortyzacji dla nowych nabytków i upewnij się, że są one "
+"spójne z podobnymi aktywami. Udokumentuj wszystkie zmiany w metodach "
+"księgowania."
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__children_ids
@@ -717,17 +740,17 @@ msgstr "Licznik zasobów"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__count_linked_asset
 msgid "Count Linked Asset"
-msgstr ""
+msgstr "Liczba powiązanych aktywów"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset_group__count_linked_assets
 msgid "Count Linked Assets"
-msgstr ""
+msgstr "Liczba powiązanych aktywów"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__country_code
 msgid "Country Code"
-msgstr ""
+msgstr "Kod kraju"
 
 #. module: account_asset
 #: model:ir.actions.server,name:account_asset.action_account_aml_to_asset
@@ -905,13 +928,13 @@ msgstr "Tablica amortyzacyjna zmodyfikowana %s"
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "Depreciation entry %(name)s posted (%(value)s)"
-msgstr ""
+msgstr "Wpis amortyzacyjny %(name)s zaksięgowany (%(value)s)"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "Depreciation entry %(name)s reversed (%(value)s)"
-msgstr ""
+msgstr "Wpis amortyzacyjny %(name)s odwrócony (%(value)s)"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__display_account_asset_id
@@ -965,17 +988,17 @@ msgstr "Pozbądź się"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__distribution_analytic_account_ids
 msgid "Distribution Analytic Account"
-msgstr ""
+msgstr "Konto dystrybucji analitycznej"
 
 #. module: account_asset
 #: model:ir.actions.server,name:account_asset.action_server_download_asset_template
 msgid "Download Asset Import Template"
-msgstr ""
+msgstr "Pobierz szablon importu aktywów"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__state__draft
 msgid "Draft"
-msgstr "Projekt"
+msgstr "Wersja robocza"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_bank_statement_line__draft_asset_exists
@@ -1005,6 +1028,22 @@ msgid ""
 "Either \"Months\" or \"Years\" (case-insensitive). Specifies the unit of "
 "duration."
 msgstr ""
+"\"Miesiące\" lub \"Lata\" (bez uwzględnienia wielkości liter). Określa "
+"jednostkę czasu trwania."
+
+#. module: account_asset
+#: model:account.return.check.template,description:account_asset.account_return_check_template_monitoring_of_depreciation
+msgid ""
+"Ensure compliance with local tax rules on depreciation.\n"
+"Verify that the depreciation methods, depreciation period, and start dates "
+"align with tax requirements (e.g. linear depreciation, pro rata temporis "
+"application, no double declining for tax purposes)."
+msgstr ""
+"Zapewnij zgodność z lokalnymi przepisami podatkowymi dotyczącymi "
+"amortyzacji.\n"
+"Sprawdź, czy metody amortyzacji, okres amortyzacji i daty rozpoczęcia są "
+"zgodne z wymogami podatkowymi (np. amortyzacja liniowa, stosowanie pro rata "
+"temporis, brak podwójnego zmniejszania wartości dla celów podatkowych)."
 
 #. module: account_asset
 #. odoo-python
@@ -1027,17 +1066,17 @@ msgstr "Konto środków trwałych"
 #. odoo-python
 #: code:addons/account_asset/models/account_return.py:0
 msgid "Fixed Assets"
-msgstr ""
+msgstr "Środki trwałe"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__message_follower_ids
 msgid "Followers"
-msgstr "Obserwatorzy"
+msgstr "Obserwujący"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__message_partner_ids
 msgid "Followers (Partners)"
-msgstr "Obserwatorzy (partnerzy)"
+msgstr "Obserwujący (partnerzy)"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__activity_type_icon
@@ -1102,19 +1141,19 @@ msgstr "Grupuj według konta"
 #. odoo-javascript
 #: code:addons/account_asset/static/src/components/depreciation_schedule/groupby.xml:0
 msgid "Group By Asset Group"
-msgstr ""
+msgstr "Grupuj według grupy aktywów"
 
 #. module: account_asset
 #. odoo-javascript
 #: code:addons/account_asset/static/src/components/depreciation_schedule/groupby.xml:0
 msgid "Group by Account"
-msgstr ""
+msgstr "Grupuj według konta"
 
 #. module: account_asset
 #. odoo-javascript
 #: code:addons/account_asset/static/src/components/depreciation_schedule/groupby.xml:0
 msgid "Group by Asset Group"
-msgstr ""
+msgstr "Grupuj według grupy aktywów"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__has_message
@@ -1152,6 +1191,8 @@ msgid ""
 "Identify acquisitions, disposals, write-offs, etc. Ensure correct accounting "
 "treatment, depreciation, and capital gains processing."
 msgstr ""
+"Identyfikuj nabycia, zbycia i odpisy itp. Zapewnij prawidłowe rozliczenie "
+"księgowe, amortyzację i przetwarzanie zysków kapitałowych."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__message_needaction
@@ -1171,6 +1212,7 @@ msgid ""
 "Import your fixed assets' original data and their already accumulated "
 "depreciation."
 msgstr ""
+"Importuj swoje stałe aktywa, oryginalne dane i ich już naliczoną amortyzację."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__already_depreciated_amount_import
@@ -1243,6 +1285,8 @@ msgid ""
 "Journal Items of %(account)s should have a label in order to generate an "
 "asset"
 msgstr ""
+"Pozycje dziennika z %(account)s powinny posiadać etykietę, aby mogły "
+"wygenerować zasób"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__write_uid
@@ -1272,7 +1316,7 @@ msgstr "Liniowo"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__linked_assets_ids
 msgid "Linked Assets"
-msgstr ""
+msgstr "Powiązane aktywa"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__asset_modify__gain_or_loss__loss
@@ -1294,7 +1338,7 @@ msgstr "Zarządzaj pozycjami"
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "Mandatory column. This is the name of the asset."
-msgstr ""
+msgstr "Kolumna obowiązkowa. To nazwa aktywa."
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__message_has_error
@@ -1324,7 +1368,7 @@ msgstr "Model"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__asset_properties_definition
 msgid "Model Properties"
-msgstr ""
+msgstr "Właściwości modelu"
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.asset_modify_form
@@ -1345,6 +1389,11 @@ msgid "Modify Depreciation"
 msgstr "Modyfikuj amortyzację"
 
 #. module: account_asset
+#: model:account.return.check.template,name:account_asset.account_return_check_template_monitoring_of_depreciation
+msgid "Monitoring of Depreciation "
+msgstr "Monitorowanie amortyzacji "
+
+#. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__method_period__1
 #: model:ir.model.fields.selection,name:account_asset.selection__asset_modify__method_period__1
 msgid "Months"
@@ -1354,12 +1403,12 @@ msgstr "Miesiące"
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "Months/Years"
-msgstr ""
+msgstr "Miesiące/lata"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_account__multiple_assets_per_line
 msgid "Multiple Assets per Line"
-msgstr "Wiele aktywów na linię"
+msgstr "Wiele aktywów na pozycję"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_account__multiple_assets_per_line
@@ -1367,7 +1416,7 @@ msgid ""
 "Multiple asset items will be generated depending on the bill line quantity "
 "instead of 1 global asset."
 msgstr ""
-"Zostanie wygenerowanych wiele pozycji środków w zależności od ilości linii "
+"Zostanie wygenerowanych wiele pozycji środków w zależności od ilości pozycji "
 "rachunku zamiast 1 globalnego środka."
 
 #. module: account_asset
@@ -1377,36 +1426,38 @@ msgid ""
 "Must match the selected company during import. Use the company's display "
 "name."
 msgstr ""
+"Musi pasować do wybranej firmy podczas importu. Użyj nazwy wyświetlanej "
+"firmy."
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_search
 msgid "My Activities"
-msgstr ""
+msgstr "Moje czynności"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__my_activity_date_deadline
 msgid "My Activity Deadline"
-msgstr "Ostateczny terminin moich aktywności"
+msgstr "Ostateczny termin moich aktywności"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset_group__name
 msgid "Name"
-msgstr ""
+msgstr "Nazwa"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_move__asset_move_type__negative_revaluation
 msgid "Negative revaluation"
-msgstr ""
+msgstr "Negatywna aktualizacja wyceny"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__net_gain_on_sale
 msgid "Net gain on sale"
-msgstr ""
+msgstr "Dochód netto ze sprzedaży"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__net_gain_on_sale
 msgid "Net value of gain or loss on sale of an asset"
-msgstr ""
+msgstr "Wartość netto zysku lub straty ze sprzedaży składnika aktywów"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_asset_modify__value_residual
@@ -1426,17 +1477,17 @@ msgstr "Następna Czynność wydarzenia w kalendarzu"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__activity_date_deadline
 msgid "Next Activity Deadline"
-msgstr "Termin kolejnej czynności"
+msgstr "Termin kolejnej aktywności"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__activity_summary
 msgid "Next Activity Summary"
-msgstr "Podsumowanie kolejnej czynności"
+msgstr "Podsumowanie kolejnej aktywności"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__activity_type_id
 msgid "Next Activity Type"
-msgstr "Typ następnej czynności"
+msgstr "Typ następnej aktywności"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_account__create_asset__no
@@ -1448,7 +1499,7 @@ msgstr "Nie"
 #. odoo-javascript
 #: code:addons/account_asset/static/src/components/depreciation_schedule/groupby.xml:0
 msgid "No Grouping"
-msgstr ""
+msgstr "Brak grupowania"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__prorata_computation_type__none
@@ -1476,7 +1527,7 @@ msgstr "Wartość niepodlegająca amortyzacji"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__salvage_value_pct
 msgid "Not Depreciable Value Percent"
-msgstr ""
+msgstr "Procent wartości niepodlegający amortyzacji"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_asset_modify__name
@@ -1525,7 +1576,7 @@ msgstr "Liczba błędów"
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__message_needaction_counter
 msgid "Number of messages requiring action"
-msgstr ""
+msgstr "Liczba wiadomości wymagających akcji"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__message_has_error_counter
@@ -1540,6 +1591,9 @@ msgid ""
 "recorded for this period. Ensure assets are properly registered for "
 "automatic depreciation calculation."
 msgstr ""
+"Odoo zarządza amortyzacją środków trwałych. W tym okresie nie odnotowano "
+"amortyzacji. Upewnij się, że środki są poprawnie zarejestrowane do "
+"automatycznego obliczania amortyzacji."
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__state__paused
@@ -1553,6 +1607,8 @@ msgid ""
 "Only applicable for Declining Balance method (e.g., 2 for double declining). "
 "Ignored for Straight Line."
 msgstr ""
+"Dotyczy tylko metody salda malejącego (no., 2 dla salda podwójnie "
+"malejącego). Ignorowane w przypadku metody liniowej."
 
 #. module: account_asset
 #. odoo-python
@@ -1567,6 +1623,8 @@ msgid ""
 "Optional. The name or external ID of the asset group. Must exist in Odoo "
 "(e.g., Office Equipment, Vehicles, Machinery)."
 msgstr ""
+"Opcjonalne. Nazwa lub zewnętrzne ID grupy aktyw. Musi istnieć w Odoo (np. "
+"Wyposażenie biura, pojazdy, maszyneria)."
 
 #. module: account_asset
 #. odoo-python
@@ -1586,7 +1644,7 @@ msgstr "Nadrzędny"
 #: code:addons/account_asset/models/account_asset.py:0
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
 msgid "Parent Asset"
-msgstr ""
+msgstr "Zasób nadrzędny"
 
 #. module: account_asset
 #. odoo-python
@@ -1608,7 +1666,7 @@ msgstr "Długość okresu"
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_move__asset_move_type__positive_revaluation
 msgid "Positive revaluation"
-msgstr ""
+msgstr "Pozytywna aktualizacja wyceny"
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
@@ -1619,7 +1677,7 @@ msgstr "Zaksięgowane wpisy"
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__asset_properties
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_search
 msgid "Properties"
-msgstr ""
+msgstr "Właściwości"
 
 #. module: account_asset
 #. odoo-python
@@ -1631,7 +1689,7 @@ msgstr "Data prorata"
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_move__asset_move_type__purchase
 msgid "Purchase"
-msgstr ""
+msgstr "Zakup"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__rating_ids
@@ -1692,7 +1750,7 @@ msgstr ""
 #. module: account_asset
 #: model:account.return.check.template,name:account_asset.account_return_check_template_review_depreciation_periods_new_acquisitions
 msgid "Review depreciation periods for new acquisitions"
-msgstr ""
+msgstr "Wyświetl okresy amortyzacji dla nowych nabytków"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__state__open
@@ -1723,7 +1781,7 @@ msgstr "Zapisz model"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_asset_modify__select_invoice_line_id
 msgid "Select Invoice Line"
-msgstr "Wybierz linię fakturowania"
+msgstr "Wybierz pozycję fakturowania"
 
 #. module: account_asset
 #. odoo-python
@@ -1735,7 +1793,7 @@ msgstr "Sprzedawaj"
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
 msgid "Set to Draft"
-msgstr "Ustaw jako projekt"
+msgstr "Ustaw jako wersję roboczą"
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
@@ -1745,13 +1803,13 @@ msgstr "Ustawić na pracę"
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_search
 msgid "Show all records whose next activity date is past"
-msgstr ""
+msgstr "Pokaż wszystkie zapisy, których data kolejnej aktywności wypada po"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "Some fields are missing %s"
-msgstr ""
+msgstr "Brakuje niektórych pól %s"
 
 #. module: account_asset
 #. odoo-python
@@ -1766,6 +1824,8 @@ msgid ""
 "Start date of the depreciation period. Should be in MM-DD-YYYY format. If "
 "left blank, it defaults to the acquisition date."
 msgstr ""
+"Data rozpoczęcia okresu amortyzacji. Powinna być w formacie MM-DD-RRRR. "
+"Jeśli pole pozostanie puste, domyślnie będzie to data pozyskania."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__prorata_date
@@ -1773,6 +1833,8 @@ msgid ""
 "Starting date of the period used in the prorata calculation of the first "
 "depreciation"
 msgstr ""
+"Data rozpoczęcia okresu wykorzystanego do proporcjonalnego obliczenia "
+"pierwszej amortyzacji"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__state
@@ -1812,6 +1874,8 @@ msgid ""
 "The ISO country code in two chars. \n"
 "You can use this field for quick search."
 msgstr ""
+"Kod kraju ISO w dwóch znakach. \n"
+"Możesz użyć tego pola do szybkiego wyszukiwania."
 
 #. module: account_asset
 #. odoo-python
@@ -1821,6 +1885,9 @@ msgid ""
 "account %(dep_acc)s has been debited by %(dep_delta)s. This corresponds to %"
 "(move_count)s cancelled %(word)s:"
 msgstr ""
+"Konto %(exp_acc)s zostało zasilone przez %(exp_delta)s, natomiast konto %"
+"(dep_acc)s zostało obciążone przez %(dep_delta)s. To odpowiada %"
+"(move_count)s anulowanym %(word)s:"
 
 #. module: account_asset
 #. odoo-python
@@ -1829,6 +1896,8 @@ msgid ""
 "The accumulated depreciation account (contra-asset account). Must exist in "
 "Odoo and be of \"Fixed Asset\" or \"Non-current Assets\" type."
 msgstr ""
+"Konto skumulowanej amortyzacji (konto przeciwstawne do aktywów). Musi "
+"istnieć w Odoo i być typu \"Środki trwałe\" lub \"Aktywa długoterminowe\"."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__method_period
@@ -1840,7 +1909,7 @@ msgstr "Czas pomiędzy dwoma amortyzacjami"
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "The amount will be considered in company currency."
-msgstr ""
+msgstr "Kwota będzie brana pod uwagę w walucie firmy."
 
 #. module: account_asset
 #. odoo-python
@@ -1850,6 +1919,9 @@ msgid ""
 "Purchase's value (%(purchase_value)s). Please make sure this is what you "
 "want."
 msgstr ""
+"Wprowadzona przez Ciebie kwota (%(entered_amount)s) nie pasuje do wartości "
+"zakupu powiązanego (%(purchase_value)s). Upewnij się. że chcesz "
+"przeprowadzić to działanie."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_asset_modify__asset_id
@@ -1864,6 +1936,9 @@ msgid ""
 "Asset\"). Must exist in Odoo and be of \"Fixed Asset\" or \"Non-current "
 "Assets\" type."
 msgstr ""
+"Konto bilansowe dla samego składnika aktywów (np. \"151000 Środki trwałe\"). "
+"Musi istnieć w Odoo i być typu \"Środki trwałe\" lub \"Aktywa "
+"długoterminowe\"."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__children_ids
@@ -1878,6 +1953,8 @@ msgid ""
 "(e.g., MISC - Miscellaneous Operations, INV - Customer Invoices, BILL - "
 "Vendor Bills)."
 msgstr ""
+"Kod lub nazwa powiązanego dziennika w Odoo dla wpisów amortyzowanych (np. "
+"MISC - Różne operacje, INV - Faktury klienta, BILL - Rachunki dostawcy)."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_asset_modify__invoice_ids
@@ -1895,6 +1972,8 @@ msgid ""
 "The estimated residual value of the asset at the end of its useful life. "
 "This amount will not be depreciated. Considered in company currency."
 msgstr ""
+"Szacowana wartość rezydualna aktywa na koniec jego okresu użytkowania. Ta "
+"kwota nie będzie zamortyzowana. Wyrażona w walucie firmy."
 
 #. module: account_asset
 #. odoo-python
@@ -1903,6 +1982,15 @@ msgid ""
 "The expense account for posting periodic depreciation entries (e.g., "
 "\"630000 Depreciation Expenses\"). Must exist in Odoo and be of "
 "\"Depreciation\" or \"Expense\" type."
+msgstr ""
+"Konto wydatków do publikowania okresowych wpisów amortyzacyjnych (np., "
+"\"630000 Wydatki amortyzacyjne\"). Musi istnieć w Odoo i być typu "
+"\"Amortyzacja\" lub \"Wydatek\"."
+
+#. module: account_asset
+#. odoo-javascript
+#: code:addons/account_asset/static/src/components/depreciation_schedule/warnings.xml:0
+msgid "The fixed asset account differs from the account on the bill. Click"
 msgstr ""
 
 #. module: account_asset
@@ -1914,7 +2002,7 @@ msgstr "Liczba amortyzacji potrzebna do amortyzacji twojego środka"
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "The remaining value on the last depreciation line must be 0"
-msgstr "Pozostała wartość w ostatniej linii amortyzacji musi wynosić 0"
+msgstr "Pozostała wartość w ostatniej pozycji amortyzacji musi wynosić 0"
 
 #. module: account_asset
 #. odoo-python
@@ -1923,11 +2011,13 @@ msgid ""
 "The total amount of depreciation already recorded for the asset before "
 "import. This amount will be considered in company currency."
 msgstr ""
+"Całkowita kwota amortyzacji już zarejestrowanej dla aktywa przed importem. "
+"Ta kwota będzie wyrażona w walucie firmy."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_asset_modify__invoice_line_ids
 msgid "There are multiple lines that could be the related to this asset"
-msgstr "Istnieje wiele linii, które mogą być związane z tym środkiem"
+msgstr "Istnieje wiele pozycji, które mogą być związane z tym środkiem"
 
 #. module: account_asset
 #. odoo-python
@@ -1997,12 +2087,12 @@ msgstr "Wzrost wartości dla: %(asset)s"
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.asset_group_form_view
 msgid "Visible to all"
-msgstr ""
+msgstr "Widoczne dla wszystkich"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__warning_count_assets
 msgid "Warning Count Assets"
-msgstr ""
+msgstr "Ostrzeżenie o ilości aktywów"
 
 #. module: account_asset
 #. odoo-python
@@ -2032,7 +2122,7 @@ msgid ""
 "By cancelling an asset, all depreciation entries will be reversed"
 msgstr ""
 "Gdy środek trwały jest tworzony, jego status to 'Szkic'.\n"
-"Jeśli środek jest potwierdzony, status przechodzi w 'W toku' i linie "
+"Jeśli środek jest potwierdzony, status przechodzi w 'W toku' i pozycje "
 "amortyzacji mogą być zaksięgowane w księgowości.\n"
 "Status \"W zawieszeniu\" może być ustawiony ręcznie, gdy chcesz wstrzymać "
 "amortyzację środka na jakiś czas.\n"
@@ -2042,7 +2132,7 @@ msgstr ""
 #. module: account_asset
 #: model_terms:ir.actions.act_window,help:account_asset.action_account_asset_form
 msgid "With our template"
-msgstr ""
+msgstr "Z naszym szablonem"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__method_period__12
@@ -2055,6 +2145,8 @@ msgstr "Lata"
 #: code:addons/account_asset/static/src/views/fields/properties/properties_field.js:0
 msgid "You can add Property fields only on Assets with an Asset Model set."
 msgstr ""
+"Możesz dodać pola właściwości jedynie na środkach ze skonfigurowanym modelem "
+"środka."
 
 #. module: account_asset
 #. odoo-python
@@ -2070,7 +2162,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "You can't re-evaluate the asset before the lock date."
-msgstr ""
+msgstr "Nie można dokonać ponownej wyceny zasobu przed datą blokady."
 
 #. module: account_asset
 #. odoo-python
@@ -2078,6 +2170,8 @@ msgstr ""
 msgid ""
 "You cannot add or remove bills when the asset is already running or closed."
 msgstr ""
+"Nie możesz dodać lub usunąć rachunków, kiedy aktywa są już w trakcie "
+"realizacji, lub są zamknięte."
 
 #. module: account_asset
 #. odoo-python
@@ -2104,7 +2198,7 @@ msgid ""
 "You cannot create an asset from lines containing credit and debit on the "
 "account or with a null amount"
 msgstr ""
-"Nie można utworzyć środka z linii zawierających kredyt i debet na rachunku "
+"Nie można utworzyć środka z pozycji zawierających kredyt i debet na rachunku "
 "lub z zerową kwotą (kwotami)"
 
 #. module: account_asset
@@ -2129,7 +2223,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "You cannot dispose of an asset before the lock date."
-msgstr ""
+msgstr "Nie można zbyć aktywów przed datą blokady."
 
 #. module: account_asset
 #. odoo-python
@@ -2151,43 +2245,43 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "You cannot select the same account as the Depreciation Account"
-msgstr ""
+msgstr "Nie możesz wybrać tego samego konta co Konto Amortyzacyjne"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "account_asset_id"
-msgstr ""
+msgstr "account_asset_id"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "account_depreciation_expense_id"
-msgstr ""
+msgstr "account_depreciation_expense_id"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "account_depreciation_id"
-msgstr ""
+msgstr "account_depreciation_id"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "acquisition_date"
-msgstr ""
+msgstr "acquisition_date"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "already_depreciated_amount_import"
-msgstr ""
+msgstr "already_depreciated_amount_import"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "asset_group_id"
-msgstr ""
+msgstr "asset_group_id"
 
 #. module: account_asset
 #: model:account.report.column,name:account_asset.assets_report_balance
@@ -2198,7 +2292,7 @@ msgstr "book_value"
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "company_id"
-msgstr ""
+msgstr "company_id"
 
 #. module: account_asset
 #: model:account.report.column,name:account_asset.assets_report_date_from
@@ -2221,7 +2315,7 @@ msgstr "amortyzowalne)"
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "e.g. 01-27-2025 (format: MM-DD-YYYY)"
-msgstr ""
+msgstr "np. 01-27-2025 (format: MM-DD-RRRR)"
 
 #. module: account_asset
 #. odoo-python
@@ -2230,6 +2324,8 @@ msgid ""
 "e.g. 3 for 3 years, or 12 for 12 months. It must be an integer representing "
 "the total number of periods."
 msgstr ""
+"np. 3 oznacza 3 lata, lub 12 oznacza 12 miesięcy. Musi być liczbą dodatnią "
+"reprezentującą całkowitą liczbę okresów."
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
@@ -2243,6 +2339,8 @@ msgid ""
 "e.g. No Prorata, Constant Periods, Based on days per period. This determines "
 "how the first depreciation entry is calculated."
 msgstr ""
+"np. Bez proporcjonalnego rozłożenia, stałe okresy, na podstawie dni w "
+"okresie. To określa sposób obliczania pierwszej pozycji amortyzacji."
 
 #. module: account_asset
 #. odoo-python
@@ -2251,6 +2349,7 @@ msgid ""
 "e.g. Straight Line, Declining Balance. Determines how depreciation is "
 "calculated."
 msgstr ""
+"np. Metoda liniowa, metoda degresywna. Określa sposób obliczania amortyzacji."
 
 #. module: account_asset
 #. odoo-python
@@ -2268,91 +2367,103 @@ msgstr "wpis"
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "gain"
-msgstr ""
+msgstr "zysk"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "gain/loss"
+msgstr "zysk/strata"
+
+#. module: account_asset
+#. odoo-javascript
+#: code:addons/account_asset/static/src/components/depreciation_schedule/warnings.xml:0
+msgid "here"
 msgstr ""
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "journal_id"
-msgstr ""
+msgstr "journal_id"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "loss"
-msgstr ""
+msgstr "strata"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "method"
-msgstr ""
+msgstr "metoda"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "method_number"
-msgstr ""
+msgstr "method_number"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "method_period"
-msgstr ""
+msgstr "method_period"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "method_progress_factor"
-msgstr ""
+msgstr "method_progress_factor"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "modify"
-msgstr ""
+msgstr "modyfikuj"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "original_value"
-msgstr ""
+msgstr "original_value"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "pause"
-msgstr ""
+msgstr "pauza"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "prorata_computation_type"
-msgstr ""
+msgstr "prorata_computation_type"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "prorata_date"
-msgstr ""
+msgstr "prorata_date"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "salvage_value"
-msgstr ""
+msgstr "salvage_value"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "sell"
-msgstr ""
+msgstr "sprzedaj"
+
+#~ msgid "Asset disposed. %s"
+#~ msgstr "Rozdysponowany środek. %s"
+
+#~ msgid "Asset sold. %s"
+#~ msgstr "Środek sprzedany. %s"
 
 #~ msgid " (%s of %s)"
 #~ msgstr "(%s z %s)"

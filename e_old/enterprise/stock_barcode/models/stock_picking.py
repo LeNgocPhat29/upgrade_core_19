@@ -2,7 +2,7 @@
 
 from odoo import models, api, _
 from odoo.tools import html2plaintext, is_html_empty
-from odoo.exceptions import UserError
+from odoo.exceptions import ValidationError
 
 
 class StockPicking(models.Model):
@@ -108,8 +108,7 @@ class StockPicking(models.Model):
         packages = self.env['stock.package']
         package_types = self.env['stock.package.type']
         if self.env.user.has_group('stock.group_tracking_lot'):
-            packages |= move_lines.package_id
-            packages |= self.env['stock.package'].search([('id', 'parent_of', move_lines.package_id.ids)])
+            packages |= self.env['stock.package'].search([('id', 'parent_of', (move_lines.package_id | move_lines.result_package_id).ids)])
             packages |= self.env['stock.package'].browse(move_lines.result_package_id._get_all_package_dest_ids())
             packages |= self.env['stock.package'].with_context(pack_locs=package_locations.ids)._get_usable_packages()
             package_types = package_types.search([])
@@ -139,7 +138,7 @@ class StockPicking(models.Model):
             picking['note'] = False if is_html_empty(picking['note']) else html2plaintext(picking['note'])
 
         data['config'] = self.picking_type_id._get_barcode_config()
-        if self.return_id:
+        if self._should_ignore_backorders():
             data['config']['create_backorder'] = 'never'
         data['line_view_id'] = self.env.ref('stock_barcode.stock_move_line_product_selector').id
         data['form_view_id'] = self.env.ref('stock_barcode.stock_picking_barcode').id
@@ -204,12 +203,15 @@ class StockPicking(models.Model):
         barcode_type = None
         nomenclature = self.env.company.nomenclature_id
         if nomenclature.is_gs1_nomenclature:
-            parsed_results = nomenclature.parse_barcode(barcode)
+            try:
+                parsed_results = nomenclature.parse_barcode(barcode)
+            except ValidationError:
+                parsed_results = False
             if parsed_results:
                 # filter with the last feasible rule
                 for result in parsed_results[::-1]:
-                    if result['rule'].type in ('product', 'package', 'lot'):
-                        barcode_type = result['rule'].type
+                    if result['type'] in ('product', 'package', 'lot'):
+                        barcode_type = result['type']
                         break
 
         active_id = self.env.context.get('active_id')

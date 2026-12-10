@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record model="ir.ui.view" id="ddvo_report_wizard_form">
+            <field name="name">l10n_si.ddvo_report.wizard.form</field>
+            <field name="model">l10n_si.ddv_tax_report.wizard</field>
+            <field name="arch" type="xml">
+                <form string="DDV-O Report">
+                    <group string="Additional data">
+                        <field name="id_evidence"/>
+                        <field name="tax_representative_vat" placeholder="Leave empty if you do it yourself"/>
+                        <field name="deductible_portion"/>
+                        <field name="refund_request"/>
+                   </group>
+                    <footer>
+                        <button name="generate_report" type="object" string="Generate XML" class="oe_highlight"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+        <record model="ir.ui.view" id="ddv_kir_kpr_report_wizard_form">
+            <field name="name">l10n_si.ddv_kir_kpr_report.wizard.form</field>
+            <field name="model">l10n_si.ddv_tax_report.wizard</field>
+            <field name="arch" type="xml">
+                <form string="DDV-KIR-KPR Report">
+                    <group string="Additional data">
+                        <field name="refund_request"/>
+                        <field name="deductible_portion"/>
+                        <field name="correction_method" placeholder="Empty for a regular submission"/>
+                        <field name="insolvency"/>
+                        <field name="tax_authority_decision"/>
+                   </group>
+                    <footer>
+                        <button name="generate_report" type="object" string="Generate XML" class="oe_highlight"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+        <record model="ir.ui.view" id="ddv_return_report_wizard_form">
+            <field name="name">l10n_si.ddv_return_report.wizard.form</field>
+            <field name="model">l10n_si.ddv_tax_report.wizard</field>
+            <field name="arch" type="xml">
+                <form string="DDV Reports">
+                    <group string="Declare As">
+                        <field name="deductible_portion"/>
+                        <field name="refund_request"/>
+                    </group>
+                    <group string="DDV-O Additional data">
+                        <field name="id_evidence"/>
+                        <field name="tax_representative_vat" placeholder="Leave empty if you do it yourself"/>
+                    </group>
+                    <group string="DDV-KIR-KPR Additional data">
+                        <field name="correction_method" placeholder="Empty for a regular submission"/>
+                        <field name="insolvency"/>
+                        <field name="tax_authority_decision"/>
+                    </group>
+                    <footer>
+                        <button name="attach_report" type="object" string="Generate XML" class="oe_highlight"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+    </data>
+</odoo>

@@ -9,13 +9,15 @@
 # Kristoffer Grundström <lovaren@gmail.com>, 2022
 # Martin Trigaux, 2022
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# Hanna Kharraziha <hakha@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:46+0000\n"
-"PO-Revision-Date: 2025-09-16 21:19+0000\n"
-"Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
+"POT-Creation-Date: 2026-12-04 17:56+0000\n"
+"PO-Revision-Date: 2026-06-18 17:10+0000\n"
+"Last-Translator: Hanna Kharraziha <hakha@odoo.com>\n"
 "Language-Team: Swedish <https://translate.odoo.com/projects/odoo-19/"
 "currency_rate_live/sv/>\n"
 "Language: sv\n"
@@ -23,7 +25,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: currency_rate_live
 #: model_terms:ir.ui.view,arch_db:currency_rate_live.res_config_settings_view_form
@@ -31,8 +33,8 @@ msgid ""
 "<i title=\"Update now\" role=\"img\" aria-label=\"Update now\" class=\"fa fa-"
 "fw fa-refresh\"/>"
 msgstr ""
-"<i title=\"Uppdatera nu\" role=\"img\" aria-label=\"Update now\" class=\"fa "
-"fa-fw fa-refresh\"/>"
+"<i title=\"Uppdatera nu\" role=\"img\" aria-label=\"Uppdatera nu\" "
+"class=\"fa fa-fw fa-refresh\"/>"
 
 #. module: currency_rate_live
 #: model:ir.model,name:currency_rate_live.model_res_company
@@ -47,24 +49,24 @@ msgstr "Inställningar"
 #. module: currency_rate_live
 #: model:ir.actions.server,name:currency_rate_live.ir_cron_currency_update_ir_actions_server
 msgid "Currency: rate update"
-msgstr "Valuta: ränteuppdatering"
+msgstr "Valuta: uppdatera växelkurs"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_interval_unit__daily
 msgid "Daily"
-msgstr "Dagligen"
+msgstr "Varje dag"
 
 #. module: currency_rate_live
 #: model:ir.model.fields,field_description:currency_rate_live.field_res_company__display_name
 #: model:ir.model.fields,field_description:currency_rate_live.field_res_config_settings__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Visningsnamn"
 
 #. module: currency_rate_live
 #. odoo-python
 #: code:addons/currency_rate_live/models/res_config_settings.py:0
 msgid "Error updating the currency rates from the BCU: %s."
-msgstr ""
+msgstr "Fel när växelkursen skulle uppdateras från BCU: %s."
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__ecb
@@ -75,7 +77,7 @@ msgstr "Europeiska centralbanken"
 #: model:ir.model.fields,field_description:currency_rate_live.field_res_company__id
 #: model:ir.model.fields,field_description:currency_rate_live.field_res_config_settings__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: currency_rate_live
 #: model_terms:ir.ui.view,arch_db:currency_rate_live.res_config_settings_view_form
@@ -96,7 +98,7 @@ msgstr "Manuellt"
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_interval_unit__monthly
 msgid "Monthly"
-msgstr "Månatlig"
+msgstr "Varje månad"
 
 #. module: currency_rate_live
 #: model:ir.model.fields,field_description:currency_rate_live.field_res_company__currency_next_execution_date
@@ -107,13 +109,13 @@ msgstr "Nästa exekveringsdatum"
 #. module: currency_rate_live
 #: model_terms:ir.ui.view,arch_db:currency_rate_live.res_config_settings_view_form
 msgid "Next Run"
-msgstr "Nästa körning"
+msgstr "Nästa runda"
 
 #. module: currency_rate_live
 #. odoo-python
 #: code:addons/currency_rate_live/models/res_config_settings.py:0
 msgid "No available currency rate could be updated from the BCU."
-msgstr ""
+msgstr "Ingen uppdaterad växelkurs kunde hämtas från BCU."
 
 #. module: currency_rate_live
 #: model_terms:ir.ui.view,arch_db:currency_rate_live.res_config_settings_view_form
@@ -133,6 +135,7 @@ msgid ""
 "The selected exchange rate provider requires the GTQ and USD currencies to "
 "be active."
 msgstr ""
+"Den valda växelkursleverantören kräver att valutorna GTQ och USD är aktiva."
 
 #. module: currency_rate_live
 #. odoo-python
@@ -141,11 +144,13 @@ msgid ""
 "Unable to connect to the online exchange rate platform %s. The web service "
 "may be temporarily down. Please try again in a moment."
 msgstr ""
+"Det går inte att ansluta till onlineplattformen för växelkurser %s. "
+"Webbtjänsten kan vara tillfälligt nere. Vänligen försök igen om en stund."
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_interval_unit__weekly
 msgid "Weekly"
-msgstr "Veckovis"
+msgstr "Varje vecka"
 
 #. module: currency_rate_live
 #. odoo-python
@@ -155,129 +160,162 @@ msgid ""
 "Please choose another one."
 msgstr ""
 "Din huvudvaluta (%s) stöds inte av denna växelkursleverantör. Vänligen välj "
-"en annan."
+"en annan leverantör."
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__cbuae
 msgid "[AE] Central Bank of the UAE"
+msgstr "[AE] Förenade arabemiratens centralbank"
+
+#. module: currency_rate_live
+#: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__cbar
+msgid "[AZ] Central Bank of Azerbaijan"
 msgstr ""
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__bnb
 msgid "[BG] Bulgaria National Bank"
+msgstr "[BG] Bulgariens centralbank"
+
+#. module: currency_rate_live
+#: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__cbb
+msgid "[BH] Central Bank of Bahrain"
 msgstr ""
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__bbr
 msgid "[BR] Central Bank of Brazil"
-msgstr ""
+msgstr "[BR] Brasiliens centralbank"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__boc
 msgid "[CA] Bank of Canada"
-msgstr ""
+msgstr "[CA] Kanadas centralbank"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__fta
 msgid "[CH] Federal Tax Administration of Switzerland"
-msgstr ""
+msgstr "[CH] Schweiz federala skatteförvaltning"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__mindicador
-msgid "[CL] Central Bank of Chile via mindicador.cl"
+msgid "[CL] Central Bank of Chile"
 msgstr ""
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__banrepco
 msgid "[CO] Bank of the Republic"
-msgstr ""
+msgstr "[CO] Republikens bank"
+
+#. module: currency_rate_live
+#: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__cu
+msgid "[CU] Central Bank of Cuba"
+msgstr "[CU] Kubas centralbank"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__cnb
 msgid "[CZ] Czech National Bank"
-msgstr ""
+msgstr "[CZ] Tjeckiens centralbank"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__cbegy
 msgid "[EG] Central Bank of Egypt"
-msgstr ""
+msgstr "[EG] Egyptens centralbank"
+
+#. module: currency_rate_live
+#: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__nbg
+msgid "[GE] National Bank of Georgia"
+msgstr "[GE] Georgiens centralbank"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__banguat
 msgid "[GT] Bank of Guatemala"
-msgstr ""
+msgstr "[GT] Guatemalas centralbank"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__mnb
 msgid "[HU] Magyar Nemzeti Bank"
-msgstr ""
+msgstr "[HU] Magyar Nemzeti Bank"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__bi
 msgid "[ID] Bank Indonesia"
-msgstr ""
+msgstr "[ID] Bank Indonesia"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__boi
 msgid "[IT] Bank of Italy"
-msgstr ""
+msgstr "[IT] Italiens centralbank"
+
+#. module: currency_rate_live
+#: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__nbkz
+msgid "[KZ] National Bank of Kazakhstan"
+msgstr "[KZ] Kazakhstans centralbank"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__banxico
 msgid "[MX] Bank of Mexico"
-msgstr ""
+msgstr "[MX] Mexikos centralbank"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__bnm
 msgid "[MY] Bank Negara Malaysia"
-msgstr ""
+msgstr "[MY] Bank Negara Malaysia"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__bcrp
 msgid "[PE] SUNAT (replaces Bank of Peru)"
-msgstr ""
+msgstr "[PE] SUNAT (ersätter Perus centralbank)"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__nbp
 msgid "[PL] National Bank of Poland"
-msgstr ""
+msgstr "[PL] Polens centralbank"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__bnr
 msgid "[RO] National Bank of Romania"
-msgstr ""
+msgstr "[RO] Rumäniens centralbank"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__srb
 msgid "[SE] Sveriges Riksbank"
-msgstr ""
+msgstr "[SE] Sveriges Riksbank"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__bsi
 msgid "[SI] Bank of Slovenia"
-msgstr ""
+msgstr "[SI] Sloveniens centralbank"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__bot
 msgid "[TH] Bank of Thailand"
-msgstr ""
+msgstr "[TH] Thailands centralbank"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__tcmb
 msgid "[TR] Central Bank of the Republic of Türkiye"
-msgstr ""
+msgstr "[TR] Republiken Turkiets centralbank"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__hmrc
 msgid "[UK] HM Revenue & Customs"
-msgstr ""
+msgstr "[UK] HM Intäkter och tullar"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__bcu
 msgid "[UY] Uruguayan Central Bank"
-msgstr ""
+msgstr "[UY] Uruguays centralbank"
+
+#. module: currency_rate_live
+#: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__cbu
+msgid "[UZ] Central Bank of Uzbekistan"
+msgstr "[UZ] Uzbekistans centralbank"
 
 #. module: currency_rate_live
 #: model:ir.model.fields.selection,name:currency_rate_live.selection__res_company__currency_provider__xe_com
 msgid "xe.com"
 msgstr "xe.com"
+
+#~ msgid "[CL] Central Bank of Chile via mindicador.cl"
+#~ msgstr "[CL] Chiles centralbank via mindicador.cl"

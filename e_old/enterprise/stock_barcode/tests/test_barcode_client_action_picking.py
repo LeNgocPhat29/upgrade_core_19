@@ -6,18 +6,12 @@ import odoo
 from odoo import Command, http
 from odoo.tests import Form, tagged
 from odoo.addons.stock_barcode.controllers.stock_barcode import StockBarcodeController
+from odoo.addons.stock_barcode.models.stock_move import StockMove
 from odoo.addons.stock_barcode.tests.test_barcode_client_action import TestBarcodeClientAction
 
 
 @tagged('post_install', '-at_install')
 class TestPickingBarcodeClientAction(TestBarcodeClientAction):
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
-        cls.env.ref('base.user_admin').write({
-            'email': 'mitchell.admin@example.com',
-        })
-
     def test_internal_picking_from_scratch(self):
         """ Opens an empty internal picking and creates following move through the form view:
           - move 2 `self.product1` from shelf1 to shelf2
@@ -97,12 +91,20 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         if we scan the package, a confirmation is asked before adding the content of the package.
         """
         self.env.user.write({'group_ids': [Command.link(self.env.ref('stock.group_tracking_lot').id)]})
-        package1 = self.env['stock.package'].create({'name': 'package001'})
+        product3 = self.env['product.product'].create({
+            'name': 'product3',
+            'is_storable': True,
+        })
+        self.env['stock.package.type'].create([
+            {'name': 'Palet', 'barcode': 'PT_PALET', 'sequence_code': 'PAL'},
+        ])
+        package1, package2 = self.env['stock.package'].create([{'name': 'package001'}, {'name': 'package002'}])
 
         self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 1, package_id=package1)
         self.env['stock.quant']._update_available_quantity(self.product2, self.stock_location, 1, package_id=package1)
+        self.env['stock.quant']._update_available_quantity(product3, self.stock_location, 2, package_id=package2)
 
-        delivery_with_move = self.env['stock.picking'].create({
+        delivery_with_move, delivery_for_package = self.env['stock.picking'].create([{
             'name': "Delivery with Stock Move",
             'location_id': self.stock_location.id,
             'location_dest_id': self.customer_location.id,
@@ -114,34 +116,67 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
                 'product_uom': self.uom_unit.id,
                 'product_uom_qty': 2
             })],
-        })
+        },
+        {
+            'name': "Delivery for package",
+            'location_id': self.stock_location.id,
+            'location_dest_id': self.customer_location.id,
+            'picking_type_id': self.picking_type_out.id,
+            'move_ids': [Command.create({
+                'location_id': self.stock_location.id,
+                'location_dest_id': self.customer_location.id,
+                'product_id': product3.id,
+                'product_uom': self.uom_unit.id,
+                'product_uom_qty': 2
+            })],
+        }])
         delivery_with_move.action_confirm()
         delivery_with_move.action_assign()
+        delivery_for_package.action_confirm()
+        delivery_for_package.action_assign()
 
         url = f'/odoo/{delivery_with_move.id}/action-stock_barcode.stock_barcode_picking_client_action'
         self.start_tour(url, 'test_picking_scan_package_confirmation', login='admin', timeout=180)
 
     def test_internal_picking_from_scratch_with_package(self):
-        """ Opens an empty internal picking, scans the source (shelf1), then scans
-        the products (product1 and product2), scans a existing empty package to
-        assign it as the result package, and finally scans the destination (shelf2).
-        Checks the dest location is correctly set on the lines.
+        """ This test ensures different flows regarding immediate transfers and packages:
+
+        1. Scan different products, put them in an existing empty package and scan a destination;
+
+        2. Scan a package and move it into another location;
+
+        3. Scan two packages, pack them into a palet and move the palet into a sublocation;
+
+        4. Scan a palet containing two packages and check we can't scan it multiple times.
+
+        For each case, check that the lines' destination is correcly set.
         """
         self.env.user.write({
             'group_ids': [
-                Command.link(self.env.ref('stock.group_tracking_lot').id),
-                Command.link(self.env.ref('stock.group_stock_multi_locations').id),
+                Command.link(self.ref('stock.group_tracking_lot')),
+                Command.link(self.ref('stock.group_stock_multi_locations')),
+                Command.link(self.ref('stock.group_tracking_owner')),
             ],
         })
         self.picking_type_internal.active = True
+        self.env['stock.package.type'].create([
+            {'name': 'Palet', 'sequence_code': 'PAL-', 'barcode': 'PT_PALET'},
+        ])
         # Creates a new package and add some quants.
-        package2 = self.env['stock.package'].create({'name': 'P00002'})
+        package2, package3, package4 = self.env['stock.package'].create([{'name': f'P0000{i}'} for i in range(2, 5)])
         self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 1, package_id=package2)
         self.env['stock.quant']._update_available_quantity(self.product2, self.stock_location, 2, package_id=package2)
+        self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 1, package_id=package3)
+        self.env['stock.quant']._update_available_quantity(self.product2, self.stock_location, 1, package_id=package4)
         self.assertEqual(package2.location_id.id, self.stock_location.id)
+        (self.product_tln_gtn8 | self.productlot1).tracking = 'none'
+        self.env['stock.quant']._update_available_quantity(self.product_tln_gtn8, self.stock_location, 2, owner_id=self.owner)
+        self.env['stock.quant']._update_available_quantity(self.productlot1, self.stock_location, 1, owner_id=self.owner)
+        self.env['stock.quant']._update_available_quantity(self.productlot1, self.stock_location, 2, owner_id=self.owner.copy())
 
         self.start_tour("/odoo/barcode", 'test_internal_picking_from_scratch_with_package', login='admin')
 
+        # Check first package's content.
         self.assertEqual(len(self.package.quant_ids), 2)
         self.assertEqual(self.package.location_id.id, self.shelf2.id)
         self.assertRecordValues(self.package.quant_ids, [
@@ -149,10 +184,24 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
             {'product_id': self.product2.id, 'quantity': 1, 'location_id': self.shelf2.id},
         ])
 
+        # Check second package's content.
         self.assertEqual(package2.location_id.id, self.shelf2.id)
         self.assertRecordValues(package2.quant_ids, [
             {'product_id': self.product1.id, 'quantity': 1, 'location_id': self.shelf2.id},
             {'product_id': self.product2.id, 'quantity': 2, 'location_id': self.shelf2.id},
+        ])
+
+        # Check palet's content.
+        self.assertEqual(package3.parent_package_id.id, package4.parent_package_id.id)
+        self.assertTrue(package3.location_id.id == package4.location_id.id == self.shelf1.id)
+        palet = package3.parent_package_id
+        self.assertRecordValues(palet.contained_quant_ids.sorted(lambda q: q.product_id.id), [
+            {'product_id': self.product1.id, 'quantity': 1, 'location_id': self.shelf1.id, 'package_id': package3.id},
+            {'product_id': self.product2.id, 'quantity': 1, 'location_id': self.shelf1.id, 'package_id': package4.id},
+        ])
+        self.assertRecordValues(self.product_tln_gtn8.stock_quant_ids, [
+            {'quantity': 1.0, 'location_id': self.stock_location.id, 'owner_id': self.owner.id},
+            {'quantity': 1.0, 'location_id': self.shelf2.id, 'owner_id': self.owner.id},
         ])
 
     def test_internal_picking_reserved_1(self):
@@ -202,6 +251,50 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
                 ml.location_dest_id = self.shelf4.id
 
         self.start_tour(url, 'test_internal_picking_reserved_1', login='admin', timeout=180)
+
+    def test_internal_picking_reserved_move_packages_into_new_palet(self):
+        """ Check we can unpack two palets then pack all the content (which is
+        packed in boxes) into a new one.
+        Also check the source and destination packages' labels use the right value.
+        """
+        self.env.user.group_ids = [
+            Command.link(self.env.ref('stock.group_tracking_lot').id),
+            Command.link(self.env.ref('stock.group_stock_multi_locations').id),
+        ]
+        self.picking_type_internal.active = True
+        self.picking_type_internal.show_entire_packs = True
+        box_type, palet_type = self.env['stock.package.type'].create([
+            {'name': 'Box', 'sequence_code': 'BOX-'},
+            {'name': 'Palet', 'sequence_code': 'PAL-', 'barcode': 'PT_PALET'},
+        ])
+        # Create 6 boxes : 4 boxes to pack into 2 palets, and 2 stand-alone boxes.
+        packages = self.env['stock.package'].create([{
+            'name': f'BOX-0{i}',
+            'package_type_id': box_type.id,
+        } for i in range(1, 7)])
+        for i, package in enumerate(packages):
+            product = self.product1 if (i % 2 == 0) else self.product2
+            self.env['stock.quant']._update_available_quantity(product, self.stock_location, 5, package_id=package)
+
+        palets = self.env['stock.package'].create([{
+            'name': f'PAL-0{i}',
+            'package_type_id': palet_type.id,
+        } for i in range(1, 4)])
+        packages[:2].parent_package_id = palets[0]
+        packages[2:4].parent_package_id = palets[1]
+
+        # Create and confirm an internal transfer where we move both palets.
+        internal_pickings = self.env['stock.picking'].create([{
+            'name': f'TEST/INT/000{i}',
+            'location_id': self.picking_type_internal.default_location_src_id.id,
+            'location_dest_id': self.picking_type_internal.default_location_dest_id.id,
+            'picking_type_id': self.picking_type_internal.id,
+        } for i in (1, 2)])
+        internal_pickings[0].action_add_entire_packs(palets.ids)
+        internal_pickings[1].action_add_entire_packs(packages[4:].ids)
+        internal_pickings.action_confirm()
+
+        self.start_tour('/odoo/barcode', 'test_internal_picking_reserved_move_packages_into_new_palet', login='admin')
 
     def test_receipt_from_scratch_with_lots_1(self):
         self.env.user.write({
@@ -402,10 +495,8 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         receipt_picking.action_confirm()
         receipt_picking.action_assign()
         receipt_picking.name = "receipt_test"
-
         # Set packages' sequence to 1000 to find it easily during the tour.
-        package_sequence = self.env['ir.sequence'].search([('code', '=', 'stock.package')], limit=1)
-        package_sequence.write({'number_next_actual': 1000})
+        self._reset_package_sequence(1000)
 
         # Opens the barcode main menu to be able to open the pickings by scanning their name.
         self.start_tour("/odoo/barcode", "test_receipt_reserved_2_partial_put_in_pack", login="admin", timeout=180)
@@ -426,6 +517,92 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         self.assertRecordValues(receipt_backorder.move_ids, [
             {'product_id': self.product2.id, 'product_uom_qty': 2, 'quantity': 2, 'picked': False},
         ])
+
+    def test_receipt_reserved_lot_putaway(self):
+        """ Test that a new line added for an extra lot on a reserved move takes that
+        move's destination (e.g. computed by a putaway rule) rather than the picking's
+        default destination.
+        """
+        self.env.user.write({
+            'group_ids': [
+                Command.link(self.env.ref('stock.group_stock_multi_locations').id),
+                Command.link(self.env.ref('stock.group_production_lot').id),
+            ],
+        })
+        self.env['stock.putaway.rule'].create({
+            'product_id': self.productlot1.id,
+            'location_in_id': self.stock_location.id,
+            'location_out_id': self.shelf1.id,
+        })
+
+        receipt_picking = self.env['stock.picking'].create({
+            'location_id': self.supplier_location.id,
+            'location_dest_id': self.stock_location.id,
+            'picking_type_id': self.picking_type_in.id,
+            'move_ids': [Command.create({
+                'product_id': self.productlot1.id,
+                'product_uom': self.uom_unit.id,
+                'product_uom_qty': 2,
+                'location_id': self.supplier_location.id,
+                'location_dest_id': self.stock_location.id,
+            })],
+        })
+        receipt_picking.action_confirm()
+        receipt_picking.action_assign()
+
+        url = self._get_client_action_url(receipt_picking.id)
+        self.start_tour(url, 'test_receipt_reserved_lot_putaway', login='admin')
+
+        self.assertRecordValues(receipt_picking.move_line_ids.sorted('id'), [
+            {'lot_name': 'lot1', 'quantity': 1, 'location_dest_id': self.shelf1.id},
+            {'lot_name': 'lot2', 'quantity': 1, 'location_dest_id': self.shelf1.id},
+        ])
+
+    def test_receipt_reserved_put_in_pack_after_interruption(self):
+        """This test creates two receipts to ensure that:
+            1. We can pack move lines together even if the user leaves the operation between
+               scanning the products and scanning the package type.
+            2. When a package type is scanned, it's assigned to the last scanned package,
+               even if the selected line's product is packed into a package which
+               uses the last scanned package as its container.
+        """
+        group_package = self.env.ref('stock.group_tracking_lot')
+        self.env.user.write({'group_ids': [Command.link(group_package.id)]})
+        self.picking_type_in.restrict_scan_product = True
+        self._reset_package_sequence()
+        # Create box and palet package types.
+        self.env['stock.package.type'].create([
+            {'name': 'Box', 'sequence_code': 'BOX-', 'barcode': 'PT_BOX'},
+            {'name': 'Palet', 'sequence_code': 'PAL-', 'barcode': 'PT_PALET'},
+        ])
+        # Create two additional products.
+        product3, product4 = self.env['product.product'].create([{
+            'name': f'product{i}',
+            'is_storable': True,
+            'barcode': f'product{i}',
+        } for i in [3, 4]])
+        # Create and confirm a picking, then open it in the Barcode app.
+        receipts = self.env['stock.picking'].create([
+            {
+                'name': f'TEST/IN/000{i}',
+                'location_id': self.picking_type_in.default_location_src_id.id,
+                'location_dest_id': self.picking_type_in.default_location_dest_id.id,
+                'picking_type_id': self.picking_type_in.id,
+                'move_ids': [
+                    Command.create({
+                        'location_id': self.picking_type_in.default_location_src_id.id,
+                        'location_dest_id': self.picking_type_in.default_location_dest_id.id,
+                        'product_id': product.id,
+                        'quantity': 1,
+                    }) for product in products
+                ],
+            } for (i, products) in [
+                (1, [self.product1, self.product2, product3, product4]),
+                (2, [self.product1, self.product2]),
+            ]
+        ])
+        receipts.action_confirm()
+        self.start_tour('/odoo/barcode', 'test_receipt_reserved_put_in_pack_after_interruption', login='admin')
 
     def test_receipt_product_not_consecutively(self):
         """ Check that there is no new line created when scanning the same product several times but not consecutively."""
@@ -493,6 +670,31 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
 
         url = '/odoo/action-stock_barcode.stock_barcode_action_main_menu'
         self.start_tour(url, 'test_delivery_source_location', login='admin', timeout=180)
+
+    def test_delivery_validate_with_same_product_lines_draft(self):
+        """Validating a draft delivery with two moves of the same product must
+        not leave the barcode model referencing a deleted (merged) move."""
+
+        picking = self.env['stock.picking'].create({
+            'picking_type_id': self.picking_type_out.id,
+            'location_id': self.stock_location.id,
+            'location_dest_id': self.customer_location.id,
+            'move_ids': [Command.create({
+                'product_id': self.product1.id,
+                'product_uom_qty': qty,
+                'location_id': self.stock_location.id,
+                'location_dest_id': self.customer_location.id,
+            }) for qty in (2, 3)],
+        })
+        original = StockMove.post_barcode_process
+        url = f"/odoo/action-stock.action_picking_tree_all/{picking.id}"
+        with patch.object(
+            StockMove, 'post_barcode_process', autospec=True, side_effect=original
+        ) as mock_post_process:
+            self.start_tour(url, 'test_delivery_validate_with_same_product_lines_draft', login='admin')
+        # Called only if the barcode model still references a move deleted during validation.
+        mock_post_process.assert_not_called()
+        self.assertEqual(picking.state, 'done')
 
     def test_delivery_lot_with_multi_companies(self):
         """ This test ensures that scanning a lot or serial number who exists for
@@ -1517,6 +1719,35 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         self.start_tour(url, 'test_pack_multiple_location_03', login='admin', timeout=180)
         self.assertFalse(delivery_picking.move_line_ids.package_id)
 
+    def test_pack_multiple_scan_entire_packs(self):
+        """ With "Move Entire Packages" enabled and more than one package in the
+        transfer, re-scanning an already scanned package must be rejected instead
+        of adding its content a second time.
+        """
+        self.env.user.write({
+            'group_ids': [
+                Command.link(self.env.ref('stock.group_tracking_lot').id),
+                Command.link(self.env.ref('stock.group_stock_multi_locations').id),
+            ],
+        })
+        self.picking_type_internal.active = True
+        self.picking_type_internal.show_entire_packs = True
+
+        pack1, pack2 = self.env['stock.package'].create([
+            {'name': 'PACK0000111'},
+            {'name': 'PACK0000222'},
+        ])
+        self.env['stock.quant']._update_available_quantity(
+            product_id=self.product1, location_id=self.shelf1, quantity=5, package_id=pack1)
+        self.env['stock.quant']._update_available_quantity(
+            product_id=self.product2, location_id=self.shelf1, quantity=5, package_id=pack2)
+
+        self.start_tour("/odoo/barcode", 'test_pack_multiple_scan_entire_packs', login='admin')
+
+        self.assertRecordValues(pack1.quant_ids, [
+            {'product_id': self.product1.id, 'location_id': self.shelf2.id, 'quantity': 5},
+        ])
+
     def test_pack_source_location(self):
         """ Put a package in shelf4. Then this test will scan
         this package, the source location of line should be the same location of the package.
@@ -1598,6 +1829,43 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         self.assertEqual(len(pack.quant_ids), 2)
         self.assertEqual(sum(pack.quant_ids.mapped('quantity')), 4)
 
+    def test_put_in_pack_in_new_created_package(self):
+        """ Ensures when the user puts in pack a product in a new package, they can
+        scan the created package's barcode to put a second product in this package.
+        """
+        group_package = self.env.ref('stock.group_tracking_lot')
+        self.env.user.write({'group_ids': [Command.link(group_package.id)]})
+        self._reset_package_sequence(42)
+        # Create a receipt for two products.
+        receipt = self.env['stock.picking'].create({
+            'location_id': self.picking_type_in.default_location_src_id.id,
+            'location_dest_id': self.picking_type_in.default_location_dest_id.id,
+            'name': "TEST/IN/0001",
+            'picking_type_id': self.picking_type_in.id,
+            'move_ids': [
+                Command.create({
+                    'location_id': self.picking_type_in.default_location_src_id.id,
+                    'location_dest_id': self.picking_type_in.default_location_dest_id.id,
+                    'product_id': self.product1.id,
+                    'product_uom_qty': 1,
+                }),
+                Command.create({
+                    'location_id': self.picking_type_in.default_location_src_id.id,
+                    'location_dest_id': self.picking_type_in.default_location_dest_id.id,
+                    'product_id': self.product2.id,
+                    'product_uom_qty': 1,
+                }),
+            ],
+        })
+        receipt.action_confirm()
+        self.start_tour('/odoo/barcode', 'test_put_in_pack_in_new_created_package', login='admin')
+        self.assertEqual(receipt.move_ids.move_line_ids.result_package_id.name, "PACK0000042")
+        self.assertEqual(
+            receipt.move_ids[0].move_line_ids.result_package_id.id,
+            receipt.move_ids[1].move_line_ids.result_package_id.id,
+            "The two receipt's moves must go into the same package"
+        )
+
     def test_put_in_pack_no_freeze(self):
         """ Test that the page doesn't freeze when clicking on put in pack """
         self.env['res.config.settings'].create({'group_stock_tracking_lot': True}).execute()
@@ -1615,6 +1883,39 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         action_id = self.env.ref('stock_barcode.stock_barcode_action_main_menu')
         url = "/web#action=" + str(action_id.id)
         self.start_tour(url, 'test_put_in_pack_no_freeze', login='admin', timeout=180)
+
+    def test_delivery_put_in_pack_set_package_type(self):
+        """
+        Check that the put-in-pack wizard opens from the Barcode app when the
+        operation type requires choosing a package type, letting the user pack the
+        delivery into a package of the chosen type before validating.
+        """
+        self.env.user.group_ids += self.env.ref('stock.group_tracking_lot')
+        self.picking_type_out.set_package_type = True
+        package_type = self.env['stock.package.type'].create({'name': 'LovelyBox', 'barcode': 'LovelyPackageType'})
+        self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 2)
+        deliveries = self.env['stock.picking'].create([
+            {
+                'name': f"TEST/OUT/PACK{i + 1}",
+                'location_id': self.stock_location.id,
+                'location_dest_id': self.customer_location.id,
+                'picking_type_id': self.picking_type_out.id,
+                'move_ids': [Command.create({
+                    'product_id': self.product1.id,
+                    'product_uom_qty': 1,
+                    'location_id': self.stock_location.id,
+                    'location_dest_id': self.customer_location.id,
+                })],
+            } for i in range(2)
+        ])
+        deliveries.action_confirm()
+
+        self.start_tour('/odoo/barcode', 'test_delivery_put_in_pack_set_package_type', login='admin')
+        result_package = deliveries.move_line_ids.result_package_id
+        self.assertRecordValues(result_package, [
+            {'package_type_id': package_type.id},
+            {'package_type_id': package_type.id},
+        ])
 
     def test_unpack_package_lines(self):
         """Ensure the unpack button works as expected, unpacking the lines beginning
@@ -1655,6 +1956,96 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
             {'product_id': self.product2.id, 'quantity': 8, 'package_id': palet2.id},
         ])
         self.assertEqual((box1.quant_ids | box2.quant_ids | palet1.quant_ids).ids, [])
+
+    def test_unpack_palet_then_pack_another_palet(self):
+        """ Ensure we can unpack a palet than scan the palet barcode to pack
+        all lines in a new palet."""
+        group_package = self.env.ref('stock.group_tracking_lot')
+        group_location = self.env.ref('stock.group_stock_multi_locations')
+        self.env.user.write({'group_ids': [Command.link(group_location.id), Command.link(group_package.id)]})
+        self.picking_type_internal.active = True
+        self.picking_type_internal.restrict_scan_source_location = 'no'
+        self.picking_type_internal.restrict_scan_dest_location = 'optional'
+        self.picking_type_internal.show_entire_packs = True
+        self.picking_type_out.restrict_scan_source_location = 'no'
+        self.picking_type_out.show_entire_packs = True
+        # Create some packages and add packed quantities in stock.
+        box, palet = self.env['stock.package.type'].create([
+            {'name': 'Box', 'sequence_code': 'BOX-'},
+            {'name': 'Palet', 'sequence_code': 'PAL-', 'barcode': 'PT_PALET'},
+        ])
+        box1, box2, palet1 = self.env['stock.package'].create([
+            {'name': "BOX01", 'package_type_id': box.id},
+            {'name': "BOX02", 'package_type_id': box.id},
+            {'name': "PAL01", 'package_type_id': palet.id},
+        ])
+        self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 4, package_id=box1)
+        self.env['stock.quant']._update_available_quantity(self.product2, self.stock_location, 4, package_id=box1)
+        self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 4, package_id=box2)
+        self.env['stock.quant']._update_available_quantity(self.product2, self.stock_location, 4, package_id=box2)
+        # Pack boxes into a palet.
+        box1.parent_package_id = palet1
+        box2.parent_package_id = palet1
+        self.start_tour('/odoo/barcode', 'test_unpack_palet_then_pack_another_palet', login='admin')
+
+    def test_internal_unpack_then_put_in_new_package(self):
+        """ Scan a package into a barcode-created internal transfer, unpack it, then scan
+        an empty package to set it as the destination, and validate: the product is moved
+        into that package at the destination location.
+        """
+        self.env.user.write({'group_ids': [
+            Command.link(self.ref('stock.group_tracking_lot')),
+            Command.link(self.ref('stock.group_stock_multi_locations')),
+        ]})
+        self.picking_type_internal.active = True
+        self.picking_type_internal.show_entire_packs = True
+        source_package = self.env['stock.package'].create({'name': 'PACKSRC'})
+        self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 3, package_id=source_package)
+        self.start_tour('/odoo/barcode', 'test_internal_unpack_then_put_in_new_package', login='admin')
+        self.assertFalse(source_package.quant_ids)
+        internal_transfer = self.env['stock.picking'].search([
+            ('picking_type_id', '=', self.picking_type_internal.id),
+        ], order='id desc', limit=1)
+        self.assertRecordValues(internal_transfer.move_line_ids, [{
+            'product_id': self.product1.id,
+            'quantity': 3,
+            'package_id': source_package.id,
+            'result_package_id': self.package.id,
+            'is_entire_pack': False,
+            'location_dest_id': self.shelf2.id,
+            'state': 'done',
+        }])
+
+    def test_internal_move_packed_lines_to_location(self):
+        """ On a transfer whose lines are packed into one result package, scanning a destination
+        location after selecting a single line moves the whole package to that location.
+        """
+        self.env.user.write({'group_ids': [
+            Command.link(self.ref('stock.group_tracking_lot')),
+            Command.link(self.ref('stock.group_stock_multi_locations')),
+        ]})
+        self.picking_type_internal.active = True
+        pack = self.env['stock.package'].create({'name': 'PACKF'})
+        self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 2)
+        self.env['stock.quant']._update_available_quantity(self.product2, self.stock_location, 3)
+        picking = self.env['stock.picking'].create({
+            'picking_type_id': self.picking_type_internal.id,
+            'location_id': self.stock_location.id,
+            'location_dest_id': self.stock_location.id,
+            'move_ids': [
+                Command.create({'product_id': self.product1.id, 'product_uom_qty': 2}),
+                Command.create({'product_id': self.product2.id, 'product_uom_qty': 3}),
+            ],
+        })
+        picking.action_confirm()
+        picking.action_assign()
+        picking.move_line_ids.result_package_id = pack
+        picking.move_line_ids.picked = True
+        self.start_tour(self._get_client_action_url(picking.id), 'test_internal_move_packed_lines_to_location', login='admin')
+        self.assertRecordValues(picking.move_line_ids, [
+            {'product_id': self.product1.id, 'location_dest_id': self.shelf2.id, 'result_package_id': pack.id},
+            {'product_id': self.product2.id, 'location_dest_id': self.shelf2.id, 'result_package_id': pack.id},
+        ])
 
     def test_reload_flow(self):
         self.env.user.write({'group_ids': [Command.link(self.env.ref('stock.group_stock_multi_locations').id)]})
@@ -1706,6 +2097,8 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
 
         lot1 = self.env['stock.lot'].create({'name': 'lot1', 'product_id': self.productlot1.id})
         lot2 = self.env['stock.lot'].create({'name': 'serial1', 'product_id': self.productserial1.id})
+        # Unreserved serial stored in a sublocation (Section 3), to be scanned on top of the reserved one.
+        sn_shelf = self.env['stock.lot'].create({'name': 'sn_shelf', 'product_id': self.productserial1.id})
 
         pack1 = self.env['stock.package'].create({
             'name': 'THEPACK',
@@ -1713,6 +2106,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
 
         self.env['stock.quant']._update_available_quantity(self.productlot1, self.shelf1, 2, lot_id=lot1)
         self.env['stock.quant']._update_available_quantity(self.productserial1, self.shelf2, 1, lot_id=lot2)
+        self.env['stock.quant']._update_available_quantity(self.productserial1, self.shelf3, 1, lot_id=sn_shelf)
         self.env['stock.quant']._update_available_quantity(self.product1, self.shelf2, 4, package_id=pack1)
 
         # Creates a second pack with some qty in a location the delivery shouldn't have access.
@@ -1760,6 +2154,12 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
 
         self.start_tour(url, 'test_bypass_source_scan', login='admin', timeout=180)
 
+        # The unreserved serial was sourced from the sublocation where it was stored.
+        self.assertEqual(
+            delivery_picking.move_line_ids.filtered(lambda ml: ml.lot_id == sn_shelf).location_id,
+            self.shelf3,
+        )
+
     def test_put_in_pack_from_different_location(self):
         """ Scans two different products from two different locations, then put them in pack and
         scans a destination location. Checks the package is in the right location.
@@ -1773,6 +2173,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         self.picking_type_internal.active = True
         self.picking_type_internal.restrict_scan_source_location = 'no'
         self.picking_type_internal.restrict_scan_dest_location = 'optional'
+        self._reset_package_sequence()
         self.env['stock.quant']._update_available_quantity(self.product1, self.shelf1, 1)
         self.env['stock.quant']._update_available_quantity(self.product2, self.shelf3, 1)
 
@@ -1797,9 +2198,6 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
             'product_uom_qty': 1,
             'picking_id': internal_picking.id,
         })
-        # Resets package sequence to be sure we'll have the attended packages name.
-        seq = self.env['ir.sequence'].search([('code', '=', 'stock.package')])
-        seq.number_next_actual = 1
 
         url = self._get_client_action_url(internal_picking.id)
         internal_picking.action_confirm()
@@ -1866,13 +2264,10 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
                 Command.link(self.env.ref('stock.group_tracking_lot').id),
             ],
         })
+        self._reset_package_sequence()
         self.env['stock.quant']._update_available_quantity(self.product1, self.shelf1, 1)
         self.env['stock.quant']._update_available_quantity(self.product1, self.shelf2, 1)
         self.env['stock.quant']._update_available_quantity(self.product2, self.shelf1, 1)
-
-        # Resets package sequence to be sure we'll have the attended packages name.
-        seq = self.env['ir.sequence'].search([('code', '=', 'stock.package')])
-        seq.number_next_actual = 1
 
         # Creates a delivery with three move lines: two from Section 1 and one from Section 2.
         delivery_form = Form(self.env['stock.picking'])
@@ -1970,9 +2365,12 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         """ Check we can put multiple packs into another pack by scanning a package type barcode
         and that we can do that multiple times with no conflict.
         Check we can do that for both receipt (scan product, then put in pack, then put packs in pack)
-        and for delivery (scan package then put packs in pack.)"""
+        and for delivery (scan package then put packs in pack.)
+        Also check that the packages are displayed on grouped lines if it contains a single subline.
+        """
+        group_lot = self.env.ref('stock.group_production_lot')
         group_package = self.env.ref('stock.group_tracking_lot')
-        self.env.user.write({'group_ids': [Command.link(group_package.id)]})
+        self.env.user.write({'group_ids': [Command.link(group_package.id), Command.link(group_lot.id)]})
         self.picking_type_out.restrict_scan_source_location = 'no'
         # Create two package types.
         package_types = self.env['stock.package.type'].create([
@@ -1982,24 +2380,34 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         # Create 4 mini-boxes and add quantities in stock, already packed in mini boxes.
         packages = self.env['stock.package'].create([
             {'package_type_id': package_types[0].id} for __ in range(4)
+        ] + [
+            {'name': 'PACK0007'}
         ])
-        for pack in packages:
+        for pack in packages[:4]:
             self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 4, package_id=pack)
+        lot = self.env['stock.lot'].create({
+            'name': 'LOT0007',
+            'product_id': self.productlot1.id,
+        })
+        self.env['stock.quant']._update_available_quantity(self.productlot1, self.stock_location, 10)
         # Create and confirm a delivery to process in the Barcode app.
         out_picking = self.env['stock.picking'].create({
+            'name': 'WH/OUT/TEST/001',
             'location_id': self.stock_location.id,
             'location_dest_id': self.customer_location.id,
             'picking_type_id': self.picking_type_out.id,
-            'move_ids': [Command.create({
-                'product_id': self.product1.id,
-                'product_uom_qty': 16,
-            })],
+            'move_ids': [
+                Command.create({'product_id': self.product1.id, 'product_uom_qty': 16}),
+                Command.create({'product_id': self.productlot1.id, 'product_uom_qty': 3}),
+            ],
         })
-        out_picking.name = 'WH/OUT/TEST/001'
         out_picking.action_confirm()
+        self.env['stock.quant']._update_available_quantity(self.productlot1, self.stock_location, 1, lot_id=lot, package_id=packages[4])
         self.start_tour('/odoo/barcode', 'test_put_packs_in_new_pack', login='admin')
 
     def test_highlight_packs(self):
+        """ Ensures the right line is selected regarding the last scanned package. Also check a
+        barcode line is correctly unselected when a package line is selected and vice versa."""
         self.env.user.write({'group_ids': [Command.link(self.env.ref('stock.group_tracking_lot').id)]})
 
         pack1 = self.env['stock.package'].create({
@@ -2008,7 +2416,13 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         pack2 = self.env['stock.package'].create({
             'name': 'PACK002',
         })
+        product3 = self.env['product.product'].create({
+            'name': 'product3',
+            'is_storable': True,
+            'barcode': 'product3',
+        })
 
+        self.env['stock.quant']._update_available_quantity(product3, self.stock_location, 1)
         self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 4, package_id=pack1)
         self.env['stock.quant']._update_available_quantity(self.product2, self.stock_location, 4, package_id=pack1)
         self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 2, package_id=pack2)
@@ -2019,6 +2433,13 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
             'location_dest_id': self.customer_location.id,
             'picking_type_id': self.picking_type_out.id,
             'state': 'draft',
+            'move_ids': [Command.create({
+                'location_id': self.stock_location.id,
+                'location_dest_id': self.customer_location.id,
+                'product_id': product3.id,
+                'product_uom': product3.uom_id.id,
+                'product_uom_qty': 1,
+            })],
         })
 
         self.picking_type_out.show_entire_packs = True
@@ -2028,7 +2449,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         out_picking.action_confirm()
         out_picking.action_assign()
 
-        self.start_tour(url, 'test_highlight_packs', login='admin', timeout=180)
+        self.start_tour(url, 'test_highlight_packs', login='admin')
 
     def test_picking_owner_scan_package(self):
         self.env.user.write({
@@ -2064,6 +2485,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         })
         # Adds products' quantities.
         self.env['stock.quant']._update_available_quantity(self.product1, self.shelf1, 8)
+        self.env['stock.quant']._update_available_quantity(self.product2, self.stock_location, 1)
         self.env['stock.quant']._update_available_quantity(product_without_barcode, self.shelf1, 8)
 
         # First config: products must be scanned, empty picking can't be immediatly validated,
@@ -2091,7 +2513,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         picking_internal_1.action_assign()
 
         url = self._get_client_action_url(picking_internal_1.id)
-        self.start_tour(url, 'test_picking_type_mandatory_scan_settings_pick_int_1', login='admin', timeout=180)
+        self.start_tour(url, 'test_picking_type_mandatory_scan_settings_pick_int_1', login='admin')
         self.assertEqual(picking_internal_1.state, 'done')
 
         # Second picking: change the config (same than before but locations MUST be scanned).
@@ -2112,7 +2534,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         picking_internal_2.action_assign()
 
         url = self._get_client_action_url(picking_internal_2.id)
-        self.start_tour(url, 'test_picking_type_mandatory_scan_settings_pick_int_2', login='admin', timeout=180)
+        self.start_tour(url, 'test_picking_type_mandatory_scan_settings_pick_int_2', login='admin')
         self.assertEqual(picking_internal_2.state, 'done')
 
     def test_receipt_scan_package_and_location_after_group_of_product(self):
@@ -2128,6 +2550,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
                 Command.link(self.env.ref('stock.group_tracking_lot').id),
             ],
         })
+        self.picking_type_in.barcode_validation_after_dest_location = True
         # Creates a product without barcode to check it will count even if not
         # scanned but processed through the button.
         product_without_barcode = self.env['product.product'].create({
@@ -2244,9 +2667,8 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         self.env.user.write({'group_ids': [(4, self.env.ref('stock.group_tracking_lot').id, 0)]})
         self.env.user.write({'group_ids': [(4, self.env.ref('stock.group_stock_multi_locations').id, 0)]})
         self.env.user.write({'group_ids': [(4, self.env.ref('stock.group_adv_location').id, 0)]})
-        warehouse = self.env.ref('stock.warehouse0')
-        warehouse.reception_steps = 'two_steps'
-        warehouse.delivery_steps = 'pick_pack_ship'
+        self.warehouse.reception_steps = 'two_steps'
+        self.warehouse.delivery_steps = 'pick_pack_ship'
 
         # Creates two cluster packs.
         reusable_type = self.env['stock.package.type'].create({
@@ -2261,34 +2683,33 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
             'name': 'cluster-pack-02',
             'package_type_id': reusable_type.id,
         })
-        # Resets package sequence to be sure we'll have the attended packages name.
-        seq = self.env['ir.sequence'].search([('code', '=', 'stock.package')])
-        seq.number_next_actual = 1
+        self._reset_package_sequence()
 
         # Configures the picking type's scan settings.
         # Receipt: no put in pack, can not be directly validate.
         self.picking_type_in.barcode_validation_full = False
         self.picking_type_in.restrict_put_in_pack = 'no'
         # Quality Control / Storage (internal transfer): no put in pack, scan dest. after each product.
-        internal_types = warehouse.qc_type_id | warehouse.store_type_id
+        internal_types = self.warehouse.qc_type_id | self.warehouse.store_type_id
         internal_types.barcode_validation_full = False
         internal_types.restrict_put_in_pack = 'no'
         internal_types.restrict_scan_dest_location = 'mandatory'
         internal_types.show_reserved_sns = True
         # Pick: source mandatory, lots reserved only.
-        warehouse.pick_type_id.barcode_validation_full = False
-        warehouse.pick_type_id.restrict_scan_source_location = 'mandatory'
-        warehouse.pick_type_id.restrict_put_in_pack = 'mandatory'  # Will use cluster packs.
-        warehouse.pick_type_id.restrict_scan_tracking_number = 'mandatory'
-        warehouse.pick_type_id.restrict_scan_dest_location = 'no'
-        warehouse.pick_type_id.show_reserved_sns = True
+        self.warehouse.pick_type_id.barcode_validation_full = False
+        self.warehouse.pick_type_id.restrict_scan_source_location = 'mandatory'
+        self.warehouse.pick_type_id.restrict_put_in_pack = 'mandatory'  # Will use cluster packs.
+        self.warehouse.pick_type_id.restrict_scan_tracking_number = 'mandatory'
+        self.warehouse.pick_type_id.restrict_scan_dest_location = 'no'
+        self.warehouse.pick_type_id.show_reserved_sns = True
         # Pack: pack after group, all products have to be packed to be validate.
-        warehouse.pack_type_id.restrict_put_in_pack = 'optional'
-        warehouse.pack_type_id.restrict_scan_tracking_number = 'mandatory'
-        warehouse.pack_type_id.barcode_validation_all_product_packed = True
-        warehouse.pick_type_id.restrict_scan_dest_location = 'no'
+        self.warehouse.pack_type_id.restrict_put_in_pack = 'optional'
+        self.warehouse.pack_type_id.restrict_scan_tracking_number = 'mandatory'
+        self.warehouse.pack_type_id.barcode_validation_all_product_packed = True
+        self.warehouse.pick_type_id.restrict_scan_dest_location = 'no'
         # Delivery: pack after group, all products have to be packed to be validate.
         self.picking_type_out.restrict_put_in_pack = 'optional'
+        self.picking_type_out.restrict_scan_source_location = 'no'
         self.picking_type_out.restrict_scan_tracking_number = 'mandatory'
         self.picking_type_out.barcode_validation_all_product_packed = True
         self.picking_type_out.show_entire_packs = True
@@ -2299,7 +2720,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         picking_receipt.action_assign()
 
         # Creates the pick, pack, ship.
-        picking_pick = create_picking(warehouse.pick_type_id)
+        picking_pick = create_picking(self.warehouse.pick_type_id)
 
         # Process each picking one by one.
         url = self._get_client_action_url(picking_receipt.id)
@@ -2317,7 +2738,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         self.start_tour(url, 'test_picking_type_mandatory_scan_complete_flux_pick', login='admin', timeout=180)
         self.assertEqual(picking_pick.state, 'done')
 
-        picking_pack = self.env['stock.picking'].search([('location_id', '=', warehouse.pack_type_id.default_location_src_id.id)])
+        picking_pack = self.env['stock.picking'].search([('location_id', '=', self.warehouse.pack_type_id.default_location_src_id.id)])
         picking_pack.action_confirm()
         picking_pack.action_assign()
         for move_line in picking_pack.move_line_ids:  # TODO: shouldn't have to do that, reusable packages shouldn't be set in `result_package_id` for the next move.
@@ -2326,7 +2747,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         self.start_tour(url, 'test_picking_type_mandatory_scan_complete_flux_pack', login='admin', timeout=180)
         self.assertEqual(picking_pack.state, 'done')
 
-        picking_delivery = self.env['stock.picking'].search([('location_id', '=', warehouse.out_type_id.default_location_src_id.id)])
+        picking_delivery = self.env['stock.picking'].search([('location_id', '=', self.warehouse.out_type_id.default_location_src_id.id)])
         picking_delivery.action_confirm()
         picking_delivery.action_assign()
         url = self._get_client_action_url(picking_delivery.id)
@@ -2349,7 +2770,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
             "/",
             self.env.company,
             {
-                "warehouse_id": self.env['stock.warehouse'].search([], limit=1),
+                "warehouse_id": self.warehouse,
                 "reference_ids": reference,
             }
         )
@@ -2455,6 +2876,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
             Command.link(self.env.ref('stock.group_stock_multi_locations').id),
             Command.link(self.env.ref('stock.group_production_lot').id),
         ]
+        dest_location = self.picking_type_out.default_location_dest_id
         self.product1.tracking = 'lot'
         lot1 = self.env['stock.lot'].create({
             'name': 'Lot1',
@@ -2464,7 +2886,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         picking = self.env['stock.picking'].create({
             'name': self.product1.name,
             'location_id': self.stock_location.id,
-            'location_dest_id': self.env.ref('stock.stock_location_output').id,
+            'location_dest_id': dest_location.id,
             'picking_type_id': self.picking_type_internal.id,
         })
         self.env['stock.move'].create({
@@ -2474,7 +2896,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
             'quantity': 10.00,
             'picking_id': picking.id,
             'location_id': self.stock_location.id,
-            'location_dest_id': self.env.ref('stock.stock_location_output').id,
+            'location_dest_id': dest_location.id,
         })
         picking.action_confirm()
         url = self._get_client_action_url(picking.id)
@@ -2485,7 +2907,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
             [
                 {'location_id': self.shelf1.id, 'quantity': 0},
                 {'location_id': scrap_location_id, 'quantity': 15},
-                {'location_id': self.ref('stock.stock_location_output'), 'quantity': 10},
+                {'location_id': dest_location.id, 'quantity': 10},
             ]
         )
 
@@ -2499,7 +2921,10 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         package1 = self.env['stock.package'].create({'name': 'package001'})
         package2 = self.env['stock.package'].create({'name': 'package002'})
 
-        self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 4, package_id=package1)
+        package_content_view = self.env.ref('stock_barcode.stock_quant_barcode_kanban')
+        package_content_view.arch = package_content_view.arch.replace('<kanban ', '<kanban limit="1" ', 1)
+        for product in self.product1 | self.product2:
+            self.env['stock.quant']._update_available_quantity(product, self.stock_location, 4, package_id=package1)
         self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 4, package_id=package2)
 
         delivery_with_package_level = self.env['stock.picking'].create({
@@ -2569,6 +2994,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         On a delivery, a user scans L (it should add a line)
         Then, the user scans a non-existing lot LX (it should not create any line)
         """
+        self.picking_type_out.use_create_lots = False
         self.env.user.write({'group_ids': [Command.link(self.env.ref('stock.group_production_lot').id)]})
         lot01 = self.env['stock.lot'].create({
             'name': "LOT01",
@@ -2615,6 +3041,86 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         delivery.action_confirm()
         delivery.action_assign()
         self.start_tour("/odoo/barcode", 'test_setting_barcode_allow_extra_product', login='admin', timeout=180)
+
+    def test_setting_barcode_allow_extra_product_with_packages(self):
+        """
+        Check that with allow extra products disabled, package scans containing extra
+        products are ignored, while scans of valid packages are still processed.
+
+        The test is performed with two deliveries: one in move entire package the other not.
+        """
+        grp_pack = self.env.ref('stock.group_tracking_lot')
+        self.env.user.write({'group_ids': [Command.link(grp_pack.id)]})
+        # Disable "Allow Extra Products" setting
+        self.picking_type_out.barcode_allow_extra_product = False
+        picking_type_out_move_entire_package = self.picking_type_out.copy({'show_entire_packs': True})
+        self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 10)
+        # PACK01-03: 10 x product1
+        # PACK04: 10 x product1 and 5 x product2
+        pack01, pack02, pack03, pack04 = self.env['stock.package'].create([
+            {'name': f"PACK0{i + 1}"} for i in range(4)
+        ])
+        self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 10, package_id=pack01)
+        self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 10, package_id=pack02)
+        self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 10, package_id=pack03)
+        self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 10, package_id=pack04)
+        self.env['stock.quant']._update_available_quantity(self.product2, self.stock_location, 5, package_id=pack04)
+
+        deliveries = self.env['stock.picking'].create([
+            {
+                'name': 'SBAEPWP',
+                'location_id': self.stock_location.id,
+                'location_dest_id': self.customer_location.id,
+                'picking_type_id': self.picking_type_out.id,
+                'move_ids': [
+                    Command.create({
+                        'location_id': self.stock_location.id,
+                        'location_dest_id': self.customer_location.id,
+                        'product_id': self.product1.id,
+                        'product_uom_qty': 5,
+                    }),
+                ],
+            },
+            {
+                'name': 'SBAEPWMEP',
+                'location_id': self.stock_location.id,
+                'location_dest_id': self.customer_location.id,
+                'picking_type_id': picking_type_out_move_entire_package.id,
+            },
+        ])
+        deliveries[1].action_add_entire_packs(pack02.id)
+        deliveries.action_confirm()
+
+        self.start_tour('/odoo/barcode', 'test_setting_barcode_allow_extra_product_with_packages', login='admin')
+
+    def test_scan_result_package_with_extra_product(self):
+        """
+        Check that scanning a package at the location dest of a picking sets it
+        as result package without checks on its current product content.
+        """
+        grp_pack = self.env.ref('stock.group_tracking_lot')
+        self.env.user.write({'group_ids': [Command.link(grp_pack.id)]})
+        self.warehouse.write({'delivery_steps': 'pick_ship'})
+        pick_type = self.warehouse.pick_type_id
+        pick_type.barcode_allow_extra_product = False
+        package = self.env['stock.package'].create({'name': 'POOK'})
+        self.env['stock.quant']._update_available_quantity(self.product1, self.warehouse.wh_output_stock_loc_id, 1, package_id=package)
+        self.env['stock.quant']._update_available_quantity(self.product2, self.stock_location, 1)
+        pick = self.env['stock.picking'].create({
+            'name': 'POOKPICK',
+            'location_id': self.stock_location.id,
+            'location_dest_id': self.warehouse.wh_output_stock_loc_id.id,
+            'picking_type_id': pick_type.id,
+            'move_ids': [Command.create({
+                'location_id': self.stock_location.id,
+                'location_dest_id': self.warehouse.wh_output_stock_loc_id.id,
+                'product_id': self.product2.id,
+                'product_uom_qty': 1,
+            })],
+        })
+        pick.action_confirm()
+        self.start_tour('/odoo/barcode', 'test_scan_result_package_with_extra_product', login='admin')
+        self.assertEqual(pick.move_line_ids.result_package_id, package)
 
     def test_split_line_reservation(self):
         """ Tests new lines created when a line is split to take
@@ -2830,9 +3336,20 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
             {'quantity': 3.0, 'picked': False, 'lot_id': lots[0].id }
         ])
 
+        self.call_count = 0
+        self1 = self
+        post_barcode_process_orig = odoo.addons.stock_barcode.models.stock_move.StockMove.post_barcode_process
+
+        def post_barcode_process_mock(self, barcode_quantities):
+            self1.call_count += 1
+            return post_barcode_process_orig(self, barcode_quantities)
+
         action = self.env.ref('stock_barcode.stock_barcode_action_main_menu')
         url = f"/web#action={action.id}"
-        self.start_tour(url, 'test_split_line_on_exit_for_delivery_with_lot', login='admin')
+        with patch('odoo.addons.stock_barcode.models.stock_move.StockMove.post_barcode_process', new=post_barcode_process_mock):
+            self.start_tour(url, 'test_split_line_on_exit_for_delivery_with_lot', login='admin')
+        # The tour exits twice, each exit must post-process only once.
+        self.assertEqual(self.call_count, 2)
         # Checks receipt moves values.
         self.assertRecordValues(delivery.move_line_ids.sorted('quantity'), [
             {'quantity': 1, 'picked': True, 'lot_id': lots[0].id},
@@ -2874,8 +3391,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         # Enables package to check the split after a put in pack.
         self.env.user.write({'group_ids': [Command.link(self.env.ref('stock.group_tracking_lot').id)]})
         # Set packages' sequence to 1000 to find it easily during the tour.
-        package_sequence = self.env['ir.sequence'].search([('code', '=', 'stock.package')], limit=1)
-        package_sequence.write({'number_next_actual': 1000})
+        self._reset_package_sequence(1000)
 
         # Creates a receipt for 4x product1 and 4x product2.
         receipt = self.env['stock.picking'].create({
@@ -3473,6 +3989,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
 
         self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 10, package_id=package)
         self.env['stock.quant']._update_available_quantity(self.product1, self.shelf1, 5)
+        self.product2.is_storable = False
 
         delivery_picking = self.env['stock.picking'].create({
             'name': "Delivery with Stock Move",
@@ -3492,14 +4009,24 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
 
         url = self._get_client_action_url(delivery_picking.id)
         self.start_tour(url, 'test_confirmation_location_delivery_picking', login='admin', timeout=180)
-        self.assertRecordValues(delivery_picking.move_ids.move_line_ids, [{
-            'product_id': self.product1.id,
-            'qty_done': 1,
-            'location_id': self.shelf2.id,
-            'lot_id': False,
-            'package_id': package.id,
-            'state': 'done'
-        }])
+        self.assertRecordValues(delivery_picking.move_ids.move_line_ids.sorted(lambda sml: sml.product_id.id), [
+            {
+                'product_id': self.product1.id,
+                'qty_done': 1,
+                'location_id': self.shelf2.id,
+                'lot_id': False,
+                'package_id': package.id,
+                'state': 'done'
+            },
+            {
+                'product_id': self.product2.id,
+                'qty_done': 1,
+                'location_id': self.stock_location.id,
+                'lot_id': False,
+                'package_id': False,
+                'state': 'done'
+            },
+        ])
 
     def test_barcode_lazy_cache_scan_two_lots(self):
         """ Checks that you can scan 2 lots without the OWL error 'quantsByLocation is not iterable' """
@@ -3637,8 +4164,17 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
 
         receipt 3: - 10 units
                    - 1 pack of 6
+
+        receipt 4: - 8 units
+                   - 12 units expected to be packed in pack of 6
+
+        receipt 5: - 1 pack of 6 with lot12345
+                   - 2 Dozens with lot54321
         """
-        self.env.user.write({'group_ids': [Command.link(self.ref('uom.group_uom'))]})
+        self.env.user.write({'group_ids': [
+            Command.link(self.ref('uom.group_uom')),
+            Command.link(self.env.ref('stock.group_production_lot').id)
+            ]})
         self.uom_dozen.action_unarchive()
         unit, pack_of_6 = self.ref('uom.product_uom_unit'), self.ref('uom.product_uom_pack_6')
         lovely_product = self.env['product.product'].create({
@@ -3657,7 +4193,17 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
                     'barcode': '12love',
             })]
         })
-        receipt_1, receipt_2, receipt_3 = self.env['stock.picking'].create([
+        self.productlot1.product_uom_ids = [
+            Command.create({
+                'uom_id': pack_of_6,
+                'barcode': '6lotprod',
+            }),
+            Command.create({
+                'uom_id': self.uom_dozen.id,
+                'barcode': '12lotprod',
+            }),
+        ]
+        receipt_1, receipt_2, receipt_3, receipt_4 = self.env['stock.picking'].create([
             {
                 'name': "SPOPWMU1",
                 'location_id': self.supplier_location.id,
@@ -3707,9 +4253,31 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
                     }),
                 ],
             },
+            {
+                'name': "SPOPWMU4",
+                'location_id': self.supplier_location.id,
+                'location_dest_id': self.stock_location.id,
+                'picking_type_id': self.picking_type_in.id,
+                'move_ids': [
+                    Command.create({
+                        'location_id': self.supplier_location.id,
+                        'location_dest_id': self.stock_location.id,
+                        'product_id': lovely_product.id,
+                        'product_uom_qty': 8,
+                    }),
+                    Command.create({
+                        'location_id': self.supplier_location.id,
+                        'location_dest_id': self.stock_location.id,
+                        'product_id': lovely_product.id,
+                        'product_uom_qty': 12,
+                        'price_unit': 100000000000,  # Avoid merging
+                    }),
+                ],
+            },
         ])
         receipt_2.move_ids.packaging_uom_id = pack_of_6
-        (receipt_1 | receipt_2 | receipt_3).action_confirm()
+        receipt_4.move_ids[-1].packaging_uom_id = pack_of_6
+        (receipt_1 | receipt_2 | receipt_3 | receipt_4).action_confirm()
         self.assertRecordValues(receipt_1.move_ids, [
             {'product_uom_qty': 2.0, 'quantity': 2.0, 'picked': False, 'product_uom': pack_of_6}
         ])
@@ -3720,6 +4288,10 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
             {'product_uom_qty': 10.0, 'quantity': 10.0, 'product_uom': unit, 'picked': False},
             {'product_uom_qty': 1.0, 'quantity': 1.0, 'product_uom': pack_of_6, 'picked': False},
         ])
+        self.assertRecordValues(receipt_4.move_ids, [
+            {'product_uom_qty': 8.0, 'quantity': 8.0, 'product_uom': unit, 'packaging_uom_id': unit},
+            {'product_uom_qty': 12.0, 'quantity': 12.0, 'product_uom': unit, 'packaging_uom_id': pack_of_6},
+        ])
 
         action = self.env.ref('stock_barcode.stock_barcode_action_main_menu')
         url = f"/web#action={action.id}"
@@ -3728,11 +4300,26 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
             {'product_uom_qty': 2.0, 'quantity': 2, 'product_uom': pack_of_6, 'state': 'done'},
         ])
         self.assertRecordValues(receipt_2.move_ids, [
-            {'product_uom_qty': 12.0, 'quantity': 32.0, 'packaging_uom_id': unit, 'state': 'done'}
+            {'product_uom_qty': 12.0, 'quantity': 32.0, 'product_uom': unit, 'packaging_uom_id': pack_of_6, 'state': 'done'}
         ])
         self.assertRecordValues(receipt_3.move_ids, [
             {'product_uom_qty': 10.0, 'quantity': 10.0, 'product_uom': unit, 'state': 'done'},
             {'product_uom_qty': 1.0, 'quantity': 3.5, 'product_uom': pack_of_6, 'state': 'done'},
+        ])
+        self.assertRecordValues(receipt_4.move_ids, [
+            {'product_uom_qty': 8.0, 'quantity': 8.0, 'product_uom': unit, 'packaging_uom_id': unit, 'picked': True},
+            {'product_uom_qty': 12.0, 'quantity': 12.0, 'product_uom': unit, 'packaging_uom_id': pack_of_6, 'picked': True},
+        ])
+        receipt_5 = self.env['stock.move.line'].search([
+            ('product_id', '=', self.productlot1.id),
+            ('product_uom_id', '=', self.productlot1.product_uom_ids[1].uom_id.id),
+        ]).picking_id
+        self.assertRecordValues(receipt_5.move_ids, [
+            {'product_uom_qty': 0.0, 'quantity': 5.0, 'product_uom': pack_of_6, 'state': 'done'},
+        ])
+        self.assertRecordValues(receipt_5.move_line_ids, [
+            {'quantity': 1.0, 'product_uom_id': pack_of_6, 'state': 'done'},
+            {'quantity': 2.0, 'product_uom_id': self.uom_dozen.id, 'state': 'done'},
         ])
 
     def test_remove_sublines_and_scan_serial_again(self):
@@ -3789,7 +4376,10 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         two different products and check the move line has the right lot.
         Do the same test by scanning a packaging instead of the product.
         """
-        self.env.user.write({'group_ids': [Command.link(self.env.ref('uom.group_uom').id)]})
+        self.env.user.write({'group_ids': [
+            Command.link(self.env.ref('uom.group_uom').id),
+            Command.link(self.env.ref('stock.group_production_lot').id)
+        ]})
         self.env.company.nomenclature_id = self.env.ref('barcodes_gs1_nomenclature.default_gs1_nomenclature')
         product_a, product_b = self.env['product.product'].create([{
             'name': name,
@@ -3797,9 +4387,14 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
             'barcode': barcode,
             'tracking': 'lot',
         } for (name, barcode) in [('Product A', '22222220'), ('Product B', '44444440')]])
+        self.productlot1.barcode = '1234567895'
         # Creates 2 lot numbers (same name but different product.)
+        # Create a lot number that starts with 10 and has a special character
         lot_b, lot_a = self.env['stock.lot'].create([
             {'name': '12345', 'product_id': product.id} for product in [product_b, product_a]
+        ])
+        special_lot = self.env['stock.lot'].create([
+            {'name': '10LOT-AAA', 'product_id': self.productlot1.id}
         ])
         # Create a product packaging
         packaging = self.env['uom.uom'].create({
@@ -3813,7 +4408,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
             'barcode': '10000000240489',
         })
         # For the purpose of the test, lot for product_b has to be created first.
-        for [product, lot] in [[product_b, lot_b], [product_a, lot_a]]:
+        for [product, lot] in [[product_b, lot_b], [product_a, lot_a], [self.productlot1, special_lot]]:
             self.env['stock.quant'].with_context(inventory_mode=True).create({
                 'product_id': product.id,
                 'inventory_quantity': 1,
@@ -4043,6 +4638,39 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
             self.assertEqual(move_line.quantity, 8)
             self.assertTrue(move_line.picked)
 
+    def test_gs1_receipt_multiple_extra_items(self):
+        """
+        This test ensures that when multiple extra items are added during the processing
+        of a picking, all the selected items are correctly added to the picking.
+        """
+        self.product1.barcode = '12345678900005'
+        self.product2.barcode = '12345678900012'
+        self.productserial1.barcode = '12345678900029'
+        self.productlot1.barcode = '12345678900036'
+
+        group_lot = self.env.ref('stock.group_production_lot')
+        group_uom = self.env.ref('uom.group_uom')
+        self.env.user.write({'group_ids': [Command.link(group_lot.id), Command.link(group_uom.id)]})
+        self.env.company.nomenclature_id = self.env.ref('barcodes_gs1_nomenclature.default_gs1_nomenclature')
+
+        receipt_with_move = self.env['stock.picking'].create({
+            'name': "In Picking for multiple extra items",
+            'location_id': self.supplier_location.id,
+            'location_dest_id': self.stock_location.id,
+            'picking_type_id': self.picking_type_in.id,
+            'move_ids': [Command.create({
+                'location_id': self.supplier_location.id,
+                'location_dest_id': self.stock_location.id,
+                'product_id': self.product1.id,
+                'product_uom': self.uom_unit.id,
+                'product_uom_qty': 2
+            })],
+        })
+        receipt_with_move.action_confirm()
+
+        url = self._get_client_action_url(receipt_with_move.id)
+        self.start_tour(url, 'test_gs1_receipt_multiple_extra_items', login='admin')
+
     def test_gs1_receipt_quantity_with_uom(self):
         """ Creates a new receipt and scans barcodes with different combinaisons
         of product and quantity expressed with different UoM and checks the
@@ -4107,32 +4735,29 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         self.env.company.nomenclature_id = self.env.ref('barcodes_gs1_nomenclature.default_gs1_nomenclature')
 
         # Set package's sequence to 123 to generate always the same package's name in the tour.
-        sequence = self.env['ir.sequence'].search([('code', '=', 'stock.package')], limit=1)
-        sequence.write({'number_next_actual': 123})
+        self._reset_package_sequence(123)
 
         # Creates two products and two package's types.
-        product1 = self.env['product.product'].create({
+        product1, product2 = self.env['product.product'].create([{
             'name': 'PRO_GTIN_8',
             'is_storable': True,
             'barcode': '82655853',  # GTIN-8
             'uom_id': self.env.ref('uom.product_uom_unit').id
-        })
-        product2 = self.env['product.product'].create({
+        }, {
             'name': 'PRO_GTIN_12',
             'is_storable': True,
             'barcode': '584687955629',  # GTIN-12
             'uom_id': self.env.ref('uom.product_uom_unit').id,
-        })
-        wooden_chest_package_type = self.env['stock.package.type'].create({
+        }])
+        wooden_chest_package_type, iron_chest_package_type = self.env['stock.package.type'].create([{
             'name': 'Wooden Chest',
             'barcode': 'WOODC',
-        })
-        iron_chest_package_type = self.env['stock.package.type'].create({
+        }, {
             'name': 'Iron Chest',
             'barcode': 'IRONC',
-        })
+        }])
 
-        self.start_tour("/odoo/barcode", 'test_gs1_package_receipt', login='admin', timeout=180)
+        self.start_tour("/odoo/barcode", 'test_gs1_package_receipt', login='admin')
         # Checks the package is in the stock location with the products.
         package = self.env['stock.package'].search([('name', '=', '546879213579461324')])
         package2 = self.env['stock.package'].search([('name', '=', '130406658041178543')])
@@ -4148,7 +4773,7 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         self.assertEqual(package3.package_type_id.id, iron_chest_package_type.id)
         self.assertEqual(package3.quant_ids.product_id.id, product2.id)
 
-        self.start_tour("/odoo/barcode", 'test_gs1_package_delivery', login='admin', timeout=180)
+        self.start_tour("/odoo/barcode", 'test_gs1_package_delivery', login='admin')
         # Checks the package is in the customer's location.
         self.assertEqual(package.location_id.id, self.customer_location.id)
 
@@ -4209,6 +4834,23 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
             {'quantity': 1, 'lot_id': lot.id, 'location_id': self.stock_location.id, 'location_dest_id': self.customer_location.id},
         ])
 
+    def test_gs1_multi_company_setup(self):
+        """
+        Check that the nomenclature used on the barcode main menu is the nomenclature
+        of the contextually selected company rather than the user company.
+        """
+        self.env.user.group_ids += self.env.ref('stock.group_stock_multi_locations')
+        company = self.env['res.company'].create({
+            'name': 'Lovely Company',
+            'nomenclature_id': self.ref('barcodes_gs1_nomenclature.default_gs1_nomenclature'),
+        })
+        warehouse = self.env['stock.warehouse'].search([('company_id', '=', company.id)])
+        warehouse.reception_steps = 'two_steps'
+        warehouse.wh_input_stock_loc_id.barcode = '3033710074365'
+        self.product1.barcode = '36939282410106'
+        self.env['stock.quant'].with_company(company.id)._update_available_quantity(self.product1, warehouse.lot_stock_id, 3.0)
+        self.start_tour('/odoo', 'test_gs1_multi_company_setup', login='admin')
+
     def test_serial_product_packaging(self):
         """ This test ensures that correct packaging lines generated
         for serial product in operations.
@@ -4265,49 +4907,26 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         self.assertEqual(len(pack2.quant_ids), 1)
         self.assertEqual(len(delivery_with_move.move_line_ids), 2)
 
-    def test_scan_line_splitting_preserve_destination(self):
-        """
-        This test ensures that move lines, when assigned a new destination
-        while scanning, properly preserve destination info after scanning
-        a package
-        """
-        self.env.user.write({
-            'group_ids': [
-                Command.link(self.env.ref('stock.group_tracking_lot').id),
-                Command.link(self.env.ref('stock.group_stock_multi_locations').id),
-            ],
-        })
-        # Create two empty packs
-        pack1 = self.env['stock.package'].create({
-            'name': 'THEPACK1',
-        })
-        pack2 = self.env['stock.package'].create({
-            'name': 'THEPACK2',
-        })
-
-        # Create a receipt and confirm it.
-        receipt_form = Form(self.env['stock.picking'])
-        receipt_form.picking_type_id = self.picking_type_in
-        with receipt_form.move_ids.new() as move:
-            move.product_id = self.product2
-            move.product_uom_qty = 5
-        receipt_picking = receipt_form.save()
-        receipt_picking.action_confirm()
-        receipt_picking.action_assign()
-
-        url = self._get_client_action_url(receipt_picking.id)
-        self.start_tour(url, 'test_scan_line_splitting_preserve_destination', login='admin', timeout=180)
-
-        self.assertEqual(len(pack1.quant_ids), 1)
-        self.assertEqual(pack1.location_id.id, self.shelf3.id)
-        self.assertRecordValues(pack1.quant_ids, [
-            {'product_id': self.product2.id, 'quantity': 2, 'location_id': self.shelf3.id},
-        ])
-
-        self.assertEqual(len(pack2.quant_ids), 1)
-        self.assertEqual(pack2.location_id.id, self.shelf4.id)
-        self.assertRecordValues(pack2.quant_ids, [
-            {'product_id': self.product2.id, 'quantity': 3, 'location_id': self.shelf4.id},
+    def test_scan_package_with_decimal(self):
+        """ Ensure there is no rounding issue on javascript when scanning a
+        package that has more quantity than the required quantity on line."""
+        grp_pack_id = self.ref('stock.group_tracking_lot')
+        self.env.user.write({'group_ids': [Command.link(grp_pack_id)]})
+        self.product1.uom_id = self.env.ref('uom.product_uom_kgm')
+        self.picking_type_out.restrict_scan_source_location = 'no'
+        self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 275.84, package_id=self.package)
+        delivery_form = Form(self.env['stock.picking'])
+        delivery_form.picking_type_id = self.picking_type_out
+        with delivery_form.move_ids.new() as move:
+            move.product_id = self.product1
+            move.product_uom_qty = 3.6
+        delivery_picking = delivery_form.save()
+        delivery_picking.action_confirm()
+        url = self._get_client_action_url(delivery_picking.id)
+        self.start_tour(url, 'test_scan_package_with_decimal', login='admin')
+        self.assertRecordValues(delivery_picking.move_line_ids, [
+            {"product_id": self.product1.id, "quantity": 3.6, "location_dest_id": delivery_picking.location_dest_id.id, "picked": True},
+            {"product_id": self.product1.id, "quantity": 272.24, "location_dest_id": delivery_picking.location_dest_id.id, "picked": True}
         ])
 
     def test_barcode_signature_flow(self):
@@ -4408,22 +5027,21 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         self.assertEqual(picking.move_ids.description_picking, 'receipt')
 
     def test_no_validate_no_dest_package(self):
+        """Ensures that the user can't validate an operation if scanning a destination
+        is mandatory for each scanned product and no destination was scanned."""
         grp_multi_loc = self.env.ref('stock.group_stock_multi_locations')
         grp_pack = self.env.ref('stock.group_tracking_lot')
         self.env.user.write({'group_ids': [(4, grp_pack.id, 0), (4, grp_multi_loc.id, 0)]})
-        picking_type = self.env.ref('stock.picking_type_internal')
-        picking_type.write({
+        self.picking_type_internal.write({
             'restrict_scan_source_location': 'mandatory',
             'restrict_scan_dest_location': 'mandatory',
             'active': True,
         })
         pack1 = self.env['stock.package'].create({
-                'name': 'Pack1',
-            })
+            'name': 'Pack1',
+        })
         self.env['stock.quant']._update_available_quantity(self.product2, self.stock_location, 5, package_id=pack1)
-        action_id = self.env.ref('stock_barcode.stock_barcode_action_main_menu')
-        url = "/web#action=" + str(action_id.id)
-        self.start_tour(url, 'test_no_validate_no_dest_package', login='admin')
+        self.start_tour('/odoo/barcode', 'test_no_validate_no_dest_package', login='admin')
 
     def test_qty_after_uom_update_picking_tour(self):
         """ Test that when creating a receipt and updating the uom using the barcode app, the
@@ -4450,3 +5068,223 @@ class TestPickingBarcodeClientAction(TestBarcodeClientAction):
         })
         receipt.action_confirm()
         self.start_tour('/odoo/barcode', 'test_qty_after_uom_update_picking_tour', login='admin')
+
+    def test_stock_quant_ids_computed_by_product_update(self):
+        """
+        Verify that the computed field `product_stock_quant_ids` on `move_line_ids`
+        is correctly updated when product_id is set
+        """
+        self.env['stock.quant'].create({
+            'product_id': self.product1.id,
+            'location_id': self.stock_location.id,
+            'quantity': 10
+        })
+        internal_picking = self.env['stock.picking'].create({
+            'location_id': self.stock_location.id,
+            'location_dest_id': self.stock_location.id,
+            'picking_type_id': self.picking_type_internal.id,
+            'move_ids': [Command.create({
+                'location_id': self.stock_location.id,
+                'product_id': self.product1.id,
+                'location_dest_id': self.stock_location.id,
+                'product_uom': self.uom_unit.id,
+                'product_uom_qty': 1,
+            })]
+        })
+        internal_picking.action_confirm()
+        self.assertEqual(internal_picking.move_ids.move_line_ids.product_stock_quant_ids.quantity, 10.0)
+
+    def test_quantity_distribution_sublines_same_lot(self):
+        """Test that when two lines with the same lot are grouped in barcode,
+        the quantities are split correctly between the lines when scanning two
+        times the lot.
+        """
+        grp_lot = self.env.ref('stock.group_production_lot')
+        self.env.user.write({'group_ids': [(4, grp_lot.id, 0)]})
+        lot_1 = self.env['stock.lot'].create({'name': 'lot 1', 'product_id': self.productlot1.id, 'company_id': self.env.company.id})
+        self.env['stock.quant'].create([
+            {
+                'product_id': self.productlot1.id,
+                'inventory_quantity': 2,
+                'lot_id': lot_1.id,
+                'location_id': self.stock_location.id,
+            },
+        ]).action_apply_inventory()
+
+        delivery_picking = self.env['stock.picking'].create({
+            'location_id': self.stock_location.id,
+            'location_dest_id': self.customer_location.id,
+            'picking_type_id': self.picking_type_out.id,
+            'move_ids': [Command.create({
+                'product_id': self.productlot1.id,
+                'product_uom_qty': 1,
+                'price_unit': i,  # Different price unit so moves won't be merged.
+                'product_uom': self.productlot1.uom_id.id,
+                'location_id': self.stock_location.id,
+                'location_dest_id': self.customer_location.id,
+            }) for i in (1, 3)],
+        })
+        delivery_picking.action_confirm()
+        delivery_picking.action_assign()
+        url = self._get_client_action_url(delivery_picking.id)
+        self.start_tour(url, 'test_quantity_distribution_sublines_same_lot', login='admin')
+        self.assertEqual(len(delivery_picking.backorder_ids), 0)
+        self.assertRecordValues(delivery_picking.move_ids, [
+            {'quantity': 1.0, 'product_uom_qty': 1.0, 'lot_ids': [lot_1.id], 'picked': True},
+            {'quantity': 1.0, 'product_uom_qty': 1.0, 'lot_ids': [lot_1.id], 'picked': True},
+        ])
+
+    def test_rental_partial_reception(self):
+        """ Checks that processing a partial receipt for a rental order triggers the backorder dialog.
+        """
+        if not self.env['ir.module.module'].search([('name', '=', 'sale_stock_renting'), ('state', '=', 'installed')]):
+            self.skipTest("sale_stock_renting is not installed, so there is no rental orders to test")
+
+        # Enable rental pickings
+        self.env['res.config.settings'].create({'group_rental_stock_picking': True}).execute()
+
+        product = self.env['product.product'].create({
+            'name': 'Rental',
+            'rent_ok': True,
+            'is_storable': True,
+            'barcode': 'RNT01'
+        })
+        self.env['stock.quant']._update_available_quantity(product, self.stock_location, 4)
+        rental = self.env['sale.order'].with_context(in_rental_app=True).create({
+            'partner_id': self.owner.id,
+            'order_line': [Command.create({
+                'product_id': product.id,
+                'product_uom_qty': 4,
+            })]
+        })
+        rental.action_confirm()
+        delivery = rental.picking_ids.filtered(lambda p: p.picking_type_id == rental.warehouse_id.out_type_id)
+        receipt = rental.picking_ids - delivery
+        delivery.button_validate()
+
+        url = self._get_client_action_url(receipt.id)
+        self.start_tour(url, 'test_rental_partial_reception', login='admin', timeout=180)
+
+        self.assertTrue(receipt.backorder_ids)
+        self.assertEqual(receipt.backorder_ids.move_ids.product_uom_qty, 3.0)
+
+    def test_no_validate_multiple_times(self):
+        grp_multi_loc = self.env.ref('stock.group_stock_multi_locations')
+        self.env.user.write({'group_ids': [Command.link(grp_multi_loc.id)]})
+        self.picking_type_internal.action_unarchive()
+        self.env['stock.quant']._update_available_quantity(self.product2, self.stock_location, 1)
+        self.start_tour('/odoo/barcode', 'test_no_validate_multiple_times', login='admin')
+
+        quant = self.env['stock.quant'].search([('product_id', '=', self.product2.id), ('location_id', '=', self.shelf1.id)], limit=1)
+        self.assertEqual(quant.quantity, 1)
+
+    def test_quantity_updates_on_exit_spam(self):
+        """
+        Test that spamming the barcode back button multiple times
+        triggers the related updates only once.
+        """
+        delivery = self.env['stock.picking'].create({
+            'name': 'Lovely Delivery',
+            'location_id': self.stock_location.id,
+            'location_dest_id': self.customer_location.id,
+            'picking_type_id': self.picking_type_out.id,
+        })
+        self.start_tour('/odoo/barcode', 'test_quantity_updates_on_exit_spam', login='admin')
+        self.assertRecordValues(delivery.move_line_ids, [{
+            'product_id': self.product1.id, 'quantity': 1.0,
+        }])
+
+    def test_confirm_picking_with_archived_product(self):
+        """
+        Test that a delivery picking can be confirmed even if a product involved
+        in the stock move has been archived (set as inactive).
+
+        This ensures that archived products do not block the confirmation process
+        in product selector.
+        """
+        self.env.user.group_ids += self.env.ref('stock.group_stock_multi_locations')
+        self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 10)
+        delivery_picking = self.env['stock.picking'].create({
+            'name': 'Delivery with Stock Move',
+            'location_id': self.stock_location.id,
+            'location_dest_id': self.customer_location.id,
+            'picking_type_id': self.picking_type_out.id,
+            'move_ids': [
+                Command.create({
+                    'location_id': self.stock_location.id,
+                    'location_dest_id': self.customer_location.id,
+                    'product_id': self.product1.id,
+                    'product_uom_qty': 1,
+                }),
+            ],
+        })
+        delivery_picking.action_confirm()
+        self.product1.active = False
+        url = self._get_client_action_url(delivery_picking.id)
+        self.start_tour(url, 'test_confirm_picking_with_archived_product', login='admin')
+
+    def test_barcode_sync_on_exit(self):
+        """
+        This tests that when exiting barcode after scanning a new serial number that it waits
+        for the backend network call to finish, preventing stale data from appearing on the
+        picking.
+        """
+        grp_lot = self.env.ref('stock.group_production_lot')
+        grp_pack = self.env.ref('stock.group_tracking_lot')
+        self.env.user.write({'group_ids': [Command.link(grp_lot.id), Command.link(grp_pack.id)]})
+        serial_1 = self.env['stock.lot'].create({'name': 'serial 1', 'product_id': self.productserial1.id, 'company_id': self.env.company.id})
+        serial_2 = self.env['stock.lot'].create({'name': 'serial 2', 'product_id': self.productserial1.id, 'company_id': self.env.company.id})
+        package = self.env['stock.package'].create({'name': 'package001'})
+        self.env['stock.quant']._update_available_quantity(self.productserial1, self.stock_location, 1, lot_id=serial_1, package_id=package)
+        self.env['stock.quant']._update_available_quantity(self.productserial1, self.stock_location, 1, lot_id=serial_2)
+
+        delivery_picking = self.env['stock.picking'].create({
+            'name': 'Delivery with Stock Move',
+            'location_id': self.stock_location.id,
+            'location_dest_id': self.customer_location.id,
+            'picking_type_id': self.picking_type_out.id,
+            'move_ids': [
+                Command.create({
+                    'location_id': self.stock_location.id,
+                    'location_dest_id': self.customer_location.id,
+                    'product_id': self.productserial1.id,
+                    'product_uom_qty': 1,
+                    'lot_ids': serial_1.ids,
+                }),
+            ],
+        })
+        delivery_picking.action_confirm()
+
+        url = f'/odoo/action-stock.action_picking_tree_incoming/{delivery_picking.id}'
+        self.start_tour(url, 'test_barcode_sync_on_exit', login='admin')
+
+    def test_set_quantity_from_move_line_with_different_uom(self):
+        """
+        Test that when exiting an unfinished receipt operation in barcode, the move quantity is correctly
+        updated from move lines even when the move line UoM differs from the move UoM.
+        """
+        self.env.user.group_ids += self.env.ref('uom.group_uom')
+        self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 10)
+        unit, pack_of_6 = self.ref('uom.product_uom_unit'), self.ref('uom.product_uom_pack_6')
+        receipt = self.env['stock.picking'].create({
+            'name': 'Test Receipt',
+            'picking_type_id': self.picking_type_in.id,
+            'location_id': self.supplier_location.id,
+            'location_dest_id': self.stock_location.id,
+            'move_ids': [Command.create({
+                'product_id': self.product1.id,
+                'product_uom_qty': 6,
+                'product_uom': unit,
+                'location_id': self.supplier_location.id,
+                'location_dest_id': self.stock_location.id,
+            })],
+        })
+        receipt.action_confirm()
+        receipt.move_line_ids.write({
+            'quantity': 1,
+            'product_uom_id': pack_of_6,
+        })
+        url = "/odoo/action-stock_barcode.stock_barcode_action_main_menu"
+        self.start_tour(url, 'test_set_quantity_from_move_line_with_different_uom', login='admin')
+        self.assertRecordValues(receipt.move_ids, [{'quantity': 6, 'product_uom_qty': 6, 'product_uom': unit}])
+        self.assertRecordValues(receipt.move_line_ids, [{'quantity': 1, 'product_uom_id': pack_of_6}])

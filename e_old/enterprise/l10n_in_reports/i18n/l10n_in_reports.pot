@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-09-11 09:59+0000\n"
-"PO-Revision-Date: 2025-09-11 09:59+0000\n"
+"POT-Creation-Date: 2026-11-27 19:01+0000\n"
+"PO-Revision-Date: 2026-11-27 19:01+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -25,6 +25,21 @@ msgid ""
 "\n"
 "            Fetch Manually - Invoices are created without lines but an IRN number, but there is a button to get the lines.\n"
 "            Fetch Automatically - Existing documents with an IRN are automatically updated, and incoming documents are fetched and populated automatically."
+msgstr ""
+
+#. module: l10n_in_reports
+#. odoo-python
+#: code:addons/l10n_in_reports/wizard/gst_otp_validation.py:0
+msgid ""
+"%(message)s\n"
+"Hint: Please confirm that GST E-filing Username(%(username)s) is associated with GST Number(%(vat)s)."
+msgstr ""
+
+#. module: l10n_in_reports
+#. odoo-python
+#: code:addons/l10n_in_reports/models/account_return.py:0
+#: code:addons/l10n_in_reports/wizard/gst_otp_validation.py:0
+msgid "%s"
 msgstr ""
 
 #. module: l10n_in_reports
@@ -382,15 +397,19 @@ msgid "Action triggered — now waiting in queue to prepare and send data."
 msgstr ""
 
 #. module: l10n_in_reports
-#. odoo-python
-#: code:addons/l10n_in_reports/models/res_config_settings.py:0
-msgid "Already Logged Out"
+#: model:account.report.line,name:l10n_in_reports.account_financial_report_in_closing_amount0
+msgid "Add Closing Stock"
+msgstr ""
+
+#. module: l10n_in_reports
+#: model:account.report.line,name:l10n_in_reports.account_financial_report_in_other_income0
+msgid "Add Other Income"
 msgstr ""
 
 #. module: l10n_in_reports
 #. odoo-python
-#: code:addons/l10n_in_reports/models/l10n_in_report_handler.py:0
-msgid "Amount"
+#: code:addons/l10n_in_reports/models/res_config_settings.py:0
+msgid "Already Logged Out"
 msgstr ""
 
 #. module: l10n_in_reports
@@ -489,8 +508,12 @@ msgid "B2B Reverse Charge"
 msgstr ""
 
 #. module: l10n_in_reports
-#: model:account.report.line,name:l10n_in_reports.account_report_gstr2b_b2c_regular
 #: model:account.report.line,name:l10n_in_reports.account_report_gstr2b_cdnur_regular
+msgid "B2C Overseas"
+msgstr ""
+
+#. module: l10n_in_reports
+#: model:account.report.line,name:l10n_in_reports.account_report_gstr2b_b2c_regular
 msgid "B2C Regular"
 msgstr ""
 
@@ -570,6 +593,18 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_in_reports/models/l10n_in_report_handler.py:0
 msgid "Bill Ref. (Supplier Inv. No.)"
+msgstr ""
+
+#. module: l10n_in_reports
+#. odoo-python
+#: code:addons/l10n_in_reports/models/l10n_in_report_handler.py:0
+msgid "Bill/Payment Amount"
+msgstr ""
+
+#. module: l10n_in_reports
+#. odoo-python
+#: code:addons/l10n_in_reports/models/l10n_in_report_handler.py:0
+msgid "Bill/Payment Date"
 msgstr ""
 
 #. module: l10n_in_reports
@@ -690,18 +725,20 @@ msgstr ""
 
 #. module: l10n_in_reports
 #: model_terms:ir.ui.view,arch_db:l10n_in_reports.account_return_kanban_view
-msgid "Click this button to mark the GSTR-2B as completed."
+msgid ""
+"Click this button to fetch the latest GSTR-2B data from the GSTN portal "
+"again."
+msgstr ""
+
+#. module: l10n_in_reports
+#: model_terms:ir.ui.view,arch_db:l10n_in_reports.account_return_kanban_view
+msgid "Click this button to view the reconciled bills."
 msgstr ""
 
 #. module: l10n_in_reports
 #. odoo-javascript
 #: code:addons/l10n_in_reports/static/src/components/bill_qr_scan/bill_scan_template.xml:0
 msgid "Close"
-msgstr ""
-
-#. module: l10n_in_reports
-#: model:account.report.line,name:l10n_in_reports.account_financial_report_in_closing_amount0
-msgid "Closing Stock"
 msgstr ""
 
 #. module: l10n_in_reports
@@ -726,13 +763,13 @@ msgid "Complete"
 msgstr ""
 
 #. module: l10n_in_reports
-#: model:ir.model,name:l10n_in_reports.model_res_config_settings
-msgid "Config Settings"
+#: model:account.report.line,name:l10n_in_reports.account_report_gstr2b_composition
+msgid "Composition Taxable Supplies"
 msgstr ""
 
 #. module: l10n_in_reports
-#: model:account.report.line,name:l10n_in_reports.account_financial_report_in_cost_sales0
-msgid "Cost of Revenue"
+#: model:ir.model,name:l10n_in_reports.model_res_config_settings
+msgid "Config Settings"
 msgstr ""
 
 #. module: l10n_in_reports
@@ -758,8 +795,8 @@ msgstr ""
 
 #. module: l10n_in_reports
 #. odoo-python
-#: code:addons/l10n_in_reports/models/account_return.py:0
-msgid "Credit Note"
+#: code:addons/l10n_in_reports/models/l10n_in_report_handler.py:0
+msgid "Credit Note/Refund/TDS Cr. Amount"
 msgstr ""
 
 #. module: l10n_in_reports
@@ -807,6 +844,12 @@ msgstr ""
 #. module: l10n_in_reports
 #. odoo-python
 #: code:addons/l10n_in_reports/models/l10n_in_report_handler.py:0
+msgid "Deductee Code (1. Company, 2. Other than Company)"
+msgstr ""
+
+#. module: l10n_in_reports
+#. odoo-python
+#: code:addons/l10n_in_reports/models/l10n_in_report_handler.py:0
 msgid "Deduction Date"
 msgstr ""
 
@@ -815,11 +858,6 @@ msgstr ""
 #: model:account.report.line,name:l10n_in_reports.account_report_gstr3b_3_2_uin_07
 #: model:account.report.line,name:l10n_in_reports.account_report_gstr3b_3_2_ur_07
 msgid "Delhi"
-msgstr ""
-
-#. module: l10n_in_reports
-#: model:account.report.line,name:l10n_in_reports.account_financial_report_in_depreciation0
-msgid "Depreciation"
 msgstr ""
 
 #. module: l10n_in_reports
@@ -835,6 +873,11 @@ msgstr ""
 #. module: l10n_in_reports
 #: model:ir.model.fields,help:l10n_in_reports.field_account_return_type__states_workflow
 msgid "Determines the workflow of the return."
+msgstr ""
+
+#. module: l10n_in_reports
+#: model:account.report.line,name:l10n_in_reports.account_financial_report_in_income0
+msgid "Direct Income"
 msgstr ""
 
 #. module: l10n_in_reports
@@ -873,18 +916,6 @@ msgstr ""
 #. module: l10n_in_reports
 #: model_terms:ir.ui.view,arch_db:l10n_in_reports.account_return_kanban_view
 msgid "Document Summary"
-msgstr ""
-
-#. module: l10n_in_reports
-#. odoo-python
-#: code:addons/l10n_in_reports/models/account_return.py:0
-msgid "Document Summary Line"
-msgstr ""
-
-#. module: l10n_in_reports
-#. odoo-python
-#: code:addons/l10n_in_reports/models/account_return.py:0
-msgid "Document Summary Lines"
 msgstr ""
 
 #. module: l10n_in_reports
@@ -989,7 +1020,6 @@ msgid "Exempted"
 msgstr ""
 
 #. module: l10n_in_reports
-#: model:account.report.line,name:l10n_in_reports.account_financial_report_in_expense0
 #: model:account.report.line,name:l10n_in_reports.account_financial_report_in_less_expenses0
 msgid "Expenses"
 msgstr ""
@@ -1012,6 +1042,7 @@ msgstr ""
 
 #. module: l10n_in_reports
 #: model:ir.model.fields.selection,name:l10n_in_reports.selection__account_return__l10n_in_gstr2b_status__fetch
+#: model_terms:ir.ui.view,arch_db:l10n_in_reports.account_return_kanban_view
 msgid "Fetch"
 msgstr ""
 
@@ -1026,19 +1057,8 @@ msgid "Fetch E-Invoice"
 msgstr ""
 
 #. module: l10n_in_reports
-#: model_terms:ir.ui.view,arch_db:l10n_in_reports.account_return_kanban_view
-msgid "Fetch GSTR-2B"
-msgstr ""
-
-#. module: l10n_in_reports
 #: model:ir.model.fields.selection,name:l10n_in_reports.selection__res_company__l10n_in_gstr_activate_einvoice_fetch__manual
 msgid "Fetch Manually"
-msgstr ""
-
-#. module: l10n_in_reports
-#. odoo-python
-#: code:addons/l10n_in_reports/models/account_return.py:0
-msgid "Fetch Vendor Bills"
 msgstr ""
 
 #. module: l10n_in_reports
@@ -1111,20 +1131,15 @@ msgstr ""
 
 #. module: l10n_in_reports
 #. odoo-python
-#: code:addons/l10n_in_reports/models/res_company.py:0
-msgid "First enable GST e-Filing feature from configuration for company %s."
+#: code:addons/l10n_in_reports/models/account_return.py:0
+msgid ""
+"First enable GST e-Filing feature from configuration for company(s) %s."
 msgstr ""
 
 #. module: l10n_in_reports
 #. odoo-python
 #: code:addons/l10n_in_reports/models/account_return.py:0
 msgid "First setup GST user name and validate using OTP from configuration"
-msgstr ""
-
-#. module: l10n_in_reports
-#. odoo-python
-#: code:addons/l10n_in_reports/models/account_return.py:0
-msgid "Fiscal Year Reversed Move"
 msgstr ""
 
 #. module: l10n_in_reports
@@ -1207,12 +1222,6 @@ msgid "GST Token (IN) Valid Until"
 msgstr ""
 
 #. module: l10n_in_reports
-#. odoo-python
-#: code:addons/l10n_in_reports/models/account_return.py:0
-msgid "GST Unit main company is different than this period company."
-msgstr ""
-
-#. module: l10n_in_reports
 #: model:ir.model.fields,field_description:l10n_in_reports.field_res_company__l10n_in_gstr_gst_username
 msgid "GST User Name (IN)"
 msgstr ""
@@ -1230,6 +1239,20 @@ msgstr ""
 #. module: l10n_in_reports
 #: model:ir.model.fields,field_description:l10n_in_reports.field_res_config_settings__l10n_in_gstr_gst_username
 msgid "GST username"
+msgstr ""
+
+#. module: l10n_in_reports
+#. odoo-python
+#: code:addons/l10n_in_reports/models/account_return.py:0
+msgid ""
+"GSTIN is mandatory for B2B, Credit/Debit Notes, SEZ and Deemed Export "
+"invoices. Click to view and correct invoices with blank GSTIN."
+msgstr ""
+
+#. module: l10n_in_reports
+#. odoo-python
+#: code:addons/l10n_in_reports/models/account_return.py:0
+msgid "GSTR Document Summary"
 msgstr ""
 
 #. module: l10n_in_reports
@@ -1300,12 +1323,6 @@ msgstr ""
 #. module: l10n_in_reports
 #. odoo-python
 #: code:addons/l10n_in_reports/models/account_return.py:0
-msgid "GSTR-1 return has been reset to new state."
-msgstr ""
-
-#. module: l10n_in_reports
-#. odoo-python
-#: code:addons/l10n_in_reports/models/account_return.py:0
 msgid ""
 "GSTR-1 submission failed:  GST token expired or missing, Please regenerate "
 "it by verifying GST OTP."
@@ -1347,18 +1364,6 @@ msgstr ""
 msgid ""
 "GSTR-2B data fetching failed: GST token expired or missing, Please "
 "regenerate it by verifying GST OTP."
-msgstr ""
-
-#. module: l10n_in_reports
-#. odoo-python
-#: code:addons/l10n_in_reports/models/account_return.py:0
-msgid "GSTR-2B return has been reset to fetch state."
-msgstr ""
-
-#. module: l10n_in_reports
-#. odoo-python
-#: code:addons/l10n_in_reports/models/account_return.py:0
-msgid "GSTR-2B return has been reset to new state."
 msgstr ""
 
 #. module: l10n_in_reports
@@ -1418,7 +1423,7 @@ msgstr ""
 
 #. module: l10n_in_reports
 #. odoo-python
-#: code:addons/l10n_in_reports/models/res_company.py:0
+#: code:addons/l10n_in_reports/models/account_return.py:0
 msgid "Go to configuration"
 msgstr ""
 
@@ -1465,34 +1470,6 @@ msgstr ""
 #. module: l10n_in_reports
 #: model:account.report.line,name:l10n_in_reports.account_report_gstr1_hsn_b2c
 msgid "HSN B2C"
-msgstr ""
-
-#. module: l10n_in_reports
-#. odoo-javascript
-#: code:addons/l10n_in_reports/static/src/components/tax_report/warnings.xml:0
-msgid "HSN for Service type product shall start with 99,"
-msgstr ""
-
-#. module: l10n_in_reports
-#. odoo-python
-#: code:addons/l10n_in_reports/models/account_return.py:0
-msgid ""
-"HSN for Service type product shall start with 99, Certain Product Lines do "
-"not comply."
-msgstr ""
-
-#. module: l10n_in_reports
-#. odoo-javascript
-#: code:addons/l10n_in_reports/static/src/components/tax_report/warnings.xml:0
-msgid "HSN for other than Service type product shall not start with 99,"
-msgstr ""
-
-#. module: l10n_in_reports
-#. odoo-python
-#: code:addons/l10n_in_reports/models/account_return.py:0
-msgid ""
-"HSN for other than Service type product shall not start with 99, Certain "
-"Product Lines do not comply."
 msgstr ""
 
 #. module: l10n_in_reports
@@ -1571,11 +1548,6 @@ msgid "IGST is not applicable for Intra State Transactions."
 msgstr ""
 
 #. module: l10n_in_reports
-#: model_terms:ir.ui.view,arch_db:l10n_in_reports.view_account_move_form_inherit_account
-msgid "IRN"
-msgstr ""
-
-#. module: l10n_in_reports
 #: model:ir.model.fields,field_description:l10n_in_reports.field_account_bank_statement_line__l10n_in_irn_number
 #: model:ir.model.fields,field_description:l10n_in_reports.field_account_move__l10n_in_irn_number
 msgid "IRN Number"
@@ -1638,12 +1610,12 @@ msgid "Indian Accounting: Refresh GST Token"
 msgstr ""
 
 #. module: l10n_in_reports
-#: model:ir.actions.server,name:l10n_in_reports.ir_cron_to_check_l10n_in_gstr1_status_ir_actions_server
+#: model:ir.actions.server,name:l10n_in_reports.ir_cron_to_check_gstr1_status_ir_actions_server
 msgid "Indian Accounting: To Check Status"
 msgstr ""
 
 #. module: l10n_in_reports
-#: model:ir.actions.server,name:l10n_in_reports.ir_cron_to_send_l10n_in_gstr1_data_ir_actions_server
+#: model:ir.actions.server,name:l10n_in_reports.ir_cron_to_send_gstr1_data_ir_actions_server
 msgid "Indian Accounting: To Send Json"
 msgstr ""
 
@@ -1724,19 +1696,6 @@ msgstr ""
 
 #. module: l10n_in_reports
 #. odoo-python
-#: code:addons/l10n_in_reports/models/account_return.py:0
-#: code:addons/l10n_in_reports/models/l10n_in_report_handler.py:0
-msgid "Invalid HSN Code"
-msgstr ""
-
-#. module: l10n_in_reports
-#. odoo-python
-#: code:addons/l10n_in_reports/models/account_return.py:0
-msgid "Invalid HSN Codes"
-msgstr ""
-
-#. module: l10n_in_reports
-#. odoo-python
 #: code:addons/l10n_in_reports/wizard/gst_otp_validation.py:0
 msgid "Invalid OTP"
 msgstr ""
@@ -1745,12 +1704,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_in_reports/wizard/gst_otp_validation.py:0
 msgid "Invalid OTP. Please enter a valid 6-digit OTP"
-msgstr ""
-
-#. module: l10n_in_reports
-#. odoo-python
-#: code:addons/l10n_in_reports/models/l10n_in_report_handler.py:0
-msgid "Invalid Product Type"
 msgstr ""
 
 #. module: l10n_in_reports
@@ -1832,18 +1785,6 @@ msgid "Journal Entry"
 msgstr ""
 
 #. module: l10n_in_reports
-#. odoo-python
-#: code:addons/l10n_in_reports/models/account_return.py:0
-msgid "Journal Item"
-msgstr ""
-
-#. module: l10n_in_reports
-#. odoo-python
-#: code:addons/l10n_in_reports/models/account_return.py:0
-msgid "Journal Items"
-msgstr ""
-
-#. module: l10n_in_reports
 #: model:account.report.line,name:l10n_in_reports.account_report_gstr3b_3_2_cp_29
 #: model:account.report.line,name:l10n_in_reports.account_report_gstr3b_3_2_uin_29
 #: model:account.report.line,name:l10n_in_reports.account_report_gstr3b_3_2_ur_29
@@ -1916,6 +1857,31 @@ msgid "Late Fees (Manual)"
 msgstr ""
 
 #. module: l10n_in_reports
+#: model:account.report.line,name:l10n_in_reports.account_financial_report_in_cost_sales0
+msgid "Less Cost of Revenue"
+msgstr ""
+
+#. module: l10n_in_reports
+#: model:account.report.line,name:l10n_in_reports.account_financial_report_in_depreciation0
+msgid "Less Depreciation"
+msgstr ""
+
+#. module: l10n_in_reports
+#: model:account.report.line,name:l10n_in_reports.account_financial_report_in_expense0
+msgid "Less Expenses"
+msgstr ""
+
+#. module: l10n_in_reports
+#: model:account.report.line,name:l10n_in_reports.account_financial_report_in_opening0
+msgid "Less Opening Stock"
+msgstr ""
+
+#. module: l10n_in_reports
+#: model:account.report.line,name:l10n_in_reports.account_financial_report_in_other_expense0
+msgid "Less Other Expenses"
+msgstr ""
+
+#. module: l10n_in_reports
 #. odoo-python
 #: code:addons/l10n_in_reports/models/res_config_settings.py:0
 msgid "Logged Out Successfully"
@@ -1965,11 +1931,6 @@ msgstr ""
 
 #. module: l10n_in_reports
 #: model_terms:ir.ui.view,arch_db:l10n_in_reports.account_return_kanban_view
-msgid "Mark Completed"
-msgstr ""
-
-#. module: l10n_in_reports
-#: model_terms:ir.ui.view,arch_db:l10n_in_reports.account_return_kanban_view
 msgid "Mark as Filed"
 msgstr ""
 
@@ -1987,8 +1948,22 @@ msgstr ""
 
 #. module: l10n_in_reports
 #. odoo-python
+#: code:addons/l10n_in_reports/models/account_move.py:0
+msgid ""
+"Mismatch in GSTIN: The buyer's GSTIN in the document (%(buyer)s) does not match the company's registered GSTIN (%(company)s).\n"
+"Please verify that the document belongs to the current company."
+msgstr ""
+
+#. module: l10n_in_reports
+#. odoo-python
 #: code:addons/l10n_in_reports/models/account_return.py:0
 msgid "Missing Document Summary"
+msgstr ""
+
+#. module: l10n_in_reports
+#. odoo-python
+#: code:addons/l10n_in_reports/models/account_return.py:0
+msgid "Missing GSTIN on Invoices"
 msgstr ""
 
 #. module: l10n_in_reports
@@ -2076,16 +2051,6 @@ msgid "Only an Accounting Administrator can reset a tax return"
 msgstr ""
 
 #. module: l10n_in_reports
-#: model:account.report.line,name:l10n_in_reports.account_financial_report_in_opening0
-msgid "Opening Stock"
-msgstr ""
-
-#. module: l10n_in_reports
-#: model:account.report.line,name:l10n_in_reports.account_financial_report_in_income0
-msgid "Operating Income"
-msgstr ""
-
-#. module: l10n_in_reports
 #: model:account.report.line,name:l10n_in_reports.account_report_gstr3b_3_2_cp_21
 #: model:account.report.line,name:l10n_in_reports.account_report_gstr3b_3_2_uin_21
 #: model:account.report.line,name:l10n_in_reports.account_report_gstr3b_3_2_ur_21
@@ -2096,11 +2061,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_in_reports/models/account_move.py:0
 msgid "Other Charges"
-msgstr ""
-
-#. module: l10n_in_reports
-#: model:account.report.line,name:l10n_in_reports.account_financial_report_in_other_income0
-msgid "Other Income"
 msgstr ""
 
 #. module: l10n_in_reports
@@ -2137,6 +2097,12 @@ msgstr ""
 #. module: l10n_in_reports
 #: model:ir.model.fields,field_description:l10n_in_reports.field_account_batch_payment__l10n_in_pay_order_attachment_ids
 msgid "Pay Order Attachments"
+msgstr ""
+
+#. module: l10n_in_reports
+#. odoo-python
+#: code:addons/l10n_in_reports/models/l10n_in_report_handler.py:0
+msgid "Payment Amount"
 msgstr ""
 
 #. module: l10n_in_reports
@@ -2295,6 +2261,14 @@ msgid "Regenerate Document Summary"
 msgstr ""
 
 #. module: l10n_in_reports
+#. odoo-python
+#: code:addons/l10n_in_reports/models/l10n_in_report_handler.py:0
+msgid ""
+"Remarks (Reason for non-deduction/lower deduction/higher "
+"deduction/threshold)"
+msgstr ""
+
+#. module: l10n_in_reports
 #: model_terms:ir.ui.view,arch_db:l10n_in_reports.view_account_move_form_inherit_account
 msgid "Reset Manual Match"
 msgstr ""
@@ -2436,14 +2410,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_in_reports/models/account_return.py:0
 msgid ""
-"Some Credit Notes for invoices issued during financial year shouldn't be in GSTR-1 after November 30th,\n"
-"so it's advisable to remove the tax from it."
-msgstr ""
-
-#. module: l10n_in_reports
-#. odoo-python
-#: code:addons/l10n_in_reports/models/account_return.py:0
-msgid ""
 "Somehow this IRN attachment is not JSON. Please attempt to retrieve the data"
 " from the portal again."
 msgstr ""
@@ -2490,6 +2456,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_in_reports/models/account_return.py:0
 msgid "Spreadsheet for GSTR-1 return is attached here"
+msgstr ""
+
+#. module: l10n_in_reports
+#. odoo-python
+#: code:addons/l10n_in_reports/models/l10n_in_report_handler.py:0
+msgid "Sr. No."
 msgstr ""
 
 #. module: l10n_in_reports
@@ -2542,13 +2514,13 @@ msgstr ""
 #. module: l10n_in_reports
 #. odoo-python
 #: code:addons/l10n_in_reports/models/l10n_in_report_handler.py:0
-msgid "TCS Credit Amount"
+msgid "TCS Cr. Amount"
 msgstr ""
 
 #. module: l10n_in_reports
 #. odoo-python
 #: code:addons/l10n_in_reports/models/l10n_in_report_handler.py:0
-msgid "TCS Debit Amount"
+msgid "TCS Dr. Amount"
 msgstr ""
 
 #. module: l10n_in_reports
@@ -2560,25 +2532,13 @@ msgstr ""
 #. module: l10n_in_reports
 #. odoo-python
 #: code:addons/l10n_in_reports/models/l10n_in_report_handler.py:0
-msgid "TDS Credit Amount"
-msgstr ""
-
-#. module: l10n_in_reports
-#. odoo-python
-#: code:addons/l10n_in_reports/models/l10n_in_report_handler.py:0
-msgid "TDS Debit Amount"
+msgid "TDS Dr. Amount"
 msgstr ""
 
 #. module: l10n_in_reports
 #. odoo-python
 #: code:addons/l10n_in_reports/models/l10n_in_report_handler.py:0
 msgid "TDS Rate"
-msgstr ""
-
-#. module: l10n_in_reports
-#. odoo-python
-#: code:addons/l10n_in_reports/models/account_return.py:0
-msgid "TO check status please push the GSTN"
 msgstr ""
 
 #. module: l10n_in_reports
@@ -2611,6 +2571,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_in_reports/models/account_return.py:0
 msgid "The GSTIN as per GSTR-2B is %s"
+msgstr ""
+
+#. module: l10n_in_reports
+#. odoo-python
+#: code:addons/l10n_in_reports/models/account_return.py:0
+msgid ""
+"The IRN number is matching with GSTR-2B, but the bill is not validated yet."
 msgstr ""
 
 #. module: l10n_in_reports
@@ -2718,6 +2685,12 @@ msgstr ""
 #. module: l10n_in_reports
 #: model:ir.model.fields.selection,name:l10n_in_reports.selection__account_return__l10n_in_irn_status__to_process
 msgid "To Process"
+msgstr ""
+
+#. module: l10n_in_reports
+#. odoo-python
+#: code:addons/l10n_in_reports/models/account_return.py:0
+msgid "To check status please push the GSTN"
 msgstr ""
 
 #. module: l10n_in_reports
@@ -2829,6 +2802,12 @@ msgid "Validate OTP"
 msgstr ""
 
 #. module: l10n_in_reports
+#. odoo-python
+#: code:addons/l10n_in_reports/models/l10n_in_report_handler.py:0
+msgid "Vendor"
+msgstr ""
+
+#. module: l10n_in_reports
 #: model_terms:ir.ui.view,arch_db:l10n_in_reports.account_return_kanban_view
 msgid "View Bills"
 msgstr ""
@@ -2914,12 +2893,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_in_reports/models/res_config_settings.py:0
 msgid "You have been successfully logged out from the GST portal."
-msgstr ""
-
-#. module: l10n_in_reports
-#. odoo-javascript
-#: code:addons/l10n_in_reports/static/src/components/tax_report/warnings.xml:0
-msgid "do not comply with"
 msgstr ""
 
 #. module: l10n_in_reports

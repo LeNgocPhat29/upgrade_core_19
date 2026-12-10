@@ -142,7 +142,8 @@ class TestSoLineDeterminedInTimesheet(TestFsmFlowSaleCommon):
         self.assertEqual(len(self.fsm_project_employee_rate.sale_line_employee_ids), mappings_count + 1, 'The mapping for the employee manager should added in the employee mappings.')
 
         # Check if the SO in the timesheet of the employee manager is now False.
-        self.assertFalse(employee_manager_timesheet.so_line, 'The SOL linked to the timesheet should be False as there exists a mapping defined for the employee manager in the project but no SOL contains the same product and the same price unit than in this mapping. Note that the SOL will only be set when the task will be validated')
+        self.assertFalse(employee_manager_timesheet.so_line, 'The timesheet of the employee manager keeps the same SOL than the one in the task '
+                        'because no SOL contains the same product with the same price unit defined in the mapping for this employee.')
 
     def test_fsm_sale_rounding(self):
         """

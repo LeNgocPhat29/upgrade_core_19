@@ -3,13 +3,14 @@
 # * data_cleaning
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Junko Augias (juau)" <juau@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:51+0000\n"
-"PO-Revision-Date: 2025-09-15 12:02+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2026-04-03 18:50+0000\n"
+"PO-Revision-Date: 2026-11-18 04:25+0000\n"
+"Last-Translator: \"Junko Augias (juau)\" <juau@odoo.com>\n"
 "Language-Team: Japanese <https://translate.odoo.com/projects/odoo-19/"
 "data_cleaning/ja/>\n"
 "Language: ja\n"
@@ -17,7 +18,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: data_cleaning
 #. odoo-python
@@ -35,7 +36,7 @@ msgstr "%s (コピー)"
 #. odoo-javascript
 #: code:addons/data_cleaning/static/src/views/data_merge_list_view.js:0
 msgid "%s records have been merged"
-msgstr "%sレコードがマージされました"
+msgstr "%sレコードが統合されました"
 
 #. module: data_cleaning
 #: model_terms:ir.ui.view,arch_db:data_cleaning.data_merge_duplicate
@@ -44,7 +45,7 @@ msgid ""
 "You can merge them"
 msgstr ""
 "'重複排除規則。<br/>\n"
-"それらをマージできます。"
+"それらを統合できます。"
 
 #. module: data_cleaning
 #: model_terms:ir.ui.view,arch_db:data_cleaning.notification
@@ -105,7 +106,7 @@ msgstr "アクション"
 #: model:ir.model.fields,field_description:data_cleaning.field_data_merge_model__active
 #: model:ir.model.fields,field_description:data_cleaning.field_data_merge_record__active
 msgid "Active"
-msgstr "アクティブ"
+msgstr "有効"
 
 #. module: data_cleaning
 #: model:ir.model.fields.selection,name:data_cleaning.selection__data_cleaning_rule__action_case__lower
@@ -139,14 +140,13 @@ msgstr "アーカイブ済"
 msgid ""
 "Are you sure that you want to merge the selected records in their respective "
 "group?"
-msgstr ""
-"選択したレコードをそれぞれのグループでマージしますが、間違いありませんか？"
+msgstr "選択したレコードをそれぞれのグループで統合しますが、間違いありませんか？"
 
 #. module: data_cleaning
 #. odoo-javascript
 #: code:addons/data_cleaning/static/src/views/data_merge_list_view.js:0
 msgid "Are you sure that you want to merge these records?"
-msgstr "本当にこれらのレコードをマージしますか？"
+msgstr "本当にこれらのレコードを統合しますか？"
 
 #. module: data_cleaning
 #: model:ir.model.fields.selection,name:data_cleaning.selection__data_cleaning_model__cleaning_mode__automatic
@@ -158,7 +158,7 @@ msgstr "自動"
 #: model:ir.model.fields,field_description:data_cleaning.field_ir_model__is_merge_enabled
 #: model_terms:ir.ui.view,arch_db:data_cleaning.ir_model_view_search
 msgid "Can Be Merged"
-msgstr "マージ可"
+msgstr "統合可"
 
 #. module: data_cleaning
 #: model:ir.model.fields,field_description:data_cleaning.field_data_cleaning_rule__action_case
@@ -289,12 +289,12 @@ msgstr "会社間"
 #. module: data_cleaning
 #: model:ir.model.fields,field_description:data_cleaning.field_data_cleaning_record__current_value
 msgid "Current"
-msgstr "流動"
+msgstr "現在"
 
 #. module: data_cleaning
 #: model:ir.model.fields,field_description:data_cleaning.field_data_merge_model__custom_merge_method
 msgid "Custom Merge Method"
-msgstr "マージ方法をカスタム"
+msgstr "統合方法をカスタム"
 
 #. module: data_cleaning
 #: model:ir.actions.server,name:data_cleaning.ir_cron_clean_records_ir_actions_server
@@ -304,12 +304,12 @@ msgstr "データクリーニング: レコードをクリーニング"
 #. module: data_cleaning
 #: model:ir.actions.server,name:data_cleaning.ir_cron_cleanup_ir_actions_server
 msgid "Data Merge: Cleanup Records"
-msgstr "データマージ: レコードをクリーンナップ"
+msgstr "データ統合: レコードをクリーンナップ"
 
 #. module: data_cleaning
 #: model:ir.actions.server,name:data_cleaning.ir_cron_find_duplicates_ir_actions_server
 msgid "Data Merge: Find Duplicate Records"
-msgstr "データマージ: 重複レコードを見つける"
+msgstr "データ統合: 重複レコードを見つける"
 
 #. module: data_cleaning
 #. odoo-python
@@ -395,7 +395,7 @@ msgstr "マスタレコードとの相違"
 #. module: data_cleaning
 #: model_terms:ir.ui.view,arch_db:data_cleaning.ir_model_view_form
 msgid "Disable Merge"
-msgstr "マージ無効化"
+msgstr "統合無効化"
 
 #. module: data_cleaning
 #: model_terms:ir.ui.view,arch_db:data_cleaning.view_data_cleaning_record_list
@@ -450,7 +450,7 @@ msgstr "重複"
 #. odoo-python
 #: code:addons/data_cleaning/models/data_merge_model.py:0
 msgid "Duplicates to Merge"
-msgstr "マージする重複"
+msgstr "統合する重複"
 
 #. module: data_cleaning
 #: model:ir.model.fields,help:data_cleaning.field_data_merge_model__create_threshold
@@ -460,7 +460,7 @@ msgstr "このしきい値を下回る類似度の重複は提案されません
 #. module: data_cleaning
 #: model_terms:ir.ui.view,arch_db:data_cleaning.ir_model_view_form
 msgid "Enable Merge"
-msgstr "マージ有効化"
+msgstr "統合有効化"
 
 #. module: data_cleaning
 #. odoo-python
@@ -520,7 +520,7 @@ msgstr "フォーマット電話"
 #. module: data_cleaning
 #: model:ir.model.fields,field_description:data_cleaning.field_ir_model__hide_merge_action
 msgid "Hide merge action button"
-msgstr "マージアクションボタンを隠す"
+msgstr "統合アクションボタンを隠す"
 
 #. module: data_cleaning
 #: model:ir.model.fields,help:data_cleaning.field_data_cleaning_rule__action_case
@@ -559,8 +559,8 @@ msgid ""
 "If True, the generic data merge tool is available in the contextual menu of "
 "this model."
 msgstr ""
-"TRUEの場合、このモデルのコンテクストメニューで汎用データマージツールが利用で"
-"きます。"
+"TRUEの場合、このモデルのコンテクストメニューで汎用データ統合ツールが利用でき"
+"ます。"
 
 #. module: data_cleaning
 #: model:ir.model.fields,help:data_cleaning.field_data_merge_model__is_contextual_merge_action
@@ -568,8 +568,8 @@ msgid ""
 "If True, this record is used for contextual menu action \"Merge\" on the "
 "target model."
 msgstr ""
-"TRUEの場合、このレコードはターゲットモデルのコンテキストメニューのアクション"
-"\"マージ\"に使用されます。"
+"TRUEの場合、このレコードはターゲットモデルのコンテキストメニューの"
+"アクション\"統合\"に使用されます。"
 
 #. module: data_cleaning
 #: model:ir.model.fields,help:data_cleaning.field_ir_model__hide_merge_action
@@ -579,10 +579,10 @@ msgid ""
 "             that model and the generic data merge action should not be "
 "available on that model."
 msgstr ""
-"もしモデルが既にカスタムマージ方法を持っている場合、クラス属性 "
+"もしモデルが既にカスタム統合方法を持っている場合、クラス属性 "
 "`_merge_disabled` はそのモデルで\n"
-"　　　TRUEに設定され、汎用データマージアクションはそのモデルでは利用できませ"
-"ん。"
+"　　　TRUEに設定され、汎用データ統合アクションはそのモデルでは利用できません"
+"。"
 
 #. module: data_cleaning
 #: model:ir.model.fields,field_description:data_cleaning.field_data_merge_record__is_deleted
@@ -640,7 +640,7 @@ msgstr "クリーニングする新しいデータがあるときに通知する
 #. module: data_cleaning
 #: model:ir.model.fields,help:data_cleaning.field_data_merge_model__notify_user_ids
 msgid "List of users to notify when there are new records to merge"
-msgstr "マージする新しいレコードがあるときに通知するユーザのリスト"
+msgstr "統合する新しいレコードがあるときに通知するユーザのリスト"
 
 #. module: data_cleaning
 #: model:ir.model.fields.selection,name:data_cleaning.selection__data_cleaning_model__cleaning_mode__manual
@@ -652,7 +652,7 @@ msgstr "手動"
 #: model:ir.actions.act_window,name:data_cleaning.ir_model_action_merge
 #: model:ir.ui.menu,name:data_cleaning.ir_model_menu_merge_action_manager
 msgid "Manual Merge"
-msgstr "手動マージ"
+msgstr "手動統合"
 
 #. module: data_cleaning
 #. odoo-python
@@ -671,27 +671,27 @@ msgstr "手動選択 - %s"
 #: model:ir.actions.server,name:data_cleaning.merge_action_res_partner_industry
 #: model_terms:ir.ui.view,arch_db:data_cleaning.view_data_merge_record_list
 msgid "Merge"
-msgstr "マージ"
+msgstr "統合"
 
 #. module: data_cleaning
 #: model:ir.model.fields,field_description:data_cleaning.field_data_merge_rule__match_mode
 msgid "Merge If"
-msgstr "マージ条件"
+msgstr "統合条件"
 
 #. module: data_cleaning
 #: model:ir.model.fields,field_description:data_cleaning.field_data_merge_model__merge_mode
 msgid "Merge Mode"
-msgstr "マージモード"
+msgstr "統合モード"
 
 #. module: data_cleaning
 #: model:ir.model.fields,field_description:data_cleaning.field_ir_model__ref_merge_ir_act_server_id
 msgid "Merge Server Action"
-msgstr "サーバアクションをマージ"
+msgstr "サーバアクションを統合"
 
 #. module: data_cleaning
 #: model:ir.model.fields,field_description:data_cleaning.field_data_merge_model__is_contextual_merge_action
 msgid "Merge action attached"
-msgstr "添付済アクションをマージ"
+msgstr "添付済アクションを統合"
 
 #. module: data_cleaning
 #. odoo-python
@@ -818,7 +818,7 @@ msgstr "クリーニングするレコード"
 #. module: data_cleaning
 #: model:ir.model.fields,field_description:data_cleaning.field_data_merge_model__records_to_merge_count
 msgid "Records To Merge Count"
-msgstr "マージするレコード数"
+msgstr "統合するレコード数"
 
 #. module: data_cleaning
 #: model:ir.model.fields,help:data_cleaning.field_data_merge_model__domain
@@ -836,7 +836,7 @@ msgstr "レコードは同一モデルのものである必要があります。
 msgid ""
 "Records with a similarity percentage above this threshold will be "
 "automatically merged"
-msgstr "このしきい値以上の類似度を持つレコードは自動的にマージされます。"
+msgstr "このしきい値以上の類似度を持つレコードは自動的に統合されます。"
 
 #. module: data_cleaning
 #: model:ir.model.fields,field_description:data_cleaning.field_ir_attachment_report__name
@@ -912,8 +912,7 @@ msgstr "ストレージ詳細: %(name)s"
 #. module: data_cleaning
 #: model:ir.model.fields,help:data_cleaning.field_data_merge_model__rule_ids
 msgid "Suggest to merge records matching at least one of these rules"
-msgstr ""
-"これらの規則の少なくとも1つに一致するレコードをマージするよう提案します。"
+msgstr "これらの規則の少なくとも1つに一致するレコードを統合するよう提案します。"
 
 #. module: data_cleaning
 #: model:ir.model.fields,field_description:data_cleaning.field_data_cleaning_record__suggested_value_display
@@ -946,6 +945,12 @@ msgstr ""
 "フォンは動作しません。"
 
 #. module: data_cleaning
+#. odoo-javascript
+#: code:addons/data_cleaning/static/src/views/data_merge_list_view.js:0
+msgid "The connection timed out. Please try merging fewer records at once."
+msgstr ""
+
+#. module: data_cleaning
 #: model:ir.model.constraint,message:data_cleaning.constraint_data_cleaning_model_check_notif_freq
 #: model:ir.model.constraint,message:data_cleaning.constraint_data_merge_model_check_notif_freq
 msgid "The notification frequency should be greater than 0"
@@ -961,7 +966,7 @@ msgstr "参照されたレコードは存在しません。"
 #. odoo-javascript
 #: code:addons/data_cleaning/static/src/views/data_merge_list_view.js:0
 msgid "The selected records have been merged"
-msgstr "選択されたレコードがマージされました。"
+msgstr "選択されたレコードが統合されました。"
 
 #. module: data_cleaning
 #. odoo-python
@@ -1052,7 +1057,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/data_cleaning/models/data_merge_record.py:0
 msgid "You must select at least two %s in order to merge them."
-msgstr "マージするには少なくとも2つの%sを選択する必要があります。"
+msgstr "統合するには少なくとも2つの%sを選択する必要があります。"
 
 #. module: data_cleaning
 #: model_terms:ir.ui.view,arch_db:data_cleaning.data_merge_duplicate
@@ -1068,12 +1073,12 @@ msgstr "クリック"
 #. module: data_cleaning
 #: model_terms:ir.ui.view,arch_db:data_cleaning.data_merge_merged
 msgid "merged into"
-msgstr "以下にマージ済"
+msgstr "以下に統合済"
 
 #. module: data_cleaning
 #: model_terms:ir.ui.view,arch_db:data_cleaning.data_merge_main
 msgid "merged into this one"
-msgstr "これにマージ済:"
+msgstr "これに統合済:"
 
 #. module: data_cleaning
 #: model_terms:ir.ui.view,arch_db:data_cleaning.notification

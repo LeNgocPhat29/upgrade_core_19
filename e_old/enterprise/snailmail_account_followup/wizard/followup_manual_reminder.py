@@ -8,7 +8,7 @@ class Account_FollowupManual_Reminder(models.TransientModel):
     _inherit = 'account_followup.manual_reminder'
 
     snailmail = fields.Boolean()
-    snailmail_cost = fields.Float(string='Stamps', default=1, readonly=True, compute='_compute_snailmail_cost')
+    snailmail_cost = fields.Float(string='Stamps', readonly=True, compute='_compute_snailmail_cost')
 
     @api.depends('snailmail')
     def _compute_show_send_button(self):
@@ -21,12 +21,13 @@ class Account_FollowupManual_Reminder(models.TransientModel):
         defaults['print'] = followup_line.send_letter
         return defaults
 
-    @api.depends('partner_id')
+    @api.depends('partner_id', 'snailmail')
     def _compute_snailmail_cost(self):
         for record in self:
-            # We send the letter to the main address of the company (self) and the followup contacts
-            followup_contacts = record.partner_id._get_all_followup_contacts()
-            record.snailmail_cost = len(followup_contacts) + 1
+            # One letter is sent to each followup contact, or to the partner itself,
+            # see account.followup.report._send_snailmail
+            followup_contacts = record.partner_id._get_all_followup_contacts() or record.partner_id
+            record.snailmail_cost = len(followup_contacts)
 
     def _get_wizard_options(self):
         # OVERRIDE account_followup/wizard/followup_manual_reminder.py

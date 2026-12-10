@@ -15,7 +15,8 @@ import {
 } from "@web/../tests/web_test_helpers";
 import { WebClient } from "@web/webclient/webclient";
 import { download } from "@web/core/network/download";
-
+import { animationFrame, queryAll } from "@odoo/hoot-dom";
+import { Deferred } from "@odoo/hoot-mock";
 // Due to dependency with mail module, we have to define their models for our tests.
 defineModels(mailModels);
 
@@ -68,7 +69,7 @@ const getOptionMockResponse = {
             "name": "A column",
             "column_group_key": "some_key",
             "expression_label": "a_column",
-            "sortable": false,
+            "sortable": true,
             "figure_type": "string",
             "blank_if_zero": false,
             "style": ""
@@ -91,6 +92,34 @@ const getReportInformationMockResponse = {
         {
             "id": "~account.report~14|~res.partner~1",
             "name": "A partner",
+            "columns": [
+                {
+                    "auditable": false,
+                    "blank_if_zero": false,
+                    "column_group_key": "some_key",
+                    "currency": null,
+                    "currency_symbol": "",
+                    "digits": 1,
+                    "expression_label": "a_column",
+                    "figure_type": "string",
+                    "green_on_positive": false,
+                    "has_sublines": false,
+                    "is_zero": false,
+                    "name": "",
+                    "no_format": null,
+                    "report_line_id": null,
+                    "sortable": false
+                },
+            ],
+            "level": 1,
+            "trust": "normal",
+            "unfoldable": true,
+            "unfolded": false,
+            "expand_function": "some_expand_function"
+        },
+        {
+            "id": "~account.report~14|~res.partner~2",
+            "name": "B partner",
             "columns": [
                 {
                     "auditable": false,
@@ -191,6 +220,9 @@ test("Test unfold loaded line", async() => {
             if (method === "get_annotations") {
                 return [];
             }
+            if (method === "sort_lines") {
+                return [3, 0, 1, 2];
+            }
         }
     };
     onRpc(mockRpcReport);
@@ -202,15 +234,75 @@ test("Test unfold loaded line", async() => {
         params: {},
     })
 
-    await click(".btn_foldable");
+    await click(".btn_foldable:first");
     await contains(".unfolded", { count: 1 });
-    await click(".btn_foldable");
+    await click(".btn_foldable:first");
     await contains(".unfolded", { count: 0 });
-    await click(".btn_foldable");
+    await click(".btn_foldable:first");
     await contains(".unfolded", { count: 1 });
+    await click(".btn_foldable:first");
+    await contains(".unfolded", { count: 0 });
 
     // Only one call to get_expanded_lines, as we unfolded/folded/unfolded the same line
     expect(mockRpcReport.getExpandedLineCallCount).toEqual(1);
+
+    await click(".btn_sortable");
+    await animationFrame();
+    const lines = queryAll(".line_name");
+    expect(lines[0].textContent).toBe("B partner");
+    expect(lines[1].textContent).toBe("A partner");
+    await contains("div.name:contains('first move line')", {count: 0});
+    await contains("div.name:contains('second move line')", {count: 0});
+});
+
+test("Unfold lines answered out of order", async () => {
+    // The lower line is still waiting for the server when the upper one, unfolded after it, gets its children
+    const lowerLineAnswer = new Deferred();
+    onRpc(async ({ args, method, model }) => {
+        if (model === "account.report") {
+            if (method === "get_options") {
+                return getOptionMockResponse;
+            }
+            if (method === "get_report_information") {
+                return getReportInformationMockResponse;
+            }
+            if (method === "get_expanded_lines") {
+                const lineId = args[2];
+                const partnerName = lineId.endsWith("~1") ? "A" : "B";
+                if (partnerName === "B") {
+                    await lowerLineAnswer;
+                }
+                return [{
+                    ...getExpandedLinesMockResponse[0],
+                    id: `${lineId}|0~account.move.line~1`,
+                    parent_id: lineId,
+                    name: `${partnerName} move line`,
+                }];
+            }
+            if (method === "get_annotations") {
+                return [];
+            }
+        }
+    });
+
+    await mountWithCleanup(WebClient);
+    await getService("action").doAction({
+        type: "ir.actions.client",
+        tag: "account_report",
+        params: {},
+    });
+
+    await click(".btn_foldable:eq(1)");
+    await click(".btn_foldable:first");
+    await contains(".unfolded", { count: 1 });
+    lowerLineAnswer.resolve();
+    await contains(".line_name:contains('B move line')");
+    expect(queryAll(".line_name").map((line) => line.textContent)).toEqual([
+        "A partner",
+        "A move line",
+        "B partner",
+        "B move line",
+    ]);
 });
 
 test("can execute account report download actions", async function () {

@@ -155,7 +155,9 @@ class CustomerPortal(payment_portal.PaymentPortal):
         enable_token_management = request.env.user.partner_id in (order_sudo.partner_id.child_ids | order_sudo.partner_id)
         closable = order_sudo.user_closable and order_sudo.subscription_state in ['3_progress', '4_paused']
         display_close = closable and (not order_sudo.end_date or order_sudo.end_date > order_sudo.next_invoice_date)
-        periods = {'week': 'weeks', 'month': 'months', 'year': 'years'}
+        # day periods are not supported in standard but may be used by the community.
+        # Invoicing more than once a day will never be supported because of the invoicing cron periodicity.
+        periods = {'day': 'days', 'week': 'weeks', 'month': 'months', 'year': 'years'}
         # Calculate the duration when the customer can reopen his subscription
         missing_periods = 1
         if order_sudo.next_invoice_date:
@@ -211,8 +213,8 @@ class CustomerPortal(payment_portal.PaymentPortal):
         }
 
         history_session_key = request.session.get('current_history', 'my_subscriptions_history')
-        portal_page_values = self._get_page_view_values(
-            order_sudo, access_token, portal_page_values, history_session_key, False)
+        portal_page_values = self._sale_order_get_page_view_values(
+            order_sudo, access_token, portal_page_values, history_session_key, **kw)
 
         payment_form_values = {
             'default_token_id': order_sudo.payment_token_id.id,
@@ -403,17 +405,7 @@ class PaymentPortal(payment_portal.PaymentPortal):
             extra_payment_form_values.update({
                 'sale_order_id': sale_order_id,  # Allow Stripe to check if tokenization is required.
             })
-            try:  # Check document access against what could be a portal access token.
-                order_sudo = self._document_check_access('sale.order', sale_order_id, access_token)
-            except AccessError:  # It is a payment access token computed on the payment context.
-                if not payment_utils.check_access_token(
-                    access_token,
-                    kwargs.get('partner_id'),
-                    kwargs.get('amount'),
-                    kwargs.get('currency_id'),
-                ):
-                    raise
-                order_sudo = request.env['sale.order'].sudo().browse(sale_order_id)
+            order_sudo = self._document_check_access('sale.order', sale_order_id, access_token)
             if order_sudo.subscription_state == '5_renewed':
                 extra_payment_form_values['amount'] = 0
             if manage_subscription:
@@ -429,18 +421,7 @@ class PaymentPortal(payment_portal.PaymentPortal):
         if subscription_invoice_id:
             invoice_id = self._cast_as_int(subscription_invoice_id)
             access_token = kwargs.get('invoice_access_token')
-            try:
-                invoice_sudo = self._document_check_access('account.move', invoice_id, access_token)
-            except AccessError:  # It is a payment access token computed on the payment context.
-                if not payment_utils.check_access_token(
-                    access_token,
-                    kwargs.get('partner_id'),
-                    kwargs.get('amount'),
-                    kwargs.get('currency_id'),
-                ):
-                    raise
-            invoice_sudo = request.env['account.move'].sudo().browse(invoice_id)
-
+            invoice_sudo = self._document_check_access('account.move', invoice_id, access_token)
             if invoice_sudo.invoice_line_ids.subscription_id:
                 # Reroute the next steps of the payment flow to the portal view of the invoice.
                 # Add `is_subscription` variable in invoice information for differentiating subscriptions from regular SOs.

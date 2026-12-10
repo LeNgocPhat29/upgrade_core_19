@@ -3,6 +3,7 @@ import { useService } from "@web/core/utils/hooks";
 
 import { AccountReportCarryoverPopover } from "@account_reports/components/account_report/line_cell/popover/carryover_popover";
 import { AccountReportEditPopover } from "@account_reports/components/account_report/line_cell/popover/edit_popover";
+import { DeferralWarningPopover } from "@account_reports/components/account_report/line_cell/popover/deferral_warning_popover";
 
 import { Component, markup, useState } from "@odoo/owl";
 
@@ -14,6 +15,7 @@ export class AccountReportLineCell extends Component {
             optional: true,
         },
         cell: Object,
+        cellIndex: Number,
     };
 
     setup() {
@@ -64,6 +66,10 @@ export class AccountReportLineCell extends Component {
                         classes += " text-danger";
                         break;
                 }
+        }
+
+        if (this.props.cellIndex % 2) {
+            classes += " line_cell_odd";
         }
 
         if (this.props.cell.class)
@@ -172,5 +178,38 @@ export class AccountReportLineCell extends Component {
         }
 
         return classes;
+    }
+
+    //------------------------------------------------------------------------------------------------------------------
+    // Deferral Warning popover
+    //------------------------------------------------------------------------------------------------------------------
+    showDeferralWarningPopover(ev) {
+        const close = () => {
+            this.popoverCloseFn();
+            this.popoverCloseFn = null;
+        };
+
+        if (this.popoverCloseFn)
+            close();
+
+        const actionFn = () => {
+            close();
+            this.controller.reportAction(ev, 'open_deferred_lines_without_deferral_entry', {
+                account_ids: this.props.cell.deferral_warning_popup_data.deferred_accounts_with_warning,
+                column_group_key: this.props.cell.column_group_key,
+            });
+        };
+
+        this.popoverCloseFn = this.popover.add(
+            ev.currentTarget,
+            DeferralWarningPopover,
+            {
+                warning_action: actionFn,
+            },
+            {
+                closeOnClickAway: true,
+                position: localization.direction === "rtl" ? "left" : "right",
+            },
+        );
     }
 }

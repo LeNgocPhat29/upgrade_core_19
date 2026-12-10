@@ -2,8 +2,9 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from datetime import date
+from unittest.mock import patch
 
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import ValidationError
 from odoo.tests.common import TransactionCase, new_test_user
 from odoo.addons.mail.tests.common import MockEmail
 
@@ -122,6 +123,22 @@ class TestHrAppraisalRequest(TransactionCase, MockEmail):
         # Check the appraisal request rights
         self.assertFalse(self.employee.can_request_appraisal)
 
+    def test_request_appraisal_url(self):
+        """The request should link to the correct appraisal."""
+        for user in (self.manager_user, self.employee_user):
+            with self.subTest(user=user.name):
+                appraisal = self.env['hr.appraisal'].create({'employee_id': self.employee.id, 'manager_ids': self.employee.parent_id})
+                request = self.request_appraisal_from(appraisal, user=user)
+                with self.mock_mail_gateway():
+                    request.action_invite()
+                self.assertMailMailWRecord(
+                    appraisal,
+                    [self.employee_user.partner_id if user == self.manager_user else self.manager_user.partner_id],
+                    'sent',
+                    author=self.manager_user.partner_id if user == self.manager_user else self.employee_user.partner_id,
+                    email_values={'body_content': f'{appraisal.get_base_url()}/mail/view?model=hr.appraisal&amp;res_id={appraisal.id}'},
+                )
+
     def test_user_body(self):
         """ user body should be sent """
         appraisal = self.env['hr.appraisal'].create({'employee_id': self.employee.id, 'manager_ids': self.employee.parent_id})
@@ -138,23 +155,16 @@ class TestHrAppraisalRequest(TransactionCase, MockEmail):
     def test_user_mail_render_security(self):
         appraisal = self.env['hr.appraisal'].create({'employee_id': self.employee.id, 'manager_ids': self.employee.parent_id})
         request_as_employee = self.request_appraisal_from(appraisal, user=self.employee_user)
-        request_as_template_editor = request_as_employee.with_env(self.env)
 
         # The employee can change the body of its appraisal
         request_as_employee.body = 'Hello'
-        # As long as it doesn't contain sensitive placeholders
-        with self.assertRaisesRegex(AccessError, 'Only members of Mail Template Editor'):
-            request_as_employee.body = '<t t-out="object.sudo().name"/>'
         # The employee cannot change the template to an arbitrary template
         with self.assertRaisesRegex(ValidationError, 'Appraisal for Michaël Hawkins should be using'):
             with self.env.cr.savepoint():
                 request_as_employee.template_id = self.env['mail.template'].search([], limit=1)
 
-        # A mail template editor can put sensitive placeholders
-        request_as_template_editor.body = '<t t-out="object.sudo().employee_id.name"/>'
-
-        # The employee must be able to render the body even if the body contain sensible placeholders
-        # put by the template or a template editor
+        # Links written by the employee are sent as they are, never evaluated.
+        request_as_employee.user_body = '<p><a href="https://www.odoo.com">Odoo</a><a href="object.name">Name</a></p>'
         with self.mock_mail_gateway():
             request_as_employee.action_invite()
 
@@ -163,5 +173,24 @@ class TestHrAppraisalRequest(TransactionCase, MockEmail):
             [appraisal.manager_ids.user_partner_id],
             'sent',
             author=appraisal.employee_id.user_partner_id,
-            email_values={'body_content': f"<p>{self.employee.name}</p>"},
+            email_values={'body_content': '<a href="https://www.odoo.com">Odoo</a><a href="object.name">Name</a>'},
+        )
+        self.assertIn(
+            f'href="{appraisal.get_base_url()}/mail/view?model=hr.appraisal&amp;res_id={appraisal.id}"',
+            self._mails[0]['body'],
+        )
+
+    def test_request_sent_without_new_rendering(self):
+        appraisal = self.env['hr.appraisal'].create({'employee_id': self.employee.id, 'manager_ids': self.employee.parent_id})
+        request = self.request_appraisal_from(appraisal, user=self.employee_user)
+
+        # Sending posts the message built when the wizard opened, without rendering it again.
+        with patch.object(self.registry['request.appraisal'], '_render_field', side_effect=AssertionError('The request was rendered again.')), self.mock_mail_gateway():
+            request.action_invite()
+
+        self.assertMailMailWRecord(
+            appraisal,
+            [appraisal.manager_ids.user_partner_id],
+            'sent',
+            author=appraisal.employee_id.user_partner_id,
         )

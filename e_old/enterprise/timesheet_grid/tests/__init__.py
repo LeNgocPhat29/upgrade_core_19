@@ -10,3 +10,5 @@ from . import test_project_templates
 from . import test_record_time
 from . import test_timesheet_timer
 from . import test_project_task_allocated_hours
+from . import test_overtime
+from . import test_multi_calendar

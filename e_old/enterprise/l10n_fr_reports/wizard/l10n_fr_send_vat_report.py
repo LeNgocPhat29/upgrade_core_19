@@ -1,7 +1,8 @@
 import base64
+import re
 
 from odoo import api, Command, fields, models, _
-from odoo.tools import cleanup_xml_node, float_repr, float_compare, format_date
+from odoo.tools import cleanup_xml_node, float_repr, float_compare, format_date, str2bool
 from odoo.exceptions import ValidationError, UserError, RedirectWarning
 from odoo.addons.l10n_fr_reports.models.account_report_async_document import ENDPOINT
 
@@ -123,6 +124,8 @@ LINES_CODE_NOT_FILLED_IF_0 = {
     'box_I6_base', 'box_22A', 'box_P1_base', 'box_P1_taxe', 'box_P2_base', 'box_P2_taxe',
 }
 
+BIC_REGEX = re.compile(r'[A-Z0-9]{8}|[A-Z0-9]{11}')
+
 
 class L10n_Fr_ReportsSendVatReportBankAccountLine(models.TransientModel):
     _name = 'l10n_fr_reports.send.vat.report.bank.account.line'
@@ -134,7 +137,7 @@ class L10n_Fr_ReportsSendVatReportBankAccountLine(models.TransientModel):
     )
     bank_partner_id = fields.Many2one(
         comodel_name='res.partner.bank',
-        domain="[('partner_id', '=', company_partner_id), ('partner_id.country_code', '=', 'FR')]",
+        domain="[('partner_id', '=', company_partner_id)]",
     )
     bank_id = fields.Many2one(
         comodel_name='res.bank',
@@ -165,10 +168,29 @@ class L10n_Fr_ReportsSendVatReportBankAccountLine(models.TransientModel):
     )
     reimbursement_date = fields.Date(string="Date", default=fields.Date.today())
 
-    @api.depends('account_number', 'bank_bic')
+    @api.depends('account_number', 'bank_bic', 'bank_partner_id')
     def _compute_is_wrongly_configured(self):
         for line in self:
-            line.is_wrongly_configured = line.bank_partner_id and (not line.bank_bic or not line.account_number)
+            line.is_wrongly_configured = line.bank_partner_id and not line._check_bank_account_line()
+
+    def _check_bank_account_line(self):
+        self.ensure_one()
+
+        iban = (self.account_number or '').replace(' ', '')
+        bic = (self.bank_bic or '').replace(' ', '')
+        return self._validate_iban(iban) and BIC_REGEX.fullmatch(bic)
+
+    @api.model
+    def _validate_iban(self, iban):
+        # Move the four initial characters to the end of the string
+        temp_iban = iban[4:] + iban[:4]
+
+        # Replace each letter with two digit (A = 10, b = 11, ...)
+        replaced_iban = ""
+        for i in temp_iban:
+            replaced_iban += i if i.isnumeric() else str(ord(i.upper()) - 55)
+        # Take the whole and apply modulo 97, it should be 1
+        return int(replaced_iban) % 97 == 1
 
 
 class L10n_Fr_ReportsSendVatReport(models.TransientModel):
@@ -202,6 +224,7 @@ class L10n_Fr_ReportsSendVatReport(models.TransientModel):
     show_express_mention = fields.Boolean()
     express_mention_reason = fields.Text()
     report_async_document_ids = fields.Many2many(comodel_name='account.report.async.document', relation='report_document_fr_send_vat_report_rel')
+    is_accounting_firm_foreign = fields.Boolean(compute='_compute_is_accounting_firm_foreign')
 
     @api.depends('report_id', 'date_from', 'date_to')
     def _compute_vat_amount(self):
@@ -245,12 +268,22 @@ class L10n_Fr_ReportsSendVatReport(models.TransientModel):
         for wizard in self:
             wizard.bank_account_line_count = len(wizard.bank_account_line_ids.filtered('bank_partner_id'))
 
+    def _compute_is_accounting_firm_foreign(self):
+        for wizard in self:
+            wizard.is_accounting_firm_foreign = False
+            if not wizard.date_from or not wizard.date_to or not wizard.report_id:
+                continue
+            options = wizard.report_id.get_options({'date': {'date_from': wizard.date_from, 'date_to': wizard.date_to}})
+            sender_company = wizard.report_id._get_sender_company_for_export(options)
+            representative = sender_company.account_representative_id
+            wizard.is_accounting_firm_foreign = representative and wizard._get_writer(sender_company) != representative
+
     def _get_address_dict(self, company):
         return {
-            'street': company.street,
-            'complement': company.street2,
-            'postal_code': company.zip,
-            'city': company.city,
+            'street': company.street[:30],
+            'complement': f"{company.street[30:]} {company.street2 or ''}".strip()[:35],
+            'postal_code': company.zip[:17],
+            'city': company.city[:35],
             'country_code': company.country_id.code,
         }
 
@@ -261,6 +294,13 @@ class L10n_Fr_ReportsSendVatReport(models.TransientModel):
                 error_list.append(_("%(field)s is required on %(model)s", field=model._fields[field].string, model=model.display_name))
         if error_list:
             raise ValidationError(", ".join(error_list))
+
+    @api.model
+    def _get_writer(self, sender_company):
+        representative = sender_company.account_representative_id
+        if representative and (representative.l10n_fr_is_french or not representative.country_id):
+            return representative
+        return sender_company
 
     def _check_siret(self, company):
         if not siret.is_valid(company.company_registry):
@@ -283,7 +323,7 @@ class L10n_Fr_ReportsSendVatReport(models.TransientModel):
         # Check constraints
         sender_company = self.report_id._get_sender_company_for_export(options)
         # Assume Emitor = Writer -> omit the emitor
-        writer = sender_company.account_representative_id or sender_company
+        writer = self._get_writer(sender_company)
         self._check_constraints(writer, ['company_registry', 'street', 'zip', 'city', 'country_id'])
         self._check_siret(writer)
         # Debtor
@@ -296,6 +336,10 @@ class L10n_Fr_ReportsSendVatReport(models.TransientModel):
 
     def _get_formatted_edi_values(self, lines):
         edi_values = []
+
+        self.express_mention_reason = (self.express_mention_reason or "").strip()
+        if self.express_mention_reason:
+            edi_values.extend(self._get_express_mention())
 
         report_lines_code_per_id = {line['id']: line['code'] for line in self.report_id.line_ids.read(['id', 'code'])}
         for line in lines:
@@ -350,7 +394,7 @@ class L10n_Fr_ReportsSendVatReport(models.TransientModel):
         return [
             {
                 'id': 'BA',
-                'value': self.express_mention_reason,
+                'ftx_1': self.express_mention_reason[:512],
             },
             {
                 'id': 'BC',
@@ -361,17 +405,20 @@ class L10n_Fr_ReportsSendVatReport(models.TransientModel):
     def _get_common_edi_vals(self, options):
         sender_company = self.report_id._get_sender_company_for_export(options)
         # Assume Emitor = Writer -> omit the emitor
-        writer = sender_company.account_representative_id or sender_company
+        writer = self._get_writer(sender_company)
         debtor = sender_company
+        writer_siret = writer.company_registry.replace(" ", "")
+        debtor_siret = debtor.company_registry.replace(" ", "")
         writer_vals = {
-            'siret': writer.company_registry,
+            'siret': writer_siret,
             'designation': "CEC_EDI_TVA",
-            'designation_cont_1': writer.name,  # "raison sociale"
+            'designation_cont_1': writer.name[:35],  # "raison sociale"
+            'designation_cont_2': writer.name[35:70],  # "raison sociale"
             'address': self._get_address_dict(writer),
         }
         debtor_vals = {
-            'identifier': debtor.company_registry and debtor.company_registry[:9],  # siren
-            'designation': debtor.name,  # "raison sociale"
+            'identifier': debtor_siret and debtor_siret[:9],  # siren
+            'designation': debtor.name[:35],  # "raison sociale"
             'address': self._get_address_dict(debtor),
             'rof': "TVA1",  # "référence obligation fiscale"
         }
@@ -392,8 +439,8 @@ class L10n_Fr_ReportsSendVatReport(models.TransientModel):
         identif_vals = [
             {
                 'id': 'AA',
-                'identifier': debtor.company_registry and debtor.company_registry[:9],
-                'designation': debtor.display_name,
+                'identifier': debtor_siret and debtor_siret[:9],
+                'designation': debtor.display_name[:35],
                 'address': self._get_address_dict(debtor),
             },
             {'id': 'KD', 'value': 'TVA1'},  # ROF
@@ -409,10 +456,12 @@ class L10n_Fr_ReportsSendVatReport(models.TransientModel):
 
         writer_vals, debtor_vals, edi_partner_vals, identif_vals = self._get_common_edi_vals(options)
 
-        identif_vals.extend(self._get_formatted_payment_values())
-        if self.express_mention_reason:
-            identif_vals.extend(self._get_express_mention())
-        is_neutralized = self.env['ir.config_parameter'].sudo().get_param('database.is_neutralized')
+        if self.is_vat_due:
+            identif_vals.extend(self._get_formatted_payment_values())
+        is_neutralized = str2bool(
+            self.env['ir.config_parameter'].sudo().get_param('database.is_neutralized'),
+            default=False,
+        )
 
         return {
             'date_from': self.date_from.strftime("%Y%m%d"),
@@ -428,12 +477,12 @@ class L10n_Fr_ReportsSendVatReport(models.TransientModel):
                 'recipients': [{'designation': self.recipient}],
                 # T-IDENTIF form
                 'identif': {
-                    'millesime': "25",
+                    'millesime': "26",
                     'zones': identif_vals,
                 },
                 # 3310CA3
                 'form': {
-                    'millesime': "25",
+                    'millesime': "26",
                     'name': "3310CA3",
                     'zones': edi_values,
                 }
@@ -468,7 +517,7 @@ class L10n_Fr_ReportsSendVatReport(models.TransientModel):
             [('tax_receivable_account_id', '!=', False)]
         ).tax_receivable_account_id
         tax_carried_forward_line_ids = tax_closing_entry.line_ids.filtered(
-            lambda line: line.account_id in tax_receivable_account_ids
+            lambda line: line.account_id in tax_receivable_account_ids and line.name != _('Balance tax current account (receivable)')
         )
 
         lines = []
@@ -537,6 +586,9 @@ class L10n_Fr_ReportsSendVatReport(models.TransientModel):
 
         xml_content = etree.tostring(cleanup_xml_node(xml_content), encoding='ISO-8859-15', standalone='yes')
 
+        if self._check_duplicate_vat_declaration(self.date_from, self.date_to, self.recipient, xml_content):
+            raise UserError(self.env._("For the period %(date_from)s to %(date_to)s, a duplicate declaration exist.", date_from=self.date_from, date_to=self.date_to))
+
         if not self.is_vat_due and self.computed_vat_amount:
             if external_value_26 := self.env.ref('l10n_fr_account.tax_report_26_external_tag',
                                                  raise_if_not_found=False):
@@ -594,7 +646,10 @@ class L10n_Fr_ReportsSendVatReport(models.TransientModel):
         writer_vals, debtor_vals, edi_partner_vals, identif_vals = self._get_common_edi_vals(options)
         sender_company = self.report_id._get_sender_company_for_export(options)
 
-        is_neutralized = self.env['ir.config_parameter'].sudo().get_param('database.is_neutralized')
+        is_neutralized = str2bool(
+            self.env['ir.config_parameter'].sudo().get_param('database.is_neutralized'),
+            default=False,
+        )
 
         if sender_company.country_code == 'FR':
             company_location_code = 'DD'
@@ -609,6 +664,8 @@ class L10n_Fr_ReportsSendVatReport(models.TransientModel):
                 'id': 'AA',
                 'iban': bank_account_line.account_number.replace(' ', ''),
                 'bic': bank_account_line.bank_bic.replace(' ', ''),
+                'holder_name': bank_account_line.bank_partner_id.acc_holder_name[:35],
+                'holder_name_2': bank_account_line.bank_partner_id.acc_holder_name[35:70],
             }, {
                 'id': 'FK',
                 'value': 'X',
@@ -621,6 +678,10 @@ class L10n_Fr_ReportsSendVatReport(models.TransientModel):
             }, {
                 'id': company_location_code,
                 'value': 'X',
+            }, {
+                'id': 'DG',
+                'designation': bank_account_line.bank_partner_id.acc_holder_name[:35],
+                'address': self._get_address_dict(bank_account_line.bank_partner_id.partner_id),
             }]
             # Add reimbursement type and date
             if reimbursement_type_data and reimbursement_type_data['code']:
@@ -631,7 +692,7 @@ class L10n_Fr_ReportsSendVatReport(models.TransientModel):
                     'value': bank_account_line.reimbursement_date.strftime("%Y%m%d"),
                 })
             if self.is_reimbursement_comment and self.reimbursement_comment:
-                zones.append({'id': 'FJ', 'value': self.reimbursement_comment})
+                zones.append({'id': 'FJ', 'ftx_1': self.reimbursement_comment[:512]})
 
             declarations = {
                 'type': 'RBT',
@@ -642,12 +703,12 @@ class L10n_Fr_ReportsSendVatReport(models.TransientModel):
                 'recipients': [{'designation': self.recipient}],
                 # T-IDENTIF form
                 'identif': {
-                    'millesime': "25",
+                    'millesime': "26",
                     'zones': identif_vals,
                 },
                 # 3519
                 'form': {
-                    'millesime': "25",
+                    'millesime': "26",
                     'name': "3519",
                     'zones': zones,
                 }
@@ -704,3 +765,17 @@ class L10n_Fr_ReportsSendVatReport(models.TransientModel):
         })
 
         self.report_async_document_ids = [Command.link(document.id)]
+
+    def _check_duplicate_vat_declaration(self, date_from, date_to, recipient, xml_content):
+        same_period_declarations = self.env['account.report.async.export'].search([
+            ('date_from', '=', date_from),
+            ('date_to', '=', date_to),
+            ('recipient', '=', recipient),
+        ])
+        decoded_xml_content = xml_content.decode('iso8859_15').strip()
+        for document in same_period_declarations.document_ids:
+            decoded_attachment_content = base64.b64decode(document.attachment).decode().strip()
+            if decoded_attachment_content == decoded_xml_content:
+                return True
+
+        return False

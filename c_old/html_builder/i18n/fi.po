@@ -2,15 +2,16 @@
 # This file contains the translation of the following modules:
 # * html_builder
 #
-# "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
-# Weblate <noreply-mt-weblate@weblate.org>, 2025.
-# Saara Hakanen <sahak@odoo.com>, 2025.
+# "Tiffany Chang (tic)" <tic@odoo.com>, 2025, 2026.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025, 2026.
+# Saara Hakanen <sahak@odoo.com>, 2025, 2026.
+# Jarmo Kortetjärvi <jarmo.kortetjarvi@futural.fi>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-01-22 18:35+0000\n"
-"PO-Revision-Date: 2025-11-27 09:02+0000\n"
+"POT-Creation-Date: 2026-10-24 17:37+0000\n"
+"PO-Revision-Date: 2026-11-25 13:51+0000\n"
 "Last-Translator: Saara Hakanen <sahak@odoo.com>\n"
 "Language-Team: Finnish <https://translate.odoo.com/projects/odoo-19/"
 "html_builder/fi/>\n"
@@ -19,7 +20,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.14.3\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: html_builder
 #. odoo-javascript
@@ -54,15 +55,23 @@ msgstr ""
 #: code:addons/html_builder/static/src/plugins/image/image_tool_option.xml:0
 msgid "'Title tag' is shown as a tooltip when you hover the picture."
 msgstr ""
-"'Otsikkotunniste' näytetään vihjetekstinä viedessäsi hiiren kuvan ylle."
+"'Otsikkotunniste' näytetään työkaluvihjeenä viedessäsi valitsimen kuvan ylle."
+
+#. module: html_builder
+#. odoo-javascript
+#: code:addons/html_builder/static/src/plugins/shape/shape_selector.xml:0
+msgid "A"
+msgstr "A"
 
 #. module: html_builder
 #. odoo-javascript
 #: code:addons/html_builder/static/src/core/operation_plugin.js:0
 msgid ""
-"A technical issue occured in the builder, you should save or discard your "
+"A technical issue occurred in the builder, you should save or discard your "
 "changes."
 msgstr ""
+"Rakennustyökalussa ilmeni tekninen ongelma. Tallenna tai hylkää tekemäsi "
+"muutokset."
 
 #. module: html_builder
 #. odoo-javascript
@@ -73,7 +82,7 @@ msgstr "Lisää"
 
 #. module: html_builder
 #. odoo-javascript
-#: code:addons/html_builder/static/src/plugins/add_product_option.xml:0
+#: code:addons/html_builder/static/src/plugins/add_product_option.js:0
 msgid "Add Product"
 msgstr "Lisää tuote"
 
@@ -243,10 +252,8 @@ msgstr "Alt-tunniste"
 #. module: html_builder
 #. odoo-javascript
 #: code:addons/html_builder/static/src/core/anchor/anchor_plugin.js:0
-msgid ""
-"Anchor copied to clipboard%(br)s%(open_span)sLink: %(anchor_link)s%"
-"(close_span)s"
-msgstr ""
+msgid "Anchor copied to clipboard"
+msgstr "Ankkuri kopioitu leikepöydälle"
 
 #. module: html_builder
 #. odoo-javascript
@@ -541,13 +548,13 @@ msgstr "Lohko & sateinen"
 #. odoo-javascript
 #: code:addons/html_builder/static/src/snippets/add_snippet_dialog.xml:0
 msgid "Block Categories"
-msgstr ""
+msgstr "Estä kategoriat"
 
 #. module: html_builder
 #. odoo-javascript
 #: code:addons/html_builder/static/src/builder.xml:0
 msgid "Blocks"
-msgstr "Estot"
+msgstr "Lohkot"
 
 #. module: html_builder
 #. odoo-javascript
@@ -1164,6 +1171,12 @@ msgstr "Katkoviiva"
 
 #. module: html_builder
 #. odoo-javascript
+#: code:addons/html_builder/static/src/plugins/date_time_field_option.xml:0
+msgid "Date"
+msgstr "Päivämäärä"
+
+#. module: html_builder
+#. odoo-javascript
 #: code:addons/html_builder/static/src/plugins/image/image_shapes_definition.js:0
 msgid "Decorative"
 msgstr "Koristeellinen"
@@ -1178,7 +1191,7 @@ msgstr "Oletus"
 #. odoo-javascript
 #: code:addons/html_builder/static/src/snippets/snippet_viewer.js:0
 msgid "Delete %(snippetName)s"
-msgstr ""
+msgstr "Poista %(snippetName)s"
 
 #. module: html_builder
 #. odoo-javascript
@@ -1274,7 +1287,7 @@ msgstr "Pisteviiva"
 #. odoo-javascript
 #: code:addons/html_builder/static/src/plugins/border_configurator_option.xml:0
 msgid "Double"
-msgstr "Tuplaviiva"
+msgstr "Kaksinkertainen"
 
 #. module: html_builder
 #. odoo-javascript
@@ -1676,6 +1689,16 @@ msgstr "Näkymättömät elementit"
 
 #. module: html_builder
 #. odoo-javascript
+#: code:addons/html_builder/static/src/core/version_error_plugin.js:0
+msgid ""
+"It might have caused problem during the editing. Please drag the new version "
+"from the snippet panel to update it."
+msgstr ""
+"Tämä on saattanut aiheuttaa ongelmia muokkauksen aikana. Raahaa uusi versio "
+"katkelmapaneelista päivittääksesi sen."
+
+#. module: html_builder
+#. odoo-javascript
 #: code:addons/html_builder/static/src/core/building_blocks/builder_list.js:0
 msgid "Item"
 msgstr "Kohde"
@@ -1695,6 +1718,7 @@ msgstr "Labyrintti"
 #. module: html_builder
 #. odoo-javascript
 #: code:addons/html_builder/static/src/plugins/rating_option.xml:0
+#: code:addons/html_builder/static/src/plugins/size_option.xml:0
 msgid "Large"
 msgstr "Suuri"
 
@@ -1797,6 +1821,7 @@ msgstr "Media"
 #. module: html_builder
 #. odoo-javascript
 #: code:addons/html_builder/static/src/plugins/rating_option.xml:0
+#: code:addons/html_builder/static/src/plugins/size_option.xml:0
 msgid "Medium"
 msgstr "Keskisuuri"
 
@@ -2209,7 +2234,7 @@ msgstr "Poista"
 #. odoo-javascript
 #: code:addons/html_builder/static/src/plugins/background_option/background_image.xml:0
 msgid "Remove image"
-msgstr ""
+msgstr "Poista kuva"
 
 #. module: html_builder
 #. odoo-javascript
@@ -2221,7 +2246,7 @@ msgstr "Poista tämä lohko"
 #. odoo-javascript
 #: code:addons/html_builder/static/src/snippets/snippet_viewer.js:0
 msgid "Rename %(snippetName)s"
-msgstr ""
+msgstr "Nimeä uudelleen %(snippetName)s"
 
 #. module: html_builder
 #. odoo-javascript
@@ -2259,19 +2284,19 @@ msgstr "Korvaa kuvake"
 #. odoo-javascript
 #: code:addons/html_builder/static/src/plugins/image/replace_media_option.js:0
 msgid "Replace Image"
-msgstr ""
+msgstr "Vaihda kuva"
 
 #. module: html_builder
 #. odoo-javascript
 #: code:addons/html_builder/static/src/plugins/image/replace_media_option.js:0
 msgid "Replace Media"
-msgstr ""
+msgstr "Vaihda media"
 
 #. module: html_builder
 #. odoo-javascript
 #: code:addons/html_builder/static/src/plugins/image/replace_media_option.js:0
 msgid "Replace Video"
-msgstr ""
+msgstr "Vaihda video"
 
 #. module: html_builder
 #. odoo-javascript
@@ -2285,6 +2310,12 @@ msgstr "Nollaa"
 #: code:addons/html_builder/static/src/plugins/image/image_tool_option.xml:0
 msgid "Reset crop"
 msgstr "Palauta rajaus"
+
+#. module: html_builder
+#. odoo-javascript
+#: code:addons/html_builder/static/src/plugins/image/image_shape_option.xml:0
+msgid "Reset shape transformation"
+msgstr "Nollaa muodon muunnos"
 
 #. module: html_builder
 #. odoo-javascript
@@ -2372,7 +2403,7 @@ msgstr "Tallenna ja asenna"
 #. odoo-javascript
 #: code:addons/html_builder/static/src/core/save_snippet_plugin.js:0
 msgid "Saved as %s. Find it in your snippets."
-msgstr ""
+msgstr "Tallennettu nimellä %s. Löydät sen snippeteistäsi."
 
 #. module: html_builder
 #. odoo-javascript
@@ -2491,6 +2522,7 @@ msgstr "Shuriken (R)"
 #: code:addons/html_builder/static/src/plugins/image/image_size.xml:0
 #: code:addons/html_builder/static/src/plugins/image/image_tool_option.xml:0
 #: code:addons/html_builder/static/src/plugins/rating_option.xml:0
+#: code:addons/html_builder/static/src/plugins/size_option.xml:0
 msgid "Size"
 msgstr "Koko"
 
@@ -2504,6 +2536,7 @@ msgstr "Vino"
 #. odoo-javascript
 #: code:addons/html_builder/static/src/plugins/font/font_plugin.js:0
 #: code:addons/html_builder/static/src/plugins/rating_option.xml:0
+#: code:addons/html_builder/static/src/plugins/size_option.xml:0
 msgid "Small"
 msgstr "Pieni"
 
@@ -2799,6 +2832,12 @@ msgstr ""
 
 #. module: html_builder
 #. odoo-javascript
+#: code:addons/html_builder/static/src/core/version_error_plugin.js:0
+msgid "This snippet is outdated"
+msgstr "Tämä katkelma on vanhentunut"
+
+#. module: html_builder
+#. odoo-javascript
 #: code:addons/html_builder/static/src/plugins/rating_option.xml:0
 msgid "Thumbs"
 msgstr "Peukalot"
@@ -2837,7 +2876,7 @@ msgstr "Vaihda nähdäksesi enemmän vaihtoehtoja"
 #. odoo-javascript
 #: code:addons/html_builder/static/src/plugins/image/image_tool_option.xml:0
 msgid "Tooltip"
-msgstr "Työkaluvinkki"
+msgstr "Työkaluvihje"
 
 #. module: html_builder
 #. odoo-javascript
@@ -3074,13 +3113,13 @@ msgstr "Laineet 14"
 #. odoo-javascript
 #: code:addons/html_builder/static/src/plugins/image/image_filter_option.js:0
 msgid "WebGL is not enabled on your browser."
-msgstr ""
+msgstr "WebGL ei ole käytössä selaimessasi."
 
 #. module: html_builder
 #. odoo-javascript
 #: code:addons/html_builder/static/src/plugins/image/image_format_option.xml:0
 msgid "WebP compression not supported on this browser"
-msgstr ""
+msgstr "WebP-pakkaus ei ole tuettu tässä selaimessa"
 
 #. module: html_builder
 #. odoo-javascript
@@ -3238,7 +3277,14 @@ msgstr "⌙ Aktiivinen"
 #. odoo-javascript
 #: code:addons/html_builder/static/src/plugins/rating_option.xml:0
 msgid "⌙ Inactive"
-msgstr "⌙ Passiivinen"
+msgstr "⌙ Epäaktiivinen"
+
+#~ msgid ""
+#~ "Anchor copied to clipboard%(br)s%(open_span)sLink: %(anchor_link)s%"
+#~ "(close_span)s"
+#~ msgstr ""
+#~ "Ankkuri kopioitu leikepöydälle%(br)s%(open_span)sLinkki: %(anchor_link)s%"
+#~ "(close_span)s"
 
 #~ msgid "Anchor copied to clipboard%(br)sLink: %(anchorLink)s"
 #~ msgstr "Ankkuri kopioitu leikepöydälle%(br)sLinkki: %(anchorLink)s"

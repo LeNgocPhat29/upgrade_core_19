@@ -7,6 +7,7 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Domain
 from odoo.http import request
+from odoo.tools import lazy
 
 
 class SaleOrder(models.Model):
@@ -176,7 +177,6 @@ class SaleOrder(models.Model):
             quantity <= 0
             and order_line.coupon_id
             and order_line.reward_id
-            and order_line.reward_id.reward_type == 'discount'
         ):
             # When a reward line is deleted we remove it from the auto claimable rewards
             order_line = order_line.with_context(website_sale_loyalty_delete=True)
@@ -209,15 +209,18 @@ class SaleOrder(models.Model):
         ICP = self.env['ir.config_parameter']
         validity = ICP.get_param('website_sale_coupon.abandonned_coupon_validity', 4)
         validity = fields.Datetime.to_string(fields.Datetime.now() - timedelta(days=int(validity)))
-        so_to_reset = self.env['sale.order'].search([
+        limit = 1000
+        domain = [
             ('state', '=', 'draft'),
             ('write_date', '<', validity),
             ('website_id', '!=', False),
             ('applied_coupon_ids', '!=', False),
-        ])
+        ]
+        so_to_reset = self.env['sale.order'].search(domain, limit=limit)
         so_to_reset.applied_coupon_ids = False
         for so in so_to_reset:
             so._update_programs_and_rewards()
+        return len(so_to_reset), len(so_to_reset) == limit
 
     def _get_claimable_and_showable_rewards(self):
         self.ensure_one()
@@ -228,27 +231,32 @@ class SaleOrder(models.Model):
             '|',
                 ('program_id.trigger', '=', 'with_code'),
                 '&', ('program_id.trigger', '=', 'auto'), ('program_id.applies_on', '=', 'future'),
+            '|', ('expiration_date', '=', False), ('expiration_date', '>=', fields.Date.today()),
+            # Future programs only count points already on the card
+            '|', ('program_id.applies_on', '!=', 'future'), ('points', '>', 0),
         ])
         total_is_zero = self.currency_id.is_zero(self.amount_total)
         global_discount_reward = self._get_applied_global_discount()
+        discountable = lazy(lambda: self._discountable_amount(global_discount_reward))
         for coupon in loyality_cards:
             points = self._get_real_points_for_coupon(coupon)
             for reward in coupon.program_id.reward_ids - self.order_line.reward_id:
+                if points < reward.required_points:
+                    continue
                 if (
                     reward.is_global_discount
                     and global_discount_reward
-                    and self._best_global_discount_already_applied(global_discount_reward, reward)
+                    and self._best_global_discount_already_applied(
+                        global_discount_reward, reward, discountable,
+                    )
                 ):
                     continue
                 if reward.reward_type == 'discount' and total_is_zero:
                     continue
-                if coupon.expiration_date and coupon.expiration_date < fields.Date.today():
-                    continue
-                if points >= reward.required_points:
-                    if coupon in res:
-                        res[coupon] |= reward
-                    else:
-                        res[coupon] = reward
+                if coupon in res:
+                    res[coupon] |= reward
+                else:
+                    res[coupon] = reward
         return res
 
     def _cart_find_product_line(self, *args, **kwargs):
@@ -263,3 +271,7 @@ class SaleOrder(models.Model):
         self._update_programs_and_rewards()
         self._auto_apply_rewards()
         super()._recompute_cart()
+
+    def _get_zero_priced_lines(self):
+        """Exclude reward lines from the prevented zero-priced rule."""
+        return super()._get_zero_priced_lines().filtered(lambda line: not line.is_reward_line)

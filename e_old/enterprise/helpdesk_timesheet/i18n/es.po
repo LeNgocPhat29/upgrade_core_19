@@ -7,13 +7,15 @@
 # Leonardo J. Caballero G. <leonardocaballero@gmail.com>, 2022
 # Óscar Fonseca <tecnico@extreme-micro.com>, 2022
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# "Noemi Pla Garcia (nopl)" <nopl@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0beta+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:46+0000\n"
-"PO-Revision-Date: 2025-09-15 11:59+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2025-12-30 18:45+0000\n"
+"PO-Revision-Date: 2026-12-04 23:25+0000\n"
+"Last-Translator: \"Noemi Pla Garcia (nopl)\" <nopl@odoo.com>\n"
 "Language-Team: Spanish <https://translate.odoo.com/projects/odoo-19/"
 "helpdesk_timesheet/es/>\n"
 "Language: es\n"
@@ -22,7 +24,7 @@ msgstr ""
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n != 0 && n % 1000000 == "
 "0) ? 1 : 2);\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: helpdesk_timesheet
 #: model:ir.model.fields,field_description:helpdesk_timesheet.field_project_project__ticket_count
@@ -34,6 +36,8 @@ msgstr "N.° de tickets"
 #: code:addons/helpdesk_timesheet/wizard/timesheet_merge_wizard.py:0
 msgid "All timesheets must be linked to the same helpdesk ticket."
 msgstr ""
+"Todos los partes de horas deben estar vinculados al mismo ticket del "
+"servicio de asistencia."
 
 #. module: helpdesk_timesheet
 #: model:ir.model.fields,field_description:helpdesk_timesheet.field_helpdesk_ticket__analytic_account_id
@@ -43,7 +47,7 @@ msgstr "Cuenta analítica"
 #. module: helpdesk_timesheet
 #: model:ir.model,name:helpdesk_timesheet.model_account_analytic_line
 msgid "Analytic Line"
-msgstr ""
+msgstr "Línea analítica"
 
 #. module: helpdesk_timesheet
 #. odoo-python
@@ -59,12 +63,12 @@ msgstr "Convertir tickets de servicio de asistencia en tareas"
 #. module: helpdesk_timesheet
 #: model:ir.model,name:helpdesk_timesheet.model_project_task_convert_wizard
 msgid "Convert Project Tasks to Tickets"
-msgstr "Convertir tareas de proyecto en tickets"
+msgstr "Convertir las tareas del proyecto en tickets"
 
 #. module: helpdesk_timesheet
 #: model:ir.model,website_form_label:helpdesk_timesheet.model_helpdesk_ticket
 msgid "Create a Ticket"
-msgstr ""
+msgstr "Crear un ticket"
 
 #. module: helpdesk_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_timesheet.helpdesk_ticket_view_form_inherit_helpdesk_timesheet
@@ -89,7 +93,7 @@ msgstr "Departamento"
 #: model:ir.model.fields,field_description:helpdesk_timesheet.field_project_task_convert_wizard__display_name
 #: model:ir.model.fields,field_description:helpdesk_timesheet.field_timesheets_analysis_report__display_name
 msgid "Display Name"
-msgstr "Nombre para mostrar"
+msgstr "Nombre a mostrar"
 
 #. module: helpdesk_timesheet
 #: model:ir.model.fields,field_description:helpdesk_timesheet.field_helpdesk_ticket__display_timesheet_timer
@@ -113,13 +117,13 @@ msgstr "Equipo de servicio de asistencia"
 #: model:ir.model,name:helpdesk_timesheet.model_helpdesk_ticket
 #: model:ir.model.fields,field_description:helpdesk_timesheet.field_timesheets_analysis_report__helpdesk_ticket_id
 msgid "Helpdesk Ticket"
-msgstr "Ticket de asistencia"
+msgstr "Ticket de soporte"
 
 #. module: helpdesk_timesheet
 #: model:ir.model.fields,field_description:helpdesk_timesheet.field_helpdesk_sla_report_analysis__total_hours_spent
 #: model:ir.model.fields,field_description:helpdesk_timesheet.field_helpdesk_ticket_report_analysis__total_hours_spent
 msgid "Hours Spent (Timesheets)"
-msgstr ""
+msgstr "Horas dedicadas (partes de horas)"
 
 #. module: helpdesk_timesheet
 #: model:ir.model.fields,field_description:helpdesk_timesheet.field_account_analytic_line__id
@@ -138,18 +142,18 @@ msgstr "ID"
 #. module: helpdesk_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_timesheet.timesheet_table
 msgid "Issue with new portal system"
-msgstr ""
+msgstr "Hay un problema con el nuevo portal del sistema"
 
 #. module: helpdesk_timesheet
 #: model:ir.model.fields,field_description:helpdesk_timesheet.field_helpdesk_sla_report_analysis__manager_id
 #: model:ir.model.fields,field_description:helpdesk_timesheet.field_helpdesk_ticket_report_analysis__employee_parent_id
 msgid "Manager"
-msgstr "Gerente"
+msgstr "Gestor"
 
 #. module: helpdesk_timesheet
 #: model:ir.model,name:helpdesk_timesheet.model_hr_timesheet_merge_wizard
 msgid "Merge Timesheets"
-msgstr ""
+msgstr "Fusionar partes de horas"
 
 #. module: helpdesk_timesheet
 #. odoo-python
@@ -159,6 +163,10 @@ msgid ""
 "timesheet drafts in the original helpdesk team. Although they won't be "
 "visible here, you can still edit them using the Timesheets app."
 msgstr ""
+"Si mueve esta tarea a un equipo del servicio de asistencia sin soporte de "
+"partes de horas, los borradores de los partes de horas permanecen en el "
+"equipo del servicio de asistencia original. Aunque no sean visibles aquí, "
+"puede editarlos usando la aplicación Partes de horas."
 
 #. module: helpdesk_timesheet
 #. odoo-python
@@ -212,7 +220,7 @@ msgstr "Detener"
 #. module: helpdesk_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_timesheet.timesheet_table
 msgid "Task/Ticket"
-msgstr ""
+msgstr "Tarea/Ticket"
 
 #. module: helpdesk_timesheet
 #: model:project.project,label_tasks:helpdesk_timesheet.helpdesk_team3_projet
@@ -253,13 +261,13 @@ msgstr "Tickets"
 #: model:ir.model.fields,field_description:helpdesk_timesheet.field_helpdesk_ticket__total_hours_spent
 #: model_terms:ir.ui.view,arch_db:helpdesk_timesheet.helpdesk_ticket_view_form_inherit_helpdesk_timesheet
 msgid "Time Spent"
-msgstr ""
+msgstr "Tiempo invertido"
 
 #. module: helpdesk_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_timesheet.helpdesk_ticket_view_graph_main_inherit_helpdesk_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_timesheet.helpdesk_ticket_view_pivot_main_inherit_helpdesk_timesheet
 msgid "Time Spent (Timesheets)"
-msgstr ""
+msgstr "Tiempo invertido (partes de horas)"
 
 #. module: helpdesk_timesheet
 #: model:ir.model.fields,help:helpdesk_timesheet.field_helpdesk_ticket__timesheet_ids
@@ -268,9 +276,9 @@ msgid ""
 "sales order item of your ticket.\n"
 "Remove the sales order item to make your timesheet entries non billable."
 msgstr ""
-"Tiempo dedicado a este ticket. Por defecto, sus partes de horas estarán "
-"vinculadas al elemento de pedido de venta de su ticket.\n"
-"Elimine el elemento del pedido de venta para que los partes de horas no sean "
+"Tiempo invertido en este ticket. Los partes de horas estarán vinculados de "
+"forma predeterminada al elemento del pedido de venta de tu ticket.\n"
+"Elimina el elemento del pedido de venta para que los partes de horas no sean "
 "facturables."
 
 #. module: helpdesk_timesheet
@@ -281,7 +289,7 @@ msgstr "Actividades de los partes de horas"
 #. module: helpdesk_timesheet
 #: model:ir.model.fields,field_description:helpdesk_timesheet.field_helpdesk_ticket__timesheet_unit_amount
 msgid "Timesheet Unit Amount"
-msgstr ""
+msgstr "Cantidad de la unidad de Hoja de horas"
 
 #. module: helpdesk_timesheet
 #: model:ir.model.fields,field_description:helpdesk_timesheet.field_helpdesk_ticket__use_helpdesk_timesheet
@@ -306,7 +314,7 @@ msgstr "Informe de análisis de partes de horas"
 #. module: helpdesk_timesheet
 #: model_terms:ir.ui.view,arch_db:helpdesk_timesheet.helpdesk_ticket_view_tree_inherit_helpdesk_timesheet
 msgid "Total"
-msgstr ""
+msgstr "Total"
 
 #. module: helpdesk_timesheet
 #: model_terms:ir.actions.act_window,help:helpdesk_timesheet.act_hr_timesheet_line_helpdesk
@@ -326,7 +334,7 @@ msgstr "Soporte VIP"
 #. odoo-python
 #: code:addons/helpdesk_timesheet/models/helpdesk_ticket.py:0
 msgid "Warning"
-msgstr ""
+msgstr "Advertencia"
 
 #. module: helpdesk_timesheet
 #. odoo-python
@@ -346,7 +354,7 @@ msgstr "para el"
 #. odoo-python
 #: code:addons/helpdesk_timesheet/models/project_project.py:0
 msgid "id"
-msgstr ""
+msgstr "ID"
 
 #~ msgid "Create Timesheet from ticket"
 #~ msgstr "Crear parte de horas desde un tíquet"

@@ -12,6 +12,10 @@ LARGE_AMOUNTS = [10000, 15000, 25000]
 @tagged('post_install', '-at_install')
 class TestAccountBankStatementImportCamt(AccountTestInvoicingCommon):
 
+    def setUp(cls):
+        super().setUp()
+        cls.usd_currency = cls.env.ref('base.USD')
+
     def test_camt_file_import(self):
         bank_journal = self.env['account.journal'].create({
             'name': 'Bank 123456',
@@ -471,3 +475,86 @@ class TestAccountBankStatementImportCamt(AccountTestInvoicingCommon):
         ).filtered(lambda bk_stmt: bk_stmt.currency_id == usd_currency).ensure_one()
         line = bank_st_record.line_ids.ensure_one()
         self.assertEqual(line.transaction_type, "custom_code: custom_family (custom_subfamily)")
+
+    def _import_scor_reco_statement_line(self, camt_file_name):
+        """Import a single-entry SCOR CAMT file and return its statement line."""
+        self.assertEqual(self.env.company.currency_id.id, self.usd_currency.id)
+        self._import_camt_file(camt_file_name, self.usd_currency)
+        statement = self.env['account.bank.statement'].search(
+            [('company_id', '=', self.env.company.id)], order='id desc', limit=1,
+        )
+        return statement.line_ids.ensure_one()
+
+    def test_camt_scor_reco_unstructured_ref(self):
+        """Reconciliation of a SCOR ref imported WITHOUT the +++ / / +++ wrapper.
+
+        The invoice stores the raw payment reference 201810321576, and the CAMT
+        <Ref> is the same raw value 201810321576. The SCOR <Ref> is imported
+        as-is, so the statement line's payment_ref matches the invoice reference.
+        """
+        invoice = self.init_invoice(
+            'out_invoice', partner=self.partner_a, amounts=[100.0], taxes=[], post=True,
+        )
+        invoice.payment_reference = '201810321576'
+        statement_line = self._import_scor_reco_statement_line('camt_053_scor_reco_unstructured.xml')
+        self.assertEqual(statement_line.payment_ref, '201810321576')
+        self.assertTrue(
+            statement_line.is_reconciled,
+            "Statement line should have matched the invoice with raw payment reference 201810321576",
+        )
+
+    def test_camt_scor_reco_structured_ref(self):
+        """Reconciliation of a SCOR ref imported WITH the +++ / / +++ wrapper.
+
+        The invoice stores the structured payment reference +++201/8103/21576+++
+        and the CAMT <Ref> is the same structured value. The SCOR <Ref> is
+        imported as-is, so the statement line's payment_ref matches the invoice
+        reference and reconciliation succeeds.
+        """
+
+        invoice = self.init_invoice(
+            'out_invoice', partner=self.partner_a, amounts=[100.0], taxes=[], post=True,
+        )
+        invoice.payment_reference = '+++201/8103/21576+++'
+        statement_line = self._import_scor_reco_statement_line('camt_053_scor_reco_structured.xml')
+        self.assertEqual(statement_line.payment_ref, '+++201/8103/21576+++')
+        self.assertTrue(
+            statement_line.is_reconciled,
+            "Statement line should have matched the invoice with structured payment reference +++201/8103/21576+++",
+        )
+
+    def test_camt_scor_reco_structured_ref_no_match(self):
+        """A statement line WITH the +++ / / +++ wrapper must not match an invoice
+        whose payment reference is stored WITHOUT it.
+
+        The CAMT <Ref> is +++201/8103/21576+++ and is imported as-is, but the
+        invoice stores the bare reference 201810321576.
+        """
+        invoice = self.init_invoice(
+            'out_invoice', partner=self.partner_a, amounts=[100.0], taxes=[], post=True,
+        )
+        invoice.payment_reference = '201810321576'
+        statement_line = self._import_scor_reco_statement_line('camt_053_scor_reco_structured.xml')
+        self.assertEqual(statement_line.payment_ref, '+++201/8103/21576+++')
+        self.assertFalse(
+            statement_line.is_reconciled,
+            "A structured (+++) statement reference must not match an invoice stored without +++",
+        )
+
+    def test_camt_scor_reco_unstructured_ref_matches_structured_invoice(self):
+        """A statement line WITHOUT the +++ / / +++ wrapper still matches an
+        invoice whose payment reference is stored WITH it.
+
+        The CAMT <Ref> is the bare 201810321576 and is imported as-is, while the
+        invoice stores +++201/8103/21576+++.
+        """
+        invoice = self.init_invoice(
+            'out_invoice', partner=self.partner_a, amounts=[100.0], taxes=[], post=True,
+        )
+        invoice.payment_reference = '+++201/8103/21576+++'
+        statement_line = self._import_scor_reco_statement_line('camt_053_scor_reco_unstructured.xml')
+        self.assertEqual(statement_line.payment_ref, '201810321576')
+        self.assertTrue(
+            statement_line.is_reconciled,
+            "A bare statement reference should match an invoice stored with the +++ wrapper",
+        )

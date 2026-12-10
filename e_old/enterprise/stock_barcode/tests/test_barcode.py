@@ -1,6 +1,5 @@
-# Part of Odoo. See LICENSE file for full copyright and licensing details.
-
 from odoo import Command
+from odoo.exceptions import ValidationError
 from odoo.tests import HttpCase, tagged
 
 
@@ -281,6 +280,11 @@ class TestBarcodeClientAction(HttpCase):
 
         action = self.env['stock.picking'].with_context(active_id=warehouse.out_type_id.id).filter_on_barcode(lot.name)
         self.assertEqual(action['action']['context']['search_default_lot_id'], lot.id)
+        # filter on the product with the GS1 nomenclature active to check the search is well done on the product barcode and not the GS1 one
+        self.env.company.nomenclature_id = self.env.ref('barcodes_gs1_nomenclature.default_gs1_nomenclature')
+        product.barcode = '15099590225866'
+        action = self.env['stock.picking'].with_context(active_id=warehouse.out_type_id.id).filter_on_barcode('15099590225866')
+        self.assertEqual(action['action']['context']['search_default_product_id'], product.id)
 
     def test_filter_on_packaging_barcode(self):
         self.env.user.write({'group_ids': [Command.link(self.env.ref('uom.group_uom').id)]})
@@ -339,3 +343,63 @@ class TestBarcodeClientAction(HttpCase):
 
         product.write({'barcode': False})
         self.assertFalse(product.barcode)
+
+    def test_lot_duplication_with_gs1_nomenclature(self):
+        """
+        Test that two lots cannot have the same name, even when the name follows the pattern of a GS1 rule
+        """
+        product = self.env['product.product'].create({
+            'name': 'Product',
+            'is_storable': True,
+            'tracking': 'serial',
+        })
+        self.env.company.nomenclature_id = self.env.ref('barcodes_gs1_nomenclature.default_gs1_nomenclature')
+        lot = {
+            'name': '101',  # Matches the 'Batch or lot number' rule (barcode_rule_gs1_10)
+            'product_id': product.id
+        }
+        self.env['stock.lot'].create(lot)
+        with self.assertRaises(ValidationError, msg="Shouldn't be possible to create two lots with the same name"):
+            self.env['stock.lot'].create(lot)
+
+    def test_load_picking_package_data(self):
+        """
+        Test that all packages & parent packages used by a picking get loaded with barcode data.
+        """
+        self.env['ir.config_parameter'].sudo().set_param('stock_barcode.usable_packages_limit', 1)
+        self.env.user.group_ids += self.env.ref('stock.group_tracking_lot')
+
+        # Include unused packages to get loaded by `_get_usable_packages`
+        _unused_1, parent_package, package, package_dest, _unused_2 = self.env['stock.package'].create([
+            {'name': name} for name in ("Unused 1", "Parent", "Child", "Dest", "Unused 2")
+        ])
+        package.update({
+            'parent_package_id': parent_package.id,
+            'package_dest_id': package_dest.id,
+        })
+        product = self.env['product.product'].create({
+            'name': "Product",
+            'is_storable': True,
+        })
+        location = self.base_warehouse.lot_stock_id
+        picking = self.env['stock.picking'].create({
+            'picking_type_id': self.env.ref('stock.picking_type_internal').id,
+            'location_id': location.id,
+            'location_dest_id': location.id,
+            'move_line_ids': [
+                Command.create({
+                    'product_id': product.id,
+                    'quantity': 1,
+                    'result_package_id': package.id,
+                    'location_id': location.id,
+                    'location_dest_id': location.id,
+                }),
+            ],
+        })
+
+        data = picking._get_stock_barcode_data()
+        loaded_package_ids = {vals['id'] for vals in data['records']['stock.package']}
+
+        self.assertIn(package.id, loaded_package_ids, "Result package should be loaded")
+        self.assertIn(parent_package.id, loaded_package_ids, "Result parent package should be loaded")
+        self.assertIn(package_dest.id, loaded_package_ids, "Result package dest should be loaded")

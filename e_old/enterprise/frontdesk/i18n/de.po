@@ -3,13 +3,14 @@
 # * frontdesk
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Larissa Manderfeld (lman)" <lman@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:43+0000\n"
-"PO-Revision-Date: 2025-09-15 21:13+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2026-05-01 17:40+0000\n"
+"PO-Revision-Date: 2026-05-30 09:36+0000\n"
+"Last-Translator: \"Larissa Manderfeld (lman)\" <lman@odoo.com>\n"
 "Language-Team: German <https://translate.odoo.com/projects/odoo-19/frontdesk/"
 "de/>\n"
 "Language: de\n"
@@ -17,7 +18,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 5.17\n"
 
 #. module: frontdesk
 #. odoo-python
@@ -69,6 +70,9 @@ msgid ""
 "                        will be notified via email/SMS only, as they are not "
 "available on Discuss."
 msgstr ""
+")\n"
+"                        wird nur per E-Mail/SMS benachrichtigt, da sie nicht "
+"in Odoo Dialog verfügbar sind."
 
 #. module: frontdesk
 #: model_terms:ir.ui.view,arch_db:frontdesk.frontdesk_mail_template
@@ -125,7 +129,7 @@ msgstr "<strong>Besuch in:</strong>"
 #. module: frontdesk
 #: model:ir.model.fields,field_description:frontdesk.field_frontdesk_visitor__message_needaction
 msgid "Action Needed"
-msgstr "Aktion notwendig"
+msgstr "Aktion erforderlich"
 
 #. module: frontdesk
 #: model:ir.model.fields,field_description:frontdesk.field_frontdesk_drink__active
@@ -148,18 +152,18 @@ msgstr "Administrator"
 #. odoo-javascript
 #: code:addons/frontdesk/static/src/host_page/host_manual_selection.xml:0
 msgid "All"
-msgstr ""
+msgstr "Alle"
 
 #. module: frontdesk
 #: model_terms:ir.ui.view,arch_db:frontdesk.frontdesk_frontdesk_view_form
 msgid "All Employees"
-msgstr ""
+msgstr "Alle Mitarbeiter"
 
 #. module: frontdesk
 #. odoo-javascript
 #: code:addons/frontdesk/static/src/host_page/host_manual_selection.js:0
 msgid "All departments"
-msgstr ""
+msgstr "Alle Abteilungen"
 
 #. module: frontdesk
 #: model_terms:ir.ui.view,arch_db:frontdesk.frontdesk_frontdesk_view_form
@@ -215,7 +219,7 @@ msgstr "Mit freundlichen Grüßen<br/>"
 #. odoo-javascript
 #: code:addons/frontdesk/static/src/host_page/host_page.xml:0
 msgid "Browse All Hosts"
-msgstr ""
+msgstr "Alle Gastgeber durchsuchen"
 
 #. module: frontdesk
 #: model_terms:ir.ui.view,arch_db:frontdesk.frontdesk_frontdesk_view_search
@@ -298,7 +302,7 @@ msgstr "Kassiervorgang"
 #. odoo-javascript
 #: code:addons/frontdesk/static/src/host_page/host_page.xml:0
 msgid "Choose who you would like to visit"
-msgstr ""
+msgstr "Wählen Sie aus, wen Sie sehen möchten"
 
 #. module: frontdesk
 #. odoo-javascript
@@ -336,7 +340,7 @@ msgstr "Getränke konfigurieren"
 #. odoo-javascript
 #: code:addons/frontdesk/static/src/host_page/host_page.xml:0
 msgid "Continue"
-msgstr ""
+msgstr "Weiter"
 
 #. module: frontdesk
 #: model:ir.model.fields,field_description:frontdesk.field_frontdesk_drink__create_uid
@@ -365,13 +369,13 @@ msgstr "Datum"
 #. module: frontdesk
 #: model_terms:ir.ui.view,arch_db:frontdesk.frontdesk_mail_template
 msgid "Dear"
-msgstr "Hallo"
+msgstr "Guten Tag"
 
 #. module: frontdesk
 #. odoo-python
 #: code:addons/frontdesk/models/frontdesk_visitor.py:0
 msgid "Dear %(visitor_name)s,"
-msgstr "Hallo %(visitor_name)s,"
+msgstr "Guten Tag %(visitor_name)s,"
 
 #. module: frontdesk
 #: model:ir.model.fields,field_description:frontdesk.field_frontdesk_frontdesk__description
@@ -514,7 +518,7 @@ msgstr "Empfangsgäste"
 #. odoo-javascript
 #: code:addons/frontdesk/static/src/host_page/host_manual_selection.xml:0
 msgid "Go back"
-msgstr ""
+msgstr "Zurück"
 
 #. module: frontdesk
 #: model:ir.actions.act_window,name:frontdesk.action_open_guest_on_site_visitor
@@ -539,10 +543,10 @@ msgid ""
 "'' }} wants to meet you at {{ object.station_id.name }}. Please let them "
 "know you'll be there shortly."
 msgstr ""
-"Hallo, Ihr Gast {{ object.name }} {{ '(%s)' % object.phone if object.phone "
-"else '' }} {{ '(%s)' % object.company if object.company else '' }} möchte "
-"Sie hier treffen: {{ object.station_id.name }}. Bitte benachrichtigen Sie "
-"die Person, dass Sie bald kommen."
+"Guten Tag, Ihr Gast {{ object.name }} {{ '(%s)' % object.phone if "
+"object.phone else '' }} {{ '(%s)' % object.company if object.company else "
+"'' }} möchte Sie hier treffen: {{ object.station_id.name }}. Bitte "
+"benachrichtigen Sie die Person, dass Sie bald kommen."
 
 #. module: frontdesk
 #: model_terms:ir.ui.view,arch_db:frontdesk.print_visitor_badge
@@ -565,7 +569,7 @@ msgstr "Gastgeber"
 #. odoo-javascript
 #: code:addons/frontdesk/static/src/host_page/host_manual_selection.xml:0
 msgid "Host Avatar"
-msgstr ""
+msgstr "Avatar des Gastgebers"
 
 #. module: frontdesk
 #: model:ir.model.fields,field_description:frontdesk.field_frontdesk_visitor__host_ids
@@ -580,7 +584,7 @@ msgstr "Gastgeberauswahl"
 #. module: frontdesk
 #: model:ir.model.fields,field_description:frontdesk.field_frontdesk_frontdesk__host_ids
 msgid "Hosts"
-msgstr ""
+msgstr "Gastgeber"
 
 #. module: frontdesk
 #. odoo-javascript
@@ -615,6 +619,16 @@ msgstr "Bild"
 #: model_terms:ir.ui.view,arch_db:frontdesk.frontdesk_frontdesk_view_kanban
 msgid "Install"
 msgstr "Installieren"
+
+#. module: frontdesk
+#. odoo-python
+#: code:addons/frontdesk/controllers/main.py:0
+msgid ""
+"Invalid domain. Allowed filters are: department_id with '=' and display_name "
+"with 'ilike'."
+msgstr ""
+"Ungültiger Bereich. Zulässige Filter sind: department_id mit '=' und "
+"display_name mit 'ilike'."
 
 #. module: frontdesk
 #: model:ir.model.fields,field_description:frontdesk.field_frontdesk_frontdesk__is_favorite
@@ -767,7 +781,7 @@ msgstr "Nichts, danke."
 #. module: frontdesk
 #: model:ir.model.fields,field_description:frontdesk.field_frontdesk_frontdesk__notify_warning
 msgid "Notify Warning"
-msgstr ""
+msgstr "Warnbenachrichtigung"
 
 #. module: frontdesk
 #: model:ir.model.fields,field_description:frontdesk.field_frontdesk_frontdesk__notify_sms
@@ -792,12 +806,12 @@ msgstr "Benachrichtigen Sie den Gastgeber über die Ankunft des Gastes"
 #. module: frontdesk
 #: model:ir.model.fields,field_description:frontdesk.field_frontdesk_visitor__message_needaction_counter
 msgid "Number of Actions"
-msgstr "Anzahl der Aktionen"
+msgstr "Anzahl Aktionen"
 
 #. module: frontdesk
 #: model:ir.model.fields,field_description:frontdesk.field_frontdesk_visitor__message_has_error_counter
 msgid "Number of errors"
-msgstr "Anzahl der Fehler"
+msgstr "Anzahl Fehler"
 
 #. module: frontdesk
 #: model:ir.model.fields,help:frontdesk.field_frontdesk_visitor__message_needaction_counter
@@ -807,7 +821,7 @@ msgstr "Anzahl der Nachrichten, die eine Aktion erfordern"
 #. module: frontdesk
 #: model:ir.model.fields,help:frontdesk.field_frontdesk_visitor__message_has_error_counter
 msgid "Number of messages with delivery error"
-msgstr "Anzahl der Nachrichten mit Zustellungsfehler."
+msgstr "Anzahl Nachrichten mit Zustellungsfehler"
 
 #. module: frontdesk
 #: model_terms:ir.actions.act_window,help:frontdesk.action_frontdesk_visitor
@@ -968,11 +982,15 @@ msgid ""
 "Responsibles are people who will welcome the client and handle their drinks, "
 "etc."
 msgstr ""
+"Die Verantwortlichen sind Personen, die die Gäste empfangen und sich um ihre "
+"Getränke usw. kümmern."
 
 #. module: frontdesk
 #: model:ir.model.fields,help:frontdesk.field_frontdesk_frontdesk__host_selection
 msgid "Restrict the hosts available from the client to choose from."
 msgstr ""
+"Beschränken Sie die Auswahl an Gastgebern, die dem Kunden zur Verfügung "
+"stehen."
 
 #. module: frontdesk
 #: model:ir.model.fields,field_description:frontdesk.field_frontdesk_visitor__message_has_sms_error
@@ -994,18 +1012,18 @@ msgstr "Speichern Sie den Besucher."
 #. odoo-javascript
 #: code:addons/frontdesk/static/src/host_page/host_manual_selection.xml:0
 msgid "Search..."
-msgstr ""
+msgstr "Suchen …"
 
 #. module: frontdesk
 #: model:ir.model.fields,field_description:frontdesk.field_frontdesk_frontdesk__access_token
 msgid "Security Token"
-msgstr "Security-Token"
+msgstr "Sicherheitstoken"
 
 #. module: frontdesk
 #. odoo-javascript
 #: code:addons/frontdesk/static/src/host_page/host_page.xml:0
 msgid "Select Host"
-msgstr ""
+msgstr "Gastgeber auswählen"
 
 #. module: frontdesk
 #. odoo-javascript
@@ -1024,7 +1042,7 @@ msgstr "Wählen Sie die Farbe des Schalters aus"
 #. odoo-javascript
 #: code:addons/frontdesk/static/src/host_page/host_page.xml:0
 msgid "Selected host:"
-msgstr ""
+msgstr "Ausgewählter Gastgeber:"
 
 #. module: frontdesk
 #: model:ir.model.fields,field_description:frontdesk.field_frontdesk_frontdesk__self_check_in
@@ -1071,7 +1089,7 @@ msgstr "Randnotiz"
 #. module: frontdesk
 #: model_terms:ir.ui.view,arch_db:frontdesk.frontdesk_frontdesk_view_form
 msgid "Some employees ("
-msgstr ""
+msgstr "Einige Mitarbeiter ("
 
 #. module: frontdesk
 #: model:ir.model.fields,field_description:frontdesk.field_frontdesk_visitor__station_id

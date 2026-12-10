@@ -24,6 +24,8 @@ class PurchaseOrderLine(models.Model):
     @api.depends('analytic_distribution')
     def _compute_budget_line_ids(self):
         def get_domain(line):
+            if not self.env['budget.analytic'].has_access('read'):
+                return False
             if line.analytic_json and line.product_qty - line.qty_received > 0:
                 project_plan, other_plans = self.env['account.analytic.plan']._get_all_plans()
                 domain_to_add = set()
@@ -48,14 +50,21 @@ class PurchaseOrderLine(models.Model):
                     return tuple(domain)
 
         for domain, lines in self.grouped(get_domain).items():
-            budget_lines = bool(domain) and self.sudo().env['budget.line'].search(list(domain))
+            budget_lines = bool(domain) and self.env['budget.line'].search(list(domain))
             for line in lines:
                 line.budget_line_ids = budget_lines
 
-    @api.depends('budget_line_ids', 'price_unit', 'product_qty', 'qty_invoiced')
+    @api.depends('budget_line_ids', 'price_subtotal', 'product_qty', 'qty_invoiced', 'order_id.currency_rate')
     def _compute_above_budget(self):
         for line in self:
             uncommitted_amount = 0
             if line.order_id.state != 'purchase':
-                uncommitted_amount = line.price_unit * (line.product_qty - line.qty_invoiced)
+                uncommitted_amount = line._get_uncommitted_amount()
             line.is_above_budget = any(budget.committed_amount + uncommitted_amount > budget.budget_amount for budget in line.budget_line_ids)
+
+    def _get_uncommitted_amount(self):
+        """ Amount not yet invoiced, in company currency and tax excluded, as the
+        committed amount of the budget report would count it once confirmed. """
+        self.ensure_one()
+        price_unit = self.price_subtotal / (self.product_qty or 1)
+        return price_unit * (self.product_qty - self.qty_invoiced) / self.order_id.currency_rate

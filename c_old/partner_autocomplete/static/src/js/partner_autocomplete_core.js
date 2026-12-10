@@ -1,11 +1,8 @@
-/* global checkVATNumber */
-
-import { loadJS } from "@web/core/assets";
 import { _t } from "@web/core/l10n/translation";
 import { KeepLast } from "@web/core/utils/concurrency";
 import { useService } from "@web/core/utils/hooks";
 import { renderToMarkup } from "@web/core/utils/render";
-import { onWillStart } from "@odoo/owl";
+import { ConnectionLostError } from "@web/core/network/rpc";
 
 /**
  * Get list of companies via Autocomplete API
@@ -22,20 +19,6 @@ export function usePartnerAutocomplete() {
 
     let lastNoResultsQuery = null;
 
-    onWillStart(async () => {
-        await loadJS("/partner_autocomplete/static/lib/jsvat.js");
-    });
-
-    function sanitizeVAT(value) {
-        return value ? value.replace(/[^A-Za-z0-9]/g, '') : '';
-    }
-
-    async function isVATNumber(value) {
-        // checkVATNumber is defined in library jsvat.
-        // It validates that the input has a valid VAT number format
-        return checkVATNumber(sanitizeVAT(value));
-    }
-
     function isGSTNumber(value) {
         // Check if the input is a valid GST number.
         let isGST = false;
@@ -43,6 +26,7 @@ export function usePartnerAutocomplete() {
             const allGSTinRe = [
                 /\d{2}[a-zA-Z]{5}\d{4}[a-zA-Z][1-9A-Za-z][Zz1-9A-Ja-j][0-9a-zA-Z]/, // Normal, Composite, Casual GSTIN
                 /\d{4}[A-Z]{3}\d{5}[UO]N[A-Z0-9]/, // UN/ON Body GSTIN
+                /\d{4}[A-Z]{3}\d{5}[A-Z]{3}/, // Revised NRI GSTIN
                 /\d{4}[a-zA-Z]{3}\d{5}NR[0-9a-zA-Z]/, // NRI GSTIN
                 /\d{2}[a-zA-Z]{4}[a-zA-Z0-9]\d{4}[a-zA-Z][1-9A-Za-z][DK][0-9a-zA-Z]/, // TDS GSTIN
                 /\d{2}[a-zA-Z]{5}\d{4}[a-zA-Z][1-9A-Za-z]C[0-9a-zA-Z]/ // TCS GSTIN
@@ -54,14 +38,14 @@ export function usePartnerAutocomplete() {
         return isGST;
     }
 
+    function looksLikeVATNumber(value) {
+        // Only the format is checked here, the server validates the number
+        return (value.match(/\d/g) || []).length >= 4;
+    }
+
     async function autocomplete(value, queryCountryId) {
         value = value.trim();
-        const isVAT = await isVATNumber(value);
-        if (isVAT){
-        	value = sanitizeVAT(value);
-        }
-        const isGST = isGSTNumber(value);
-        return await getSuggestions(value, isVAT || isGST, queryCountryId);
+        return await getSuggestions(value, queryCountryId);
     }
 
     /**
@@ -72,10 +56,14 @@ export function usePartnerAutocomplete() {
      * @private
      */
     function enrichCompany(company) {
+        const context = {
+            'enriched_company_data': company,
+        };
+
         if (isGSTNumber(company.query)){
             return orm.call('res.partner', 'enrich_by_gst', [company.query]);
         }
-        return orm.call('res.partner', 'enrich_by_duns', [company.duns]);
+        return orm.call('res.partner', 'enrich_by_duns', [company.duns], { context: context });
     }
 
     function removeUselessFields(company, fieldsToKeep) {
@@ -97,7 +85,7 @@ export function usePartnerAutocomplete() {
     function getCreateData(company, fieldsToKeep) {
         return enrichCompany(company).then((companyData) => {
             // Fetch additional company info via Autocomplete Enrichment API
-
+            let isEnrichAccessible = false;
             if (companyData.error) {
                 if (companyData.error_message === 'Insufficient Credit') {
                     notifyNoCredits();
@@ -113,9 +101,13 @@ export function usePartnerAutocomplete() {
                     ...companyData,
                 };
             }
+            else {
+                isEnrichAccessible = true;
+            }
             return {
                 company: companyData,
                 logo: companyData.logo || false,
+                isEnrichAccessible,
             };
         })
     }
@@ -124,37 +116,40 @@ export function usePartnerAutocomplete() {
      * Use Odoo Autocomplete API to return suggestions
      *
      * @param {string} value
-     * @param {boolean} isVAT
      * @returns {Promise}
      * @private
      */
-    async function getSuggestions(value, isVAT, queryCountryId) {
-        const method = isVAT ? 'autocomplete_by_vat' : 'autocomplete_by_name';
+    async function getSuggestions(value, queryCountryId) {
+        // The server also searches a name that looks like a VAT number as a VAT number
+        const isNameOnly = !looksLikeVATNumber(value);
 
         // Optimization: if the search query starts with the same content as a previous query for
         // which there was no results, there won't be any results for the current query.
         // E.g., if there is no results for query "abc123", there won't be any results for query "abc1234".
-        if (!isVAT && lastNoResultsQuery && value.startsWith(lastNoResultsQuery)) {
+        if (isNameOnly && lastNoResultsQuery && value.startsWith(lastNoResultsQuery)) {
             return [];
         }
 
-        const prom = orm.silent.call(
-            'res.partner',
-            method,
-            [value, queryCountryId],
-        );
+        const prom = orm.silent.call('res.partner', 'autocomplete_by_field', ['name', value, queryCountryId]);
 
-        const suggestions = await keepLastOdoo.add(prom);
+        let suggestions = [];
+        try {
+          suggestions = await keepLastOdoo.add(prom);
+        } catch (e) {
+          if (!(e instanceof ConnectionLostError)) {
+            throw e;
+          }
+        }
 
-        if (!isVAT && suggestions.length === 0) {
+        if (isNameOnly && suggestions.length === 0) {
             lastNoResultsQuery = value;
         }
 
         await Promise.all(suggestions.map(async (suggestion) => {
             suggestion.query = value;  // Save queried value (name, VAT) for later
             suggestion.description = '';
-            if (suggestion.city){
-                suggestion.description += suggestion.city;
+            if (suggestion.city || suggestion.city_id){
+                suggestion.description += suggestion.city || suggestion.city_id.display_name;
             }
             // Show country name only if searching worldwide
             if (queryCountryId === 0 && suggestion.country_id && suggestion.country_id.display_name) {

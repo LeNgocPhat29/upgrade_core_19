@@ -3,13 +3,14 @@
 # * account_loans
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Junko Augias (juau)" <juau@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:44+0000\n"
-"PO-Revision-Date: 2025-09-15 12:01+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2025-12-30 18:42+0000\n"
+"PO-Revision-Date: 2026-09-15 06:32+0000\n"
+"Last-Translator: \"Junko Augias (juau)\" <juau@odoo.com>\n"
 "Language-Team: Japanese <https://translate.odoo.com/projects/odoo-19/"
 "account_loans/ja/>\n"
 "Language: ja\n"
@@ -17,7 +18,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: account_loans
 #: model_terms:ir.ui.view,arch_db:account_loans.account_loan_form_view
@@ -105,12 +106,12 @@ msgstr "要アクション"
 #: model:ir.model.fields,field_description:account_loans.field_account_loan__active
 #: model:ir.model.fields,field_description:account_loans.field_account_loan_line__active
 msgid "Active"
-msgstr "アクティブ"
+msgstr "有効"
 
 #. module: account_loans
 #: model_terms:ir.ui.view,arch_db:account_loans.view_account_loan_close_wizard
 msgid "All draft entries after the"
-msgstr "次以降の全ドラフト仕訳:"
+msgstr "次以降の全下書き仕訳:"
 
 #. module: account_loans
 #: model_terms:ir.ui.view,arch_db:account_loans.account_loan_form_view
@@ -244,6 +245,8 @@ msgid ""
 "Confirm that all loans recorded in the accounts actually exist and match the "
 "loan agreements."
 msgstr ""
+"勘定に計上されているすべてのローンが実際に存在し、ローン契約と一致しているこ"
+"とを確認してください。"
 
 #. module: account_loans
 #: model:ir.model.fields,field_description:account_loans.field_account_loan__count_linked_assets
@@ -283,7 +286,7 @@ msgstr "通貨"
 #: model_terms:ir.ui.view,arch_db:account_loans.account_loan_line_search_view
 #: model_terms:ir.ui.view,arch_db:account_loans.account_loan_search_view
 msgid "Current"
-msgstr "流動"
+msgstr "進行中"
 
 #. module: account_loans
 #. odoo-python
@@ -314,19 +317,19 @@ msgstr "表示名"
 #. module: account_loans
 #: model:ir.model.fields.selection,name:account_loans.selection__account_loan__state__draft
 msgid "Draft"
-msgstr "ドラフト"
+msgstr "下書き"
 
 #. module: account_loans
 #: model_terms:ir.ui.view,arch_db:account_loans.account_loan_line_search_view
 #: model_terms:ir.ui.view,arch_db:account_loans.account_loan_search_view
 msgid "Draft & Running Loans"
-msgstr "ドラフト & 現行ローン"
+msgstr "下書き & 現行ローン"
 
 #. module: account_loans
 #. odoo-python
 #: code:addons/account_loans/models/account_loan.py:0
 msgid "Due"
-msgstr "未払"
+msgstr "返済期日"
 
 #. module: account_loans
 #: model:ir.model.fields,field_description:account_loans.field_account_loan__duration
@@ -357,6 +360,10 @@ msgid ""
 "Loans payable within 1 year → Account 42\n"
 "Loans > 1 year → Account 17"
 msgstr ""
+"貸付金が流動負債と固定負債に正しく分類され、ベルギー会計基準(GAAP)に従って開"
+"示されていることを確認します。 \n"
+"1年以内に支払う貸付金 → 勘定科目 42 \n"
+"1年超の貸付金 → 勘定科目 17"
 
 #. module: account_loans
 #: model:ir.model.fields,help:account_loans.field_account_loan_line__generated_move_ids
@@ -421,7 +428,7 @@ msgstr "チェックした場合は、新しいメッセージに注意が必要
 #: model:ir.model.fields,help:account_loans.field_account_loan__message_has_error
 #: model:ir.model.fields,help:account_loans.field_account_loan__message_has_sms_error
 msgid "If checked, some messages have a delivery error."
-msgstr "チェックした場合は、一部のメッセージに配信エラーが発生されました。"
+msgstr "有効にすると、一部のメッセージに配信エラーが発生します。"
 
 #. module: account_loans
 #. odoo-python
@@ -632,12 +639,12 @@ msgstr "ローン分析"
 #. module: account_loans
 #: model:account.return.check.template,name:account_loans.account_return_check_template_loans_classification
 msgid "Loans classification"
-msgstr ""
+msgstr "ローン分類"
 
 #. module: account_loans
 #: model:account.return.check.template,name:account_loans.account_return_check_template_loans_recording
 msgid "Loans recording"
-msgstr ""
+msgstr "ローン記録"
 
 #. module: account_loans
 #: model:ir.model.fields,field_description:account_loans.field_account_loan__long_term_account_id
@@ -693,7 +700,7 @@ msgstr "エラー数"
 #. module: account_loans
 #: model:ir.model.fields,help:account_loans.field_account_loan__message_needaction_counter
 msgid "Number of messages requiring action"
-msgstr "アクションを必要とするメッセージの数"
+msgstr "対応が必要なメッセージ数"
 
 #. module: account_loans
 #: model:ir.model.fields,help:account_loans.field_account_loan__message_has_error_counter
@@ -820,12 +827,12 @@ msgstr "リセット"
 #. odoo-python
 #: code:addons/account_loans/models/account_loan.py:0
 msgid "Reversal reclassification LT - ST"
-msgstr "区分変更の振り戻し 長期 ― 短期"
+msgstr "長期・短期振替(区分変更)の逆仕訳"
 
 #. module: account_loans
 #: model:ir.model.fields.selection,name:account_loans.selection__account_loan__state__running
 msgid "Running"
-msgstr "実行中"
+msgstr "返済中"
 
 #. module: account_loans
 #: model:ir.model.fields,field_description:account_loans.field_account_loan__message_has_sms_error
@@ -841,7 +848,7 @@ msgstr "ローンを検索"
 #. module: account_loans
 #: model_terms:ir.ui.view,arch_db:account_loans.account_loan_form_view
 msgid "Set to Draft"
-msgstr "ドラフトとして設定"
+msgstr "下書きとして設定"
 
 #. module: account_loans
 #: model_terms:ir.actions.act_window,help:account_loans.action_view_account_loans
@@ -878,7 +885,7 @@ msgstr "開始日"
 #: model:ir.model.fields,field_description:account_loans.field_account_loan__state
 #: model:ir.model.fields,field_description:account_loans.field_account_loan_line__loan_state
 msgid "Status"
-msgstr "状態"
+msgstr "ステータス"
 
 #. module: account_loans
 #. odoo-python

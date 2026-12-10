@@ -14,8 +14,8 @@ result = payslip.l10n_ae_basic_salary
         </record>
 
         <record id="uae_salary_rule_input_housing_allowance" model="hr.salary.rule">
-            <field name="name">Housing Allowance Input</field>
-            <field name="category_id" ref="hr_payroll.ALW"/>
+            <field name="name">EVP Housing Allowance</field>
+            <field name="category_id" ref="l10n_ae_hr_payroll.rule_category_evp_allowances"/>
             <field name="code">HOUALLOWINP</field>
             <field name="sequence">1</field>
             <field name="condition_select">input</field>
@@ -26,8 +26,8 @@ result = payslip.l10n_ae_basic_salary
         </record>
 
         <record id="uae_salary_rule_conveyance_allowance" model="hr.salary.rule">
-            <field name="name">Conveyance Allowance Input</field>
-            <field name="category_id" ref="hr_payroll.ALW"/>
+            <field name="name">EVP Conveyance Allowance</field>
+            <field name="category_id" ref="l10n_ae_hr_payroll.rule_category_evp_allowances"/>
             <field name="code">CONVALLOWINP</field>
             <field name="sequence">1</field>
             <field name="condition_select">input</field>
@@ -38,8 +38,8 @@ result = payslip.l10n_ae_basic_salary
         </record>
 
         <record id="uae_salary_rule_medical_allowance" model="hr.salary.rule">
-            <field name="name">Medical Allowance Input</field>
-            <field name="category_id" ref="hr_payroll.ALW"/>
+            <field name="name">EVP Medical Allowance</field>
+            <field name="category_id" ref="l10n_ae_hr_payroll.rule_category_evp_allowances"/>
             <field name="code">MEDALLOWINP</field>
             <field name="sequence">1</field>
             <field name="condition_select">input</field>
@@ -50,8 +50,8 @@ result = payslip.l10n_ae_basic_salary
         </record>
 
         <record id="uae_salary_rule_annual_passage_allowance" model="hr.salary.rule">
-            <field name="name">Annual Passage Allowance Input</field>
-            <field name="category_id" ref="hr_payroll.ALW"/>
+            <field name="name">EVP Annual Passage Allowance</field>
+            <field name="category_id" ref="l10n_ae_hr_payroll.rule_category_evp_allowances"/>
             <field name="code">ANNUALPASSALLOWINP</field>
             <field name="sequence">1</field>
             <field name="condition_select">input</field>
@@ -62,8 +62,8 @@ result = payslip.l10n_ae_basic_salary
         </record>
 
         <record id="uae_salary_rule_overtime_allowance" model="hr.salary.rule">
-            <field name="name">Overtime Allowance Input</field>
-            <field name="category_id" ref="hr_payroll.ALW"/>
+            <field name="name">EVP Overtime Allowance</field>
+            <field name="category_id" ref="l10n_ae_hr_payroll.rule_category_evp_allowances"/>
             <field name="code">OVERTIMEALLOWINP</field>
             <field name="sequence">1</field>
             <field name="condition_select">input</field>
@@ -74,8 +74,8 @@ result = payslip.l10n_ae_basic_salary
         </record>
 
         <record id="uae_salary_rule_other_allowance" model="hr.salary.rule">
-            <field name="name">Other Allowance Input</field>
-            <field name="category_id" ref="hr_payroll.ALW"/>
+            <field name="name">EVP Other Allowance</field>
+            <field name="category_id" ref="l10n_ae_hr_payroll.rule_category_evp_allowances"/>
             <field name="code">OTALLOWINP</field>
             <field name="sequence">1</field>
             <field name="condition_select">input</field>
@@ -86,8 +86,8 @@ result = payslip.l10n_ae_basic_salary
         </record>
 
         <record id="uae_salary_rule_leave_encashment" model="hr.salary.rule">
-            <field name="name">Leave Encashment Input</field>
-            <field name="category_id" ref="hr_payroll.ALW"/>
+            <field name="name">EVP Leave Encashment</field>
+            <field name="category_id" ref="l10n_ae_hr_payroll.rule_category_evp_allowances"/>
             <field name="code">LEAVEENCASHINP</field>
             <field name="sequence">1</field>
             <field name="condition_select">input</field>
@@ -223,13 +223,11 @@ result = version.l10n_ae_other_allowances if version.work_entry_source == 'calen
             <field name="code">EOS</field>
             <field name="sequence">20</field>
             <field name="condition_select">python</field>
-            <field name="condition_python">result = not employee.active and employee.departure_reason_id</field>
+            <field name="condition_python">result = employee.departure_reason_id and employee.departure_date and employee.departure_date &lt;= payslip.date_to and employee.departure_date &gt;= payslip.date_from</field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute">
 result = 0
-start_date = employee._get_first_version_date()
-end_date = version.contract_date_end
-diff = relativedelta(end_date, start_date)
+years, months, days = employee._l10n_ae_get_worked_duration()
 
 salary = 0
 if version.l10n_ae_is_computed_based_on_daily_salary:
@@ -237,36 +235,46 @@ if version.l10n_ae_is_computed_based_on_daily_salary:
 else:
     salary = version.wage
 
-total_months = diff.years * 12 + diff.months
-intermediate_date = start_date + relativedelta(months=total_months)
-days_beyond_months = (end_date - intermediate_date).days
+total_months = years * 12 + months
 
-compensation_day_21 = (salary / 30) * (21 / 365)
-compensation_month_21 = (salary / 30) * (21 / 12)
-compensation_day_30 = salary / 365
-compensation_month_30 = salary / 12
+# compensation for time less than 5 years
+sub5_ratio = (21 / 30)
+compensation_sub5_day = (salary * sub5_ratio) / 365
+compensation_sub5_month = (salary * sub5_ratio) / 12
+
+# compensation for time more than 5 years
+compensation_after5_day = salary / 365
+compensation_after5_month = salary / 12
 
 if total_months &lt; 12:
     result = 0
 elif total_months &lt; (6 * 12):
-    result = ceil(compensation_month_21 * total_months) + ceil(compensation_day_21 * days_beyond_months)
+    result = ceil(compensation_sub5_month * total_months) + ceil(compensation_sub5_day * days)
 else:
-    result = ceil(compensation_month_21 * 60) + ceil(compensation_month_30 * (total_months - 60)) + ceil(compensation_day_30 * days_beyond_months)
+    result = ceil(compensation_sub5_month * 60) + ceil(compensation_after5_month * (total_months - 60)) + ceil(compensation_after5_day * days)
             </field>
             <field name="struct_id" ref="l10n_ae_hr_payroll.uae_employee_payroll_structure"/>
         </record>
 
         <record id="uae_end_of_service_provision_salary_rule" model="hr.salary.rule">
             <field name="name">End of Service Provision</field>
-            <field name="category_id" ref="hr_payroll.COMP"/>
+            <field name="category_id" ref="l10n_ae_hr_payroll.l10n_ae_category_provision"/>
             <field name="code">EOSP</field>
             <field name="appears_on_payslip" eval="False"/>
             <field name="sequence">25</field>
             <field name="condition_select">python</field>
-            <field name="condition_python">result = employee.active</field>
+            <field name="condition_python">
+result = not employee.departure_date or employee.departure_date &gt; payslip.date_to
+            </field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute">
-start = employee.contract_date_start
+eos_daily_wage = payslip._l10n_ae_get_eos_daily_salary()
+empty_worked_day = payslip.env['hr.payslip.worked_days']
+unpaid_worked_days = 0
+for code in ('LEAVE90', 'SICKLEAVE0', 'OUT'):
+    unpaid_worked_days += worked_days.get(code, empty_worked_day).number_of_days * eos_daily_wage
+
+start = employee._get_first_version_date()
 end = payslip.date_to
 if employee.departure_date:
     if payslip.date_from &lt;= employee.departure_date &lt;= payslip.date_to:
@@ -279,7 +287,7 @@ elif years &gt; 5 :
     provision_month = version.wage / 12
 
 if version.work_entry_source == 'calendar':
-    result = provision_month
+    result = provision_month - unpaid_worked_days
 elif payslip.l10n_ae_total_paid_hours:
     provision_per_worked_day = provision_month / payslip.l10n_ae_total_paid_hours
     result = provision_per_worked_day * payslip.l10n_ae_hours_worked
@@ -291,12 +299,14 @@ else:
 
         <record id="uae_annual_leave_provision_salary_rule" model="hr.salary.rule">
             <field name="name">Annual Leave Provision</field>
-            <field name="category_id" ref="hr_payroll.COMP"/>
+            <field name="category_id" ref="l10n_ae_hr_payroll.l10n_ae_category_provision"/>
             <field name="code">ALP</field>
             <field name="sequence">30</field>
             <field name="amount_select">code</field>
             <field name="condition_select">python</field>
-            <field name="condition_python">result = employee.active</field>
+            <field name="condition_python">
+result = not employee.departure_date or employee.departure_date &gt; payslip.date_to
+            </field>
             <field name="amount_python_compute">
 gross_salary = version.wage + version.l10n_ae_housing_allowance + version.l10n_ae_transportation_allowance + version.l10n_ae_other_allowances
 number_of_leave_days = version.l10n_ae_number_of_leave_days
@@ -462,6 +472,42 @@ result = worked_days['OVERTIME'].number_of_hours * payslip.l10n_ae_hourly_wage *
             <field name="struct_id" ref="l10n_ae_hr_payroll.uae_employee_payroll_structure"/>
         </record>
 
+        <record id="l10n_ae_regular_pay_overtime_day" model="hr.salary.rule">
+            <field name="name">Overtime Weekdays Daytime</field>
+            <field name="category_id" ref="hr_payroll.ALW"/>
+            <field name="code">OVTWD</field>
+            <field name="sequence">63</field>
+            <field name="condition_select">python</field>
+            <field name="condition_python">result = 'OVTWD' in worked_days</field>
+            <field name="amount_select">code</field>
+            <field name="amount_python_compute">result = worked_days['OVTWD'].amount</field>
+            <field name="struct_id" ref="l10n_ae_hr_payroll.uae_employee_payroll_structure"/>
+        </record>
+
+        <record id="l10n_ae_regular_pay_overtime_night" model="hr.salary.rule">
+            <field name="name">Overtime Weekdays Nighttime</field>
+            <field name="category_id" ref="hr_payroll.ALW"/>
+            <field name="code">OVTWDN</field>
+            <field name="sequence">64</field>
+            <field name="condition_select">python</field>
+            <field name="condition_python">result = 'OVTWDN' in worked_days</field>
+            <field name="amount_select">code</field>
+            <field name="amount_python_compute">result = worked_days['OVTWDN'].amount</field>
+            <field name="struct_id" ref="l10n_ae_hr_payroll.uae_employee_payroll_structure"/>
+        </record>
+
+        <record id="l10n_ae_regular_pay_overtime_offdays" model="hr.salary.rule">
+            <field name="name">Overtime Off-days</field>
+            <field name="category_id" ref="hr_payroll.ALW"/>
+            <field name="code">OVTOD</field>
+            <field name="sequence">65</field>
+            <field name="condition_select">python</field>
+            <field name="condition_python">result = 'OVTOD' in worked_days</field>
+            <field name="amount_select">code</field>
+            <field name="amount_python_compute">result = worked_days['OVTOD'].amount</field>
+            <field name="struct_id" ref="l10n_ae_hr_payroll.uae_employee_payroll_structure"/>
+        </record>
+
         <record id="uae_out_of_contract_salary_rule" model="hr.salary.rule">
             <field name="name">Out of Contract</field>
             <field name="category_id" ref="hr_payroll.DED"/>
@@ -504,7 +550,7 @@ result = -inputs['ADVREC'].amount
             <field name="sequence">70</field>
             <field name="amount_select">code</field>
             <field name="condition_select">python</field>
-            <field name="condition_python">result = not employee.active</field>
+            <field name="condition_python">result = employee.departure_reason_id and employee.departure_date and employee.departure_date &lt;= payslip.date_to and employee.departure_date &gt;= payslip.date_from</field>
             <field name="amount_python_compute">
 gross_salary = version.wage + version.l10n_ae_housing_allowance + version.l10n_ae_transportation_allowance + version.l10n_ae_other_allowances
 employee_annual_leaves_due = employee.l10n_ae_annual_leave_days_total / 12 * payslip.date_from.month - employee.l10n_ae_annual_leave_days_taken 
@@ -523,7 +569,7 @@ else:
             <field name="sequence">71</field>
             <field name="amount_select">code</field>
             <field name="condition_select">python</field>
-            <field name="condition_python">result = not employee.active</field>
+            <field name="condition_python">result = employee.departure_reason_id and employee.departure_date and employee.departure_date &lt;= payslip.date_to and employee.departure_date &gt;= payslip.date_from</field>
             <field name="amount_python_compute">
 gross_salary = version.wage + version.l10n_ae_housing_allowance + version.l10n_ae_transportation_allowance + version.l10n_ae_other_allowances
 employee_annual_leaves_due = employee.l10n_ae_annual_leave_days_total / 12 * payslip.date_from.month - employee.l10n_ae_annual_leave_days_taken 
@@ -643,11 +689,25 @@ result_name = inputs['EXPENSES'].name
             <field name="name">Net Salary</field>
             <field name="sequence">200</field>
             <field name="code">NET</field>
-            <field name="appears_on_employee_cost_dashboard" eval="True"/>
             <field name="condition_select">none</field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute">
 result = categories['BASIC'] + categories['ALW'] + categories['DED']
+            </field>
+            <field name="struct_id" ref="uae_employee_payroll_structure"/>
+        </record>
+
+        <record id="l10n_ae_hr_payroll_uae_employee_payroll_structure_net_cost" model="hr.salary.rule">
+            <field name="category_id" ref="l10n_ae_hr_payroll.l10n_ae_category_net_cost"/>
+            <field name="name">Net Cost</field>
+            <field name="sequence">300</field>
+            <field name="code">NETCOST</field>
+            <field name="appears_on_payslip" eval="False"/>
+            <field name="appears_on_employee_cost_dashboard" eval="True"/>
+            <field name="condition_select">none</field>
+            <field name="amount_select">code</field>
+            <field name="amount_python_compute">
+result = abs(categories['COMP']) + result_rules['NET']['total'] + abs(result_rules['SIEC']['total']) + abs(result_rules['DEWS']['total'])
             </field>
             <field name="struct_id" ref="uae_employee_payroll_structure"/>
         </record>

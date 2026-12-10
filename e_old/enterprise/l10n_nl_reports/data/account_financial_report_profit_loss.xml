@@ -50,9 +50,9 @@
                             </field>
                         </record>
                         <record id="account_financial_report_pnl_cogs" model="account.report.line">
-                            <field name="name">Cost of sales</field>
-                            <field name="name@nl">Verkoopkosten</field>
-                            <field name="name@de">Selbstkosten</field>
+                            <field name="name">Cost of Goods Sold</field>
+                            <field name="name@nl">Kostprijs van de omzet</field>
+                            <field name="name@de">Herstellkosten des Umsatzes</field>
                             <field name="code">NL_COGS</field>
                             <field name="groupby">account_id</field>
                             <field name="foldable" eval="True"/>
@@ -83,9 +83,9 @@
                     </field>
                     <field name="children_ids">
                         <record id="account_financial_report_pnl_sale" model="account.report.line">
-                            <field name="name">Cost of goods sold</field>
-                            <field name="name@nl">Kostprijs van de omzet</field>
-                            <field name="name@de">Herstellkosten des Umsatzes</field>
+                            <field name="name">Selling Expenses</field>
+                            <field name="name@nl">Verkoopkosten</field>
+                            <field name="name@de">Selbstkosten</field>
                             <field name="code">NL_SALE</field>
                             <field name="groupby">account_id</field>
                             <field name="foldable" eval="True"/>

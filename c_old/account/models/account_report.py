@@ -637,8 +637,10 @@ class AccountReportExpression(models.Model):
         for expression in self:
             if expression.carryover_target and not expression.label.startswith('_carryover_'):
                 raise UserError(_("You cannot use the field carryover_target in an expression that does not have the label starting with _carryover_"))
-            elif expression.carryover_target and not expression.carryover_target.split('.')[1].startswith('_applied_carryover_'):
-                raise UserError(_("When targeting an expression for carryover, the label of that expression must start with _applied_carryover_"))
+            elif expression.carryover_target:
+                target_parts = expression.carryover_target.split('.')
+                if len(target_parts) != 2 or not all(target_parts) or not target_parts[1].startswith('_applied_carryover_'):
+                    raise UserError(_("When targeting an expression for carryover, the label of that expression must start with _applied_carryover_"))
 
     @api.constrains('formula')
     def _check_formula(self):
@@ -754,7 +756,7 @@ class AccountReportExpression(models.Model):
 
                     if former_tax_tags and all(tag_expr in self for tag_expr in former_tax_tags._get_related_tax_report_expressions()):
                         # If we're changing the formula of all the expressions using that tag, rename the tag
-                        former_tax_tags._update_field_translations('name', {'en_US': vals['formula']})
+                        former_tax_tags._update_field_translations('name', {'en_US': vals['formula'].lstrip('-')})
                     else:
                         # Else, create a new tag. Its the compute functions will make sure it is properly linked to the expressions
                         tag_vals = self.env['account.report.expression']._get_tags_create_vals(vals['formula'], country.id)

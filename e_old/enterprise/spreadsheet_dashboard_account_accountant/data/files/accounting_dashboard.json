@@ -1,5 +1,5 @@
 {
-  "version": "18.4.14",
+  "version": "18.5.10",
   "sheets": [
     {
       "id": "Sheet1",
@@ -101,11 +101,6 @@
         "C44": "=Data!D36",
         "C45": "=Data!D37",
         "C46": "=Data!D38",
-        "D24": "Δ",
-        "D25": "=iferror(B25/C25,0)",
-        "D26": "=iferror(B26/C26,0)",
-        "D27": "=iferror(B27/C27,0)",
-        "D28": "=iferror(B28/C28,0)",
         "D31": "Δ",
         "D32": "=B32-C32",
         "D33": "=B33-C33",
@@ -115,11 +110,6 @@
         "D38": "=iferror(B38/C38,0)",
         "D39": "=iferror(B39/C39,0)",
         "D40": "=iferror(B40/C40,0)",
-        "D42": "Δ",
-        "D43": "=iferror(B43/C43,0)",
-        "D44": "=B44-C44",
-        "D45": "=iferror(B45/C45,0)",
-        "D46": "=B46-C46",
         "F24": "=_t(\"Profitability\")",
         "F25": "=_t(\"Income\")",
         "F26": "=_t(\"Cost of revenue\")",
@@ -174,16 +164,6 @@
         "H42": "=Data!D44",
         "H43": "=Data!D45",
         "H44": "=Data!D46",
-        "I24": "Δ",
-        "I25": "=iferror(G25/H25,0)",
-        "I26": "=iferror(G26/H26,0)",
-        "I27": "=iferror(G27/H27,0)",
-        "I28": "=iferror(G28/H28,0)",
-        "I29": "=iferror(G29/H29,0)",
-        "I31": "Δ",
-        "I32": "=iferror(G32/H32,0)",
-        "I33": "=iferror(G33/H33,0)",
-        "I34": "=iferror(G34/H34,0)",
         "I37": "Δ",
         "I38": "=iferror(G38/H38,0)",
         "I39": "=iferror(G39/H39,0)",
@@ -209,11 +189,11 @@
         "F25:I29": 3,
         "F32:I34": 3,
         "F38:I44": 3,
-        "B24:D24": 4,
+        "B24:C24": 4,
         "B31:D31": 4,
         "B37:D37": 4,
         "B42:D42": 4,
-        "G24:I24": 4,
+        "G24:H24": 4,
         "G31:I31": 4,
         "G37:I37": 4
       },
@@ -227,22 +207,14 @@
         "I38:I44": 1
       },
       "borders": {
-        "A7:I7": 1,
-        "A8:I8": 2,
-        "A24:D24": 3,
-        "A31:D31": 3,
-        "A37:D37": 3,
-        "A42:D42": 3,
-        "F24:I24": 3,
-        "F31:I31": 3,
-        "F37:I37": 3,
-        "A25:D25": 4,
-        "A32:D32": 4,
-        "A38:D38": 4,
-        "A43:D43": 4,
-        "F25:I25": 4,
-        "F32:I32": 4,
-        "F38:I38": 4
+        "A8:I8": 1,
+        "A25:D25": 2,
+        "A32:D32": 2,
+        "A38:D38": 2,
+        "A43:D43": 2,
+        "F25:I25": 2,
+        "F32:I32": 2,
+        "F38:I38": 2
       },
       "conditionalFormats": [
         {
@@ -306,10 +278,12 @@
             },
             "type": "odoo_line",
             "dataSets": [],
+            "humanize": true,
             "verticalAxisPosition": "left",
             "stacked": false,
             "cumulatedStart": false,
             "fillArea": true,
+            "chartId": "151b0f60-aa89-457e-9456-9807ab779be6",
             "fieldMatching": {
               "7785b753-917c-4640-a937-4b6226222ca8": { "chain": "invoice_date", "type": "date", "offset": 0 }
             }
@@ -333,7 +307,8 @@
             "baseline": "Data!C3",
             "baselineDescr": { "text": "last period" },
             "keyValue": "Data!C2",
-            "humanize": false
+            "humanize": false,
+            "chartId": "86aac7b2-f3a5-46e1-a097-916aa4b8f8d0"
           },
           "offset": { "x": 0, "y": 10 },
           "col": 0,
@@ -353,7 +328,8 @@
             "background": "#FFF7ED",
             "baselineDescr": { "text": "to receive" },
             "keyValue": "Data!C4",
-            "humanize": false
+            "humanize": false,
+            "chartId": "3586cbc4-6ca3-46af-951f-94d4773f94dc"
           },
           "offset": { "x": 212, "y": 10 },
           "col": 0,
@@ -374,7 +350,8 @@
             "baseline": "Data!C6",
             "baselineDescr": { "text": "last period" },
             "keyValue": "Data!C5",
-            "humanize": false
+            "humanize": false,
+            "chartId": "57f18f9a-55b7-4b84-b927-480c4c56c026"
           },
           "offset": { "x": 423, "y": 10 },
           "col": 0,
@@ -394,7 +371,8 @@
             "background": "#FFF7ED",
             "baselineDescr": { "text": "to pay" },
             "keyValue": "Data!C7",
-            "humanize": false
+            "humanize": false,
+            "chartId": "8f1fb053-5700-4bb3-b93d-55ceb2083d31"
           },
           "offset": { "x": 635, "y": 10 },
           "col": 0,
@@ -777,7 +755,7 @@
         "D72": "=E68",
         "D73": "=-ODOO.BALANCE($G73,D$9)",
         "D74": "=-ODOO.BALANCE($G71,D$9)",
-        "E1": "=ODOO.FILTER.VALUE(\"Year\")",
+        "E1": "=IF(ODOO.FILTER.VALUE(\"Year\") <> \"\", ODOO.FILTER.VALUE(\"Year\"), TODAY())",
         "E9": "=IF(LEN(D9)=4,D9-1,LEFT(D9,3)&RIGHT(D9,4)-1)",
         "E11": "=ODOO.DEBIT($G11,E$9)-ODOO.DEBIT($G11,F$9)",
         "E12": "=-ODOO.CREDIT($G12,E$9)+ODOO.CREDIT($G12,F$9)",
@@ -948,15 +926,9 @@
   },
   "borders": {
     "1": {
-      "bottom": { "style": "thin", "color": "#000" }
-    },
-    "2": {
       "top": { "style": "thin", "color": "#000" }
     },
-    "3": {
-      "bottom": { "style": "thin", "color": "#CCCCCC" }
-    },
-    "4": {
+    "2": {
       "top": { "style": "thin", "color": "#CCCCCC" }
     }
   },

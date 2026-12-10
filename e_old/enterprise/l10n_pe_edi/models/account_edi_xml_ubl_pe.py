@@ -41,6 +41,39 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
         """ Negative lines (global discounts) should be treated as document-level AllowanceCharges. """
         return super()._is_document_allowance_charge(base_line) or base_line['tax_details']['total_excluded_currency'] < 0
 
+    def _add_document_tax_grouping_function_vals(self, vals):
+        super()._add_document_tax_grouping_function_vals(vals)
+
+        withholding_group_id = self.env['account.chart.template'].with_company(vals['invoice'].company_id).ref('tax_group_igv_withholding', raise_if_not_found=False)
+
+        original_total_grouping_function = vals['total_grouping_function']
+        original_tax_grouping_function = vals['tax_grouping_function']
+
+        # Always ignore withholding taxes in the UBL
+        def total_grouping_function(base_line, tax_data):
+            if tax_data and tax_data['tax'].tax_group_id == withholding_group_id:
+                return None
+            return original_total_grouping_function(base_line, tax_data)
+
+        def tax_grouping_function(base_line, tax_data):
+            # Ignore withholding taxes
+            if tax_data and tax_data['tax'].tax_group_id == withholding_group_id:
+                return None
+            return original_tax_grouping_function(base_line, tax_data)
+
+        vals['total_grouping_function'] = total_grouping_function
+        vals['tax_grouping_function'] = tax_grouping_function
+
+    def _add_invoice_config_vals(self, vals):
+        """
+        When enabled, fixed taxes (like ICBPER) are split into separate
+        base_lines and `base_line['record']` becomes a dict instead of
+        an `account.move.line`.The Peru EDI code expects a record and
+        crashes when calling line methods.
+        """
+        super()._add_invoice_config_vals(vals)
+        vals['fixed_taxes_as_allowance_charges'] = False
+
     # -------------------------------------------------------------------------
     # EXPORT: Templates for document header nodes
     # -------------------------------------------------------------------------
@@ -64,7 +97,7 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
                 'listURI': 'urn:pe:gob:sunat:cpe:see:gem:catalogos:catalogo01',
             }
 
-        if document_node['cbc:Note']:
+        if (document_node['cbc:Note'] or {}).get('_text'):
             document_node['cbc:Note']['_text'] = re.sub(r'[^\s ]+', ' ', document_node['cbc:Note']['_text']).strip()[:200]
 
         if vals['document_type'] == 'invoice':
@@ -134,7 +167,7 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
                 document_type_code = '02'
             prepayment_sequence = 1
             for prepayment_line in prepayments:
-                prepayment_moves = prepayment_line['record']._get_downpayment_lines().move_id.filtered(lambda m: m.move_type == 'out_invoice')
+                prepayment_moves = prepayment_line['record']._get_downpayment_lines().move_id.filtered(lambda m: m.move_type == 'out_invoice' and not m.reversal_move_ids)
                 document_references.extend({
                     'cbc:ID': {'_text': prepayment_move.name.replace(' ', '')},
                     'cbc:DocumentTypeCode': {'_text': document_type_code},
@@ -148,13 +181,20 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
                         }
                     }
                 } for prepayment_move in prepayment_moves)
-                prepaid_amounts.extend({
+                # Withholding already excluded by total_grouping_function, same basis as PrepaidAmount
+                prepaid_amount = invoice.direction_sign * sum(
+                    values['base_amount_currency'] + values['tax_amount_currency']
+                    for grouping_key, values in self.env['account.tax']._aggregate_base_line_tax_details(
+                        prepayment_line, vals['total_grouping_function']).items()
+                    if grouping_key
+                )
+                prepaid_amounts.append({
                     'cbc:ID': {'_text': prepayment_sequence},
                     'cbc:PaidAmount': {
-                        '_text': self.format_float(prepayment_move.amount_total, prepayment_move.currency_id.decimal_places),
-                        'currencyID': prepayment_move.currency_id.name,
+                        '_text': self.format_float(prepaid_amount, invoice.currency_id.decimal_places),
+                        'currencyID': invoice.currency_id.name,
                     },
-                } for prepayment_move in prepayment_moves)
+                })
                 prepayment_sequence += 1
             document_node['cac:AdditionalDocumentReference'] = document_references
             document_node['cac:PrepaidPayment'] = prepaid_amounts
@@ -171,12 +211,10 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
         super()._add_invoice_accounting_customer_party_nodes(document_node, vals)
         invoice = vals['invoice']
         customer = invoice.partner_id
-        document_node['cac:AccountingCustomerParty']['cbc:AdditionalAccountID'] = {
-            '_text': (
-                customer.l10n_latam_identification_type_id and
-                customer.l10n_latam_identification_type_id.l10n_pe_vat_code
-            )
-        }
+        customer_identification_type = customer.l10n_latam_identification_type_id.l10n_pe_vat_code
+        if not customer_identification_type and customer.country_id and customer.country_code != 'PE':
+            customer_identification_type = '0'
+        document_node['cac:AccountingCustomerParty']['cbc:AdditionalAccountID'] = {'_text': customer_identification_type}
 
     def _get_address_node(self, vals):
         partner = vals['partner']
@@ -187,11 +225,11 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
             'cbc:ID': {'_text': partner.l10n_pe_district.code},
             'cbc:AddressTypeCode': None,
             'cbc:StreetName': {'_text': partner.street},
-            'cbc:AdditionalStreetName': {'_text': partner.street2},
+            'cbc:CitySubdivisionName': {'_text': partner.street2},
             'cbc:CityName': {'_text': partner.city},
-            'cbc:PostalZone': {'_text': partner.zip},
             'cbc:CountrySubentity': {'_text': state.name},
             'cbc:CountrySubentityCode': {'_text': state.code},
+            'cbc:District': {'_text': partner.l10n_pe_district.name},
             'cac:Country': {
                 'cbc:IdentificationCode': {'_text': country.code},
                 'cbc:Name': {'_text': country.name},
@@ -201,10 +239,13 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
     def _get_party_node(self, vals):
         party_node = super()._get_party_node(vals)
         partner = vals['partner']
+        scheme_id = partner.l10n_latam_identification_type_id.l10n_pe_vat_code
+        if not scheme_id and partner.country_id and partner.country_code != 'PE':
+            scheme_id = '0'
         party_node['cac:PartyIdentification'] = {
             'cbc:ID': {
                 '_text': partner.vat,
-                'schemeID': partner.l10n_latam_identification_type_id.l10n_pe_vat_code
+                'schemeID': scheme_id,
             }
         }
         if vals['role'] == 'supplier':
@@ -231,10 +272,12 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
         invoice = vals['invoice']
         spot = invoice._l10n_pe_edi_get_spot()
         if spot:
-            spot_amount = spot['amount'] if invoice.currency_id == invoice.company_id.currency_id else spot['spot_amount']
+            # spot['spot_amount'] is in invoice currency and is used to subtract from receivable lines.
+            # spot['amount'] is always in PEN and is only used for the Detraccion XML node.
+            spot_amount = spot['spot_amount']
         invoice_date_due_vals_list = []
         first_time = True
-        for rec_line in invoice.line_ids.filtered(lambda l: l.account_type == 'asset_receivable'):
+        for rec_line in invoice.line_ids.filtered(lambda l: l.account_type == 'asset_receivable').sorted('date_maturity'):
             amount = rec_line.amount_currency
             if spot and first_time:
                 amount -= spot_amount
@@ -291,6 +334,8 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
     # -------------------------------------------------------------------------
 
     def _add_invoice_tax_total_nodes(self, document_node, vals):
+        withholding_group_id = self.env['account.chart.template'].with_company(vals['invoice'].company_id).ref('tax_group_igv_withholding', raise_if_not_found=False)
+
         def tax_grouping_function(base_line, tax_data):
             if not tax_data:
                 return None
@@ -300,6 +345,8 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
                 'l10n_pe_edi_international_code': tax.l10n_pe_edi_international_code,
                 'l10n_pe_edi_tax_code': tax.l10n_pe_edi_tax_code,
                 'is_free_invoice_fake_tax': base_line['record'].move_id.l10n_pe_edi_legend == '1002' and not tax.tax_group_id.l10n_pe_edi_code,
+                'l10n_pe_edi_isc_type': tax.l10n_pe_edi_isc_type,
+                'is_withholding_tax': tax.tax_group_id == withholding_group_id,
             }
 
         invoice = vals['invoice']
@@ -311,7 +358,7 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
         total_isc_tax = sum(
             values['tax_amount_currency']
             for grouping_key, values in aggregated_tax_details.items()
-            if grouping_key['l10n_pe_edi_tax_group_code'] == 'ISC'
+            if grouping_key and grouping_key['l10n_pe_edi_tax_group_code'] == 'ISC'
         )
 
         if invoice.l10n_pe_edi_legend == '1002':
@@ -320,6 +367,7 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
             total_tax_amount = sum(
                 values['tax_amount_currency']
                 for grouping_key, values in aggregated_tax_details.items()
+                if grouping_key and not grouping_key['is_withholding_tax']
             )
 
         document_node['cac:TaxTotal'] = {
@@ -345,7 +393,7 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
                     'cac:TaxCategory': self._get_tax_category_node({**vals, 'grouping_key': grouping_key}),
                 }
                 for grouping_key, tax_details in aggregated_tax_details.items()
-                if not grouping_key['is_free_invoice_fake_tax']
+                if grouping_key and not grouping_key['is_free_invoice_fake_tax'] and not grouping_key['is_withholding_tax']
             ]
         }
 
@@ -365,7 +413,6 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
 
             for tag in ['cbc:LineExtensionAmount', 'cbc:TaxInclusiveAmount']:
                 monetary_total_node[tag]['_text'] = self.format_float(0.0, vals['currency_dp'])
-
         else:
             # Global discounts should be included in the LineExtensionAmount, not the AllowanceTotalAmount.
             monetary_total_node['cbc:LineExtensionAmount']['_text'] = monetary_total_node['cbc:TaxExclusiveAmount']['_text']
@@ -381,7 +428,7 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
                 prepaid_amount += values['base_amount_currency'] + values['tax_amount_currency']
 
         monetary_total_node['cbc:PrepaidAmount']['_text'] = self.format_float(abs(prepaid_amount), vals['currency_dp'])
-        monetary_total_node['cbc:PayableAmount']['_text'] = self.format_float(vals['tax_inclusive_amount_currency'] - abs(prepaid_amount), vals['currency_dp'])
+        monetary_total_node['cbc:PayableAmount']['_text'] = self.format_float(vals['tax_inclusive_amount_currency'] + vals['cash_rounding_base_amount_currency'] - abs(prepaid_amount), vals['currency_dp'])
 
         return monetary_total_node
 
@@ -390,6 +437,7 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
         return {
             'cbc:Percent': {'_text': grouping_key['amount']} if grouping_key.get('amount_type') == 'percent' else None,
             'cbc:TaxExemptionReasonCode': {'_text': grouping_key.get('tax_exemption_reason_code')},
+            'cbc:TierRange': {'_text': grouping_key.get('l10n_pe_edi_isc_type')} if grouping_key.get('l10n_pe_edi_tax_group_code') == 'ISC' and grouping_key.get('l10n_pe_edi_isc_type') else None,
             'cac:TaxScheme': {
                 'cbc:ID': {'_text': grouping_key['l10n_pe_edi_tax_code']},
                 'cbc:Name': {'_text': grouping_key['l10n_pe_edi_tax_group_code']},
@@ -408,11 +456,15 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
         super()._add_document_allowance_charge_nodes(document_node, vals)
         vals['base_lines'] = original_base_lines
 
+        withholding_node = self._get_document_withholding_node(vals)
+        if withholding_node:
+            document_node['cac:AllowanceCharge'].append(withholding_node)
+
     def _get_document_allowance_charge_node(self, vals):
         """ Generic helper to generate a document-level AllowanceCharge node given a base_line. """
         base_line = vals['base_line']
         currency_suffix = vals['currency_suffix']
-        base_amount = base_line['tax_details'][f'total_excluded{currency_suffix}']
+        allowance_amount = base_line['tax_details'][f'total_excluded{currency_suffix}']
         if base_line['record']._get_downpayment_lines():
             # The base amount for the document level allowance node is defined as the sum of the invoice
             # plus the downpayment amount. As such we need to invert the sign of the total since the
@@ -423,9 +475,10 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
             if base_line['tax_details']['total_excluded_currency'] < 0:
                 return None
             return True
+
         base_lines_aggregated_tax_details = self.env['account.tax']._aggregate_base_lines_tax_details(vals['base_lines'], grouping_function_skip_discounts)
         aggregated_tax_details = self.env['account.tax']._aggregate_base_lines_aggregated_values(base_lines_aggregated_tax_details)
-        total_amount_before_discount = aggregated_tax_details.get(True, {}).get('total_excluded_currency', 0.0)
+        base_amount = aggregated_tax_details.get(True, {}).get('total_excluded_currency', 0.0)
 
         def get_allowance_code(base_line):
             """
@@ -444,15 +497,15 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
             return '02'
 
         return {
-            'cbc:ChargeIndicator': {'_text': 'false' if base_amount < 0.0 else 'true'},
+            'cbc:ChargeIndicator': {'_text': 'false' if allowance_amount < 0.0 else 'true'},
             'cbc:AllowanceChargeReasonCode': {'_text': get_allowance_code(base_line)},
-            'cbc:MultiplierFactorNumeric': {'_text': self.format_float(abs(base_amount) / total_amount_before_discount, 5)},
+            'cbc:MultiplierFactorNumeric': {'_text': self.format_float(abs(allowance_amount) / base_amount, 5)},
             'cbc:Amount': {
-                '_text': self.format_float(abs(base_amount), vals['currency_dp']),
+                '_text': self.format_float(abs(allowance_amount), vals['currency_dp']),
                 'currencyID': vals['currency_name']
             },
             'cbc:BaseAmount': {
-                '_text': self.format_float(total_amount_before_discount, vals['currency_dp']),
+                '_text': self.format_float(base_amount, vals['currency_dp']),
                 'currencyID': vals['currency_name']
             },
         }
@@ -484,6 +537,8 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
         return discount_node
 
     def _add_document_line_tax_total_nodes(self, line_node, vals):
+        withholding_group_id = self.env['account.chart.template'].with_company(vals['invoice'].company_id).ref('tax_group_igv_withholding', raise_if_not_found=False)
+
         def tax_grouping_function(base_line, tax_data):
             if not tax_data:
                 return None
@@ -497,8 +552,10 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
                                             else None,
                 'amount': tax.amount,
                 'amount_type': tax.amount_type,
+                'l10n_pe_edi_isc_type': tax.l10n_pe_edi_isc_type,
                 # In free invoices, fake taxes are used to bring the invoice total down to zero. They should be ignored in most cases.
-                'is_free_invoice_fake_tax': base_line['record'].move_id.l10n_pe_edi_legend == '1002' and not tax.tax_group_id.l10n_pe_edi_code
+                'is_free_invoice_fake_tax': base_line['record'].move_id.l10n_pe_edi_legend == '1002' and not tax.tax_group_id.l10n_pe_edi_code,
+                'is_withholding_tax': tax.tax_group_id == withholding_group_id,
             }
 
         base_line = vals['base_line']
@@ -511,6 +568,7 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
             total_tax_amount = sum(
                 values['tax_amount_currency']
                 for grouping_key, values in aggregated_tax_details.items()
+                if grouping_key and not grouping_key['is_withholding_tax']
             )
 
         line_node['cac:TaxTotal'] = {
@@ -521,7 +579,7 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
             'cac:TaxSubtotal': [
                 {
                     'cbc:TaxableAmount': {
-                        '_text': self.format_float(values['base_amount_currency'], vals['currency_dp']),
+                        '_text': self.format_float(values['total_excluded_currency'], vals['currency_dp']),
                         'currencyID': vals['currency_name']
                     } if grouping_key['l10n_pe_edi_tax_group_code'] != 'ICBPER' else None,
                     'cbc:TaxAmount': {
@@ -535,7 +593,7 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
                     'cac:TaxCategory': self._get_tax_category_node({**vals, 'grouping_key': grouping_key})
                 }
                 for grouping_key, values in aggregated_tax_details.items()
-                if not grouping_key['is_free_invoice_fake_tax']
+                if grouping_key and not grouping_key['is_free_invoice_fake_tax'] and not grouping_key['is_withholding_tax']
             ]
         }
 
@@ -564,18 +622,24 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
         base_line = vals['base_line']
         line = base_line['record']
         product_price_dp = self.env['decimal.precision'].precision_get('Product Price')
+        aggregated_tax_details = self.env['account.tax']._aggregate_base_line_tax_details(base_line, vals['tax_grouping_function'])
+
+        total_tax_amount = sum(
+            values['tax_amount_currency']
+            for grouping_key, values in aggregated_tax_details.items()
+            if grouping_key
+        )
+        total_amount = base_line['tax_details']['total_excluded_currency'] + total_tax_amount
 
         line_node['cac:PricingReference'] = {
             'cac:AlternativeConditionPrice': {
                 'cbc:PriceAmount': {
                     '_text': self.format_float(
                         (
-                            base_line['tax_details'][
-                                'total_excluded_currency'
-                                if line.l10n_pe_edi_affectation_reason in FREE_AFFECTATION_REASONS
-                                else 'total_included_currency'
-                            ] / base_line['quantity']
-                        ),
+                            base_line['tax_details']['total_excluded_currency']
+                            if line.l10n_pe_edi_affectation_reason in FREE_AFFECTATION_REASONS
+                            else total_amount
+                        ) / base_line['quantity'],
                         product_price_dp
                     ),
                     'currencyID': vals['currency_name']
@@ -590,3 +654,35 @@ class AccountEdiXmlUbl_Pe(models.AbstractModel):
                 }
             }
         }
+
+    def _get_document_withholding_node(self, vals):
+        """Withholding taxes should appear only once as an AllowanceCharge with reason code '62'
+        This is because the withholding calculations are done at the document level, not at the line level."""
+        withholding_group_id = self.env['account.chart.template'].with_company(vals['invoice'].company_id).ref('tax_group_igv_withholding', raise_if_not_found=False)
+
+        def grouping_function_wh(base_line, tax_data):
+            if not tax_data:
+                return None
+            return tax_data['tax'] and tax_data['tax'].tax_group_id == withholding_group_id
+
+        base_lines_aggregated_tax_details = self.env['account.tax']._aggregate_base_lines_tax_details(vals['base_lines'], grouping_function_wh)
+        aggregated_tax_details = self.env['account.tax']._aggregate_base_lines_aggregated_values(base_lines_aggregated_tax_details)
+        base_amount = min(aggregated_tax_details.get(True, {}).get('base_amount_currency', 0.0), vals['tax_inclusive_amount_currency'])
+        allowance_amount = aggregated_tax_details.get(True, {}).get('tax_amount_currency', 0.0)
+
+        withholding_node = {}
+        if allowance_amount:
+            withholding_node.update({
+                'cbc:ChargeIndicator': {'_text': 'false'},
+                'cbc:AllowanceChargeReasonCode': {'_text': '62'},
+                'cbc:MultiplierFactorNumeric': {'_text': self.format_float(abs(allowance_amount) / base_amount, 5)},
+                'cbc:Amount': {
+                    '_text': self.format_float(abs(allowance_amount), vals['currency_dp']),
+                    'currencyID': vals['currency_name'],
+                },
+                'cbc:BaseAmount': {
+                    '_text': self.format_float(base_amount, vals['currency_dp']),
+                    'currencyID': vals['currency_name'],
+                },
+            })
+        return withholding_node

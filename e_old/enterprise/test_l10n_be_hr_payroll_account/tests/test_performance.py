@@ -247,10 +247,10 @@ class TestPayslipValidation(AccountTestInvoicingCommon):
             _logger.info("Payslips Computation: --- %s seconds ---", time.time() - start_time)
 
         # Payslip Validation
-        with self.assertQueryCount(admin=400):
+        with self.assertQueryCount(admin=76):
             start_time = time.time()
             payslips.action_payslip_done()
-            # --- 6.975736618041992 seconds ---
+            # --- 0.6920671463012695 seconds ---
             _logger.info("Payslips Validation: --- %s seconds ---", time.time() - start_time)
 
         # 273S Declaration
@@ -283,14 +283,14 @@ class TestPayslipValidation(AccountTestInvoicingCommon):
         })
         declaration_281_10.action_generate_declarations()
         self.assertEqual(len(declaration_281_10.line_ids), self.EMPLOYEES_COUNT)
-        with self.assertQueryCount(admin=129):
+        with self.assertQueryCount(admin=250):
             start_time = time.time()
             declaration_281_10.action_generate_xml()
             # --- 0.0810704231262207 seconds ---
             _logger.info("Declaration 281.10 XML:--- %s seconds ---", time.time() - start_time)
         self.assertEqual(declaration_281_10.xml_validation_state, 'done', declaration_281_10.error_message)
 
-        with self.assertQueryCount(admin=1641):
+        with self.assertQueryCount(admin=1900):
             start_time = time.time()
             declaration_281_10.line_ids.write({
                 'pdf_to_generate': True,

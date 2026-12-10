@@ -1,27 +1,29 @@
 # Translation of Odoo Server.
 # This file contains the translation of the following modules:
-# 	* helpdesk_stock
+# * helpdesk_stock
 #
 # Translators:
 # Martin Trigaux, 2022
-# Alina Lisnenko <alina.lisnenko@erp.co.ua>, 2023
-#
+# Alina Lisnenko <alina.lisnenko@erp.co.ua>, 2023, 2026.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0beta+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:46+0000\n"
-"PO-Revision-Date: 2022-09-22 05:46+0000\n"
-"Last-Translator: Alina Lisnenko <alina.lisnenko@erp.co.ua>, 2023\n"
-"Language-Team: Ukrainian (https://app.transifex.com/odoo/teams/41243/uk/)\n"
+"POT-Creation-Date: 2025-12-30 18:45+0000\n"
+"PO-Revision-Date: 2026-08-24 19:57+0000\n"
+"Last-Translator: Alina Lisnenko <alina.lisnenko@erp.co.ua>\n"
+"Language-Team: Ukrainian <https://translate.odoo.com/projects/odoo-19/"
+"helpdesk_stock/uk/>\n"
 "Language: uk\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
-"Plural-Forms: nplurals=4; plural=(n % 1 == 0 && n % 10 == 1 && n % 100 != "
-"11 ? 0 : n % 1 == 0 && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % "
-"100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || "
-"(n % 100 >=11 && n % 100 <=14 )) ? 2: 3);\n"
+"Plural-Forms: nplurals=4; plural=(n % 1 == 0 && n % 10 == 1 && n % 100 != 11 "
+"? 0 : n % 1 == 0 && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > "
+"14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || (n % "
+"100 >=11 && n % 100 <=14 )) ? 2: 3);\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: helpdesk_stock
 #. odoo-python
@@ -34,34 +36,41 @@ msgid ""
 "returned item</p>\n"
 "            "
 msgstr ""
+"\n"
+"                <p class=\"o_view_nocontent_smiling_face "
+"o_view_nocontent_stock\">Ще немає замовлень на доставку. Давайте створимо "
+"одне!</p>\n"
+"                <p>Надсилати клієнтам заміну втраченого, пошкодженого або "
+"поверненого товару</p>\n"
+"            "
 
 #. module: helpdesk_stock
 #. odoo-python
 #: code:addons/helpdesk_stock/models/stock_picking.py:0
 msgid " Delivery %(status)s"
-msgstr ""
+msgstr " Доставка %(status)s"
 
 #. module: helpdesk_stock
 #. odoo-python
 #: code:addons/helpdesk_stock/models/stock_picking.py:0
 msgid " Return %(status)s"
-msgstr ""
+msgstr " Повернення %(status)s"
 
 #. module: helpdesk_stock
 #: model_terms:ir.ui.view,arch_db:helpdesk_stock.view_picking_form_helpdesk
 msgid "<span class=\"o_stat_text\">Ticket</span>"
-msgstr ""
+msgstr "<span class=\"o_stat_text\">Заявка</span>"
 
 #. module: helpdesk_stock
 #. odoo-python
 #: code:addons/helpdesk_stock/models/helpdesk_ticket.py:0
 msgid "Create Replacement Order"
-msgstr ""
+msgstr "Створити замовлення на переміщення"
 
 #. module: helpdesk_stock
 #: model:ir.model,website_form_label:helpdesk_stock.model_helpdesk_ticket
 msgid "Create a Ticket"
-msgstr ""
+msgstr "Створити заявку"
 
 #. module: helpdesk_stock
 #: model:ir.model.fields,field_description:helpdesk_stock.field_stock_return_picking__partner_id
@@ -71,19 +80,19 @@ msgstr "Клієнт"
 #. module: helpdesk_stock
 #: model_terms:ir.ui.view,arch_db:helpdesk_stock.helpdesk_ticket_view_form_inherit_helpdesk_stock
 msgid "Deliveries"
-msgstr ""
+msgstr "Доставки"
 
 #. module: helpdesk_stock
 #. odoo-python
 #: code:addons/helpdesk_stock/models/helpdesk_ticket.py:0
 msgid "Delivery Orders"
-msgstr ""
+msgstr "Замовлення на доставку"
 
 #. module: helpdesk_stock
 #. odoo-python
 #: code:addons/helpdesk_stock/models/stock_picking.py:0
 msgid "Delivery created"
-msgstr ""
+msgstr "Доставку створено"
 
 #. module: helpdesk_stock
 #: model_terms:ir.ui.view,arch_db:helpdesk_stock.view_stock_return_picking_form_inherit_helpdesk_stock
@@ -98,7 +107,7 @@ msgstr "Доставка на повернення"
 #: model:ir.model.fields,field_description:helpdesk_stock.field_stock_return_picking__display_name
 #: model:ir.model.fields,field_description:helpdesk_stock.field_stock_return_picking_line__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Назва для відображення"
 
 #. module: helpdesk_stock
 #: model:ir.model.fields,help:helpdesk_stock.field_helpdesk_ticket__tracking
@@ -124,7 +133,7 @@ msgstr "Заявка служби підтримки"
 #: model:ir.model.fields,field_description:helpdesk_stock.field_stock_return_picking__id
 #: model:ir.model.fields,field_description:helpdesk_stock.field_stock_return_picking_line__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: helpdesk_stock
 #: model:ir.model.fields,field_description:helpdesk_stock.field_helpdesk_ticket__lot_id
@@ -152,6 +161,24 @@ msgid ""
 "be modified on each ticket individually by adding or removing the portal "
 "user as follower."
 msgstr ""
+"Люди, яким буде доступна ця команда служби підтримки та її заявки.\n"
+"\n"
+"- Запрошені внутрішні користувачі: внутрішні користувачі можуть отримати "
+"доступ до команди та заявок, за якими вони стежать. Цей доступ можна змінити "
+"для кожної заявки окремо, додавши або вилучивши користувача як підписника.\n"
+"Користувач із служби підтримки > рівнем права доступу адміністратора все ще "
+"може отримати доступ до цієї команди та її заявок, навіть якщо він явно не є "
+"частиною підписників.\n"
+"\n"
+"- Усі внутрішні користувачі: усі внутрішні користувачі можуть отримати "
+"доступ до команди та всіх її заявок без жодних змін.\n"
+"\n"
+"- Запрошені користувачі порталу та всі внутрішні користувачі: усі внутрішні "
+"користувачі можуть отримати доступ до команди та всіх її заявок без жодних "
+"відмінностей.\n"
+"Користувачі порталу мають доступ лише до тих заявок, за якими вони стежать. "
+"Цей доступ можна змінити для кожної заявки окремо, додавши або видаливши "
+"користувача порталу як підписника."
 
 #. module: helpdesk_stock
 #: model:ir.model.fields,field_description:helpdesk_stock.field_stock_return_picking__picking_id
@@ -177,7 +204,7 @@ msgstr ""
 #. module: helpdesk_stock
 #: model_terms:ir.ui.view,arch_db:helpdesk_stock.helpdesk_ticket_view_form_inherit_stock_user
 msgid "Replace"
-msgstr ""
+msgstr "Замінити"
 
 #. module: helpdesk_stock
 #: model_terms:ir.ui.view,arch_db:helpdesk_stock.helpdesk_ticket_view_form_inherit_stock_user
@@ -204,7 +231,7 @@ msgstr "Повернути комплектування"
 #. module: helpdesk_stock
 #: model:ir.model,name:helpdesk_stock.model_stock_return_picking_line
 msgid "Return Picking Line"
-msgstr ""
+msgstr "Повернути рядок комплектування"
 
 #. module: helpdesk_stock
 #: model_terms:ir.ui.view,arch_db:helpdesk_stock.helpdesk_ticket_view_form_inherit_helpdesk_stock
@@ -235,7 +262,7 @@ msgstr "Відповідне замовлення на продаж"
 #. odoo-python
 #: code:addons/helpdesk_stock/models/stock_picking.py:0
 msgid "This transfer was created from the ticket"
-msgstr ""
+msgstr "Це переміщення було створене із заявки"
 
 #. module: helpdesk_stock
 #: model:ir.model.fields,field_description:helpdesk_stock.field_stock_return_picking__ticket_id
@@ -252,7 +279,7 @@ msgstr "Аналіз заявки"
 #: code:addons/helpdesk_stock/models/helpdesk_ticket.py:0
 #: code:addons/helpdesk_stock/wizard/stock_picking_return.py:0
 msgid "Ticket: %(ticket_name)s"
-msgstr ""
+msgstr "Заявка: %(ticket_name)s"
 
 #. module: helpdesk_stock
 #: model:ir.model.fields,field_description:helpdesk_stock.field_helpdesk_ticket__tracking
@@ -268,7 +295,7 @@ msgstr "Переміщення"
 #. odoo-python
 #: code:addons/helpdesk_stock/models/helpdesk_ticket.py:0
 msgid "id"
-msgstr ""
+msgstr "id"
 
 #~ msgid "Suitable Product"
 #~ msgstr "ВІдповідний товар"

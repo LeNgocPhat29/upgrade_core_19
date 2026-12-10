@@ -4,8 +4,9 @@ from collections import defaultdict
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Domain
-from odoo.tools import SQL, Query, unique
+from odoo.tools import SQL, Query, frozendict, unique
 from odoo.tools.float_utils import float_compare, float_round
+from odoo.tools.sql import table_exists
 
 
 class AnalyticMixin(models.AbstractModel):
@@ -30,11 +31,7 @@ class AnalyticMixin(models.AbstractModel):
 
     def init(self):
         # Add a gin index for json search on the keys, on the models that actually have a table
-        query = ''' SELECT table_name
-                    FROM information_schema.tables
-                    WHERE table_name=%s '''
-        self.env.cr.execute(query, [self._table])
-        if self.env.cr.dictfetchone() and self._fields['analytic_distribution'].store:
+        if table_exists(self.env.cr, self._table) and self._fields['analytic_distribution'].store:
             query = fr"""
                 CREATE INDEX IF NOT EXISTS {self._table}_analytic_distribution_accounts_gin_index
                                         ON {self._table} USING gin(regexp_split_to_array(jsonb_path_query_array(analytic_distribution, '$.keyvalue()."key"')::text, '\D+'));
@@ -67,6 +64,14 @@ class AnalyticMixin(models.AbstractModel):
             rec.distribution_analytic_account_ids = self.env['account.analytic.account'].browse(ids)
 
     def _search_distribution_analytic_account_ids(self, operator, value):
+        if operator in ('any', 'not any', 'any!', 'not any!'):
+            if isinstance(value, Domain):
+                value = self.env['account.analytic.account'].search(value).ids
+            elif isinstance(value, Query):
+                value = value.get_result_ids()
+            else:
+                return NotImplemented
+            operator = 'in' if operator in ('any', 'any!') else 'not in'
         return [('analytic_distribution', operator, value)]
 
     def _compute_analytic_distribution(self):
@@ -76,7 +81,7 @@ class AnalyticMixin(models.AbstractModel):
         # Don't use this override when account_report_analytic_groupby is truly in the context
         # Indeed, when account_report_analytic_groupby is in the context it means that `analytic_distribution`
         # doesn't have the same format and the table is a temporary one, see _prepare_lines_for_analytic_groupby
-        if self.env.context.get('account_report_analytic_groupby'):
+        if self.env.context.get('account_report_analytic_groupby') or (operator in ('in', 'not in') and False in value):
             return Domain('analytic_distribution', operator, value)
 
         def search_value(value: str, exact: bool):
@@ -163,9 +168,47 @@ class AnalyticMixin(models.AbstractModel):
 
     def write(self, vals):
         """ Format the analytic_distribution float value, so equality on analytic_distribution can be done """
+        if 'analytic_distribution' in vals:
+            self._clean_stale_analytic_distributions()
+
         decimal_precision = self.env['decimal.precision'].precision_get('Percentage Analytic')
         vals = self._sanitize_values(vals, decimal_precision)
         return super().write(vals)
+
+    def _clean_stale_analytic_distributions(self):
+        """Persist the removal of deleted analytic accounts, in batch."""
+        if not self or self.env.context.get('skip_analytic_sync'):
+            return
+
+        distributions = {
+            record.id: record.analytic_distribution
+            for record in self if record.analytic_distribution
+        }
+        account_ids = {
+            int(account_id)
+            for distribution in distributions.values()
+            for key in distribution if key != '__update__'
+            for account_id in key.split(',') if account_id.isdigit()
+        }
+        existing_ids = set(self.env['account.analytic.account'].browse(list(account_ids)).exists().ids)
+
+        to_write = defaultdict(list)
+        for record_id, distribution in distributions.items():
+            cleaned = defaultdict(float)
+            for key, percentage in distribution.items():
+                if key == '__update__':
+                    cleaned[key] = percentage
+                    continue
+                valid_ids = [account_id for account_id in key.split(',') if account_id.isdigit() and int(account_id) in existing_ids]
+                if valid_ids:
+                    cleaned[','.join(valid_ids)] += percentage
+            if cleaned != distribution:
+                to_write[frozendict(cleaned)].append(record_id)
+
+        for cleaned, ids in to_write.items():
+            records = self.browse(ids).with_context(skip_analytic_sync=True)
+            records.analytic_distribution = cleaned
+            records.flush_recordset(['analytic_distribution'])
 
     @api.model_create_multi
     def create(self, vals_list):

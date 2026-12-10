@@ -141,6 +141,54 @@ class OSSTaxReportTest(TestAccountReportsCommon):
             options,
         )
 
+    def test_tax_report_oss_france_monaco(self):
+        """ Monaco is treated as France for VAT purposes, so OSS taxes mapped by a fiscal
+        position on a France + Monaco country group must be reported under France.
+        """
+        fpos_fr = self.env['account.fiscal.position'].search([
+            ('company_id', '=', self.env.company.id),
+            ('country_id', '=', self.env.ref('base.fr').id),
+        ])
+        fpos_fr.write({
+            'country_id': False,
+            'country_group_id': self.env['res.country.group'].create({
+                'name': 'France and Monaco',
+                'country_ids': [Command.set((self.env.ref('base.fr') | self.env.ref('base.mc')).ids)],
+            }).id,
+        })
+        partner_mc = self.env['res.partner'].create({
+            'name': 'Partner MC',
+            'country_id': self.env.ref('base.mc').id,
+        })
+        self.init_invoice('out_invoice', partner=partner_mc, products=self.product_1, invoice_date=fields.Date.from_string('2021-05-24'), post=True)
+
+        report = self.env.ref('l10n_eu_oss_reports.oss_sales_report')
+        options = self._generate_options(report, '2021-04-01', '2021-06-30')
+
+        self.assertLinesValues(
+            report._get_lines(options),
+            #   Name                        Net               Tax
+            [   0,                            1,                2],
+            [
+                ("Sales",                    '',              290),
+                ("France",                   '',              400),
+                ("20.0% FR VAT (20.0%)",   2000,              400),
+                ("Total France",             '',              400),
+                ("Greece",                   '',             -240),
+                ("24.0% GR VAT (24.0%)",  -1000,             -240),
+                ("Total Greece",             '',             -240),
+                ("Luxembourg",               '',              130),
+                ("17.0% LU VAT (17.0%)",   1000,              170),
+                ("8.0% LU VAT (8.0%)",     -500,              -40),
+                ("Total Luxembourg",         '',              130),
+                ("Netherlands",              '',              0.0),
+                ("21.0% NL VAT (21.0%)",    0.0,              0.0),
+                ("Total Netherlands",        '',              0.0),
+                ("Total Sales",              '',              290),
+            ],
+            options,
+        )
+
     def test_tax_report_oss_closing(self):
         tax_return = self.env['account.return'].create({
             'name': "test return",
@@ -248,6 +296,23 @@ class OSSTaxReportTest(TestAccountReportsCommon):
         self.assertXmlTreeEqual(
             self.get_xml_tree_from_string(self.env[report.custom_handler_model_name].export_to_xml(options)['file_content']),
             self.get_xml_tree_from_string(expected_xml)
+        )
+
+    def test_tax_units(self):
+        report = self.env.ref('l10n_eu_oss_reports.oss_sales_report')
+        self.company_data_2['company'].currency_id = self.env.ref('base.EUR')
+        tax_unit = self.env['account.tax.unit'].create({
+            'name': 'BE Tax Unit',
+            'country_id': self.env.ref('base.be').id,
+            'main_company_id': self.env.company.id,
+            'company_ids': [Command.set([self.company_data['company'].id, self.company_data_2['company'].id])],
+            'vat': 'BE0477472701',
+        })
+        options = self._generate_options(report, '2021-04-01', '2021-06-30')
+        self.assertEqual(options['tax_unit'], tax_unit.id)
+        self.assertEqual(
+            [company['id'] for company in options['companies']],
+            [self.company_data['company'].id, self.company_data_2['company'].id]
         )
 
 
@@ -401,4 +466,31 @@ class TestTaxReportOSSNoMapping(TestAccountReportsCommon):
                 ("Total Sales",                '',             25.0),
             ],
             options,
+        )
+
+    def test_oss_variants_available(self):
+        # Ensure OSS variants are available from their root reports (using OSS availability condition)
+        generic_tax_report = self.env.ref('account.generic_tax_report')
+        options = self._generate_options(generic_tax_report, '2022-02-01', '2022-02-28')
+        oss_reports = {
+            self.env.ref('l10n_eu_oss_reports.oss_sales_report').id,
+            self.env.ref('l10n_eu_oss_reports.oss_imports_report').id,
+        }
+        available_oss = [v for v in options['available_variants'] if v['id'] in oss_reports]
+        self.assertEqual(
+            len(available_oss), 2,
+            "OSS variants should be available in the generic tax report's variants"
+        )
+
+        # Remove OSS taxes
+        oss_tag = self.env.ref('l10n_eu_oss.tag_oss')
+        company_ids = generic_tax_report.get_report_company_ids(options)
+        oss_repartition_lines = self.env['account.tax.repartition.line'].search([('tag_ids', 'in', oss_tag.ids), ('company_id', 'in', company_ids)])
+        oss_repartition_lines.tax_id.unlink()
+
+        options = self._generate_options(generic_tax_report, '2022-02-01', '2022-02-28')
+        available_oss = [v for v in options['available_variants'] if v['id'] in oss_reports]
+        self.assertEqual(
+            len(available_oss), 0,
+            "OSS variants should not be available in the generic tax report's variants because no OSS taxes could be found"
         )

@@ -1,20 +1,24 @@
 # Translation of Odoo Server.
 # This file contains the translation of the following modules:
-# 	* ai_app
+# * ai_app
 #
+# "Noemi Pla Garcia (nopl)" <nopl@odoo.com>, 2025, 2026.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:43+0000\n"
-"PO-Revision-Date: 2025-09-11 14:26+0000\n"
-"Last-Translator: \n"
-"Language-Team: \n"
-"Language: \n"
+"POT-Creation-Date: 2025-12-30 18:41+0000\n"
+"PO-Revision-Date: 2026-01-13 22:00+0000\n"
+"Last-Translator: \"Noemi Pla Garcia (nopl)\" <nopl@odoo.com>\n"
+"Language-Team: Spanish <https://translate.odoo.com/projects/odoo-19/ai_app/"
+"es/>\n"
+"Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
-"Plural-Forms: \n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 5.14.3\n"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_form
@@ -23,6 +27,9 @@ msgid ""
 "                            <span>Processing your sources, it might take a "
 "few minutes...</span>"
 msgstr ""
+"<i class=\"fa fa-clock-o me-2\"/>\n"
+"                            <span>Estamos procesando sus fuentes. Puede "
+"tardar algunos minutos...</span>"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_form
@@ -30,30 +37,35 @@ msgid ""
 "<span class=\"me-1\">Refresh</span>\n"
 "                            <i class=\"fa fa-refresh me-1\"/>"
 msgstr ""
+"<span class=\"me-1\">Actualizar</span>\n"
+"                            <i class=\"fa fa-refresh me-1\"/>"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_composer_form
 msgid ""
-"<span class=\"text-muted\" invisible=\"not is_system_default or "
-"focused_models\">All Models</span>"
+"<span class=\"text-muted\" invisible=\"(not is_system_default or "
+"focused_models) and interface_key != 'systray_ai_button'\">All Models</span>"
 msgstr ""
+"<span class=\"text-muted\" invisible=\""
+"(not is_system_default or focused_models) and interface_key != "
+"'systray_ai_button'\">Todos los modelos</span>"
 
 #. module: ai_app
 #: model:ir.ui.menu,name:ai_app.ai_menu_root
 #: model_terms:ir.ui.view,arch_db:ai_app.res_config_settings_view_form
 msgid "AI"
-msgstr ""
+msgstr "IA"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_form
 msgid "Add a source"
-msgstr ""
+msgstr "Añadir una fuente"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_kanban
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_search
 msgid "Agent"
-msgstr ""
+msgstr "Agente"
 
 #. module: ai_app
 #. odoo-javascript
@@ -62,157 +74,162 @@ msgstr ""
 #: model:ir.ui.menu,name:ai_app.ai_agent_menu_action
 #: model:ir.ui.menu,name:ai_app.ai_menu
 msgid "Agents"
-msgstr ""
+msgstr "Agentes"
 
 #. module: ai_app
 #: model_terms:ir.actions.act_window,help:ai_app.ai_agent_action
 msgid "Agents help you manage and organize your AI operations."
-msgstr ""
+msgstr "Los agentes le ayudan a gestionar y organizar sus operaciones de IA."
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_composer_form
 msgid "All Models"
-msgstr ""
+msgstr "Todos los modelos"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_form
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_kanban
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_search
 msgid "Archived"
-msgstr ""
+msgstr "Archivado"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_composer_form
 msgid "Buttons"
-msgstr ""
+msgstr "Botones"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_composer_form
 msgid "Call the Agent"
-msgstr ""
+msgstr "Llamar al agente"
 
 #. module: ai_app
 #: model:ir.ui.menu,name:ai_app.ai_config_menu
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_kanban
 msgid "Configuration"
-msgstr ""
+msgstr "Configuración"
 
 #. module: ai_app
 #: model_terms:ir.actions.act_window,help:ai_app.ai_agent_action
 msgid "Create your first Agent!"
-msgstr ""
+msgstr "Crea tu primer agente"
 
 #. module: ai_app
 #: model_terms:ir.actions.act_window,help:ai_app.ai_topic_action
 msgid "Create your first topic!"
-msgstr ""
+msgstr "Crea tu primer tema"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_composer_view_search
 msgid "Custom Rules"
-msgstr ""
+msgstr "Reglas personalizadas"
 
 #. module: ai_app
 #: model:ir.actions.act_window,name:ai_app.ai_composer_action
 #: model:ir.ui.menu,name:ai_app.menu_ai_composer
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_composer_tree
 msgid "Default Prompts"
-msgstr ""
+msgstr "Prompts predeterminados"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_topic_view_form
 msgid "Explain to the Agent what they need to do..."
-msgstr ""
+msgstr "Explique al agente lo que necesita hacer..."
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_composer_view_search
 #: model_terms:ir.ui.view,arch_db:ai_app.res_config_settings_view_form
 msgid "Key"
-msgstr ""
+msgstr "Clave"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_composer_form
 msgid "Mail Template extra prompt"
-msgstr ""
+msgstr "Prompt adicional de la plantilla de correo"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_search
 msgid "Model"
-msgstr ""
+msgstr "Modelo"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_tree
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_composer_kanban
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_composer_tree
 msgid "Name"
-msgstr ""
+msgstr "Nombre"
 
 #. module: ai_app
 #: model_terms:ir.actions.act_window,help:ai_app.ai_composer_action
 msgid "No Default Prompts found!"
-msgstr ""
+msgstr "¡No se han encontrado prompts determinados!"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_composer_form
 msgid "On the Model"
-msgstr ""
+msgstr "En el modelo"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_tree
 msgid "Properties"
-msgstr ""
+msgstr "Propiedades"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.res_config_settings_view_form
 msgid "Provide your API key to connect with your account"
-msgstr ""
+msgstr "Proporciona tu clave API para conectarte a tu cuenta"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.res_config_settings_view_form
 msgid "Providers"
-msgstr ""
+msgstr "Proveedores"
+
+#. module: ai_app
+#: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_form
+msgid "Reprocess"
+msgstr "Volver a procesar"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_form
 msgid "Retry"
-msgstr ""
+msgstr "Intentar de nuevo"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_composer_form
 msgid "Rule Name"
-msgstr ""
+msgstr "Nombre de regla"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_composer_form
 msgid "Select an action..."
-msgstr ""
+msgstr "Seleccionar una acción..."
 
 #. module: ai_app
 #: model:ir.actions.act_window,name:ai_app.ai_settings_action
 #: model:ir.ui.menu,name:ai_app.ai_general_settings_menu
 msgid "Settings"
-msgstr ""
+msgstr "Ajustes"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_form
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_search
 msgid "Sources"
-msgstr ""
+msgstr "Fuentes"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_topic_view_form
 msgid "Summarize what this topic does"
-msgstr ""
+msgstr "Resuma lo que hace este tema"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_composer_view_search
 msgid "System Rules"
-msgstr ""
+msgstr "Reglas del sistema"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_form
 msgid "Test"
-msgstr ""
+msgstr "Prueba"
 
 #. module: ai_app
 #: model_terms:ir.actions.act_window,help:ai_app.ai_composer_action
@@ -220,61 +237,65 @@ msgid ""
 "Those are used to configure when to call a specific agent, or to add an "
 "extra prompt to your request."
 msgstr ""
+"Se utilizan para configurar cuándo llamar a una agente específico o para "
+"añadir un prompt adicional a tu solicitud."
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_topic_view_search
 msgid "Topic"
-msgstr ""
+msgstr "Tema"
 
 #. module: ai_app
 #: model:ir.actions.act_window,name:ai_app.ai_topic_action
 #: model:ir.ui.menu,name:ai_app.ai_topic_menu_action
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_search
 msgid "Topics"
-msgstr ""
+msgstr "Temas"
 
 #. module: ai_app
 #: model_terms:ir.actions.act_window,help:ai_app.ai_topic_action
 msgid "Topics help you manage and organize your AI operations."
-msgstr ""
+msgstr "Los temas le ayudan a gestionar y organizar sus operaciones de IA."
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.res_config_settings_view_form
 msgid "Use your own ChatGPT account"
-msgstr ""
+msgstr "Usa tu propia cuenta de ChatGPT"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.res_config_settings_view_form
 msgid "Use your own Google Gemini account"
-msgstr ""
+msgstr "Usa tu propia cuenta de Google Gemini"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_composer_form
 msgid "When users need to"
-msgstr ""
+msgstr "Cuando los usuarios necesitan"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_composer_form
 msgid "Write your prompt..."
-msgstr ""
+msgstr "Escribe tu prompt..."
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_topic_view_form
 msgid "e.g. Chat with customers"
-msgstr ""
+msgstr "p. ej. Chatee con los clientes"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_form
 msgid "e.g. Get tips to close more sales"
-msgstr ""
+msgstr "p. ej. Reciba consejos para cerrar más ventas"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_form
 msgid "e.g. SDR Advisor"
-msgstr ""
+msgstr "p. ej. Asesor SDR"
 
 #. module: ai_app
 #: model_terms:ir.ui.view,arch_db:ai_app.ai_agent_view_form
 msgid ""
 "e.g. You are a support operator, you can answer questions related to ..."
 msgstr ""
+"p. ej. Es un operador de soporte, puede responder preguntar relacionadas con "
+"los siguientes temas..."

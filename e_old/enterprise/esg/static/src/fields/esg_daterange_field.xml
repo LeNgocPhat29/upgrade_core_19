@@ -3,7 +3,7 @@
 
     <t t-name="esg.EsgDateTimeField" t-inherit="web.DateTimeField" t-inherit-mode="primary">
         <xpath expr="//t[@t-if='endDateField']/t[2]" position="attributes">
-            <attribute name="t-elif">!isEmpty(startDateField) and isEmpty(endDateField)</attribute>
+            <attribute name="t-elif">!isEmpty(endDateField)</attribute>
         </xpath>
     </t>
 </templates>

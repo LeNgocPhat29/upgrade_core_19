@@ -136,8 +136,7 @@ class TestAccountReportsModelo(TestAccountReportsCommon):
         # 4) We change the report period to May 2019, as the rectifications must target a move in a previous period
         options = self._generate_options(self.report, '2019-05-01', '2019-05-31')
 
-        # 5) Now, in the report of May 2019, the new balance of the move created in April 2019 is reported in the 'Refunds' section
-        # The new balance is computed like this : invoice.residual_amount - reversed_move.amount_total
+        # 5) Now, in the report of May 2019, the credit note of the move created in April 2019 is reported in the 'Refunds' section
         report_lines = self.report._get_lines(options)
         self.assertLinesValues(
             report_lines,
@@ -147,7 +146,7 @@ class TestAccountReportsModelo(TestAccountReportsCommon):
                 ('Total number of intra-community operations',                                                                                          0),
                 ('Total amount of intra-community operations',                                                                                          0),
                 ('Total number of intra-community refund operations',                                                                                   1),
-                ('Amount of intra-community refund operations',                                                                                    300.00),
+                ('Amount of intra-community refund operations',                                                                                    100.00),
                 ('Invoices',                                                                                                                           ''),
                 ('E. Intra-community sales',                                                                                                            0),
                 ('A. Intra-community purchases subject to taxes',                                                                                       0),
@@ -160,7 +159,7 @@ class TestAccountReportsModelo(TestAccountReportsCommon):
                 ('D. Returns of goods previously sent from the TAI',                                                                                    0),
                 ('C. Replacements of goods',                                                                                                            0),
                 ('Refunds',                                                                                                                            ''),
-                ('E. Intra-community sales refunds',                                                                                               300.00),
+                ('E. Intra-community sales refunds',                                                                                               100.00),
                 ('A. Intra-community purchases subject to taxes',                                                                                       0),
                 ('T. Sales to other member states exempted of intra-community taxes in case of triangular operations',                                  0),
                 ('S. Intra-community sales of services carried out by the declarant',                                                                   0),
@@ -341,7 +340,7 @@ class TestAccountReportsModelo(TestAccountReportsCommon):
                 ('Total number of intra-community operations',                                                                                              0),
                 ('Total amount of intra-community operations',                                                                                              0),
                 ('Total number of intra-community refund operations',                                                                                       1),
-                ('Amount of intra-community refund operations',                                                                                             0),
+                ('Amount of intra-community refund operations',                                                                                           400),
                 ('Invoices',                                                                                                                               ''),
                 ('E. Intra-community sales',                                                                                                                0),
                 ('A. Intra-community purchases subject to taxes',                                                                                           0),
@@ -354,7 +353,7 @@ class TestAccountReportsModelo(TestAccountReportsCommon):
                 ('D. Returns of goods previously sent from the TAI',                                                                                        0),
                 ('C. Replacements of goods',                                                                                                                0),
                 ('Refunds',                                                                                                                                ''),
-                ('E. Intra-community sales refunds',                                                                                                        0),
+                ('E. Intra-community sales refunds',                                                                                                      400),
                 ('A. Intra-community purchases subject to taxes',                                                                                           0),
                 ('T. Sales to other member states exempted of intra-community taxes in case of triangular operations',                                      0),
                 ('S. Intra-community sales of services carried out by the declarant',                                                                       0),
@@ -766,7 +765,7 @@ class TestAccountReportsModelo(TestAccountReportsCommon):
             [0,                                                                                                                                                     1],
             [
                 ('Summary',                                                                                                                      ''),
-                ('Total number of intra-community operations',                                                                                    1),
+                ('Total number of intra-community operations',                                                                                    0),
                 ('Total amount of intra-community operations',                                                                                    0),
                 ('Total number of intra-community refund operations',                                                                             0),
                 ('Amount of intra-community refund operations',                                                                                   0),
@@ -857,7 +856,7 @@ class TestAccountReportsModelo(TestAccountReportsCommon):
             [0,                                                                                                                                                     1],
             [
                 ('Summary',                                                                                                                      ''),
-                ('Total number of intra-community operations',                                                                                    1),
+                ('Total number of intra-community operations',                                                                                    2),
                 ('Total amount of intra-community operations',                                                                               200.00),
                 ('Total number of intra-community refund operations',                                                                             0),
                 ('Amount of intra-community refund operations',                                                                                   0),

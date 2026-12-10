@@ -4,10 +4,11 @@ import { useService } from "@web/core/utils/hooks";
 import { AttributeSelection } from "@pos_self_order/app/components/attribute_selection/attribute_selection";
 import { useScrollShadow } from "../../utils/scroll_shadow_hook";
 import {
-    getProductVariantByAttributes,
+    getBestMatchingVariant,
     getAttributeValues,
     getAttributeValuesExtraPrice,
 } from "@pos_self_order/app/services/card_utils";
+import { shouldShowMissingDetails } from "../../utils";
 
 export class ProductPage extends Component {
     static template = "pos_self_order.ProductPage";
@@ -68,12 +69,10 @@ export class ProductPage extends Component {
     }
 
     shouldShowMissingDetails() {
-        const el = this.scrollContainerRef?.el;
-        if (!el) {
-            return false;
-        }
-        return (
-            el.scrollHeight > el.clientHeight && this.productTemplate.attribute_line_ids.length > 1
+        return shouldShowMissingDetails(
+            this.productTemplate,
+            this.state.selectedValues,
+            this.scrollContainerRef
         );
     }
 
@@ -107,7 +106,8 @@ export class ProductPage extends Component {
         return (
             this.isProductAvailable() &&
             !this.hasMissingAttributeValues() &&
-            !this.isArchivedCombination()
+            !this.isArchivedCombination() &&
+            !this.isDeletedCombination()
         );
     }
 
@@ -125,10 +125,19 @@ export class ProductPage extends Component {
         return this.props.productTemplate._isArchivedCombination(variantAttributeValueIds);
     }
 
+    isDeletedCombination() {
+        return (
+            !this.hasMissingAttributeValues() &&
+            this.productTemplate.isDeletedCombination(
+                getAttributeValues(this.getSelectedAttributesValues(), this.selfOrder.models)
+            )
+        );
+    }
+
     getProductPrice() {
         const attributeIds = this.getSelectedAttributesValues();
 
-        const productVariant = getProductVariantByAttributes(
+        const productVariant = getBestMatchingVariant(
             this.selfOrder.models,
             this.props.productTemplate,
             attributeIds
@@ -138,15 +147,23 @@ export class ProductPage extends Component {
             getAttributeValues(attributeIds, this.selfOrder.models)
         );
 
+        const order = this.selfOrder.currentOrder;
+        const pricelist = order.pricelist_id;
         const price = this.props.productTemplate.getPrice(
-            this.selfOrder.currentOrder.pricelist_id,
+            pricelist,
             1,
             priceExtra,
             false,
             productVariant
         );
-        const taxDetails = this.props.productTemplate.getTaxDetails({
-            overridedValues: { price_unit: price, quantity: this.state.qty },
+        const product = productVariant || this.props.productTemplate;
+        const fiscalPosition = order.fiscal_position_id;
+        const taxDetails = product.getTaxDetails({
+            overridedValues: {
+                price,
+                fiscalPosition,
+                quantity: this.state.qty,
+            },
         });
         return this.selfOrder.isTaxesIncludedInPrice()
             ? taxDetails.total_included

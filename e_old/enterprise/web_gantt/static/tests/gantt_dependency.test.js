@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "@odoo/hoot";
+import { beforeEach, describe, expect, queryOne, test } from "@odoo/hoot";
 import { hover, pointerDown, queryAll, queryFirst, queryRect, resize } from "@odoo/hoot-dom";
 import { advanceFrame, animationFrame, mockDate, runAllTimers } from "@odoo/hoot-mock";
 import {
@@ -23,7 +23,7 @@ import {
     getPill,
     getPillWrapper,
     mountGanttView,
-    dragPill,
+    dragPill, resizePill,
 } from "./web_gantt_test_helpers";
 
 import { GanttRenderer } from "@web_gantt/gantt_renderer";
@@ -695,9 +695,11 @@ test("Connect two very distant pills", async () => {
     await advanceFrame(200);
 
     // FIXME: ELEMENT SHOULD BE INTERACTIVE -> test is simulating a situation that
-    // cannot happen. Investigate the issue and remove `interactive: false` and
+    // cannot happen. Investigate the issue, remove the following line and the
     // "broken" tag when fixed.
-    await drop(selector, { interactive: false });
+    queryOne(selector).classList.add("pe-auto");
+
+    await drop(selector);
     expect.verifySteps([[[2], { depend_on_ids: [[4, 1, false]] }]]);
     expect(SELECTORS.connector).toHaveCount(1);
 });
@@ -776,3 +778,24 @@ test("move a pill in the same row (Maintain Buffer Reschedule)", async () => {
     );
 });
 
+test("reschedule gets triggered when resizing a pill (Maintain Buffer Reschedule)", async () => {
+    onRpc(({method}) => {
+        expect.step(method);
+        if (["web_gantt_reschedule"].includes(method)) {
+            return {
+                type: "success",
+                message: "Tasks rescheduled",
+            };
+        }
+    });
+    await mountGanttView(ganttViewParams);
+
+    // resize to one cell larger (1 day)
+    await resizePill(getPillWrapper("Task 1"), "end", +1);
+    expect.verifySteps([
+        "get_views",
+        "get_gantt_data",
+        "web_gantt_reschedule",
+        "get_gantt_data",
+    ]);
+});

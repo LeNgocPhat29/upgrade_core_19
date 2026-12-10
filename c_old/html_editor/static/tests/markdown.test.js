@@ -1,6 +1,7 @@
-import { describe, test } from "@odoo/hoot";
+import { describe, expect, test } from "@odoo/hoot";
+import { animationFrame, press } from "@odoo/hoot-dom";
 import { patchWithCleanup } from "@web/../tests/web_test_helpers";
-import { base64Img, testEditor } from "./_helpers/editor";
+import { base64Img, setupEditor, testEditor } from "./_helpers/editor";
 import { insertText } from "./_helpers/user_actions";
 
 describe("inline code", () => {
@@ -337,11 +338,59 @@ describe("inline code", () => {
         });
     });
 
+    test("should not restore deleted text when typing a backtick after deleting a selection", async () => {
+        await testEditor({
+            contentBefore: "<p>[abc]</p>",
+            stepFunction: async (editor) => {
+                await press("Backspace");
+                await insertText(editor, "`");
+            },
+            contentAfter: "<p>`[]</p>",
+        });
+    });
+
+    test("should not restore deleted inline code when typing a backtick after deleting it", async () => {
+        await testEditor({
+            contentBefore: '<p>[<code class="o_inline_code">abc</code>]</p>',
+            stepFunction: async (editor) => {
+                await press("Backspace");
+                await insertText(editor, "`");
+            },
+            contentAfter: "<p>`[]</p>",
+        });
+    });
+
     test("should not apply inline code when selection spans multiple block elements", async () => {
         await testEditor({
             contentBefore: "<p>a[b</p><p>cd</p><p>e]f</p>",
             stepFunction: async (editor) => insertText(editor, "`"),
             contentAfter: "<p>a`[]f</p>",
+        });
+    });
+
+    test.tags("desktop");
+    test("should not open the odoo global command bar when pressing ctrl+k inside a inline code element", async () => {
+        await setupEditor(`<p><code class="o_inline_code">[test]</code></p>`);
+
+        // Pressing ctrl+k to open odoo global command bar
+        await press(["ctrl", "k"]);
+        await animationFrame();
+        expect('.o_command span[title="Create link"]').toHaveCount(0);
+    });
+
+    test("should not trigger list shorthand inside a code block", async () => {
+        await testEditor({
+            contentBefore: "<pre>[]<br></pre>",
+            stepFunction: async (editor) => await insertText(editor, "* "),
+            contentAfter: "<pre>* []</pre>",
+        });
+    });
+
+    test("should not trigger heading shorthand inside a code block", async () => {
+        await testEditor({
+            contentBefore: "<pre>[]<br></pre>",
+            stepFunction: async (editor) => await insertText(editor, "# "),
+            contentAfter: "<pre># []</pre>",
         });
     });
 });

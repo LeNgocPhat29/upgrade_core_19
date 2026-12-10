@@ -6,7 +6,7 @@ from dateutil.relativedelta import relativedelta
 from freezegun import freeze_time
 from odoo.exceptions import UserError, ValidationError
 
-from odoo import fields
+from odoo import Command, fields
 from odoo.tests import Form, new_test_user
 
 from odoo.addons.mail.tests.common import MockEmail
@@ -63,6 +63,7 @@ class TestPlanning(TestCommonPlanning, MockEmail):
             'tz': 'UTC',
             'full_time_required_hours': 40.0,
             'hours_per_day': 8.0,
+            'hours_per_week': 40.0,
             'flexible_hours': True,
         })
 
@@ -153,6 +154,18 @@ class TestPlanning(TestCommonPlanning, MockEmail):
         defaults = PlanningSlot.default_get(['resource_id', 'start_datetime', 'end_datetime'])
         self.assertEqual(defaults.get('start_datetime'), datetime(2019, 6, 27, 9, 0), 'It should be adjusted to employee calendar: 0am -> 9pm')
         self.assertEqual(defaults.get('end_datetime'), datetime(2019, 6, 27, 18, 0), 'It should be adjusted to employee calendar: 0am -> 18pm')
+
+    def test_set_overnight_template(self):
+        template = self.env['planning.slot.template'].create({
+            'start_time': 23,
+            'end_time': 1,
+            'duration_days': 2,
+        })
+        self.employee_joseph.resource_calendar_id = self.company_calendar
+        self.slot.resource_id = self.employee_joseph.resource_id
+        self.slot.template_id = template
+        self.assertEqual(self.slot.start_datetime, datetime(2019, 6, 27, 23, 0))
+        self.assertEqual(self.slot.end_datetime, datetime(2019, 6, 28, 1, 0))
 
     def test_specific_time_creation(self):
         self.env.user.tz = 'UTC'
@@ -287,6 +300,37 @@ class TestPlanning(TestCommonPlanning, MockEmail):
         self.assertEqual(slot.end_datetime, datetime(2021, 1, 5, 14, 0), 'The end datetime of this slot should be 3 hours after the start datetime as mentionned in the template in the resource timezone.')
         self.assertEqual(slot.allocated_hours, 10, 'The allocated hours of this slot should be the duration defined in the template in the resource timezone.')
 
+    def test_compute_datetime_template_slot_24_7_calendar(self):
+        """ A multi-day-span template on a 24/7 (0h-24h) calendar must not add a spurious minute.
+
+            On a 0h-24h calendar, plan_days() returns the day's end as 23:59:59.999999; the
+            end-datetime computation overwrote the hour and minute but kept the stale seconds,
+            so an 8-hour shift was stored as 8h 1min and allocated_hours showed 08:01.
+        """
+        calendar_24_7 = self.env['resource.calendar'].create({
+            'name': '24/7',
+            'tz': 'UTC',
+            'attendance_ids': [
+                Command.create({'name': 'Day %s' % d, 'dayofweek': str(d), 'hour_from': 0, 'hour_to': 24, 'day_period': 'full_day'})
+                for d in range(7)
+            ],
+        })
+        self.employee_bert.resource_calendar_id = calendar_24_7
+        template_slot = self.env['planning.slot.template'].create({
+            'start_time': 16,
+            'end_time': 0,
+            'duration_days': 2,
+        })
+        slot = self.env['planning.slot'].create({
+            'start_datetime': datetime(2021, 1, 4, 0, 0),
+            'end_datetime': datetime(2021, 1, 4, 23, 59),
+            'resource_id': self.resource_bert.id,
+        })
+        slot.write({'template_id': template_slot.id})
+
+        self.assertEqual(slot.end_datetime, datetime(2021, 1, 5, 0, 0), 'The end datetime should land exactly on midnight, with no leftover seconds from the 24/7 calendar.')
+        self.assertEqual(slot.allocated_hours, 8, 'An 8-hour shift should allocate exactly 8 hours, not 8h01.')
+
     def test_planning_state(self):
         """ The purpose of this test case is to check the planning state """
         self.slot.resource_id = self.employee_bert.resource_id
@@ -419,7 +463,7 @@ class TestPlanning(TestCommonPlanning, MockEmail):
         slot.template_id = template_b.id
         self.assertEqual(slot.role_id.id, slot.template_autocomplete_ids.mapped('role_id').id, "Role of the slot and shift template should be same.")
 
-    def test_manage_archived_resources(self):
+    def test_manage_archived_employees(self):
         with freeze_time("2020-04-22"):
             self.env.user.tz = 'UTC'
             slot_1, slot_2, slot_3 = self.env['planning.slot'].create([
@@ -446,6 +490,37 @@ class TestPlanning(TestCommonPlanning, MockEmail):
             self.resource_bert.employee_id.action_archive()
 
             self.assertEqual(slot_1.end_datetime, datetime.combine(fields.Date.today()+ timedelta(days=1), time.min), 'End date of the splited shift should be today')
+            self.assertNotEqual(slot_1.end_datetime, slot1_initial_end_date, 'End date should be updated')
+            self.assertEqual(slot_2.end_datetime, slot2_initial_end_date, 'End date should be the same')
+            self.assertFalse(slot_3.resource_id, 'Resource should be the False for archeived resource shifts')
+
+    def test_manage_archived_resources(self):
+        with freeze_time("2020-04-22"):
+            self.env.user.tz = 'UTC'
+            slot_1, slot_2, slot_3 = self.env['planning.slot'].create([
+                {
+                    'resource_id': self.resource_bert.id,
+                    'start_datetime': datetime(2020, 4, 20, 8, 0),
+                    'end_datetime': datetime(2020, 4, 24, 17, 0),
+                },
+                {
+                    'resource_id': self.resource_bert.id,
+                    'start_datetime': datetime(2020, 4, 20, 8, 0),
+                    'end_datetime': datetime(2020, 4, 21, 17, 0),
+                },
+                {
+                    'resource_id': self.resource_bert.id,
+                    'start_datetime': datetime(2020, 4, 23, 8, 0),
+                    'end_datetime': datetime(2020, 4, 24, 17, 0),
+                },
+            ])
+
+            slot1_initial_end_date = slot_1.end_datetime
+            slot2_initial_end_date = slot_2.end_datetime
+
+            self.resource_bert.action_archive()
+
+            self.assertEqual(slot_1.end_datetime, datetime.combine(fields.Date.today() + timedelta(days=1), time.min), 'End date of the splited shift should be today')
             self.assertNotEqual(slot_1.end_datetime, slot1_initial_end_date, 'End date should be updated')
             self.assertEqual(slot_2.end_datetime, slot2_initial_end_date, 'End date should be the same')
             self.assertFalse(slot_3.resource_id, 'Resource should be the False for archeived resource shifts')
@@ -603,6 +678,70 @@ class TestPlanning(TestCommonPlanning, MockEmail):
         self.assertEqual(night_shift.allocated_hours, 8, 'The allocated hours should remain the same')
         self.assertEqual(night_shift.allocated_percentage, 100, 'The allocated percentage should be 100% as the resource will work the allocated hours')
 
+    def test_auto_plan_undo_preserves_allocated_hours(self):
+        """
+            When undoing auto-plan, the system should preserve the original allocated_hours.
+            Test Case:
+            =========
+            1) Create an open shift with 6 allocated hours.
+            2) Auto-plan the shift to assign it to a resource.
+            3) Verify the shift is assigned and allocated_hours remains 6.
+            4) Undo the auto-plan assignment.
+            5) Check allocated_hours is still 6.
+        """
+        start_dt = datetime(2025, 12, 25, 9, 0, 0)
+        end_dt = datetime(2025, 12, 25, 17, 0, 0)
+        role = self.env['planning.role'].create({'name': 'Developer Test Role'})
+        self.employee_joseph.default_planning_role_id = role.id
+        open_shift = self.env['planning.slot'].create({
+            'start_datetime': start_dt,
+            'end_datetime': end_dt,
+            'allocated_hours': 6.0,
+            'resource_id': False,
+            'role_id': role.id,
+        })
+
+        self.assertEqual(open_shift.allocated_hours, 6.0, 'Initial allocated_hours should be 6.0')
+        self.assertFalse(open_shift.resource_id, 'Should be an open shift')
+
+        result = self.env['planning.slot'].with_context(
+            default_start_datetime=start_dt,
+            default_end_datetime=end_dt,
+        ).auto_plan_ids([('id', '=', open_shift.id)])
+
+        open_shift_assigned = result.get('open_shift_assigned', [])
+
+        self.assertEqual(len(open_shift_assigned), 1, 'One shift should be assigned')
+        open_shift.invalidate_recordset()
+        self.assertTrue(open_shift.resource_id, 'Shift should be assigned to a resource')
+        self.assertEqual(open_shift.allocated_hours, 6.0, 'allocated_hours should still be 6.0 after auto-plan')
+
+        self.env['planning.slot'].action_rollback_auto_plan_ids(result)
+
+        open_shift.invalidate_recordset()
+        self.assertFalse(open_shift.resource_id, 'Shift should be back to open state')
+        self.assertEqual(open_shift.allocated_hours, 6.0, 'allocated_hours should be preserved at 6.0 after undo')
+
+    def test_auto_plan_without_hr_rights(self):
+        self.assertFalse(self.planning_manager_user.has_group("hr.group_hr_user"))
+        role = self.env["planning.role"].create({"name": "Barista"})
+        self.employee_bert.planning_role_ids = role
+        open_shift = self.env["planning.slot"].create({
+            "start_datetime": datetime(2024, 5, 16, 13, 0),
+            "end_datetime": datetime(2024, 5, 16, 17, 0),
+            "role_id": role.id,
+        })
+        Slot = self.env["planning.slot"].with_user(self.planning_manager_user).with_context(
+            default_start_datetime="2024-05-13 00:00:00",
+            default_end_datetime="2024-05-19 23:59:59",
+            scale="week",
+        )
+        Slot.auto_plan_ids([
+            ("start_datetime", "<", "2024-05-19 23:59:59"),
+            ("end_datetime", ">", "2024-05-13 00:00:00"),
+        ])
+        self.assertEqual(open_shift.resource_id, self.resource_bert)
+
     def test_write_multiple_slots(self):
         """ Test that we can write a resource_id on multiple slots at once. """
         slots = self.env['planning.slot'].create([
@@ -674,6 +813,22 @@ class TestPlanning(TestCommonPlanning, MockEmail):
         # Changing the allocated time percentage should be reflected in the allocated hours
         slot.allocated_percentage = 50
         self.assertEqual(slot.allocated_hours, 7.0, 'The allocated hours should be 5.0 after changing the allocated percentage to 50%%')
+
+    def test_flexible_contract_slot_ending_next_day_in_resource_tz(self):
+        """
+            A slot ending on the next day in the resource's timezone but on the same day in UTC
+            should count the hours worked on that next day.
+        """
+        self.employee_bert.resource_calendar_id = self.flex_50h_calendar
+        self.resource_bert.tz = 'Europe/Brussels'
+        # 16:30 -> 00:30 in Brussels (UTC+1 in winter)
+        slot = self.env['planning.slot'].create({
+            'resource_id': self.resource_bert.id,
+            'start_datetime': datetime(2022, 1, 11, 15, 30),
+            'end_datetime': datetime(2022, 1, 11, 23, 30),
+            'state': 'published',
+        })
+        self.assertEqual(slot.allocated_hours, 8.0, '7.5 hours on day 11 and 0.5 hour on day 12 in the resource timezone')
 
     def test_fully_flexible_contract_slot(self):
         """
@@ -1215,133 +1370,6 @@ class TestPlanning(TestCommonPlanning, MockEmail):
         self.assertEqual(res['open_shift_assigned'], [shift.id])
         self.assertEqual(shift.resource_id.employee_id, self.flex_employee)
 
-    def test_print_planning(self):
-        """
-            In this test, we make sure that the split works well for:
-            1- slots starting before the week first day: we split the pill, and eliminate the part before the week start day
-            2- slots ending before the week end day: we split the pill, and eliminate the part after the week end day
-            3- the remaining part (inside the week) is splitted into many pills (pill per day), allocated hours, start_datetime and end_datetime
-            are computed for each pill based on the resource availabilities
-        """
-        flexEmployee, standardEmployee = self.env['hr.employee'].create([{
-            'name': 'Flex Employee',
-            'tz': 'UTC',
-        }, {
-            'name': 'Standard Employee',
-            'tz': 'UTC',
-        }])
-
-        flexEmployee.resource_id.calendar_id = self.flex_40h_calendar
-        standardEmployee.resource_id.calendar_id = self.company_calendar
-        slots_count = self.env['planning.slot'].search_count([])
-
-        # the diff between start and end is exactly 6 days
-        self.env.user.tz = 'UTC'
-        # Case 1: Create a planning slot on non-working days with a specific employee resource
-        slot1, slot2, slot3 = self.env['planning.slot'].with_context(tz='UTC').create([{
-            'resource_id': flexEmployee.resource_id.id,
-            'start_datetime': datetime(2025, 5, 16, 8, 0, 0),
-            'end_datetime': datetime(2025, 5, 20, 17, 0, 0),
-        }, {
-            'resource_id': standardEmployee.resource_id.id,
-            'start_datetime': datetime(2025, 5, 21, 8, 0, 0),
-            'end_datetime': datetime(2025, 5, 26, 17, 0, 0),
-        }, {
-            'start_datetime': datetime(2025, 5, 16, 8, 0, 0),
-            'end_datetime': datetime(2025, 5, 19, 17, 0, 0),
-        }])
-
-        slots = slot1 | slot2 | slot3
-        current_slots_count = self.env['planning.slot'].search_count([])
-        self.assertEqual(current_slots_count, len(slots) + slots_count, "3 slots should be created")
-
-        field_involved_in_fake_pill_creating_and_updating = slots._print_planning_get_fields_to_copy()
-
-        def get_slots_values(slots):
-            values = {}
-            for slot in slots:
-                values[slot.id] = {
-                    field: slot[field]
-                    for field in field_involved_in_fake_pill_creating_and_updating
-                }
-
-            return values
-
-        original_values = get_slots_values(slots)
-
-        action = self.env['planning.slot'].with_context(discard_logo_check=True).action_print_plannings(
-            date_start='2025-05-18 00:00:00',
-            date_end='2025-05-24 23:59:59',
-            group_bys=['resource_id'],
-            domain=[['start_datetime', '<', '2025-05-25 00:00:00'], ['end_datetime', '>', '2025-05-18 00:00:00']]
-        )
-
-        # make sure fake slots are not created in db
-        self.assertEqual(current_slots_count, self.env['planning.slot'].search_count([]), "no additional slots should be created")
-        all_slots = self.env['planning.slot'].search([['start_datetime', '<', '2025-05-25 00:00:00'], ['end_datetime', '>', '2025-05-18 00:00:00']])
-
-        # make sure existing slots are not updated when manipulating fake slots
-        slots_after_printing = all_slots & slots
-        self.assertDictEqual(original_values, get_slots_values(slots_after_printing))
-
-        # OPEN SHIFTS: from 18 to 19, other are eliminated because they're outside the week period,
-        # each slot is from 00:00 to 23:59 (because there is no calendar to follow) and has 8 allocated hours following the company work schedule
-        # except day 19 as it takes the slot end_datetime
-        self.assertEqual(len(action['data']['group_by_slots_per_day_per_week']), 1, "one week")
-        self.assertEqual(len(action['data']['group_by_slots_per_day_per_week'][0]), 3)
-
-        # resources should be sorted as (False, display named in non DESC order)
-        self.assertEqual(action['data']['group_by_slots_per_day_per_week'][0][0], (False, {
-            '05/18/2025': [
-                {'title': '00:00 – 23:59', 'style': 'background-color: #80c3c2;'}
-            ],
-            '05/19/2025': [
-                {'title': '00:00 – 17:00', 'style': 'background-color: #80c3c2;'}
-            ],
-        }))
-
-        # FLEX EMPLOYEE: from 18 to 20, other are eliminated because they're outside the week period,
-        # each slot is from 00:00 to 23:59 and has 8 allocated hours following the flex_40h_calendar
-        # except day 20 as it takes the slot end_datetime
-
-        self.assertEqual(action['data']['group_by_slots_per_day_per_week'][0][1][0], flexEmployee.resource_id.id)
-        self.assertDictEqual(action['data']['group_by_slots_per_day_per_week'][0][1][1], {
-            '05/18/2025': [
-                {'title': '00:00 – 23:59', 'style': 'background-color: #80c3c2;'}
-            ],
-            '05/19/2025': [
-                {'title': '00:00 – 23:59', 'style': 'background-color: #80c3c2;'}
-            ],
-            '05/20/2025': [
-                {'title': '00:00 – 17:00', 'style': 'background-color: #80c3c2;'}
-            ],
-        })
-
-        # STANDARD EMPLOYEE: from 22 to 23, other are eliminated because they're outside the week period and 24 is part of the weekend
-        # each slot is from 08:00 to 17:00 and has 8 allocated hours, except day 22 (from 6 to 15) following exaclty company_calendar
-        self.assertEqual(action['data']['group_by_slots_per_day_per_week'][0][2][0], standardEmployee.resource_id.id)
-        self.assertDictEqual(action['data']['group_by_slots_per_day_per_week'][0][2][1], {
-            '05/21/2025': [
-                {'title': '08:00 – 17:00', 'style': 'background-color: #80c3c2;'}
-            ],
-            '05/22/2025': [
-                {'title': '06:00 – 15:00', 'style': 'background-color: #80c3c2;'}
-            ],
-            '05/23/2025': [
-                {'title': '08:00 – 17:00', 'style': 'background-color: #80c3c2;'}
-            ],
-        })
-
-        self.assertEqual(action['data']['weeks'][0], (0, [
-            '05/18/2025',
-            '05/19/2025',
-            '05/20/2025',
-            '05/21/2025',
-            '05/22/2025',
-            '05/23/2025',
-            '05/24/2025'
-        ], 'Week from 05/18/2025 to 05/24/2025'))
-
     def test_gantt_progress_bar_split_when_flexible(self):
         """
         Test if a slot is shared between two weeks the progress bar
@@ -1428,3 +1456,196 @@ class TestPlanning(TestCommonPlanning, MockEmail):
         self.assertFalse(
             wizard_ctx.slot_ids,
         )
+
+    @freeze_time("2019-5-28 08:00:00")
+    def test_user_assign_shift_multicompany(self):
+        company = self.env['res.company'].create({"name": "Test company"})
+        self.env.user.company_ids += company
+        test_slot = self.env['planning.slot'].create({
+            'start_datetime': datetime(2019, 5, 28, 8, 0, 0),
+            'end_datetime': datetime(2019, 5, 28, 17, 0, 0),
+            'state': 'published',
+            'company_id': company.id,
+        })
+        with self.assertRaises(UserError):
+            test_slot.with_company(company).action_self_assign()
+        employee = self.env['hr.employee'].create({
+            'name': 'odoobot',
+            'work_email': 'odoobot@example.com',
+            'tz': 'UTC',
+            'employee_type': 'freelance',
+            'create_date': '2015-01-01 00:00:00',
+            'user_id': self.env.user.id,
+            'company_id': company.id,
+        })
+        test_slot.with_company(company).action_self_assign()
+        self.assertEqual(test_slot.employee_id, employee)
+
+    def test_avatar_card_archived_employee_info(self):
+        employee = self.env["hr.employee"].create({
+            "active": False,
+            "name": "Test Emp",
+        })
+        data = employee.resource_id.get_avatar_card_data(["name"])[0]
+        self.assertEqual(data.get("name"), "Test Emp")
+
+    def test_multi_shift_creation_excludes_non_working_days(self):
+        """Ensure multi-shift creation automatically skips weekends (non-working days)."""
+        self.employee_bert.resource_calendar_id = self.calendar_40h_flex
+        slots = self.env['planning.slot'].with_context(multi_create=True).create([
+            {
+                'start_datetime': datetime(2025, 10, day, 9, 0, 0),
+                'end_datetime': datetime(2025, 10, day, 17, 0, 0),
+                'resource_id': resource.id,
+                'template_id': self.template.id,
+            } for day in range(5, 12) for resource in [self.resource_janice, self.resource_bert, self.resource_joseph]
+        ])
+
+        slots_janice = slots.filtered(lambda slot: slot.resource_id == self.resource_janice)
+        slots_bert = slots.filtered(lambda slot: slot.resource_id == self.resource_bert)
+
+        self.assertEqual(len(slots_janice), 5, "Standard schedule: shifts should be created only on working days.")
+        self.assertEqual([slot.start_datetime.day for slot in slots_janice], [6, 7, 8, 9, 10], "Excluded 5 and 11 (Sat/Sun)")
+        self.assertEqual(len(slots_bert), 5, "Flexible schedule: shifts should be created only on working days.")
+        self.assertEqual([slot.start_datetime.day for slot in slots_bert], [5, 6, 7, 8, 9], "10 and 11 are non-working days.")
+
+    def test_planning_send_action_check_emails(self):
+        start_datetime = datetime(2024, 7, 1, 8, 0)
+        end_datetime = datetime(2024, 7, 1, 17, 0)
+        beth_shift, joseph_shift = self.env['planning.slot'].create([
+            {'start_datetime': start_datetime, 'end_datetime': end_datetime, 'resource_id': self.resource_bert.id},
+            {'start_datetime': start_datetime, 'end_datetime': end_datetime, 'resource_id': self.resource_joseph.id},
+        ])
+        self.assertEqual(beth_shift.state, 'draft', 'The shift should be in draft state by default')
+        self.assertEqual(joseph_shift.state, 'draft', 'The shift should be in draft state by default')
+
+        self.employee_bert.work_email = ''
+
+        planning_send_wizard = self.env['planning.send'].create({
+            'start_datetime': start_datetime,
+            'end_datetime': end_datetime,
+            'slot_ids': (beth_shift + joseph_shift).ids,
+        })
+        self.assertTrue(self.env['hr.employee'].has_access('write'))
+        action = planning_send_wizard.action_check_emails()
+        self.assertEqual(action['name'], 'No Email Address for Some Employees')
+        self.assertEqual(action['type'], 'ir.actions.act_window', 'The action should open a form view to complete missing work email')
+
+        # since the user has no access in edit to `hr.employee`, we will not send the planning to the employee without email set.
+        self.assertFalse(self.env['hr.employee'].with_user(self.planning_manager_user).has_access('write'))
+        action = planning_send_wizard.with_user(self.planning_manager_user).action_check_emails()
+        self.assertEqual(action['type'], 'ir.actions.client', 'The action should return a notification')
+        self.assertEqual(action['tag'], 'display_notification', 'The action should return a notification')
+        self.assertDictEqual(action['params'], {
+            'type': 'info',
+            'message': "Shifts published — employees without a work email were skipped",
+            'next': {'type': 'ir.actions.act_window_close'},
+        })
+        self.assertEqual(beth_shift.state, 'draft', 'The shift should not be in published state after sending the planning since the employee set has no work_email and so no way to receive the planning')
+        self.assertEqual(joseph_shift.state, 'published', 'The shift should be in published state after sending the planning')
+
+    @freeze_time("2026-02-26 14:59:59")
+    def test_shift_template_updates_end_date(self):
+        """checks that, despite an employee having a fixed schedule, the start and end hours of their shift
+        will correspond to the applied shift template."""
+        planning_role = self.env['planning.role'].create({
+            'name': 'role for template',
+        })
+        self.employee_joseph.write({'default_planning_role_id': planning_role.id})
+        template_slot = self.env['planning.slot.template'].create({
+            'start_time': 11,
+            'end_time': 19,
+            'role_id': planning_role.id
+        })
+        with Form(self.env['planning.slot']) as slot:
+            slot.role_id = planning_role
+            slot.resource_id = self.employee_joseph.resource_id
+            slot.template_id = template_slot
+            self.assertEqual(slot.start_datetime, datetime.now().date() + relativedelta(hour=11, minute=0, second=0))
+            self.assertEqual(slot.end_datetime, datetime.now().date() + relativedelta(hour=19, minute=0, second=0))
+
+    def test_planning_gantt_unavailabilities_flexible_employee(self):
+        employee = self.env['hr.employee'].create({
+            'name': 'Test Employee',
+            'tz': 'UTC',
+        })
+        employee.resource_id.calendar_id = self.flex_40h_calendar
+
+        unavailabilities = self.env['planning.slot']._gantt_unavailability(
+            'resource_id',
+            [employee.resource_id.id],
+            datetime(2019, 1, 1),
+            datetime(2019, 1, 7),
+            'week',
+        )
+        self.assertNotIn(employee.resource_id.id, unavailabilities)
+
+    def test_set_shift_template_on_planning_slot_with_long_calendar_leave(self):
+        """
+        Test that applying a shift template on a planning slot when the
+        resource calendar has a long leave.
+        """
+        self.env['resource.calendar.leaves'].create({
+            'name': "Long Leaves",
+            'calendar_id': self.resource_bert.calendar_id.id,
+            'date_from': datetime(2019, 6, 5, 8, 0),
+            'date_to': datetime(2023, 6, 24, 18, 0),
+        })
+        self.template.duration_days = 2
+
+        self.slot.write({
+            'resource_id': self.resource_bert.id,
+            'template_id': self.template.id,
+        })
+
+        self.assertEqual(self.slot.start_datetime, datetime(2019, 6, 27, 11, 0))
+        self.assertEqual(self.slot.end_datetime, datetime(2019, 6, 28, 14, 0))
+
+    def test_progress_bar_with_different_env_tz(self):
+        self.employee_bert.tz = 'Europe/Brussels'
+        self.flex_40h_calendar.tz = 'Europe/Brussels'
+        self.employee_bert.resource_calendar_id = self.flex_40h_calendar.id
+
+        self.env.user.tz = 'America/New_York'
+
+        planning_hours_info_1st_week = self.env['planning.slot']._gantt_progress_bar(
+            'resource_id', self.employee_bert.resource_id.ids, datetime(2026, 10, 18), datetime(2026, 10, 25)
+        )
+
+        self.assertEqual(planning_hours_info_1st_week[self.employee_bert.resource_id.id]['max_value'], 40)
+
+    def test_preview_without_hr_rights(self):
+        self.assertFalse(self.planning_manager_user.has_group("hr.group_hr_user"))
+        preview_form = Form(
+            self.env["planning.preview"].with_user(self.planning_manager_user).with_context(
+                default_start_datetime="2025-04-19 09:00:00",
+                default_end_datetime="2025-04-19 17:00:00",
+            ),
+        )
+        preview_form.employee_id = self.employee_joseph.with_user(self.planning_manager_user)
+        self.assertEqual(preview_form.slot_count, 0)
+        action = preview_form.save().action_preview_shift()
+        self.assertTrue(action["url"].endswith(self.employee_joseph.employee_token))
+
+    def test_send_open_shifts_without_hr_rights(self):
+        self.assertFalse(self.planning_manager_user.has_group("hr.group_hr_user"))
+        role, other_role = self.env["planning.role"].create([{"name": "Cook"}, {"name": "Waiter"}])
+        self.resource_joseph.role_ids = role
+        self.resource_janice.role_ids = other_role
+        start = datetime.combine(fields.Date.today() + timedelta(days=7), time(8))
+        end = start + timedelta(hours=9)
+        slots = self.env["planning.slot"].create([
+            {"start_datetime": start, "end_datetime": end, "resource_id": self.resource_bert.id},
+            {"start_datetime": start, "end_datetime": end, "role_id": role.id},
+        ])
+        employees = self.employee_bert + self.employee_joseph + self.employee_janice
+        wizard = self.env["planning.send"].with_user(self.planning_manager_user).create({
+            "start_datetime": start,
+            "end_datetime": end,
+            "include_unassigned": True,
+            "slot_ids": slots.ids,
+            "employee_ids": employees.ids,
+        })
+        with self.mock_mail_gateway():
+            wizard.action_check_emails()
+        self.assertEqual(sorted(self._new_mails.mapped("email_to")), ["bert@a.be", "joseph@a.be"])

@@ -30,8 +30,8 @@ class AccountDeferredReportHandler(models.AbstractModel):
                 ('deferred_start_date', '<=', options['date']['date_to']),
                 ('deferred_end_date', '>=', options['date']['date_from']),
                 ('deferred_end_date', '<=', options['date']['date_to']),
-                ('move_id.date', '>=', options['date']['date_from']),
-                ('move_id.date', '<=', options['date']['date_to']),
+                ('date', '>=', options['date']['date_from']),
+                ('date', '<=', options['date']['date_to']),
         ]
 
     def _get_domain(self, report, options, filter_already_generated=False, filter_not_started=False):
@@ -42,7 +42,7 @@ class AccountDeferredReportHandler(models.AbstractModel):
             ('deferred_start_date', '!=', False),
             ('deferred_end_date', '!=', False),
             ('deferred_end_date', '>=', options['date']['date_from']),
-            ('move_id.date', '<=', options['date']['date_to']),
+            ('date', '<=', options['date']['date_to']),
         ]
         domain += self._get_domain_fully_inside_period(options)
         if filter_already_generated:
@@ -76,10 +76,10 @@ class AccountDeferredReportHandler(models.AbstractModel):
             SQL("account_move_line.deferred_start_date AS deferred_start_date"),
             SQL("account_move_line.deferred_end_date AS deferred_end_date"),
             SQL("account_move_line.deferred_end_date - account_move_line.deferred_start_date AS diff_days"),
-            SQL("account_move_line.balance AS balance"),
+            SQL("account_move_line.balance * account_move_line.deductible_amount::numeric / 100 AS balance"),
             SQL("account_move_line.analytic_distribution AS analytic_distribution"),
-            SQL("account_move_line__move_id.id as move_id"),
-            SQL("account_move_line__move_id.name AS move_name"),
+            SQL("account_move_line.move_id AS move_id"),
+            SQL("account_move_line.move_name AS move_name"),
             SQL("""
                 NOT (
                     account_move_line.deferred_end_date >= %(report_date_from)s
@@ -380,6 +380,16 @@ class AccountDeferredReportHandler(models.AbstractModel):
             elif already_generated:
                 warnings['account_reports.deferred_report_info_fully_generated'] = {'alert_type': 'info'}
 
+        # Display a warning in the deferred reports when journal items are posted in
+        # the default deferred accounts without being associated with a deferral entry
+        # Checked only on mono-company
+        if len(company_ids := report.get_report_company_ids(options)) == 1:
+            company = self.env['res.company'].browse(company_ids)
+            deferred_account = company.deferred_expense_account_id if self._get_deferred_report_type() == 'expense' else company.deferred_revenue_account_id
+            if report._check_move_line_ids_without_deferral_entry(options, deferred_account.ids):
+                warnings['account_reports.deferred_lines_without_deferral_entry_warning'] = {
+                    'account_ids': deferred_account.ids,
+                }
 
     def open_journal_items(self, options, params):
         report = self.env['account.report'].browse(options['report_id'])

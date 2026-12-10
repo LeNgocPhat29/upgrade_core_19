@@ -1,7 +1,11 @@
+from ast import literal_eval
+from lxml import etree
 from unittest.mock import patch
 
 from odoo import Command
+from odoo.exceptions import ValidationError
 from odoo.tests import tagged
+from odoo.tools import mute_logger
 from odoo.addons.account_reports.tests.common import TestAccountReportsCommon
 
 
@@ -25,6 +29,16 @@ class TestFrenchTaxClosing(TestAccountReportsCommon):
             'name': 'A partner',
         })
 
+        cls.accounting_firm = cls.env['res.partner'].create({
+            'name': 'Accounting Firm',
+            'is_company': True,
+            'company_registry': '73282932000074',
+            'street': 'Rue de la Paix 1',
+            'zip': '75002',
+            'city': 'Paris',
+            'country_id': cls.env.ref('base.fr').id,
+        })
+
         cls.company_data['company'].write({
             'company_registry': '50056940503239',
             'vat': 'FR23334175221',
@@ -44,6 +58,7 @@ class TestFrenchTaxClosing(TestAccountReportsCommon):
             'partner_id': cls.env.company.partner_id.id,
             'acc_number': 'FR3410096000508334859773Z27',
             'bank_id': cls.bank.id,
+            'allow_out_payment': True,
         })
 
     @classmethod
@@ -225,33 +240,17 @@ class TestFrenchTaxClosing(TestAccountReportsCommon):
                     edi_vals['declarations'][0]['form']['zones']
                 )
 
-        self.assertIn(
-            {
-                'id': 'GA',
-                'iban': 'FR3410096000508334859773Z27',
-                'bic': 'SOGEFRPP',
-            },
-            edi_vals['declarations'][0]['identif']['zones'],
-        )
-        self.assertIn(
-            {
-                'id': 'HA',
-                'value': '667,00',
-            },
-            edi_vals['declarations'][0]['identif']['zones'],
-        )
-        self.assertIn(
-            {
-                'id': 'KA',
-                'value': 'TVA1-20240501-20240531-3310CA3',
-            },
-            edi_vals['declarations'][0]['identif']['zones'],
+        identif_zone_ids = {zone['id'] for zone in edi_vals['declarations'][0]['identif']['zones']}
+        self.assertFalse(
+            identif_zone_ids & {'GA', 'HA', 'KA'},
+            "No telereglement zones must be emitted in the reimbursement case",
         )
 
         with self.allow_pdf_render():
             may_return.action_validate(bypass_failing_tests=True)
 
-        with patch.object(self.env.registry['l10n_fr_reports.send.vat.report'], '_send_xml_to_aspone', return_value=[]):
+        with patch.object(self.env.registry['l10n_fr_reports.send.vat.report'], '_send_xml_to_aspone', return_value=[]), \
+             mute_logger("odoo.addons.base.models.ir_module", "odoo.tools.translate"):
             with self.allow_pdf_render():
                 send_vat_wizard.send_vat_return()
             report_line_26 = self.env.ref('l10n_fr_account.tax_report_26_external')
@@ -475,6 +474,49 @@ class TestFrenchTaxClosing(TestAccountReportsCommon):
             edi_vals_6['declarations'][0]['form']['zones'],
         )
 
+    def _send_vat_return_get_writer_siret(self):
+        send_vat_wizard = self.env['l10n_fr_reports.send.vat.report'].create({
+            'date_from': '2024-05-01',
+            'date_to': '2024-05-31',
+            'report_id': self.report.id,
+            'test_interchange': True,
+        })
+        with patch.object(self.env.registry['l10n_fr_reports.send.vat.report'], '_send_xml_to_aspone') as mock_send:
+            send_vat_wizard.send_vat_return()
+        xml_content = mock_send.call_args.args[0]
+        return etree.fromstring(xml_content).findtext('.//Redacteur/Siret'), send_vat_wizard
+
+    def test_fr_send_edi_vat_writer_without_accounting_firm(self):
+        """ Without accounting firm, the company itself is the writer (Rédacteur) of the EDI declaration. """
+        writer_siret, send_vat_wizard = self._send_vat_return_get_writer_siret()
+        self.assertEqual(writer_siret, '50056940503239')
+        self.assertFalse(send_vat_wizard.is_accounting_firm_foreign)
+
+    def test_fr_send_edi_vat_writer_french_accounting_firm(self):
+        """ A French accounting firm is the writer (Rédacteur) of the EDI declaration. """
+        self.env.company.account_representative_id = self.accounting_firm
+        writer_siret, send_vat_wizard = self._send_vat_return_get_writer_siret()
+        self.assertEqual(writer_siret, '73282932000074')
+        self.assertFalse(send_vat_wizard.is_accounting_firm_foreign)
+
+    def test_fr_send_edi_vat_writer_french_accounting_firm_invalid_siret(self):
+        """ A French accounting firm with an invalid SIRET blocks the sending of the EDI declaration. """
+        self.accounting_firm.company_registry = '12345678901234'
+        self.env.company.account_representative_id = self.accounting_firm
+        with self.assertRaises(ValidationError):
+            self._send_vat_return_get_writer_siret()
+
+    def test_fr_send_edi_vat_writer_foreign_accounting_firm(self):
+        """ A foreign accounting firm has no SIRET: the company itself is the writer (Rédacteur) of the EDI declaration. """
+        self.accounting_firm.write({
+            'company_registry': '0321383962',
+            'country_id': self.env.ref('base.be').id,
+        })
+        self.env.company.account_representative_id = self.accounting_firm
+        writer_siret, send_vat_wizard = self._send_vat_return_get_writer_siret()
+        self.assertEqual(writer_siret, '50056940503239')
+        self.assertTrue(send_vat_wizard.is_accounting_firm_foreign)
+
     def test_fr_send_edi_vat_values_with_reimbursements(self):
         """ The aim of this test is to verify edi VAT export is created
             correctly when there are reimbursements not due.
@@ -523,7 +565,8 @@ class TestFrenchTaxClosing(TestAccountReportsCommon):
             'xml_content': '',
         }
 
-        with patch.object(self.env.registry['account.report.async.document'], '_get_fr_webservice_answer', return_value=mock_aspone_response):
+        with patch.object(self.env.registry['account.report.async.document'], '_get_fr_webservice_answer', return_value=mock_aspone_response), \
+             mute_logger("odoo.addons.base.models.ir_module", "odoo.tools.translate"):
             with self.allow_pdf_render():
                 send_vat_wizard.send_vat_return()
 
@@ -544,3 +587,229 @@ class TestFrenchTaxClosing(TestAccountReportsCommon):
             self.assertEqual(export.state, 'mixed')
             export.document_ids[1].state = 'accepted'
             self.assertEqual(export.state, 'accepted')
+
+    def test_activity_created_on_tax_report_error_multi_company(self):
+        """ The aim of this test is to verify that an activity is created when the
+            VAT EDI submission is in an error state in a multi-company setup.
+        """
+        def get_response_xml(company):
+            return f"""<?xml version='1.0' encoding='ISO-8859-15' standalone='yes'?>
+                <XmlEdi Test="1">
+                    <GroupeFonctionnel Type="INFENT">
+                        <Declaration Type="IDT" Reference="INFENT000042">
+                            <Redacteur>
+                                <Siret>{company.company_registry}</Siret>
+                            </Redacteur>
+                        </Declaration>
+                    </GroupeFonctionnel>
+                </XmlEdi>
+            """
+
+        with self.enter_registry_test_mode():
+            company_1 = self.company_data['company']
+            company_2 = self.company_data_2['company']
+            company_2.write({
+                'company_registry': '10693937400216',
+                'street': 'Rue Mouffetard',
+                'street2': '2',
+                'zip': '75005',
+                'city': 'Paris',
+            })
+            for company in [company_1, company_2]:
+                self.env.user.company_id = company
+
+                may_return = self.env['account.return'].create({
+                    'name': "May return",
+                    'date_from': '2024-05-01',
+                    'date_to': '2024-05-31',
+                    'type_id': self.env.ref('l10n_fr_reports.vat_return_type').id,
+                    'company_id': company.id,
+                })
+                with self.allow_pdf_render():
+                    may_return.action_validate(bypass_failing_tests=True)
+
+                send_vat_wizard = self.env['l10n_fr_reports.send.vat.report'].create({
+                    'date_from': '2024-05-01',
+                    'date_to': '2024-05-31',
+                    'report_id': self.report.id,
+                    'return_id': may_return.id,
+                    'test_interchange': True,
+                })
+
+                mock_aspone_response = {
+                    'responseType': 'SUCCESS',
+                    'response': {
+                        'errorResponse': False,
+                        'successfullResponse': {
+                            'depositId': 123,
+                        },
+                    },
+                    'xml_content': get_response_xml(company),
+                }
+
+                with patch.object(self.env.registry['account.report.async.document'], '_get_fr_webservice_answer', return_value=mock_aspone_response):
+                    send_vat_wizard.send_vat_return()
+
+                mock_aspone_rejection = {
+                    'responseType': 'SUCCESS',
+                    'response': {
+                        'errorResponse': False,
+                        'successfullResponse': {
+                            'interchanges': {'interchange': [{
+                                'declarationIds': {'declarationId': [1]},
+                                'statesHistory': {'stateHistory': [{
+                                    'name': 'history',
+                                    'label': 'history',
+                                    'isError': True,
+                                    'isFinal': True,
+                                    'stateDetailsHistory': False,
+                                }]},
+                            }]},
+                        },
+                    },
+                }
+
+                with patch.object(self.env.registry['account.report.async.document'], '_get_fr_webservice_answer', return_value=mock_aspone_rejection):
+                    self.env['account.report.async.export'].button_process_report()
+
+                activity = self.env['mail.activity'].search([
+                    ('res_id', '=', may_return.id),
+                    ('summary', '=', 'Tax Report Error: May return'),
+                ])
+                activity.ensure_one()
+                self.assertEqual(activity.user_id.id, self.uid)
+
+    def test_fr_send_edi_vat_values_with_carryover_reimbursements(self):
+        """ The aim of this test is to verify carryover reimboursement move
+            in correctly created when we have an unclaimed tax amount carried to the
+            next month.
+        """
+
+        self.env['account.move'].create([
+            self._get_move_create_data(
+                move_data={'move_type': 'in_invoice', 'invoice_date': '2024-05-09', 'journal_id': self.company_data['default_journal_purchase'].id},
+                line_data={'price_unit': 10000, 'tax_ids': [Command.link(self.tax_20_g_purchase.id)]}
+            ),
+            self._get_move_create_data(
+                move_data={'move_type': 'in_invoice', 'invoice_date': '2024-06-09', 'journal_id': self.company_data['default_journal_purchase'].id},
+                line_data={'price_unit': 23000, 'tax_ids': [Command.link(self.tax_20_g_purchase.id)]}
+            ),
+        ])._post()
+
+        # Create a VAT return for May in order to have VAT amount to carry over to the next month
+        may_return = self.env['account.return'].create({
+            'name': "May return",
+            'date_from': '2024-05-01',
+            'date_to': '2024-05-31',
+            'type_id': self.env.ref('l10n_fr_reports.vat_return_type').id,
+            'company_id': self.env.company.id,
+        })
+        self.env['l10n_fr_reports.send.vat.report'].create({
+            'date_from': '2024-05-01',
+            'date_to': '2024-05-31',
+            'report_id': self.report.id,
+            'return_id': may_return.id,
+            'test_interchange': True,
+        })
+        with self.allow_pdf_render():
+            may_return.action_validate(bypass_failing_tests=True)
+
+        june_return = self.env['account.return'].create({
+            'name': "May return",
+            'date_from': '2024-06-01',
+            'date_to': '2024-06-30',
+            'type_id': self.env.ref('l10n_fr_reports.vat_return_type').id,
+            'company_id': self.env.company.id,
+        })
+        send_vat_wizard_june = self.env['l10n_fr_reports.send.vat.report'].create({
+            'date_from': '2024-06-01',
+            'date_to': '2024-06-30',
+            'report_id': self.report.id,
+            'return_id': june_return.id,
+            'test_interchange': True,
+            'bank_account_line_ids': [
+                Command.create({
+                    'bank_partner_id': self.bank_partner.id,
+                    'vat_amount': 6600,
+                }),
+            ],
+        })
+        with self.allow_pdf_render():
+            june_return.action_validate(bypass_failing_tests=True)
+
+        # Mock the response from the ASPOne web service
+        mock_aspone_response = {
+            'responseType': 'SUCCESS',
+            'response': {
+                'errorResponse': '',
+                'successfullResponse': {
+                    'depositId': 'CCA7A30B-A69B-4C9B-8BFB-30DF435DABE9',
+                },
+            },
+            'xml_content': '',
+        }
+
+        original_create_carryover_reimbursment_move = send_vat_wizard_june._create_carryover_reimbursment_move
+        captured_moves = []
+
+        def _create_carryover_reimbursment_move(obj, *args):
+            result = original_create_carryover_reimbursment_move(*args)
+            captured_moves.append(result.id)
+            return result
+
+        with patch.object(self.env.registry['account.report.async.document'], '_get_fr_webservice_answer', return_value=mock_aspone_response), \
+             patch.object(self.env.registry['l10n_fr_reports.send.vat.report'], '_create_carryover_reimbursment_move', autospec=True, side_effect=_create_carryover_reimbursment_move), \
+             self.allow_pdf_render(), \
+             mute_logger("odoo.addons.base.models.ir_module", "odoo.tools.translate"):
+            send_vat_wizard_june.send_vat_return()
+
+        carryover_reimboursement_move = self.env['account.move'].browse(captured_moves)
+        self.assertRecordValues(carryover_reimboursement_move.line_ids, [
+            {'account_id': self.tax_20_g_purchase.tax_group_id.tax_receivable_account_id.id, 'balance': -6600.00},
+            {'account_id': self.env['account.chart.template'].ref('pcg_44583').id, 'balance': 6600.00},
+        ])
+
+    def test_fr_send_vat_report_bank_account_foreign_company(self):
+        """ A company located outside of France but registered for French VAT
+        (through a foreign fiscal position) must be able to select its bank
+        accounts in the EDI VAT wizard.
+        """
+        self.env.company.partner_id.country_id = self.env.ref('base.es')
+        bank_line_model = self.env['l10n_fr_reports.send.vat.report.bank.account.line']
+        domain = literal_eval(
+            bank_line_model._fields['bank_partner_id'].domain
+            .replace('company_partner_id', str(self.env.company.partner_id.id)),
+        )
+        self.assertIn(self.bank_partner, self.env['res.partner.bank'].search(domain))
+
+    def test_fr_negative_gross_vat_in_totals(self):
+        """ The aim of this test is to verify that when a tax rate nets
+            negative over the period (a credit note without any sale at that
+            rate), its boxes are displayed as 0 and its VAT is reported in
+            box 21 instead, so that it still reduces the VAT due.
+        """
+        tax_10_g_sale = self.env['account.chart.template'].ref('tva_intermediaire')
+        self.env['account.move'].create([
+            self._get_move_create_data(
+                move_data={'move_type': 'out_invoice', 'journal_id': self.company_data['default_journal_sale'].id},
+                line_data={'price_unit': 2000, 'tax_ids': [Command.link(self.tax_20_g_sale.id)]}
+            ),
+            self._get_move_create_data(
+                move_data={'move_type': 'out_refund', 'journal_id': self.company_data['default_journal_sale'].id},
+                line_data={'price_unit': 1000, 'tax_ids': [Command.link(tax_10_g_sale.id)]}
+            ),
+            self._get_move_create_data(
+                move_data={'move_type': 'in_invoice'},
+                line_data={'price_unit': 1000, 'tax_ids': [Command.link(self.tax_20_g_purchase.id)]}
+            ),
+        ])._post()
+
+        options = self._generate_options(self.report, date_from='2024-04-01', date_to='2024-04-30')
+        balances = {}
+        for line in self.report._get_lines(options):
+            report_line = self.env['account.report.line'].browse(self.report._get_res_id_from_line_id(line['id'], 'account.report.line'))
+            balances[report_line.code] = line['columns'][0]['no_format']
+        self.assertEqual(
+            [balances[code] for code in ('box_A1', 'box_08_taxe', 'box_9B_base', 'box_9B_taxe', 'box_16', 'box_20', 'box_21', 'box_23', 'box_25', 'box_TD')],
+            [1000.0, 400.0, 0.0, 0.0, 400.0, 200.0, 100.0, 300.0, 0.0, 100.0],
+        )

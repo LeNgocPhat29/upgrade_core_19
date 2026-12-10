@@ -118,6 +118,8 @@ class AccountAnalyticLine(models.Model):
                 vals_update = {'account_id': ticket.analytic_account_id.id}
                 if ticket.project_id:
                     vals_update['project_id'] = ticket.project_id.id
+                    if not vals_update.get('account_id'):
+                        vals_update['account_id'] = ticket.project_id.account_id.id
                 for vals in ticket_vals_list:
                     if 'company_id' not in vals:
                         vals_update['company_id'] = ticket.project_id.company_id.id or ticket.company_id.id
@@ -159,7 +161,7 @@ class AccountAnalyticLine(models.Model):
                     '|',
                         ('project_id.message_partner_ids', 'child_of', [self.env.user.partner_id.commercial_partner_id.id]),
                         ('helpdesk_ticket_id.message_partner_ids', 'child_of', [self.env.user.partner_id.commercial_partner_id.id]),
-                ('project_id.privacy_visibility', '=', 'portal')
+                ('project_id.privacy_visibility', 'in', ['portal', 'invited_users'])
         ]
 
     @api.model

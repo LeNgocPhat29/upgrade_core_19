@@ -1,5 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+import re
+
 from odoo import models
 
 
@@ -13,10 +15,8 @@ class L10n_PeTaxPle81ReportHandler(models.AbstractModel):
 
     def export_to_txt(self, options):
         def format_float(amount):
-            """Avoid -0 on TXT report"""
-            if amount == 0:
-                return abs(amount)
-            return amount
+            """Format the amount with the two decimals SUNAT requires, avoiding -0 on TXT report"""
+            return "%.2f" % (amount or 0)
 
         lines = self._get_ple_report_data(options, "move_id")
         data = []
@@ -25,6 +25,7 @@ class L10n_PeTaxPle81ReportHandler(models.AbstractModel):
             columns = line[1]
             serie_folio = self._get_serie_folio(columns["move_name"])
             serie_folio_related = self._get_serie_folio(columns["related_document"])
+            customs_code = move_name_digits.group()[:3] if (move_name_digits := re.search(r'\d+', serie_folio["serie"] or "")) else ""
             data.append(
                 {
                     "ruc": columns["company_vat"],
@@ -34,14 +35,14 @@ class L10n_PeTaxPle81ReportHandler(models.AbstractModel):
                     "invoice_date": columns["invoice_date"].strftime("%d/%m/%Y") if columns["invoice_date"] else "",
                     "date_due": columns["date_due"].strftime("%d/%m/%Y") if columns["date_due"] else "",
                     "document_type": columns["document_type"],
-                    "document_serie": serie_folio["serie"].replace(" ", "")[1:],
+                    "document_serie": customs_code if columns["document_type"] in ("50", "52") else serie_folio["serie"].replace(" ", "")[1:],
                     "dua_dsi_year": columns["invoice_date"].year if columns["invoice_date"] and columns["document_type"] in ("50", "52") else "",
                     "document_number": serie_folio["folio"].replace(" ", "").lstrip("0"),
                     "last_payment_number": "",  # Related payment not implemented yet
                     "customer_id": columns["partner_lit_code"],
                     "customer_vat": columns["customer_vat"] or "",
                     "customer": columns["customer"],
-                    "base_igv": format_float(columns["base_igv"]) or "0.0",
+                    "base_igv": format_float(columns["base_igv"]) or "0.00",
                     "tax_igv": format_float(columns["tax_igv"]) or "0.00",
                     "base_igv_mixto": format_float(columns["base_igv_g_ng"]) or "0.00",
                     "tax_igv_mixto": format_float(columns["vat_igv_g_ng"]) or "0.00",
@@ -52,14 +53,14 @@ class L10n_PeTaxPle81ReportHandler(models.AbstractModel):
                     "tax_isc": format_float(columns["tax_isc"]) or "0.00",
                     "tax_bl": format_float(columns["vat_icbper"]) or "0.00",
                     "vat_other": format_float(columns["vat_other"]) or "0.00",
-                    "amount_total": columns["amount_total"] or "0.00",
+                    "amount_total": format_float(columns["amount_total"]) or "0.00",
                     "currency": columns["currency"],
                     "rate": ("%.3f" % abs(columns["rate"])) if columns["currency"] != "PEN" else "",
                     "emission_date_related": columns["emission_date_related"].strftime("%d/%m/%Y") if columns[
                         "emission_date_related"] else "",
                     "document_type_related": columns["document_type_related"] or "",
                     "related_document_serie": serie_folio_related.get("serie", "").replace(" ", "")[1:],
-                    "aduana_code": serie_folio["serie"].replace(" ", "")[1:] if columns["document_type"] in ("50", "52") else "",
+                    "aduana_code": customs_code if columns["document_type"] in ("50", "52") else "",
                     "related_document_number": serie_folio_related.get("folio", "").replace(" ", "").lstrip("0"),
                     "services": "",  # Clasificación de los bienes y servicios adquiridos
                     "contract_identification_OSIC": "",  # Not implemented yet

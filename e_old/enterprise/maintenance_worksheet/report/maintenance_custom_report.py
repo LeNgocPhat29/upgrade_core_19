@@ -10,7 +10,9 @@ class ReportMaintenance_WorksheetMaintenance_Worksheet(models.AbstractModel):
 
     @api.model
     def _get_report_values(self, docids, data=None):
-        docs = self.env['maintenance.request'].browse(docids).sudo()
+        docs = self.env['maintenance.request'].browse(docids)
+        docs.check_access('read')
+        docs = docs.sudo()
         worksheet_map = {}
         for request in docs:
             if request.worksheet_template_id:

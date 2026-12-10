@@ -9,5 +9,9 @@ class MrpProductionBackorder(models.TransientModel):
     def action_backorder(self):
         res = super().action_backorder()
         if self.env.context.get('barcode_trigger', False):
+            if isinstance(res, dict) and res.get('tag') == 'do_multi_print':
+                # Keep the reports to print but don't redirect to the backend.
+                res['params']['anotherAction'] = {'type': 'ir.actions.act_window_close'}
+                return res
             return True
         return res

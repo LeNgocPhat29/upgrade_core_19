@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
+import datetime
+
+from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models
 from ..models.account_return import PERIODS
@@ -25,7 +28,6 @@ class ResCompany(models.Model):
     account_tax_return_journal_id = fields.Many2one(
         comodel_name='account.journal',
         string='Journal',
-        inverse='_inverse_account_tax_return_journal_id',
         domain=[('type', '=', 'general')],
         check_company=True,
     )
@@ -49,9 +51,6 @@ class ResCompany(models.Model):
         for company in self:
             company.totals_below_sections = company.anglo_saxon_accounting
 
-    def _inverse_account_tax_return_journal_id(self):
-        self.account_tax_return_journal_id.show_on_dashboard = True
-
     def _get_countries_allowing_tax_representative(self):
         """ Returns a set containing the country codes of the countries for which
         it is possible to use a representative to submit the tax report.
@@ -73,14 +72,13 @@ class ResCompany(models.Model):
                     ('type', '=', 'general'),
                 ], limit=1)
             if not closing_journal:
-                closing_journal = self.env['account.journal'].sudo().create([{
-                    'name': self.env._('Tax Returns'),
-                    'code': 'TAX',
-                    'type': 'general',
-                    'company_id': self.id,
-                    'currency_id': self.currency_id.id,
-                    'show_on_dashboard': True,
-                }])
+                # Try reloading the chart template data to create the tax return journal with translations.
+                ChartTemplate = self.env['account.chart.template'].with_company(self)
+                ChartTemplate._load_data({
+                    'account.journal': ChartTemplate._get_account_reports_journal(self.chart_template),
+                    'res.company': ChartTemplate._get_account_reports_res_company(self.chart_template),
+                })
+                closing_journal = ChartTemplate.ref('tax_returns')
             self.account_tax_return_journal_id = closing_journal
         return self.account_tax_return_journal_id
 
@@ -104,8 +102,15 @@ class ResCompany(models.Model):
         root_companies_before = self.root_id
         res = super().write(vals)
 
-        if any(return_field in vals for return_field in ('account_return_periodicity', 'account_return_reminder_day', 'child_ids', 'parent_id', 'account_opening_date')):
-            roots_to_recompute = root_companies_before | self.root_id
+        roots_to_recompute = root_companies_before | self.root_id
+        if 'account_opening_date' in vals:
+            self.env['account.return.type'].with_context(
+                # 2 years to make sure we cover all cases, such as yearly returns with a deadline of more than 1 year.
+                forced_date_from=self.account_opening_date - relativedelta(years=2),
+                forced_date_to=datetime.date.today() + relativedelta(years=1),
+            )._generate_or_refresh_all_returns(roots_to_recompute)
+
+        elif set(vals) & {'account_return_periodicity', 'account_return_reminder_day', 'child_ids', 'parent_id'} and self.account_opening_date:
             self.env['account.return.type']._generate_or_refresh_all_returns(roots_to_recompute)
 
         return res

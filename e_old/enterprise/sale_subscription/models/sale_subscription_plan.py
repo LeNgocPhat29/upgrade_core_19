@@ -1,8 +1,8 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from odoo import api, fields, models
-from odoo.fields import Command
-from odoo.tools import _
+from odoo.fields import Command, Domain
+from odoo.tools import _, SQL
 from odoo.tools.date_utils import get_timedelta
 
 
@@ -10,6 +10,24 @@ class SaleSubscriptionPlan(models.Model):
     _name = 'sale.subscription.plan'
     _description = 'Subscription Plan'
     _order = 'sequence, id'
+
+    def _domain_subscription_rule_ids(self, *, for_client=False):
+        # Use a custom domain to optimize the evaluation of the active product template condition.
+        def has_active_template_sql(model, alias, query):
+            product_tmpl_id = model._field_to_sql(alias, 'product_tmpl_id', query)
+            active_templates = model.env['product.template']._search([('active', '=', True)], active_test=False)
+            active_templates.add_where(SQL('%s = %s', SQL.identifier(active_templates.table, 'id'), product_tmpl_id))
+            return SQL('EXISTS (%s)', active_templates.select('1'))
+
+        no_product_template = Domain('product_tmpl_id', '=', False)
+        if for_client:
+            has_active_product = Domain('product_tmpl_id.active', '=', True)
+        else:
+            has_active_product = Domain.custom(
+                to_sql=has_active_template_sql,
+                predicate=lambda item: item.product_tmpl_id.active,
+            )
+        return Domain('plan_id', '!=', False) & (no_product_template | has_active_product)
 
     active = fields.Boolean(default=True)
     name = fields.Char(translate=True, required=True, default="Monthly")
@@ -65,10 +83,7 @@ class SaleSubscriptionPlan(models.Model):
         comodel_name='product.pricelist.item',
         inverse_name='plan_id',
         string="Recurring Pricing",
-        domain=[
-            ('plan_id', '!=', None),
-            '|', ('product_tmpl_id', '=', None), ('product_tmpl_id.active', '=', True)
-        ]
+        domain=_domain_subscription_rule_ids,
     )
 
     # UX
@@ -92,6 +107,17 @@ class SaleSubscriptionPlan(models.Model):
                     to_add.related_plan_id = [Command.link(plan.id)]
         return res
 
+    @api.model
+    def fields_get(self, allfields=None, attributes=None):
+        # The web client cannot evaluate the custom domain callback,
+        # so provide the equivalent standard domain.
+        res = super().fields_get(allfields, attributes)
+        if 'subscription_rule_ids' in res:
+            res['subscription_rule_ids']['domain'] = list(
+                self._domain_subscription_rule_ids(for_client=True)
+            )
+        return res
+
     def _search_billing_period_display(self, operator, value):
         if operator != 'in':
             return NotImplemented
@@ -100,7 +126,7 @@ class SaleSubscriptionPlan(models.Model):
             for plan in self.env['sale.subscription.plan'].search([])
             if any(v in plan.billing_period_display for v in value)
         ]
-        return [('id', 'in', plan_ids.ids)]
+        return [('id', 'in', plan_ids)]
 
     def _compute_active_subs_count(self):
         res = dict(self.env['sale.order']._read_group(
@@ -111,8 +137,15 @@ class SaleSubscriptionPlan(models.Model):
             plan.active_subs_count = res.get(plan, 0)
 
     def _compute_active_subscription_line_count(self):
+        domain = [
+            ('order_id.is_subscription', '=', True),
+            ('product_id.recurring_invoice', '=', True),
+            ('subscription_plan_id', 'in', self.ids),
+            ('order_id.subscription_state', 'in', ('3_progress', '4_paused')),
+            ('display_type', '=', False),
+        ]
         line_counts = dict(self.env['sale.order.line']._read_group(
-            [('order_id.is_subscription', '=', True), ('subscription_plan_id', 'in', self.ids), ('order_id.subscription_state', 'in', ('3_progress', '4_paused'))],
+            domain,
             ['subscription_plan_id'],
             ['__count'],
         ))
@@ -129,7 +162,11 @@ class SaleSubscriptionPlan(models.Model):
         }
 
     def action_open_active_subscription_lines(self):
-        subscription_items_plan = self.env['sale.order'].search([('plan_id', 'in', self.ids), ('is_subscription', '=', True), ('subscription_state', 'in', ['3_progress', '4_paused'])]).order_line
+        subscription_items_plan = self.env['sale.order'].search([
+            ('plan_id', 'in', self.ids),
+            ('is_subscription', '=', True),
+            ('subscription_state', 'in', ['3_progress', '4_paused'])
+        ]).order_line.filtered(lambda line: not line.display_type and line.product_id.recurring_invoice)
         return {
             'name': _('Subscription Items'),
             'view_mode': 'list',

@@ -1,20 +1,25 @@
 # Translation of Odoo Server.
 # This file contains the translation of the following modules:
-# 	* sale_renting_planning
+# * sale_renting_planning
 #
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# Alina Lisnenko <alina.lisnenko@erp.co.ua>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:49+0000\n"
-"PO-Revision-Date: 2025-09-11 14:42+0000\n"
-"Last-Translator: \n"
-"Language-Team: \n"
-"Language: \n"
+"POT-Creation-Date: 2026-02-13 18:45+0000\n"
+"PO-Revision-Date: 2026-11-06 11:28+0000\n"
+"Last-Translator: Alina Lisnenko <alina.lisnenko@erp.co.ua>\n"
+"Language-Team: Ukrainian <https://translate.odoo.com/projects/odoo-19/"
+"sale_renting_planning/uk/>\n"
+"Language: uk\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
-"Plural-Forms: \n"
+"Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: sale_renting_planning
 #: model:ir.model.fields,help:sale_renting_planning.field_planning_role__sync_shift_rental
@@ -26,11 +31,17 @@ msgid ""
 "- On the website, users can’t select dates when no resources are available.\n"
 "- The order's rental period and the shift dates are synchronized."
 msgstr ""
+"- Створюйте замовлення на оренду для ваших змін.\n"
+"- Замовлення на товари, пов'язані з цією роллю, не можна підтвердити, якщо "
+"немає доступних ресурсів для виконання змін.\n"
+"- На веб-сайті користувачі не можуть вибрати дати, коли немає доступних "
+"ресурсів.\n"
+"- Період оренди замовлення та дати зміни синхронізовані."
 
 #. module: sale_renting_planning
 #: model_terms:ir.ui.view,arch_db:sale_renting_planning.planning_view_form_in_gantt_inherit
 msgid "Add to Last Order"
-msgstr ""
+msgstr "Додати до останнього замовлення"
 
 #. module: sale_renting_planning
 #: model:ir.model.fields,field_description:sale_renting_planning.field_planning_role__display_name
@@ -38,7 +49,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:sale_renting_planning.field_sale_order__display_name
 #: model:ir.model.fields,field_description:sale_renting_planning.field_sale_order_line__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Назва для відображення"
 
 #. module: sale_renting_planning
 #: model:ir.model.fields,field_description:sale_renting_planning.field_planning_role__id
@@ -46,56 +57,78 @@ msgstr ""
 #: model:ir.model.fields,field_description:sale_renting_planning.field_sale_order__id
 #: model:ir.model.fields,field_description:sale_renting_planning.field_sale_order_line__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
+
+#. module: sale_renting_planning
+#. odoo-python
+#: code:addons/sale_renting_planning/models/planning_slot.py:0
+msgid "Impossible to generate a rental order for a shift in conflict."
+msgstr "Неможливо створити замовлення на оренду для зміни, що має конфлікт."
 
 #. module: sale_renting_planning
 #: model_terms:ir.ui.view,arch_db:sale_renting_planning.planning_view_form_in_gantt_inherit
 msgid "New Order"
-msgstr ""
+msgstr "Нове замовлення"
 
 #. module: sale_renting_planning
 #. odoo-python
 #: code:addons/sale_renting_planning/models/planning_slot.py:0
 msgid "No Rental Order is found."
-msgstr ""
+msgstr "Замовлення на оренду не знайдено."
 
 #. module: sale_renting_planning
 #. odoo-python
 #: code:addons/sale_renting_planning/models/planning_slot.py:0
 msgid "No resources are available for the shifts in: %s."
-msgstr ""
+msgstr "Для змін у відсутні доступні ресурси: %s."
 
 #. module: sale_renting_planning
 #: model:ir.model,name:sale_renting_planning.model_planning_role
 msgid "Planning Role"
-msgstr ""
+msgstr "Роль планування"
 
 #. module: sale_renting_planning
 #: model:ir.model,name:sale_renting_planning.model_planning_slot
 msgid "Planning Shift"
-msgstr ""
+msgstr "Планування зміни"
 
 #. module: sale_renting_planning
 #: model:ir.model,name:sale_renting_planning.model_sale_order
 msgid "Sales Order"
-msgstr ""
+msgstr "Замовлення на продаж"
 
 #. module: sale_renting_planning
 #: model:ir.model,name:sale_renting_planning.model_sale_order_line
 msgid "Sales Order Line"
-msgstr ""
+msgstr "Рядок замовлення"
 
 #. module: sale_renting_planning
 #. odoo-python
 #: code:addons/sale_renting_planning/models/planning_slot.py:0
 msgid "Shift added to last order"
-msgstr ""
+msgstr "Зміну додано до останнього замовлення"
+
+#. module: sale_renting_planning
+#. odoo-python
+#: code:addons/sale_renting_planning/models/planning_slot.py:0
+msgid "Shift not rescheduled due to conflicts"
+msgstr "Зміну не переплановано через конфлікти"
 
 #. module: sale_renting_planning
 #: model:ir.model.fields,field_description:sale_renting_planning.field_planning_role__sync_shift_rental
 #: model:ir.model.fields,field_description:sale_renting_planning.field_planning_slot__role_sync_shift_rental
 msgid "Sync Shifts and Rental Orders"
+msgstr "Синхронізувати зміни та замовлення на оренду"
+
+#. module: sale_renting_planning
+#. odoo-python
+#: code:addons/sale_renting_planning/models/planning_slot.py:0
+msgid ""
+"The shift should not be in conflict to be able to correctly add it to an "
+"existing rental order."
 msgstr ""
+"Зміна не повинна мати конфліктів, щоб йї можна було коректно додати до "
+"існуючого замовлення на оренду."
 
 #. module: sale_renting_planning
 #. odoo-python
@@ -104,6 +137,8 @@ msgid ""
 "This Sales Order can't be confirmed. No enough resources are available for "
 "the shifts in: %(product_name)s."
 msgstr ""
+"Це замовлення на продаж не можна підтвердити. Недостатньо доступних ресурсів "
+"для змін у: %(product_name)s."
 
 #. module: sale_renting_planning
 #. odoo-python
@@ -112,3 +147,5 @@ msgid ""
 "This Sales Order can't be confirmed. No resources are available for the "
 "shifts in: %(problematic_services)s."
 msgstr ""
+"Це Замовлення на продаж неможливо підтвердити. Немає доступних ресурсів для "
+"змін у: %(problematic_services)s."

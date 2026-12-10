@@ -43,12 +43,14 @@ class CzechVIESSummaryReportCustomHandler(models.AbstractModel):
             line = {}
             for col in report_line['columns']:
                 line[col['expression_label']] = col['no_format']
+            if line.get('vat_number') and line['vat_number'][0].isalpha():
+                line['vat_number'] = self.env['res.partner']._split_vat(line['vat_number'])[1]
             lines.append(line)
 
         data = {
             'odoo_version': release.version,
             'veta_d': cz_utils.get_veta_d_vals(report, options),
-            'veta_p': cz_utils.get_veta_p_vals(sender_company),
+            'veta_p': cz_utils.get_veta_p_vals(sender_company, is_vies=True),
             'lines': lines,
         }
         xml_content = self.env['ir.qweb']._render('l10n_cz_reports.cz_vies_summary_template', values=data)
@@ -114,13 +116,14 @@ class CzechVIESSummaryReportCustomHandler(models.AbstractModel):
         query = SQL(
             """
                 SELECT %(select_from_groupby)s
-                    country.code                                AS country_code,
-                    partner.vat                                 AS vat_number,
-                    l10n_cz_transaction_code                    AS transaction_code,
-                    l10n_cz_transaction_code                    AS supplies_code,
-                    COUNT(DISTINCT account_move_line.move_id)   AS supplies_number,
-                    CEIL(SUM(account_move_line.price_total))    AS total_value
+                    country.code                                                                                                            AS country_code,
+                    partner.vat                                                                                                             AS vat_number,
+                    l10n_cz_transaction_code                                                                                                AS transaction_code,
+                    l10n_cz_transaction_code                                                                                                AS supplies_code,
+                    COUNT(DISTINCT account_move_line.move_id * (CASE WHEN am.move_type = 'out_refund' THEN -1 ELSE 1 END))                  AS supplies_number,
+                    CEIL(SUM(-account_move_line.balance))                                                                                   AS total_value
                 FROM %(table_references)s
+                JOIN account_move am ON am.id = account_move_line.move_id
                 JOIN res_partner                partner         ON account_move_line.partner_id                 = partner.id
                 JOIN res_country                country         ON partner.country_id                           = country.id
                 LEFT JOIN account_move          move            ON account_move_line.move_id                    = move.id
@@ -137,7 +140,7 @@ class CzechVIESSummaryReportCustomHandler(models.AbstractModel):
             table_references=query.from_clause,
             search_condition=query.where_clause,
             eu_countries=tuple(cz_utils.get_eu_country_codes(self.env, options)),
-            move_types=tuple(self.env['account.move'].get_invoice_types()),
+            move_types=tuple(self.env['account.move'].get_sale_types()),
             groupby_clause=SQL("GROUP BY %s", groupby_clause),
             orderby_clause=SQL("ORDER BY %s", groupby_clause),
             tail_query=SQL(tail_query),

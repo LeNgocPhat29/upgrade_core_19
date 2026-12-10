@@ -1,26 +1,29 @@
 # Translation of Odoo Server.
 # This file contains the translation of the following modules:
-# 	* pos_enterprise
+# * pos_enterprise
 #
 # Translators:
 # Linas Versada <linaskrisiukenas@gmail.com>, 2022
 # Eimantas <eimantas@focusate.eu>, 2022
-#
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# Ulevičienė <vilma.uleviciene@mededu.lt>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:48+0000\n"
-"PO-Revision-Date: 2022-12-16 09:33+0000\n"
-"Last-Translator: Eimantas <eimantas@focusate.eu>, 2022\n"
-"Language-Team: Lithuanian (https://app.transifex.com/odoo/teams/41243/lt/)\n"
+"POT-Creation-Date: 2026-03-13 18:47+0000\n"
+"PO-Revision-Date: 2026-10-06 09:37+0000\n"
+"Last-Translator: Ulevičienė <vilma.uleviciene@mededu.lt>\n"
+"Language-Team: Lithuanian <https://translate.odoo.com/projects/odoo-19/"
+"pos_enterprise/lt/>\n"
 "Language: lt\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=4; plural=(n % 10 == 1 && (n % 100 > 19 || n % 100 < "
-"11) ? 0 : (n % 10 >= 2 && n % 10 <=9) && (n % 100 > 19 || n % 100 < 11) ? "
-"1 : n % 1 != 0 ? 2: 3);\n"
+"11) ? 0 : (n % 10 >= 2 && n % 10 <=9) && (n % 100 > 19 || n % 100 < 11) ? 1 "
+": n % 1 != 0 ? 2: 3);\n"
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: pos_enterprise
 #: model_terms:ir.ui.view,arch_db:pos_enterprise.preparation_display_view_kanban
@@ -41,17 +44,17 @@ msgstr ""
 #. module: pos_enterprise
 #: model_terms:ir.ui.view,arch_db:pos_enterprise.res_config_settings_view_form
 msgid "Accept payments with a Tyro payment terminal"
-msgstr ""
+msgstr "Priimkite mokėjimus naudodami „Tyro“ mokėjimo terminalą"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_display__access_token
 msgid "Access Token"
-msgstr ""
+msgstr "Prieigos raktas"
 
 #. module: pos_enterprise
 #: model_terms:ir.ui.view,arch_db:pos_enterprise.preparation_display_view_form
 msgid "After"
-msgstr ""
+msgstr "Po"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_stage__alert_timer
@@ -62,7 +65,7 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/pos_enterprise/static/src/app/components/stages/stages.xml:0
 msgid "All"
-msgstr ""
+msgstr "Visi"
 
 #. module: pos_enterprise
 #: model_terms:ir.ui.view,arch_db:pos_enterprise.preparation_display_view_form
@@ -72,6 +75,14 @@ msgstr ""
 #. module: pos_enterprise
 #: model_terms:ir.ui.view,arch_db:pos_enterprise.preparation_display_view_form
 msgid "All categories"
+msgstr ""
+
+#. module: pos_enterprise
+#. odoo-javascript
+#: code:addons/pos_enterprise/static/src/app/services/preparation_display_service.js:0
+msgid ""
+"All orders are in the last stage. This action will mark all orders as Done. "
+"Would you like to continue?"
 msgstr ""
 
 #. module: pos_enterprise
@@ -120,13 +131,27 @@ msgstr ""
 #. module: pos_enterprise
 #. odoo-javascript
 #: code:addons/pos_enterprise/static/src/app/components/preparation_display/preparation_display.xml:0
-msgid "Close"
+msgid "Clear All Orders"
 msgstr ""
+
+#. module: pos_enterprise
+#. odoo-javascript
+#: code:addons/pos_enterprise/static/src/app/services/preparation_display_service.js:0
+msgid ""
+"Clearing all orders will move all the orders of the current stage to the "
+"next one. Would you like to continue?"
+msgstr ""
+
+#. module: pos_enterprise
+#. odoo-javascript
+#: code:addons/pos_enterprise/static/src/app/components/preparation_display/preparation_display.xml:0
+msgid "Close"
+msgstr "Uždaryti"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_stage__color
 msgid "Color"
-msgstr ""
+msgstr "Spalva"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_line__combo_line_ids
@@ -136,7 +161,7 @@ msgstr ""
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_display__company_id
 msgid "Company"
-msgstr ""
+msgstr "Įmonė"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_order__completion_time
@@ -146,11 +171,17 @@ msgstr ""
 #. module: pos_enterprise
 #: model:ir.model,name:pos_enterprise.model_res_config_settings
 msgid "Config Settings"
-msgstr ""
+msgstr "Konfigūracijos nustatymai"
 
 #. module: pos_enterprise
 #: model_terms:ir.ui.view,arch_db:pos_enterprise.preparation_display_view_kanban
 msgid "Configure"
+msgstr "Konfigūruoti"
+
+#. module: pos_enterprise
+#. odoo-javascript
+#: code:addons/pos_enterprise/static/src/app/services/preparation_display_service.js:0
+msgid "Continue"
 msgstr ""
 
 #. module: pos_enterprise
@@ -161,7 +192,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_state__create_uid
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_preparation_display_reset_wizard__create_uid
 msgid "Created by"
-msgstr ""
+msgstr "Sukūrė"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_display__create_date
@@ -171,7 +202,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_state__create_date
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_preparation_display_reset_wizard__create_date
 msgid "Created on"
-msgstr ""
+msgstr "Sukurta"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,help:pos_enterprise.field_pos_prep_order__pdis_general_customer_note
@@ -188,7 +219,7 @@ msgstr ""
 #: code:addons/pos_enterprise/static/src/app/components/order/order.xml:0
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_line__customer_note
 msgid "Customer Note"
-msgstr ""
+msgstr "Kliento Pastaba"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,help:pos_enterprise.field_pos_prep_line__customer_note
@@ -202,9 +233,11 @@ msgid ""
 msgstr ""
 
 #. module: pos_enterprise
+#. odoo-javascript
+#: code:addons/pos_enterprise/static/src/app/services/preparation_display_service.js:0
 #: model_terms:ir.ui.view,arch_db:pos_enterprise.preparation_display_reset_wizard
 msgid "Discard"
-msgstr ""
+msgstr "Atmesti"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_category__display_name
@@ -227,20 +260,20 @@ msgstr ""
 #: model:ir.model.fields,field_description:pos_enterprise.field_res_config_settings__display_name
 #: model:ir.model.fields,field_description:pos_enterprise.field_resource_calendar_attendance__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Rodomas pavadinimas"
 
 #. module: pos_enterprise
 #. odoo-javascript
 #: code:addons/pos_enterprise/static/src/app/components/order/order.xml:0
 #: code:addons/pos_enterprise/static/src/app/components/preparation_display/preparation_display.xml:0
 msgid "Done"
-msgstr ""
+msgstr "Atlikta"
 
 #. module: pos_enterprise
 #. odoo-javascript
 #: code:addons/pos_enterprise/static/src/backend/components/fields/duration_field.js:0
 msgid "Duration"
-msgstr ""
+msgstr "Trukmė"
 
 #. module: pos_enterprise
 #: model:ir.model,name:pos_enterprise.model_pos_preset
@@ -263,7 +296,7 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/pos_enterprise/static/src/app/components/preparation_display/preparation_display.xml:0
 msgid "Filters"
-msgstr ""
+msgstr "Filtrai"
 
 #. module: pos_enterprise
 #: model_terms:ir.ui.view,arch_db:pos_enterprise.res_config_settings_view_form
@@ -306,7 +339,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:pos_enterprise.field_res_config_settings__id
 #: model:ir.model.fields,field_description:pos_enterprise.field_resource_calendar_attendance__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,help:pos_enterprise.field_pos_prep_line__combo_parent_id
@@ -316,7 +349,7 @@ msgstr ""
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_line__internal_note
 msgid "Internal Note"
-msgstr ""
+msgstr "Vidinė pastaba"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,help:pos_enterprise.field_pos_prep_line__internal_note
@@ -342,7 +375,7 @@ msgstr "IoT Box"
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_display__contains_bar_restaurant
 #: model_terms:ir.ui.view,arch_db:pos_enterprise.preparation_display_view_search
 msgid "Is a Bar/Restaurant"
-msgstr ""
+msgstr "Yra baras/restoranas"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_config__module_pos_urban_piper
@@ -353,12 +386,12 @@ msgstr ""
 #: model:ir.actions.server,name:pos_enterprise.action_pos_preparation_display_kitchen_display
 #: model:ir.ui.menu,name:pos_enterprise.menu_point_kitchen_display_root
 msgid "Kitchen Display"
-msgstr ""
+msgstr "Virtuvės ekranas"
 
 #. module: pos_enterprise
 #: model_terms:ir.ui.view,arch_db:pos_enterprise.preparation_time_report_search
 msgid "Last 30 Days"
-msgstr ""
+msgstr "Paskutinių 30 dienų"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_state__last_stage_change
@@ -373,7 +406,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_state__write_uid
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_preparation_display_reset_wizard__write_uid
 msgid "Last Updated by"
-msgstr ""
+msgstr "Paskutinį kartą atnaujino"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_display__write_date
@@ -383,7 +416,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_state__write_date
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_preparation_display_reset_wizard__write_date
 msgid "Last Updated on"
-msgstr ""
+msgstr "Paskutinį kartą atnaujinta"
 
 #. module: pos_enterprise
 #. odoo-javascript
@@ -395,7 +428,7 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/pos_enterprise/static/src/app/components/preparation_display/preparation_display.xml:0
 msgid "Loading..."
-msgstr ""
+msgstr "Vykdoma..."
 
 #. module: pos_enterprise
 #: model:ir.model.fields,help:pos_enterprise.field_res_config_settings__pos_module_pos_urban_piper
@@ -407,7 +440,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_display__name
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_stage__name
 msgid "Name"
-msgstr ""
+msgstr "Pavadinimas"
 
 #. module: pos_enterprise
 #: model_terms:ir.actions.act_window,help:pos_enterprise.action_preparation_display
@@ -418,7 +451,7 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/pos_enterprise/static/src/app/components/preparation_display/preparation_display.xml:0
 msgid "No data available."
-msgstr ""
+msgstr "Nėra pasiekiamų duomenų."
 
 #. module: pos_enterprise
 #: model_terms:ir.ui.view,arch_db:pos_enterprise.preparation_display_view_form
@@ -429,17 +462,17 @@ msgstr ""
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_order__pos_order_id
 #: model:ir.model.fields,field_description:pos_enterprise.field_preparation_time_report__order_id
 msgid "Order"
-msgstr ""
+msgstr "Užsakymas"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_preparation_time_report__create_date
 msgid "Order Date"
-msgstr ""
+msgstr "Užsakymo data"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_order__order_name
 msgid "Order Name"
-msgstr ""
+msgstr "Užsakymo pavadinimas"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_display__average_time
@@ -479,7 +512,7 @@ msgstr ""
 #. module: pos_enterprise
 #: model_terms:ir.ui.view,arch_db:pos_enterprise.res_config_settings_view_form
 msgid "Payment method"
-msgstr ""
+msgstr "Mokėjimo metodai"
 
 #. module: pos_enterprise
 #: model:ir.model,name:pos_enterprise.model_pos_load_mixin
@@ -489,12 +522,12 @@ msgstr ""
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_display__pos_config_ids
 msgid "Point of Sale"
-msgstr ""
+msgstr "Pardavimo taškas"
 
 #. module: pos_enterprise
 #: model:ir.model,name:pos_enterprise.model_pos_category
 msgid "Point of Sale Category"
-msgstr ""
+msgstr "Pardavimo taško kategorija"
 
 #. module: pos_enterprise
 #: model:ir.model,name:pos_enterprise.model_pos_config
@@ -504,17 +537,17 @@ msgstr "Pardavimo taško konfigūracija"
 #. module: pos_enterprise
 #: model:ir.model,name:pos_enterprise.model_pos_order_line
 msgid "Point of Sale Order Lines"
-msgstr ""
+msgstr "Pardavimo taško užsakymo eilutės"
 
 #. module: pos_enterprise
 #: model:ir.model,name:pos_enterprise.model_pos_order
 msgid "Point of Sale Orders"
-msgstr ""
+msgstr "PT užsakymai"
 
 #. module: pos_enterprise
 #: model:ir.model,name:pos_enterprise.model_pos_session
 msgid "Point of Sale Session"
-msgstr ""
+msgstr "Pardavimo taško sesija"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_line__pos_order_line_uuid
@@ -554,7 +587,7 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:pos_enterprise.preparation_display_view_search
 #: model_terms:ir.ui.view,arch_db:pos_enterprise.preparation_display_view_tree
 msgid "Preparation Display"
-msgstr ""
+msgstr "Preparation Display"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_order__prep_line_ids
@@ -604,17 +637,23 @@ msgstr ""
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_stage__prep_display_id
 msgid "Preparation display"
+msgstr "Paruošimo rodymas"
+
+#. module: pos_enterprise
+#. odoo-javascript
+#: code:addons/pos_enterprise/static/src/app/components/preparation_display/preparation_display.xml:0
+msgid "Preset"
 msgstr ""
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_preparation_time_report__product_id
 msgid "Product"
-msgstr ""
+msgstr "Produktas"
 
 #. module: pos_enterprise
 #: model:ir.model,name:pos_enterprise.model_product_attribute
 msgid "Product Attribute"
-msgstr ""
+msgstr "Produkto atributas"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_line__product_id
@@ -629,12 +668,12 @@ msgstr ""
 #. module: pos_enterprise
 #: model:ir.model,name:pos_enterprise.model_product_product
 msgid "Product Variant"
-msgstr ""
+msgstr "Produkto variantas"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_display__category_ids
 msgid "Product categories"
-msgstr ""
+msgstr "Produktų kategorijos"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,help:pos_enterprise.field_pos_prep_display__category_ids
@@ -645,7 +684,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_line__quantity
 #: model:ir.model.fields,field_description:pos_enterprise.field_preparation_time_report__qty
 msgid "Quantity"
-msgstr ""
+msgstr "Kiekis"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_line__cancelled
@@ -663,7 +702,7 @@ msgstr ""
 #: code:addons/pos_enterprise/static/src/app/components/order/order.xml:0
 #: model_terms:ir.ui.view,arch_db:pos_enterprise.preparation_display_reset_wizard
 msgid "Reset"
-msgstr ""
+msgstr "Atstatyti"
 
 #. module: pos_enterprise
 #. odoo-python
@@ -689,7 +728,7 @@ msgstr "Išsaugokite šį puslapį ir grįžkite čia nustatyti funkcionalumui."
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_line__attribute_value_ids
 msgid "Selected Attributes"
-msgstr ""
+msgstr "Pasirinkti atributai"
 
 #. module: pos_enterprise
 #. odoo-javascript
@@ -700,7 +739,7 @@ msgstr ""
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_stage__sequence
 msgid "Sequence"
-msgstr ""
+msgstr "Seka"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_order__avg_service_time
@@ -711,13 +750,13 @@ msgstr ""
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_state__stage_id
 msgid "Stage"
-msgstr ""
+msgstr "Etapas"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_display__stage_ids
 #: model_terms:ir.ui.view,arch_db:pos_enterprise.preparation_display_view_form
 msgid "Stages"
-msgstr ""
+msgstr "Etapai"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_pos_prep_state__todo
@@ -754,12 +793,14 @@ msgid ""
 "The transactions are processed by Tyro. Set your Tyro credentials on the "
 "related payment method."
 msgstr ""
+"Sandorius apdoroja „Tyro“. Nustatykite savo „Tyro“ prisijungimo duomenis "
+"atitinkamame mokėjimo būde."
 
 #. module: pos_enterprise
 #. odoo-javascript
 #: code:addons/pos_enterprise/static/src/app/components/preparation_display/preparation_display.xml:0
 msgid "Time"
-msgstr ""
+msgstr "Laikas"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,help:pos_enterprise.field_pos_prep_display__auto_clear
@@ -794,7 +835,7 @@ msgstr ""
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_res_config_settings__module_pos_tyro
 msgid "Tyro Payment Terminal"
-msgstr ""
+msgstr "„Tyro“ mokėjimo terminalas"
 
 #. module: pos_enterprise
 #: model:ir.model.fields,field_description:pos_enterprise.field_res_config_settings__pos_module_pos_urban_piper
@@ -803,9 +844,15 @@ msgid "Urban Piper"
 msgstr ""
 
 #. module: pos_enterprise
+#. odoo-javascript
+#: code:addons/pos_enterprise/static/src/app/services/preparation_display_service.js:0
+msgid "Warning"
+msgstr ""
+
+#. module: pos_enterprise
 #: model:ir.model,name:pos_enterprise.model_resource_calendar_attendance
 msgid "Work Detail"
-msgstr ""
+msgstr "Darbo informacija"
 
 #. module: pos_enterprise
 #. odoo-python
@@ -823,7 +870,7 @@ msgstr ""
 #. module: pos_enterprise
 #: model_terms:ir.ui.view,arch_db:pos_enterprise.preparation_display_view_form
 msgid "minutes"
-msgstr ""
+msgstr "minutės"
 
 #. module: pos_enterprise
 #. odoo-javascript

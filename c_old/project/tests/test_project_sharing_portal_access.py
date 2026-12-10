@@ -10,6 +10,7 @@ from odoo import Command
 from odoo.tools import mute_logger, config
 from odoo.exceptions import AccessError
 from odoo.tests import HttpCase, tagged
+from odoo.addons.mail.tests.common import mail_new_test_user
 
 from .test_project_sharing import TestProjectSharingCommon
 
@@ -30,25 +31,29 @@ class TestProjectSharingPortalAccess(TestProjectSharingCommon):
 
         Task = cls.env['project.task']
         readable_fields, writeable_fields = Task._portal_accessible_fields()
+
+        # html_field_history is always silently ignored.
+        field_exception = {"html_field_history"}
+
         cls.read_protected_fields_task = OrderedDict([
             (k, v)
             for k, v in Task._fields.items()
-            if k in readable_fields
+            if k in readable_fields and k not in field_exception
         ])
         cls.write_protected_fields_task = OrderedDict([
             (k, v)
             for k, v in Task._fields.items()
-            if k in writeable_fields
+            if k in writeable_fields and k not in field_exception
         ])
         cls.readonly_protected_fields_task = OrderedDict([
             (k, v)
             for k, v in Task._fields.items()
-            if k in readable_fields and k not in writeable_fields
+            if k in readable_fields and k not in writeable_fields and k not in field_exception
         ])
         cls.other_fields_task = OrderedDict([
             (k, v)
             for k, v in Task._fields.items()
-            if k not in readable_fields
+            if k not in readable_fields and k not in field_exception
         ])
 
     def test_mention_suggestions(self):
@@ -169,6 +174,44 @@ class TestProjectSharingPortalAccess(TestProjectSharingCommon):
         self.assertTrue(mail_partner, 'A mail should have been sent to the non portal user')
         self.assertIn(f'href="http://localhost:{config["http_port"]}/web/signup', str(mail_partner.body), 'The message link should contain the url to register to the portal')
         self.assertIn('token=', str(mail_partner.body), 'The message link should contain a personalized token to register to the portal')
+
+    def test_followers_task_created_by_portal_user(self):
+        """Tests that the auto-subscription system properly add the followers of
+        the parent project when a portal user creates a task
+        """
+        self.project_portal.message_subscribe(self.user_projectmanager.partner_id.ids)
+        task = self.env["project.task"].with_user(self.user_portal).with_context(default_project_id=self.project_portal.id).create({'name': 'Task created by portal_user'})
+        self.assertIn(self.user_portal.partner_id, task.sudo().message_partner_ids)
+        self.assertIn(self.user_projectmanager.partner_id, task.sudo().message_partner_ids)
+
+    def test_display_follow_button(self):
+        """ The follow button is displayed for project users (e.g. customer
+        preview) and for portal users with Edit access, but not for internal
+        users without access to Project nor for portal users with limited
+        access. The value depends on the current user, so it must not be
+        shared between users reading the same task. """
+        user_internal = mail_new_test_user(self.env, 'internal_no_project', groups='base.group_user')
+        for user, expected in (
+            (self.user_projectuser, True),
+            (self.user_portal, True),
+            (user_internal, False),
+        ):
+            with self.subTest(user=user.login):
+                self.assertEqual(self.task_portal.with_user(user).display_follow_button, expected)
+
+        # The internal user without access to Project cannot follow the task
+        # from project sharing, hence the hidden button.
+        with self.assertRaises(AccessError):
+            self.task_portal.with_user(user_internal).project_sharing_toggle_is_follower()
+
+        # Switch the portal user, the only collaborator, to limited access.
+        self.project_portal.collaborator_ids.limited_access = True
+        task = self.task_portal.with_user(self.user_portal)
+        task.invalidate_recordset(['display_follow_button'])
+        self.assertFalse(
+            task.display_follow_button,
+            "The follow button should not be displayed for a portal user with limited access.",
+        )
 
 
 class TestProjectSharingChatterAccess(TestProjectSharingCommon, HttpCase):

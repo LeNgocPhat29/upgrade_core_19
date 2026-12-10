@@ -1,6 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from odoo.tests import tagged
 from odoo import Command
 from odoo.addons.hr_payroll_account.tests.common import TestPayslipValidationCommon
@@ -346,7 +346,7 @@ class TestPayslipValidation(TestPayslipValidationCommon):
             if i == 12:
                 payslip = slip
 
-        payslip_results = {'BASE': 1e7, 'BASIC': 1e7, 'BPJS_JKK': 24e3, 'BPJS_JKM': 3e4, 'BPJS_Kesehatan': 4e5, 'GROSS': 10454e3, 'JHT': -2e5, 'JP': -1e5, 'BPJS_KESEHATAN_DED': -1e5, 'PKP': 61107343.48, 'PTKP': 54e6, 'JABATAN': 5795439.13, 'PPH21': -523057.61, 'NET': 9076942.39}
+        payslip_results = {'BASE': 1e7, 'BASIC': 1e7, 'BPJS_JKK': 24e3, 'BPJS_JKM': 3e4, 'BPJS_Kesehatan': 4e5, 'GROSS': 10454e3, 'JHT': -2e5, 'JP': -1e5, 'BPJS_KESEHATAN_DED': -1e5, 'PKP': 60902782.61, 'PTKP': 54e6, 'JABATAN': 6e6, 'PPH21': -492373.48, 'NET': 9107626.52}
         self._validate_payslip(payslip, payslip_results)
 
     def test_end_of_contract_3(self):
@@ -447,6 +447,31 @@ class TestPayslipValidation(TestPayslipValidationCommon):
         self.assertEqual(nov_payslip_2.l10n_id_include_pkp_ptkp, True)
         self.assertEqual(dec_payslip_2.l10n_id_include_pkp_ptkp, False)
 
+    def test_pkp_ptkp_show_up_once(self):
+        """ With several payslips in the last month of the year/contract, only the last one includes
+        the PKP/PTKP computation """
+        # semi-monthly
+        dec_payslip_1 = self._generate_payslip(date(2024, 12, 1), date(2024, 12, 15))
+        dec_payslip_2 = self._generate_payslip(date(2024, 12, 16), date(2024, 12, 31))
+        self.assertEqual(dec_payslip_1.l10n_id_include_pkp_ptkp, False)
+        self.assertEqual(dec_payslip_2.l10n_id_include_pkp_ptkp, True)
+
+        # weekly, from monday to sunday
+        dec_payslip_1 = self._generate_payslip(date(2024, 12, 16), date(2024, 12, 22))
+        dec_payslip_2 = self._generate_payslip(date(2024, 12, 23), date(2024, 12, 29))
+        self.assertEqual(dec_payslip_1.l10n_id_include_pkp_ptkp, False)
+        self.assertEqual(dec_payslip_2.l10n_id_include_pkp_ptkp, True)
+
+    def test_pkp_ptkp_show_up_once_end_of_contract(self):
+        """ With several payslips in the last month of the contract, only the one including the end
+        of contract includes the PKP/PTKP computation """
+        # semi-monthly, contract ends in the middle of the second half of August
+        self.contract.contract_date_end = date(2024, 8, 20)
+        aug_payslip_1 = self._generate_payslip(date(2024, 8, 1), date(2024, 8, 15))
+        aug_payslip_2 = self._generate_payslip(date(2024, 8, 16), date(2024, 8, 31))
+        self.assertEqual(aug_payslip_1.l10n_id_include_pkp_ptkp, False)
+        self.assertEqual(aug_payslip_2.l10n_id_include_pkp_ptkp, True)
+
     def test_end_of_year_jabatan(self):
         """" Test to make sure biaya jabatan at the end of year is correct"""
         # payroll cycle every 14th, employee starts from october
@@ -456,6 +481,98 @@ class TestPayslipValidation(TestPayslipValidationCommon):
 
         payslip_results = {'BASIC': 10000000.0, 'BASE': 10000000.0, 'BPJS_JKK': 24000.0, 'BPJS_JKM': 30000.0, 'BPJS_Kesehatan': 400000.0, 'GROSS': 10454000.0, 'JHT': -200000.0, 'BPJS_KESEHATAN_DED': -100000.0, 'JP': -100000.0, 'JABATAN': 1000000.0, 'PTKP': 54000000.0, 'PKP': 0.0, 'PPH21': 261350.0, 'NET': 9861350.0}
         self._validate_payslip(payslip2, payslip_results)
+
+    def test_end_of_year_jabatan_weekly(self):
+        """ Weekly payroll: biaya jabatan is capped to 500.000 per month with a payslip, not per payslip """
+        self.contract.write({
+            'contract_date_start': date(2024, 11, 18),
+            'wage': 4e6,
+        })
+
+        # from monday to sunday: 1 payslip ends in November, 5 in December
+        for week in range(6):
+            slip = self._generate_payslip(
+                date(2024, 11, 18) + timedelta(weeks=week),
+                date(2024, 11, 24) + timedelta(weeks=week),
+            )
+            slip.action_payslip_done()
+        payslip = slip
+
+        # 5% * 6 * 4.181.600 = 1.254.480 => capped to 2 months * 500.000
+        payslip_results = {'BASIC': 4000000.0, 'BASE': 4000000.0, 'BPJS_JKK': 9600.0, 'BPJS_JKM': 12000.0, 'BPJS_Kesehatan': 160000.0, 'GROSS': 4181600.0, 'JHT': -80000.0, 'BPJS_KESEHATAN_DED': -40000.0, 'JP': -40000.0, 'JABATAN': 1000000.0, 'PTKP': 54000000.0, 'PKP': 0.0, 'PPH21': 0.0, 'NET': 3840000.0}
+        self._validate_payslip(payslip, payslip_results)
+
+    def test_end_of_year_jabatan_semi_monthly(self):
+        """ Semi-monthly payroll: biaya jabatan is capped to 6.000.000 per year, even with 24 payslips """
+        self.contract.wage = 5e6
+        for i in range(1, 13):
+            drange = PERIOD[i]
+            self._generate_payslip(
+                date(2024, i, 1),
+                date(2024, i, 15),
+            ).action_payslip_done()
+            slip = self._generate_payslip(
+                date(2024, i, 16),
+                date(2024, i, drange[1]),
+            )
+            slip.action_payslip_done()
+
+            if i == 12:
+                payslip = slip
+
+        # 5% * 24 * 5.227.000 = 6.272.400 => capped to 12 months * 500.000
+        payslip_results = {'BASIC': 5000000.0, 'BASE': 5000000.0, 'BPJS_JKK': 12000.0, 'BPJS_JKM': 15000.0, 'BPJS_Kesehatan': 200000.0, 'GROSS': 5227000.0, 'JHT': -100000.0, 'BPJS_KESEHATAN_DED': -50000.0, 'JP': -50000.0, 'JABATAN': 6000000.0, 'PTKP': 54000000.0, 'PKP': 65448000.0, 'PPH21': -3817200.0, 'NET': 982800.0}
+        self._validate_payslip(payslip, payslip_results)
+
+    def test_end_of_year_jabatan_bonus(self):
+        """ Biaya jabatan is capped on the yearly total: a bonus month above 500.000 is compensated
+        by the months below the cap """
+        self.contract.wage = 5e6
+        for i in range(1, 12):
+            drange = PERIOD[i]
+            self._generate_payslip(
+                date(2024, i, drange[0]),
+                date(2024, i, drange[1]),
+            ).action_payslip_done()
+
+        payslip = self._generate_payslip(
+            date(2024, 12, 1),
+            date(2024, 12, 31),
+            input_line_ids=[
+                Command.create({
+                    'input_type_id': self.env.ref('l10n_id_hr_payroll.input_holiday_allowance').id,
+                    'amount': 2e7,
+                }),
+            ],
+        )
+
+        # 5% * (11 * 5.227.000 + 25.227.000) = 4.136.200, below the cap of 6.000.000
+        payslip_results = {'BASIC': 5000000.0, 'THR': 20000000.0, 'BASE': 25000000.0, 'BPJS_JKK': 12000.0, 'BPJS_JKM': 15000.0, 'BPJS_Kesehatan': 200000.0, 'GROSS': 25227000.0, 'JHT': -100000.0, 'BPJS_KESEHATAN_DED': -50000.0, 'JP': -50000.0, 'JABATAN': 4136200.0, 'PTKP': 54000000.0, 'PKP': 24587800.0, 'PPH21': -1229390.0, 'NET': 23570610.0}
+        self._validate_payslip(payslip, payslip_results)
+
+    def test_end_of_year_other_employee(self):
+        """ The payslips of other employees are not taken into account in the yearly computations """
+        self.contract.contract_date_start = date(2024, 12, 1)
+        other_employee = self.env['hr.employee'].create({
+            'name': 'ID Employee 2',
+            'resource_calendar_id': self.resource_calendar.id,
+            'structure_type_id': self.contract.structure_type_id.id,
+            'contract_date_start': date(2024, 1, 1),
+            'date_version': date(2024, 1, 1),
+            'wage': 1e8,
+        })
+        self._generate_payslip(
+            date(2024, 11, 1),
+            date(2024, 11, 30),
+            employee_id=other_employee.id,
+            version_id=other_employee.version_id.id,
+        ).action_payslip_done()
+
+        payslip = self._generate_payslip(date(2024, 12, 1), date(2024, 12, 31))
+
+        # only the employee's own December payslip is used for JABATAN and PKP
+        payslip_results = {'BASIC': 10000000.0, 'BASE': 10000000.0, 'BPJS_JKK': 24000.0, 'BPJS_JKM': 30000.0, 'BPJS_Kesehatan': 400000.0, 'GROSS': 10454000.0, 'JHT': -200000.0, 'BPJS_KESEHATAN_DED': -100000.0, 'JP': -100000.0, 'JABATAN': 500000.0, 'PTKP': 54000000.0, 'PKP': 0.0, 'PPH21': 0.0, 'NET': 9600000.0}
+        self._validate_payslip(payslip, payslip_results)
 
     def test_pkp_above_zero(self):
         """ Test that PKP is non-negative and when PKP is 0, then return all paid PPH21 amount """

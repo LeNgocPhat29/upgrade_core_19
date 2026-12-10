@@ -16,9 +16,12 @@ patch(BarcodePickingModel.prototype, {
 
     async checkQuality() {
         await this.save();
-        const res = await this.orm.call(this.resModel, this.openQualityChecksMethod, [
+        const res = await this.orm.call(
+            this.resModel,
+            this.openQualityChecksMethod,
             [this.resId || this.record.id],
-        ]);
+            { context: { barcode_trigger: true } }
+        );
         if (typeof res === "object" && res !== null) {
             return this.action.doAction(res, {
                 onClose: async () => {
@@ -35,7 +38,7 @@ patch(BarcodePickingModel.prototype, {
                 },
             });
         } else {
-            this.notification.add(_t("All the quality checks have been done"));
+            this.notification(_t("All the quality checks have been done"));
         }
     },
 
@@ -53,15 +56,6 @@ patch(BarcodePickingModel.prototype, {
             return this.action.doAction(res, {
                 onClose: () => this.trigger("refresh", { recordId: this.record.id }),
             });
-        }
-    },
-
-    /* Function called on press of X in quality control */
-    async _closeValidate(ev) {
-        super._closeValidate(ev);
-        // When going from draft to assign, need to reload JS to show quality check button
-        if (this.record.state === "draft") {
-            this.trigger("refresh", { recordId: this.record.id });
         }
     },
 });

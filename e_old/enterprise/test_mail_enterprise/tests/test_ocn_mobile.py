@@ -4,6 +4,7 @@
 import json
 import socket
 import urllib.parse
+from datetime import datetime
 
 import odoo
 from odoo.addons.mail.tests.common import mail_new_test_user
@@ -215,6 +216,55 @@ class TestPushNotification(SMSCommon):
             'AtMention',
             'The type of Android channel must be AtMention'
         )
+
+    @patch('odoo.addons.mail_mobile.models.mail_thread.iap_jsonrpc')
+    @patch('odoo.addons.mail.models.mail_thread.push_to_end_point')
+    def test_push_notifications_chat_aligned_with_web_push(self, push_to_end_point, jsonrpc):
+        """ Chat members who muted the chat or are busy get neither web nor ocn. """
+        self._setup_push_devices_for_partners(self.user_inbox.partner_id)
+        member_inbox = self.direct_message_channel.with_user(self.user_inbox).self_member_id
+        for mute_until_dt, im_status, sent in (
+            (False, False, True),
+            (datetime.max, False, False),
+            (False, "busy", False),
+        ):
+            with self.subTest(mute_until_dt=mute_until_dt, im_status=im_status):
+                member_inbox.mute_until_dt = mute_until_dt
+                push_to_end_point.reset_mock()
+                jsonrpc.reset_mock()
+                self.user_inbox.manual_im_status = im_status
+                self.direct_message_channel.with_user(self.user_email).message_post(
+                    body="Test", message_type='comment', subtype_xmlid='mail.mt_comment',
+                    partner_ids=self.user_inbox.partner_id.ids,
+                )
+                if sent:
+                    push_to_end_point.assert_called_once()
+                    jsonrpc.assert_called_once()
+                else:
+                    push_to_end_point.assert_not_called()
+                    jsonrpc.assert_not_called()
+
+    @patch('odoo.addons.mail_mobile.models.mail_thread.iap_jsonrpc')
+    @patch('odoo.addons.mail.models.mail_thread.push_to_end_point')
+    def test_push_notifications_channel_mention_non_member(self, push_to_end_point, jsonrpc):
+        """ Mentioned non-members of a channel get no push. """
+        self._setup_push_devices_for_partners(self.user_inbox.partner_id)
+        self.group_channel.with_user(self.user_email).message_post(
+            body="Test", message_type='comment', subtype_xmlid='mail.mt_comment',
+            partner_ids=self.user_inbox.partner_id.ids,
+        )
+        push_to_end_point.assert_called_once()
+        jsonrpc.assert_called_once()
+        push_to_end_point.reset_mock()
+        jsonrpc.reset_mock()
+
+        self.group_channel.with_user(self.user_inbox).self_member_id.unlink()
+        self.group_channel.with_user(self.user_email).message_post(
+            body="Test", message_type='comment', subtype_xmlid='mail.mt_comment',
+            partner_ids=self.user_inbox.partner_id.ids,
+        )
+        push_to_end_point.assert_not_called()
+        jsonrpc.assert_not_called()
 
     @patch('odoo.addons.mail_mobile.models.mail_thread.iap_jsonrpc')
     def test_push_notifications_mail_replay(self, jsonrpc):

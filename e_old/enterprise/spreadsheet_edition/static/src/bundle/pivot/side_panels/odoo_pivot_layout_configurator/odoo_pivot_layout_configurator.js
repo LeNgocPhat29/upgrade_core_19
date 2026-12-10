@@ -1,18 +1,47 @@
-import { components } from "@odoo/o-spreadsheet";
-import { ODOO_AGGREGATORS } from "@spreadsheet/pivot/pivot_helpers";
+import { components, helpers, registries } from "@odoo/o-spreadsheet";
+import { ODOO_AGGREGATORS, getRelationalFieldDefinition } from "@spreadsheet/pivot/pivot_helpers";
 import { ModelFieldSelector } from "@web/core/model_field_selector/model_field_selector";
 import { ModelFieldSelectorPopover } from "@web/core/model_field_selector/model_field_selector_popover";
+import { _t } from "@web/core/l10n/translation";
+import { usePopover } from "@web/core/popover/popover_hook";
+import { useService } from "@web/core/utils/hooks";
 const { PivotLayoutConfigurator } = components;
+const { isDateOrDatetimeField } = helpers;
+const { pivotRegistry } = registries;
+
+// Types of the fields whose nested fields can be used as dimension
+const NESTED_FIELD_TYPES = new Set(["many2one", "one2many", "properties"]);
 
 /**
  * This override prevents following relations for many2many fields.
  */
 export class PivotModelFieldSelectorPopover extends ModelFieldSelectorPopover {
+    static template = "spreadsheet_edition.PivotModelFieldSelectorPopover";
+
     canFollowRelationFor(fieldDef) {
         if (fieldDef.type === "many2many" || !fieldDef.store) {
             return false;
         }
         return super.canFollowRelationFor(fieldDef);
+    }
+
+    duplicateTooltip(alreadyPresent) {
+        return alreadyPresent ? _t("Pivot contains duplicate groupbys") : undefined;
+    }
+
+    filter(fieldDefs, path) {
+        const { isGroupable } = pivotRegistry.get("ODOO");
+        const result = {};
+        for (const key in fieldDefs) {
+            const field = fieldDefs[key];
+            const isFieldAlreadyPresent = this.props.filter(field, path);
+            if (NESTED_FIELD_TYPES.has(field.type) && field.groupable) {
+                result[key] = { ...field, isFieldAlreadyPresent };
+            } else if (isGroupable(field) && !isFieldAlreadyPresent) {
+                result[key] = field;
+            }
+        }
+        return result;
     }
 }
 
@@ -21,6 +50,23 @@ export class PivotModelFieldSelector extends ModelFieldSelector {
     static components = {
         Popover: PivotModelFieldSelectorPopover,
     };
+
+    setup() {
+        super.setup();
+        // Patch popover to add o_spreadsheet_pivot_field_selector class to override dark mode style
+        this.popover = usePopover(this.constructor.components.Popover, {
+            popoverClass: "o_popover_field_selector o_spreadsheet_pivot_field_selector",
+            onClose: async () => {
+                if (this.newPath !== null) {
+                    const fieldInfo = await this.fieldService.loadFieldInfo(
+                        this.props.resModel,
+                        this.newPath
+                    );
+                    this.props.update(this.newPath, fieldInfo);
+                }
+            },
+        });
+    }
 }
 
 export class OdooPivotLayoutConfigurator extends PivotLayoutConfigurator {
@@ -29,35 +75,46 @@ export class OdooPivotLayoutConfigurator extends PivotLayoutConfigurator {
         ...PivotLayoutConfigurator.components,
         PivotModelFieldSelector,
     };
+    static props = {
+        ...PivotLayoutConfigurator.props,
+        addDraftField: Function,
+    };
 
     setup() {
         super.setup(...arguments);
+        this.fieldService = useService("field");
         this.AGGREGATORS = ODOO_AGGREGATORS;
+    }
+
+    async addColumnDimension(fieldName) {
+        const definition = await getRelationalFieldDefinition(
+            this.props.definition.model,
+            fieldName,
+            this.fieldService
+        );
+        this.props.addDraftField(fieldName, definition);
+        super.addColumnDimension(fieldName);
+    }
+
+    async addRowDimension(fieldName) {
+        const definition = await getRelationalFieldDefinition(
+            this.props.definition.model,
+            fieldName,
+            this.fieldService
+        );
+        this.props.addDraftField(fieldName, definition);
+        super.addRowDimension(fieldName);
     }
 
     get allDimensions() {
         return this.props.definition.rows.concat(this.props.definition.columns);
     }
 
-    addColumnDimension(fieldName) {
-        if (this.allDimensions.some((f) => f.fieldName === fieldName)) {
-            return;
-        }
-        super.addColumnDimension(fieldName);
-    }
-
-    addRowDimension(fieldName) {
-        if (this.allDimensions.some((f) => f.fieldName === fieldName)) {
-            return;
-        }
-        super.addRowDimension(fieldName);
-    }
-
-    filterGroupableFields(field, path) {
+    isFieldAlreadyPresent(field, path) {
         const fullField = path ? `${path}.${field.name}` : field.name;
-        if (this.allDimensions.some((f) => f.fieldName === fullField)) {
-            return false;
+        if (isDateOrDatetimeField(field)) {
+            return this.props.unusedGranularities[fullField]?.size === 0;
         }
-        return field.groupable;
+        return this.allDimensions.some((f) => f.fieldName === fullField);
     }
 }

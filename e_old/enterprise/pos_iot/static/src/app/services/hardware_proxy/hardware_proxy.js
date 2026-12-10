@@ -36,7 +36,10 @@ patch(HardwareProxy.prototype, {
             const timeoutController = new AbortController();
             setTimeout(() => timeoutController.abort(), 1000);
             browser
-                .fetch(formatEndpoint(ip, "/hw_proxy/hello"), { signal: timeoutController.signal })
+                .fetch(formatEndpoint(ip, "/hw_proxy/hello", odoo.use_lna), {
+                    signal: timeoutController.signal,
+                    targetAddressSpace: odoo.use_lna ? "local" : undefined,
+                })
                 .catch(() => ({}))
                 .then((response) => this.setProxyConnectionStatus(ip, response.ok || false));
         }
@@ -61,6 +64,18 @@ patch(HardwareProxy.prototype, {
             });
         } else {
             this.setConnectionInfo({ status: "connected" });
+        }
+    },
+    /**
+     * @override remove connection check as v19.1+ IoT Boxes can be reached by websocket:
+     * ping connection check doesn't make sense.
+     */
+    async openCashbox(action = false) {
+        if (this.pos.config.iface_cashdrawer && this.printer) {
+            this.printer.openCashbox();
+            if (action) {
+                this.pos.logEmployeeMessage(action, "CASH_DRAWER_ACTION");
+            }
         }
     },
 });

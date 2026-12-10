@@ -171,7 +171,7 @@ class TestPoSProductsWithTax(TestPoSCommon):
             for t1, t2 in zip(sorted(manually_calculated_taxes), sorted(tax_lines.mapped('balance'))):
                 self.assertAlmostEqual(t1, t2, msg='Taxes should be correctly combined.')
 
-            base_amounts = (97.27, 445.46)  # computation does not include invoiced order.
+            base_amounts = (-97.27, -445.46)  # computation does not include invoiced order.
             self.assertAlmostEqual(sum(base_amounts), sum(tax_lines.mapped('tax_base_amount')))
 
         self._run_test({
@@ -252,8 +252,8 @@ class TestPoSProductsWithTax(TestPoSCommon):
         +----------+----------+---------------+----------+-----+---------+-------------+-------+
 
         The order is invoiced so the tax of the invoiced order is in the account_move of the order.
-        However, the return order is not invoiced, thus, the journal items are in the session_move,
-        which will contain the tax lines of the returned products.
+        The return order is then invoiced too, thus, the tax lines of the returned products are
+        in its credit note.
 
         manually_calculated_taxes = (4.01, 6.37)
         """
@@ -275,15 +275,23 @@ class TestPoSProductsWithTax(TestPoSCommon):
                 'amount': -104.01,
             })
             make_payment.check()
-            self.assertEqual(refund_order.state, 'paid', 'Payment is registered, order should be paid.')
+            self.assertEqual(refund_order.state, 'done', 'Payment is registered, order should be invoiced.')
             self.assertAlmostEqual(refund_order.amount_paid, -104.01, msg='Amount paid for return order should be negative.')
 
         def _after_closing_cb():
-            manually_calculated_taxes = (4.01, 6.36)  # should be positive since it is return order
-            tax_lines = self.pos_session.move_id.line_ids.filtered(lambda line: line.account_id == self.tax_received_account)
-            self.assertAlmostEqual(sum(manually_calculated_taxes), sum(tax_lines.mapped('balance')))
-            for t1, t2 in zip(sorted(manually_calculated_taxes), sorted(tax_lines.mapped('balance'))):
-                self.assertAlmostEqual(t1, t2, msg='Taxes should be correctly combined and should be debit.')
+            refund_order = self.pos_session.order_ids.filtered('is_refund')
+            self._assert_account_move(refund_order.account_move, {
+                'line_ids': [
+                    {'account_id': self.sales_account.id, 'partner_id': self.customer.id, 'debit': 30, 'credit': 0, 'reconciled': False},
+                    {'account_id': self.sales_account.id, 'partner_id': self.customer.id, 'debit': 36.37, 'credit': 0, 'reconciled': False},
+                    {'account_id': self.sales_account.id, 'partner_id': self.customer.id, 'debit': 27.27, 'credit': 0, 'reconciled': False},
+                    {'account_id': self.tax_received_account.id, 'partner_id': self.customer.id, 'debit': 2.1, 'credit': 0, 'reconciled': False},
+                    {'account_id': self.tax_received_account.id, 'partner_id': self.customer.id, 'debit': 3.63, 'credit': 0, 'reconciled': False},
+                    {'account_id': self.tax_received_account.id, 'partner_id': self.customer.id, 'debit': 1.91, 'credit': 0, 'reconciled': False},
+                    {'account_id': self.tax_received_account.id, 'partner_id': self.customer.id, 'debit': 2.73, 'credit': 0, 'reconciled': False},
+                    {'account_id': self.c1_receivable.id, 'partner_id': self.customer.id, 'debit': 0, 'credit': 104.01, 'reconciled': True},
+                ],
+            })
 
         self._run_test({
             'payment_methods': self.cash_pm1 | self.bank_pm1,
@@ -307,12 +315,7 @@ class TestPoSProductsWithTax(TestPoSCommon):
             'journal_entries_after_closing': {
                 'session_journal_entry': {
                     'line_ids': [
-                        {'account_id': self.tax_received_account.id, 'partner_id': False, 'debit': 4.01, 'credit': 0, 'reconciled': False},
-                        {'account_id': self.tax_received_account.id, 'partner_id': False, 'debit': 6.36, 'credit': 0, 'reconciled': False},
-                        {'account_id': self.sales_account.id, 'partner_id': False, 'debit': 30, 'credit': 0, 'reconciled': False},
-                        {'account_id': self.sales_account.id, 'partner_id': False, 'debit': 36.37, 'credit': 0, 'reconciled': False},
-                        {'account_id': self.sales_account.id, 'partner_id': False, 'debit': 27.27, 'credit': 0, 'reconciled': False},
-                        {'account_id': self.pos_receivable_account.id, 'partner_id': False, 'debit': 0, 'credit': 104.01, 'reconciled': True},
+                        {'account_id': self.pos_receivable_account.id, 'partner_id': False, 'debit': 0, 'credit': 0, 'reconciled': True},
                     ],
                 },
                 'cash_statement': [],
@@ -551,7 +554,6 @@ class TestPoSProductsWithTax(TestPoSCommon):
         tax_pos = self.product1.taxes_id
         self.assertFalse(tax_pos.is_used)
         self.test_orders_no_invoiced()
-        tax_pos.invalidate_model(fnames=['is_used'])
         self.assertTrue(tax_pos.is_used)
 
     def test_pos_loaded_product_taxes_on_branch(self):
@@ -718,6 +720,34 @@ class TestPoSProductsWithTax(TestPoSCommon):
         self.assertEqual(get_taxes_name_popup(product_no_branch_tax), ["Tax A", "Tax B"])
         self.assertEqual(get_taxes_name_popup(product_no_tax), [])
 
+    def test_get_product_info_pos_with_fiscal_position(self):
+        tax_15 = self.env['account.tax'].create({
+            'name': 'tax_15',
+            'type_tax_use': 'sale',
+            'amount_type': 'percent',
+            'amount': 15.0,
+        })
+        tax_30 = self.env['account.tax'].create({
+            'name': 'tax_30',
+            'type_tax_use': 'sale',
+            'amount_type': 'percent',
+            'amount': 30.0,
+            'original_tax_ids': [Command.set(tax_15.ids)],
+        })
+        fp = self.env['account.fiscal.position'].create({
+            'name': 'Maps 15 to 30',
+            'tax_ids': [Command.set(tax_30.ids)],
+        })
+        product = self.create_product('Product FP', self.categ_basic, 100.0, tax_ids=tax_15.ids)
+        template = product.product_tmpl_id
+
+        def get_display_info(fp_id=False):
+            info = template.with_context(fiscal_position_id=fp_id).get_product_info_pos(100.0, 1, self.config.id)['all_prices']
+            return (info['price_with_tax'], [t['name'] for t in info['tax_details']])
+
+        self.assertEqual(get_display_info(), (115.0, ['tax_15']))
+        self.assertEqual(get_display_info(fp.id), (130.0, ['tax_30']))
+
     def test_combo_product_variant_error(self):
         """This tests make sure that product containing variants cannot change type to combo"""
 
@@ -734,3 +764,25 @@ class TestPoSProductsWithTax(TestPoSCommon):
         with self.assertRaises(UserError):
             with Form(self.variant_product.product_tmpl_id) as product:
                 product.type = "combo"
+
+    def test_tax_change_blocked_when_open_pos_session(self):
+        """Changing a POS sale tax must be blocked when a POS session is open"""
+        tax = self.taxes['tax7']
+
+        self.open_new_session()
+        self.assertEqual(self.pos_session.state, 'opened')
+
+        self.env['pos.order'].sync_from_ui([self.create_ui_order_data([
+            (self.product1, 1),
+        ])])
+
+        self.assertTrue(self.pos_session.order_ids)
+        self.assertTrue(self.env['pos.order.line'].search([
+            ('order_id.session_id', '=', self.pos_session.id),
+            ('tax_ids', 'in', tax.ids),
+        ], limit=1))
+
+        with self.assertRaises(UserError):
+            tax.write({
+                'price_include_override': 'tax_included',
+            })

@@ -380,11 +380,13 @@ class AppointmentPerformanceTest(AppointmenHrPerformanceCase):
         hours. """
         random.seed(1871)  # fix shuffle in _slots_fill_users_availability
         self.test_apt_type.write({'work_hours_activated': False})
+        self.flush_tracking()
         apt_type = self.test_apt_type.with_user(self.env.user)
+        self.env['res.groups']._get_group_definitions()  # warmup, may be done by write overrides
+        apt_type.invalidate_recordset()  # write is not done in the same request
 
-        # +1 compared to standard runbot for single app
         with self.mockAppointmentCalls(), \
-             self.assertQueryCount(staff_user_bxls=45):
+             self.assertQueryCount(staff_user_bxls=41):
             t0 = time.time()
             res = apt_type._get_appointment_slots('Europe/Brussels', reference_date=self.reference_now)
             t1 = time.time()
@@ -433,7 +435,7 @@ class AppointmentPerformanceTest(AppointmenHrPerformanceCase):
 
         # with self.profile(collectors=['sql']) as profile:
         with self.mockAppointmentCalls(), \
-             self.assertQueryCount(staff_user_bxls=58):
+             self.assertQueryCount(staff_user_bxls=60):
             t0 = time.time()
             res = apt_type._get_appointment_slots('Europe/Brussels', reference_date=self.reference_now)
             t1 = time.time()
@@ -479,12 +481,14 @@ class AppointmentPerformanceTest(AppointmenHrPerformanceCase):
         involved. """
         random.seed(1871)  # fix shuffle in _slots_fill_users_availability
         self.test_apt_type.write({'max_schedule_days': 10})
-        self.env.flush_all()
+        self.flush_tracking()
         apt_type = self.test_apt_type.with_user(self.env.user)
+        self.env['res.groups']._get_group_definitions()  # warmup, may be done by write overrides
+        apt_type.invalidate_recordset()  # write is not done in the same request
 
-        # +1 compared to standard runbot for single app
+        # +1 with hr_work_entry (attendance work entry type)
         with self.mockAppointmentCalls(), \
-             self.assertQueryCount(staff_user_bxls=54):
+             self.assertQueryCount(staff_user_bxls=53):
             t0 = time.time()
             res = apt_type._get_appointment_slots('Europe/Brussels', reference_date=self.reference_now)
             t1 = time.time()
@@ -526,7 +530,7 @@ class AppointmentPerformanceTest(AppointmenHrPerformanceCase):
 
         # +1 compared to standard runbot for single app
         with self.mockAppointmentCalls(), \
-             self.assertQueryCount(staff_user_bxls=31):
+             self.assertQueryCount(staff_user_bxls=33):
             t0 = time.time()
             res = apt_type._get_appointment_slots('Europe/Brussels', reference_date=self.reference_now)
             t1 = time.time()
@@ -598,7 +602,7 @@ class OnlineAppointmentPerformance(AppointmentUIPerformanceCase, AppointmenHrPer
         t0 = time.time()
         with freeze_time(self.reference_now):
             self.authenticate('staff_user_bxls', 'staff_user_bxls')
-            with self.assertQueryCount(default=54):  # apt_hr 42/ +1 for no-demo
+            with self.assertQueryCount(default=55):  # apt_hr 42/ +1 for no-demo
                 self._test_url_open('/appointment/%i' % self.test_apt_type.id)
         t1 = time.time()
 
@@ -615,7 +619,7 @@ class OnlineAppointmentPerformance(AppointmentUIPerformanceCase, AppointmenHrPer
         t0 = time.time()
         with freeze_time(self.reference_now):
             self.authenticate('staff_user_bxls', 'staff_user_bxls')
-            with self.assertQueryCount(default=52):  # apt_hr 40 / +1 for no-demo
+            with self.assertQueryCount(default=53):  # apt_hr 40 / +1 for no-demo
                 self._test_url_open('/appointment/%i' % self.test_apt_type.id)
         t1 = time.time()
 

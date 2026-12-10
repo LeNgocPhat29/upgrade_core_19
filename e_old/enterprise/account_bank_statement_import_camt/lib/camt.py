@@ -591,8 +591,8 @@ class CAMT:
     _get_partner_name = partial(_generic_get,
         xpath=('.//ns:RltdPties/ns:Ultmt{placeholder}/ns:Nm/text()'
             ' | .//ns:RltdPties/ns:Ultmt{placeholder}/ns:Pty/ns:Nm/text()'
-            ' | .//ns:RltdPties/ns:{placeholder}/ns:Nm/text()'
-            ' | .//ns:RltdPties/ns:{placeholder}/ns:Pty/ns:Nm/text()'
+            ' | .//ns:RltdPties/ns:{placeholder}[not(../ns:Ultmt{placeholder})]/ns:Nm/text()'
+            ' | .//ns:RltdPties/ns:{placeholder}[not(../ns:Ultmt{placeholder})]/ns:Pty/ns:Nm/text()'
             ))
 
     _get_account_number = partial(_generic_get,
@@ -733,7 +733,21 @@ class CAMT:
                 break
 
     @staticmethod
+    def _get_scor_ref(node, namespaces):
+        # ISO 20022: when CdtrRefInf/Tp/CdOrPrtry/Cd == 'SCOR', the value in
+        # Ref is a structured creditor reference and must be used as the
+        # payment reference for reconciliation.
+        scor = node.xpath(
+            ".//ns:RmtInf/ns:Strd/ns:CdtrRefInf[ns:Tp/ns:CdOrPrtry/ns:Cd='SCOR']/ns:Ref/text()"
+            "| .//ns:RmtInf/ns:Strd/ns:DbtrRefInf[ns:Tp/ns:CdOrPrtry/ns:Cd='SCOR']/ns:Ref/text()",
+            namespaces=namespaces,
+        )
+        return scor[0] if scor else None
+
+    @staticmethod
     def _get_transaction_name(node, namespaces, entry=None):
+        if scor_ref := CAMT._get_scor_ref(node, namespaces=namespaces):
+            return scor_ref
         xpaths = (
             './/ns:RmtInf/ns:Ustrd/text()',
             './/ns:RmtInf/ns:Strd/ns:CdtrRefInf/ns:Ref/text()',

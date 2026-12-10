@@ -9,7 +9,7 @@ class HrPayrollPaymentReportWizard(models.TransientModel):
     _inherit = 'hr.payroll.payment.report.wizard'
 
     export_format = fields.Selection(selection_add=[('l10n_sa_wps', 'Saudi WPS')], default='l10n_sa_wps', ondelete={'l10n_sa_wps': 'set csv'})
-    l10n_sa_wps_value_date = fields.Date(default=fields.Date.today(), string="WPS Value Date", required=True)
+    l10n_sa_wps_value_date = fields.Date(default=fields.Date.today, string="WPS Value Date", required=True)
     l10n_sa_wps_debit_date = fields.Date(string="WPS Debit Date")
 
     def _l10n_sa_get_company_wps(self, raise_if_multi=False):
@@ -56,15 +56,48 @@ class HrPayrollPaymentReportWizard(models.TransientModel):
                     invalid_banks_employee_ids.mapped('name')))
             company_bank_account = company.l10n_sa_bank_account_id
             if not company_bank_account:
-                raise UserError(_("Please set the establishment's bank account in the settings"))
+                raise UserError(
+                    self.env._(
+                        "Kindly configure the establishment's bank account by navigating to:"
+                        " Payroll Configuration → Settings → Saudi Arabia Payroll."
+                    )
+                )
+            if not company_bank_account.bank_id:
+                raise UserError(
+                    self.env._(
+                        "Missing bank for company bank account"
+                    )
+                )
             if not company_bank_account.bank_id.l10n_sa_sarie_code:
-                raise UserError(_("Missing SARIE code on the company bank %s"), company_bank_account.bank_id.name)
+                raise UserError(
+                    self.env._(
+                        "Missing SARIE code on the company bank %s",
+                        company_bank_account.bank_id.name,
+                    )
+                )
             if not company_bank_account.bank_id.l10n_sa_bank_establishment_code:
-                raise UserError(_("Missing establishment code on the company bank %s"), company_bank_account.bank_id.name)
+                raise UserError(
+                    self.env._(
+                        "Missing establishment code on the company bank %s",
+                        company_bank_account.bank_id.name,
+                    )
+                )
             if not company.l10n_sa_mol_establishment_code:
-                raise UserError(_("Please set the MoL Establishment ID in the settings."))
-            if self.l10n_sa_wps_debit_date and self.l10n_sa_wps_value_date and self.l10n_sa_wps_debit_date <= self.l10n_sa_wps_value_date:
-                raise UserError(_('The debit date cannot be later than the value date'))
+                raise UserError(
+                    self.env._(
+                        "Kindly configure the company's MoL Establishment ID by navigating to:"
+                        " Payroll Configuration → Settings → Saudi Arabia Payroll."
+                    )
+                )
+            if self.effective_date and self.l10n_sa_wps_value_date and self.effective_date >= self.l10n_sa_wps_value_date:
+                raise UserError(self.env._("The Payment Date cannot be later than the Value Date, please make sure that the correct dates are set."))
+            if employees.filtered(lambda e: not e.l10n_sa_employee_code):
+                raise UserError(
+                    self.env._(
+                        "Kindly set the Saudi National/IQAMA ID for the employees by navigating to:"
+                        " the Employee Form → Payroll Tab → Saudi Payroll Information section."
+                    )
+                )
 
     def generate_payment_report(self):
         super().generate_payment_report()
@@ -101,7 +134,7 @@ class HrPayrollPaymentReportWizard(models.TransientModel):
             "SAR",
             (self.l10n_sa_wps_value_date or fields.Date.today()).strftime("%Y%m%d"),
             self.env['hr.payslip']._l10n_sa_format_float(sum(self.payslip_ids.mapped('net_wage'))),
-            self.l10n_sa_wps_debit_date.strftime("%Y%m%d") if self.l10n_sa_wps_debit_date else '',
+            self.effective_date.strftime("%Y%m%d") if self.effective_date else '',
             self._get_l10n_sa_wps_file_reference() or "",
             '',  # Rejection Code: Required blank cell
             company.l10n_sa_mol_establishment_code or "",

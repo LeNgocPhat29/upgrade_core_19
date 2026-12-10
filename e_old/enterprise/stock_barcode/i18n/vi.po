@@ -9,13 +9,15 @@
 # Thi Huong Nguyen, 2023
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# "Thi Huong Nguyen (thng)" <thng@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:44+0000\n"
-"PO-Revision-Date: 2025-09-18 02:41+0000\n"
-"Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
+"POT-Creation-Date: 2026-09-25 17:42+0000\n"
+"PO-Revision-Date: 2026-03-23 07:00+0000\n"
+"Last-Translator: \"Thi Huong Nguyen (thng)\" <thng@odoo.com>\n"
 "Language-Team: Vietnamese <https://translate.odoo.com/projects/odoo-19/"
 "stock_barcode/vi/>\n"
 "Language: vi\n"
@@ -23,7 +25,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 5.16.2\n"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -32,6 +34,12 @@ msgid "%s can't be inventoried. Only storable products can be inventoried."
 msgstr ""
 "%s không thể kiểm kê được. Chỉ những sản phẩm lưu trữ mới có thể được kiểm "
 "kê."
+
+#. module: stock_barcode
+#. odoo-javascript
+#: code:addons/stock_barcode/static/src/components/count_screen_rfid.xml:0
+msgid "/s"
+msgstr ""
 
 #. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.scrap_product_selector
@@ -134,7 +142,7 @@ msgstr "Thêm màu sắc vào thẻ hoạt động để giúp người dùng ph
 
 #. module: stock_barcode
 #. odoo-javascript
-#: code:addons/stock_barcode/static/src/models/barcode_picking_model.js:0
+#: code:addons/stock_barcode/static/src/components/extra_product_dialog.js:0
 msgid "Add extra product?"
 msgstr "Thêm sản phẩm bổ sung?"
 
@@ -246,7 +254,7 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/stock_barcode/static/src/components/confirm_quant_dialog.xml:0
 msgid "Apply Now"
-msgstr ""
+msgstr "Áp dụng ngay"
 
 #. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.stock_barcode_cancel_operation_view
@@ -680,6 +688,14 @@ msgid "Following backorders were created:"
 msgstr "Các đơn hàng tách kiện sau đã được tạo:"
 
 #. module: stock_barcode
+#. odoo-javascript
+#: code:addons/stock_barcode/static/src/components/extra_product_dialog.js:0
+msgid ""
+"Following scanned products are not reserved for this transfer. Are you sure "
+"you want to add them?"
+msgstr ""
+
+#. module: stock_barcode
 #: model:ir.model.fields,help:stock_barcode.field_stock_picking_type__barcode_allow_extra_product
 msgid "For planned transfers, allow adding non-reserved products"
 msgstr ""
@@ -839,7 +855,7 @@ msgstr "Vị trí kiểm kho"
 #. odoo-javascript
 #: code:addons/stock_barcode/static/src/components/confirm_quant_dialog.xml:0
 msgid "Inventory Reason"
-msgstr ""
+msgstr "Lý do kiểm kho"
 
 #. module: stock_barcode
 #: model:ir.model.fields,field_description:stock_barcode.field_stock_picking_type__is_barcode_picking_type
@@ -1080,7 +1096,7 @@ msgstr "Hoạt động"
 #. module: stock_barcode
 #: model:ir.model.fields.selection,name:stock_barcode.selection__stock_picking_type__restrict_scan_tracking_number__optional
 msgid "Optional Scan"
-msgstr "Quét tùy chọn"
+msgstr "Không bắt buộc quét"
 
 #. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.stock_barcode_view_picking_type_form
@@ -1161,7 +1177,7 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/stock_barcode/static/src/models/barcode_quant_model.js:0
 msgid "Physical Inventory"
-msgstr "Hàng tồn kho vật lý"
+msgstr "Kiểm kê thực tế"
 
 #. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.stock_picking_barcode
@@ -1377,6 +1393,9 @@ msgid ""
 "(bold_s)s lot%(bold_e)s, a %(bold_s)s packaging%(bold_e)s, or a %(bold_s)s "
 "package%(bold_e)s to filter your records"
 msgstr ""
+"Quét một %(bold_s)s lệnh chuyển hàng%(bold_e)s, một %(bold_s)s sản phẩm%"
+"(bold_e)s, một %(bold_s)s lô%(bold_e)s, một %(bold_s)s bao bì%(bold_e)s, "
+"hoặc một %(bold_s)s kiện hàng%(bold_e)s để lọc các bản ghi của bạn"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1386,6 +1405,9 @@ msgid ""
 "(bold_s)s lot%(bold_e)s, or a %(bold_s)s package%(bold_e)s to filter your "
 "records"
 msgstr ""
+"Quét một %(bold_s)s lệnh chuyển hàng%(bold_e)s, một %(bold_s)s sản phẩm%"
+"(bold_e)s, một %(bold_s)s lô%(bold_e)s, hoặc một %(bold_s)s kiện hàng%"
+"(bold_e)s để lọc các bản ghi của bạn"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1395,6 +1417,9 @@ msgid ""
 "(bold_s)s lot%(bold_e)s, or a %(bold_s)s packaging%(bold_e)s to filter your "
 "records"
 msgstr ""
+"Quét một %(bold_s)s lệnh chuyển hàng%(bold_e)s, một %(bold_s)s sản phẩm%"
+"(bold_e)s, một %(bold_s)s lô%(bold_e)s, hoặc một %(bold_s)s bao bì%(bold_e)s "
+"để lọc các bản ghi của bạn"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1404,6 +1429,9 @@ msgid ""
 "(bold_s)s packaging%(bold_e)s, or a %(bold_s)s package%(bold_e)s to filter "
 "your records"
 msgstr ""
+"Quét một %(bold_s)s lệnh chuyển hàng%(bold_e)s, một %(bold_s)s sản phẩm%"
+"(bold_e)s, một %(bold_s)s bao bì%(bold_e)s, hoặc một %(bold_s)s kiện hàng%"
+"(bold_e)s để lọc các bản ghi của bạn"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1676,6 +1704,14 @@ msgstr "Quét thêm sản phẩm, hoặc quét một vị trí nguồn"
 
 #. module: stock_barcode
 #. odoo-javascript
+#: code:addons/stock_barcode/static/src/components/main.xml:0
+msgid ""
+"Scan more quantities or scan a lot number to apply the scanned quantity to "
+"it."
+msgstr ""
+
+#. module: stock_barcode
+#. odoo-javascript
 #: code:addons/stock_barcode/static/src/main_menu/main_menu.xml:0
 msgid "Scan or tap"
 msgstr "Quét hoặc chạm"
@@ -1703,16 +1739,6 @@ msgstr "Quét vị trí nguồn"
 #: code:addons/stock_barcode/static/src/models/barcode_picking_model.js:0
 msgid "Scan the source location or a package"
 msgstr "Quét vị trí nguồn hoặc một kiện hàng"
-
-#. module: stock_barcode
-#. odoo-javascript
-#: code:addons/stock_barcode/static/src/models/barcode_picking_model.js:0
-msgid ""
-"Scanned product %s is not reserved for this transfer. Are you sure you want "
-"to add it?"
-msgstr ""
-"Sản phẩm đã quét %s không được đặt trước cho lệnh chuyển hàng này. Bạn có "
-"chắc chắn muốn thêm sản phẩm?"
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1861,6 +1887,12 @@ msgstr "Vị trí được quét không thuộc về vị trí của hoạt đ�
 
 #. module: stock_barcode
 #. odoo-javascript
+#: code:addons/stock_barcode/static/src/models/barcode_picking_model.js:0
+msgid "The scanned serial number %(lotName)s is already awaiting confirmation."
+msgstr ""
+
+#. module: stock_barcode
+#. odoo-javascript
 #: code:addons/stock_barcode/static/src/models/barcode_model.js:0
 msgid "The scanned serial number %s is already used."
 msgstr "Số sê-ri được quét %s đã được sử dụng."
@@ -1888,6 +1920,14 @@ msgstr "Không có gì để áp dụng trong trang này."
 #: code:addons/stock_barcode/static/src/models/barcode_quant_model.js:0
 msgid "There is nothing to print in this page."
 msgstr "Không có gì để in trong trang này."
+
+#. module: stock_barcode
+#. odoo-javascript
+#: code:addons/stock_barcode/static/src/models/barcode_picking_model.js:0
+msgid ""
+"This package contains extra products and extra products are not allowed on "
+"this operation."
+msgstr ""
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -1984,7 +2024,7 @@ msgstr "Đơn vị"
 #. odoo-javascript
 #: code:addons/stock_barcode/static/src/components/package_line.xml:0
 msgid "Unpack"
-msgstr ""
+msgstr "Bỏ đóng gói"
 
 #. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.view_stock_quant_tree
@@ -2049,6 +2089,14 @@ msgstr "Kích thước từ phải là một số nguyên dương."
 #: code:addons/stock_barcode/static/src/components/apply_quant_dialog.xml:0
 msgid "Yes"
 msgstr "Có"
+
+#. module: stock_barcode
+#. odoo-javascript
+#: code:addons/stock_barcode/static/src/models/barcode_model.js:0
+msgid ""
+"You already scanned %(packaging_name)s, please scan a lot before scanning "
+"another type of packaging."
+msgstr ""
 
 #. module: stock_barcode
 #. odoo-javascript
@@ -2119,6 +2167,26 @@ msgid "You must scan a product"
 msgstr "Bạn phải quét một sản phẩm"
 
 #. module: stock_barcode
+#. odoo-javascript
+#: code:addons/stock_barcode/static/src/components/main.xml:0
+msgid "You scanned"
+msgstr ""
+
+#. module: stock_barcode
+#. odoo-javascript
+#: code:addons/stock_barcode/static/src/models/barcode_model.js:0
+msgid ""
+"You still have unassigned quantities for product %(product)s. Scan a lot to "
+"assign them before scanning another product."
+msgstr ""
+
+#. module: stock_barcode
+#. odoo-javascript
+#: code:addons/stock_barcode/static/src/components/main.xml:0
+msgid "of"
+msgstr ""
+
+#. module: stock_barcode
 #: model_terms:ir.ui.view,arch_db:stock_barcode.view_backorder_confirmation
 msgid "products were not processed at all."
 msgstr "sản phẩm không hề được xử lý."
@@ -2127,6 +2195,13 @@ msgstr "sản phẩm không hề được xử lý."
 #: model_terms:ir.ui.view,arch_db:stock_barcode.view_backorder_confirmation
 msgid "products were partially processed."
 msgstr "sản phẩm đã được xử lý một phần."
+
+#~ msgid ""
+#~ "Scanned product %s is not reserved for this transfer. Are you sure you "
+#~ "want to add it?"
+#~ msgstr ""
+#~ "Sản phẩm đã quét %s không được đặt trước cho lệnh chuyển hàng này. Bạn có "
+#~ "chắc chắn muốn thêm sản phẩm?"
 
 #~ msgid "<i class=\"fa fa-fw fa-lg fa-archive me-3\" title=\"Package\"/>"
 #~ msgstr "<i class=\"fa fa-fw fa-lg fa-archive me-3\" title=\"Kiện hàng\"/>"

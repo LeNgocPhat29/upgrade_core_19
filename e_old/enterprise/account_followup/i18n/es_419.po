@@ -3,14 +3,14 @@
 # * account_followup
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
-# "Fernanda Alvarez (mfar)" <mfar@odoo.com>, 2025.
-# "Patricia Gutiérrez (pagc)" <pagc@odoo.com>, 2025.
+# "Fernanda Alvarez (mfar)" <mfar@odoo.com>, 2025, 2026.
+# "Patricia Gutiérrez (pagc)" <pagc@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:45+0000\n"
-"PO-Revision-Date: 2025-10-08 02:40+0000\n"
+"POT-Creation-Date: 2026-11-13 17:43+0000\n"
+"PO-Revision-Date: 2026-11-10 18:33+0000\n"
 "Last-Translator: \"Fernanda Alvarez (mfar)\" <mfar@odoo.com>\n"
 "Language-Team: Spanish (Latin America) <https://translate.odoo.com/projects/"
 "odoo-19/account_followup/es_419/>\n"
@@ -19,7 +19,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: account_followup
 #. odoo-python
@@ -42,11 +42,6 @@ msgstr "'Seguimiento' + object.display_name"
 #: model:account_followup.followup.line,name:account_followup.demo_followup_line1
 msgid "15 Days"
 msgstr "15 días"
-
-#. module: account_followup
-#: model_terms:ir.ui.view,arch_db:account_followup.followup_filter_info_template
-msgid "2023-09-06"
-msgstr "06-09-2023"
 
 #. module: account_followup
 #: model:account_followup.followup.line,name:account_followup.demo_followup_line2
@@ -114,19 +109,18 @@ msgstr ""
 "object.commercial_partner_id.id\">Apreciable <t t-out=\"object.name or ''\"/"
 "> (<t t-out=\"object.commercial_partner_id.name or ''\"/>),</t>\n"
 "                        <t t-else=\"\">Apreciable <t t-out=\"object.name or "
-"''\"/>,</t>\n"
+"''\"/>:</t>\n"
 "                        <br/>\n"
-"                        A pesar de que le hemos enviado varios "
-"recordatorios, aún no ha liquidado su deuda.\n"
-"                        Si no realiza el pago en los próximos 8 días, "
-"tomaremos acciones legales sin previo aviso para la recuperación de la "
-"deuda.\n"
-"                        Confiamos en que esta medida será innecesaria. Los "
-"detalles de los pagos pendientes están disponibles a continuación.\n"
-"                        En caso de tener alguna duda sobre estos pagos, no "
-"dude en contactar a nuestro departamento de contabilidad.\n"
+"                        A pesar de que te hemos enviado varios "
+"recordatorios, aún no has liquidado tu deuda.\n"
+"                        Si no pagas dentro de los próximos 8 días, tomaremos "
+"acciones legales sin previo aviso para la recuperación de la deuda.\n"
+"                        Esperamos que esta medida sea innecesaria. "
+"Encontrarás los detalles de los pagos pendientes a continuación.\n"
+"                        En caso de que tengas alguna duda sobre estos pagos, "
+"no dudes en comunicarte con nuestro departamento de contabilidad.\n"
 "                        <br/>\n"
-"                        Saludos cordiales,\n"
+"                        Saludos,\n"
 "                        <br/>\n"
 "                        <t t-if=\"not "
 "is_html_empty(object._get_followup_responsible().signature)\">\n"
@@ -309,7 +303,7 @@ msgstr ""
 "contabilidad si tienes alguna duda o necesitas ayuda.\n"
 "                    </p>\n"
 "                    <p>\n"
-"                         Agradecemos por tu cooperación.\n"
+"                         Agradecemos tu cooperación.\n"
 "                    </p>\n"
 "                    <p>\n"
 "                        Saludos,\n"
@@ -588,6 +582,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:account_followup.field_account_followup_manual_reminder__display_name
 #: model:ir.model.fields,field_description:account_followup.field_account_followup_missing_information_wizard__display_name
 #: model:ir.model.fields,field_description:account_followup.field_account_followup_report__display_name
+#: model:ir.model.fields,field_description:account_followup.field_account_move__display_name
 #: model:ir.model.fields,field_description:account_followup.field_account_move_line__display_name
 #: model:ir.model.fields,field_description:account_followup.field_ir_actions_report__display_name
 #: model:ir.model.fields,field_description:account_followup.field_res_partner__display_name
@@ -723,6 +718,7 @@ msgstr "Tiene movimientos"
 #: model:ir.model.fields,field_description:account_followup.field_account_followup_manual_reminder__id
 #: model:ir.model.fields,field_description:account_followup.field_account_followup_missing_information_wizard__id
 #: model:ir.model.fields,field_description:account_followup.field_account_followup_report__id
+#: model:ir.model.fields,field_description:account_followup.field_account_move__id
 #: model:ir.model.fields,field_description:account_followup.field_account_move_line__id
 #: model:ir.model.fields,field_description:account_followup.field_ir_actions_report__id
 #: model:ir.model.fields,field_description:account_followup.field_res_partner__id
@@ -759,6 +755,11 @@ msgstr "Análisis de facturas"
 #: model:ir.model.fields,field_description:account_followup.field_account_followup_manual_reminder__is_mail_template_editor
 msgid "Is Editor"
 msgstr "Es un editor"
+
+#. module: account_followup
+#: model:ir.model,name:account_followup.model_account_move
+msgid "Journal Entry"
+msgstr ""
 
 #. module: account_followup
 #: model:ir.model,name:account_followup.model_account_move_line
@@ -890,9 +891,13 @@ msgid "Origin"
 msgstr "Origen"
 
 #. module: account_followup
+#: model_terms:ir.ui.view,arch_db:account_followup.customer_statements_search_view
+msgid "Overdue Customer Invoices"
+msgstr "Facturas atrasadas de clientes"
+
+#. module: account_followup
 #. odoo-python
 #: code:addons/account_followup/models/res_partner.py:0
-#: model_terms:ir.ui.view,arch_db:account_followup.customer_statements_search_view
 msgid "Overdue Invoices"
 msgstr "Facturas vencidas"
 
@@ -1164,7 +1169,7 @@ msgstr "Asistente para enviar recordatorios manuales a los clientes"
 #. module: account_followup
 #: model_terms:ir.ui.view,arch_db:account_followup.manual_reminder_view_form
 msgid "Write your message here..."
-msgstr "Escriba su mensaje aquí..."
+msgstr "Escribe tu mensaje aquí..."
 
 #. module: account_followup
 #. odoo-python
@@ -1220,3 +1225,6 @@ msgstr ""
 "{{ (object.company_id or "
 "object._get_followup_responsible().company_id).name }} Recordatorio de pago "
 "- {{ object.commercial_company_name }}"
+
+#~ msgid "2023-09-06"
+#~ msgstr "06-09-2023"

@@ -11,12 +11,22 @@
     color: $gray-700;
     transition: opacity 0.8s;
 
+    .pos-error {
+      text-align: left;
+      width: 80%;
+      align-self: center;
+      position: absolute;
+      left: 10%;
+      top: 20%;
+    }
+
     .loader-feedback {
-        width: 400px;
+        max-width: 400px;
         height: 160px;
-        margin: -60px -200px;
+        margin: -60px auto 0;
         position: absolute;
-        left: 50%;
+        left: 0;
+        right: 0;
         top: 50%;
         text-align: center;
     }

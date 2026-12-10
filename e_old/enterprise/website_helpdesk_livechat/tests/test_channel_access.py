@@ -60,6 +60,14 @@ class TestDiscussChannelAccess(HttpCase):
         ):
             self.env["helpdesk.ticket"].with_user(user).create({"name": "ticket", "origin_channel_id": channel.id})
 
+        with self.assertRaises(
+            AccessError,
+            msg="You cannot create a ticket linked to a restricted channel through context defaults.",
+        ):
+            self.env["helpdesk.ticket"].with_user(user).with_context(
+                default_origin_channel_id=channel.id,
+            ).create({"name": "ticket"})
+
         ticket = self.env["helpdesk.ticket"].with_user(user).create({"name": "ticket"})
         with self.assertRaises(
             AccessError, msg="You cannot update a ticket and link it to a channel you don't have access to."

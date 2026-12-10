@@ -2,6 +2,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from odoo import models, fields, _
+from odoo.tools import clean_context
 
 
 class SaveSpreadsheetTemplate(models.TransientModel):
@@ -13,10 +14,10 @@ class SaveSpreadsheetTemplate(models.TransientModel):
 
     def save_template(self):
         self.ensure_one()
-        template = self.env['spreadsheet.template'].create({
+        template = self.env['spreadsheet.template'].with_context(clean_context(self.env.context)).create({
             'name': self.template_name,
             'spreadsheet_data': self.spreadsheet_data,
-            'thumbnail': self.thumbnail,
+            'display_thumbnail': self.thumbnail,
         })
         template._delete_comments_from_data()
         return {

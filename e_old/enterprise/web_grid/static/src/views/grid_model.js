@@ -71,24 +71,37 @@ export class GridCell {
      * @param {Number} value the value entered by the current user.
      */
     async update(value) {
+        const delta = value - this.value;
+        this._applyDelta(delta);
         return this.model.mutex.exec(async () => {
-            await this._update(value);
+            await this._update(delta);
         });
     }
 
-    async _update(value) {
-        const oldValue = this.value;
-        const result = await this.model.orm.call(
-            this.model.resModel,
-            "grid_update_cell",
-            [this.domain.toList({}), this.model.measureFieldName, value - oldValue],
-            { context: this.context }
-        );
-        if (result) {
-            this.model.actionService.doAction(result);
-            return;
+    /**
+     * @param {Number} delta the value to add to the cell on the server side.
+     */
+    async _update(delta) {
+        let result;
+        try {
+            result = await this.model.orm.call(
+                this.model.resModel,
+                "grid_update_cell",
+                [this.domain.toList({}), this.model.measureFieldName, delta],
+                { context: this.context }
+            );
+        } catch (error) {
+            this._applyDelta(-delta);
+            throw error;
         }
-        this.row.updateCell(this.column, value, this.model.data);
+        if (result) {
+            this._applyDelta(-delta);
+            this.model.actionService.doAction(result);
+        }
+    }
+
+    _applyDelta(delta) {
+        this.row.updateCell(this.column, this.value + delta, this.model.data);
         this.model.notify();
     }
 }
@@ -127,7 +140,8 @@ export class GridRow {
         const labelArray = [];
         for (const rowField of this.model.rowFields) {
             let title = this.valuePerFieldName[rowField.name];
-            if (this.model.fieldsInfo[rowField.name].type === "many2one") {
+            const fieldInfo = this.model.fieldsInfo[rowField.name];
+            if (fieldInfo.type === "many2one") {
                 if (title) {
                     title = title[1];
                 } else if (labelArray.length) {
@@ -135,6 +149,8 @@ export class GridRow {
                 } else {
                     title = "None";
                 }
+            } else if (fieldInfo.type === "selection") {
+                title = fieldInfo.selection.find(([key]) => key === title)?.[1];
             }
             if (title) {
                 labelArray.push(title);
@@ -726,8 +742,12 @@ export class GridModel extends Model {
         };
         const groupBys = [];
         let notificationDisplayed = false;
+
         for (const groupBy of searchParams.groupBy) {
-            if (groupBy.startsWith(this.columnFieldName)) {
+            const fieldName = groupBy.split(":")[0];
+            const fieldInfo = this.fieldsInfo[fieldName];
+
+            if (fieldName === this.columnFieldName) {
                 if (!notificationDisplayed) {
                     this.notificationService.add(
                         _t(
@@ -737,11 +757,19 @@ export class GridModel extends Model {
                     );
                     notificationDisplayed = true;
                 }
+            } else if (fieldInfo && ["date", "datetime"].includes(fieldInfo.type)) {
+                if (!notificationDisplayed) {
+                    this.notificationService.add(_t("Grouping by date is not supported."), {
+                        type: "warning",
+                    });
+                    notificationDisplayed = true;
+                }
             } else {
                 groupBys.push(groupBy);
             }
         }
-        if (searchParams.length !== groupBys.length) {
+
+        if (searchParams.groupBy.length !== groupBys.length) {
             searchParams.groupBy = groupBys;
         }
         let rowFields = [];
@@ -868,7 +896,7 @@ export class GridModel extends Model {
                 items: [],
             },
             record: {
-                context: {},
+                context: { ...metaData.searchParams.context },
                 resModel: this.resModel,
                 resIds: [],
             },
@@ -914,7 +942,7 @@ export class GridModel extends Model {
             this.resModel,
             Domain.and([searchParams.domain, this.generateNavigationDomain()]).toList({}),
             this._getGroupByFields(metaData),
-            this.aggregates,
+            this.aggregates
         );
         if (this.orm.isSample) {
             dataFetched = dataFetched.filter((group) => {
@@ -1076,7 +1104,7 @@ export class GridModel extends Model {
         let section;
         for (const readGroupResult of readGroupResults) {
             if (!this.orm.isSample) {
-                record.resIds.push(...readGroupResult['id:array_agg']);
+                record.resIds.push(...readGroupResult["id:array_agg"]);
             }
             const rowKey = this._generateRowKey(readGroupResult, metaData);
             if (sectionField) {
@@ -1124,7 +1152,9 @@ export class GridModel extends Model {
             if (data.columnsKeyToIdMapping[columnKey] in data.columns) {
                 const column = data.columns[data.columnsKeyToIdMapping[columnKey]];
                 row.updateCell(column, readGroupResult[this.measureGroupByFieldName], data);
-                const readonlyFieldAggregator = this.readonlyField && `${this.readonlyField.name}:${this.readonlyField.aggregator}`;
+                const readonlyFieldAggregator =
+                    this.readonlyField &&
+                    `${this.readonlyField.name}:${this.readonlyField.aggregator}`;
                 if (readonlyFieldAggregator && readonlyFieldAggregator in readGroupResult) {
                     row.setReadonlyCell(column, readGroupResult[readonlyFieldAggregator], data);
                 }

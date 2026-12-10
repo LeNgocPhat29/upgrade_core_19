@@ -130,7 +130,12 @@ class AccountTestFecImport(AccountTestInvoicingCommon):
         self._import_fec_file('fec_crlf_tab_utf8bom_large.json')
 
         new = self.env['account.move'].search([('id', '>', last.id)])
-        new.action_post()
+        # We delay one move to be sure the FEC matching number is not lost
+        # when performing the first posting/auto matching
+        delayed_move = self.env['account.move.line'].search([('matching_number', '=', 'IAA')], limit=1).move_id
+
+        (new - delayed_move).action_post()
+        delayed_move.action_post()
 
         # Verify move_lines presence
         move_names = ('ACH000001', 'ACH000002', 'ACH000003')
@@ -172,7 +177,9 @@ class AccountTestFecImport(AccountTestInvoicingCommon):
             # and we don't care about comparing partner.id
             fields[1:] = [[*field[:6], '', *field[7:]] for field in fields[1:]]
             return fields
-        exported_content = split_fields(export_wizard.generate_fec()['file_content'].decode())
+        fec_stream = export_wizard.with_context(fec_test_mode=True).generate_fec()['file_content']
+        content = b''.join(fec_stream).decode()
+        exported_content = split_fields(content)
         with tools.file_open('l10n_fr_fec_import/static/tests/fec_test_files/fec_crlf_pipe_utf8_export.txt', mode='rb') as raw_file:
             expected_export = split_fields(raw_file.read().decode())
             self.assertEqual(exported_content, expected_export)
@@ -302,10 +309,14 @@ class AccountTestFecImport(AccountTestInvoicingCommon):
 
     def test_created_account_translation(self):
         self.env['res.lang']._activate_lang('fr_FR')
-        self.env['account.account'].search([('name', '=', 'Subscribed capital - uncalled')]).unlink()
+        self.env['account.chart.template']._load_translations(companies=self.env.company)
         self._import_fec_file('fec_lf_pipe_iso.json')
-        account = self.env['account.account'].search([('name', '=', 'Capital')]).with_context(lang="fr_FR")
-        self.assertEqual(account.name, 'Capital souscrit - non appelé')
+
+        fec_account = self.env['account.account'].search([('name', '=', 'Capital')]).with_context(lang="fr_FR")
+        self.assertEqual(fec_account.name, 'Capital')
+
+        standard_account = self.env['account.account'].search([('name', '=', 'Subscribed capital - uncalled'), ('company_ids', 'in', self.env.company.id)]).with_context(lang="fr_FR")
+        self.assertEqual(standard_account.name, 'Capital souscrit - non appelé')
 
     def test_currency_rounding_with_decimal_values(self):
         """

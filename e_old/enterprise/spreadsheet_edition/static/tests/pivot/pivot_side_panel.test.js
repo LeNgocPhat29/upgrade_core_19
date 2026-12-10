@@ -1,6 +1,6 @@
-import { defineSpreadsheetModels, Partner } from "@spreadsheet/../tests/helpers/data";
+import { defineSpreadsheetModels, Partner, Product } from "@spreadsheet/../tests/helpers/data";
 import { describe, expect, getFixture, test, beforeEach } from "@odoo/hoot";
-import { runAllTimers } from "@odoo/hoot-dom";
+import { runAllTimers, waitFor } from "@odoo/hoot-dom";
 import { animationFrame } from "@odoo/hoot-mock";
 import { registries, stores } from "@odoo/o-spreadsheet";
 import { createSpreadsheetWithPivot } from "@spreadsheet/../tests/helpers/pivot";
@@ -18,7 +18,7 @@ const { useStore, useStoreProvider, ModelStore, SidePanelStore } = stores;
 defineSpreadsheetModels();
 describe.current.tags("desktop");
 
-const { coreViewsPluginRegistry } = registries;
+const { coreViewsPluginRegistry, pivotRegistry } = registries;
 
 let target;
 
@@ -67,6 +67,14 @@ async function replaceSidePanel(model, env, pivotId, onCloseSidePanel = () => {}
     env.notifyUser = env.notifyUser || (() => {});
     env.replaceSidePanel = env.replaceSidePanel || (() => {});
     await mountWithCleanup(Parent, { env, props: { model, pivotId, onCloseSidePanel } });
+}
+
+function fieldItemSelector(name) {
+    return `.o_popover_field_selector .o_model_field_selector_popover_item[data-name="${name}"]`;
+}
+
+function getFieldItem(name, fixture) {
+    return fixture.querySelector(fieldItemSelector(name));
 }
 
 test("Open pivot properties", async function () {
@@ -362,6 +370,8 @@ test("add column dimension on a related model", async function () {
     await contains(
         ".o_popover_field_selector .o_model_field_selector_popover_item[data-name='active'] button"
     ).click();
+    expect(".fa-exclamation-triangle").toHaveCount(0);
+    expect(".pivot-dimension:first .o-fw-bold").toHaveText("Product > Active");
     await contains(".pivot-defer-update .o-checkbox").click();
     const definition = JSON.parse(JSON.stringify(model.getters.getPivotCoreDefinition(pivotId)));
     expect(definition.columns).toEqual([{ fieldName: "product_id.active", order: "asc" }]);
@@ -385,11 +395,73 @@ test("add row dimension on a related model", async function () {
     await contains(
         ".o_popover_field_selector .o_model_field_selector_popover_item[data-name='active'] button"
     ).click();
+    expect(".fa-exclamation-triangle").toHaveCount(0);
+    expect(".pivot-dimension:first .o-fw-bold").toHaveText("Product > Active");
     await contains(".pivot-defer-update .o-checkbox").click();
     const definition = JSON.parse(JSON.stringify(model.getters.getPivotCoreDefinition(pivotId)));
     expect(definition.columns).toEqual([]);
     expect(definition.rows).toEqual([{ fieldName: "product_id.active", order: "asc" }]);
     expect(".pivot-dimension:first .o-fw-bold").toHaveText("Product > Active");
+});
+
+test("single non-relation dimension is filtered out after selection", async function () {
+    const { model, env, pivotId } = await createSpreadsheetWithPivot();
+    await openSidePanel(model, env, pivotId);
+    const fixture = getFixture();
+
+    await contains(".add-dimension.o-button").click();
+    getFieldItem("id", fixture).querySelector("button").click();
+    await contains(".pivot-defer-update .o-checkbox").click();
+
+    await contains(".add-dimension.o-button").click();
+    expect(getFieldItem("id", fixture)).toBe(null);
+});
+
+test("date/datetime field can be re-selected because of different granularities", async function () {
+    const { model, env, pivotId } = await createSpreadsheetWithPivot();
+    await openSidePanel(model, env, pivotId);
+    const fixture = getFixture();
+
+    await contains(".add-dimension.o-button").click();
+    getFieldItem("date", fixture).querySelector("button").click();
+    await contains(".pivot-defer-update .o-checkbox").click();
+
+    await contains(".add-dimension.o-button").click();
+    const item = getFieldItem("date", fixture);
+    expect(item).not.toBe(null);
+    expect(item.getAttribute("data-tooltip")).toBe(null);
+    expect(item.querySelector(".o_model_field_selector_popover_item_name").disabled).toBe(false);
+});
+
+test("date/datetime field is filtered out once every granularity is used", async function () {
+    const { model, env, pivotId } = await createSpreadsheetWithPivot();
+    const dateGranularities = pivotRegistry.get("ODOO").dateGranularities;
+    updatePivot(model, pivotId, {
+        rows: dateGranularities.map((granularity) => ({ fieldName: "date", granularity })),
+    });
+    await openSidePanel(model, env, pivotId);
+    const fixture = getFixture();
+
+    await contains(".add-dimension.o-button").click();
+    expect(getFieldItem("date", fixture)).toBe(null);
+});
+
+test("relation field cannot be re-selected but subfields stay accessible", async function () {
+    const { model, env, pivotId } = await createSpreadsheetWithPivot();
+    await openSidePanel(model, env, pivotId);
+    const fixture = getFixture();
+
+    await contains(".add-dimension.o-button").click();
+    getFieldItem("product_id", fixture).querySelector("button").click();
+    await contains(".pivot-defer-update .o-checkbox").click();
+
+    await contains(".add-dimension.o-button").click();
+    const item = getFieldItem("product_id", fixture);
+    expect(item.getAttribute("data-tooltip")).toBe("Pivot contains duplicate groupbys");
+    expect(item.querySelector(".o_model_field_selector_popover_item_name").disabled).toBe(true);
+    expect(item.querySelector(".o_model_field_selector_popover_item_relation").disabled).toBe(
+        false
+    );
 });
 
 test("Cannot follow relation of a non store field", async function () {
@@ -431,6 +503,39 @@ test("Cannot follow relation of a m2m field", async function () {
     expect(
         ".o_popover_field_selector .o_model_field_selector_popover_item[data-name='product_ids'] .o_model_field_selector_popover_item_relation"
     ).toHaveCount(0);
+});
+
+test("only supported fields and properties can be added as dimension", async function () {
+    Partner._fields.json_data = fields.Json({ string: "Json", store: true, groupable: true });
+    const [product, ...otherProducts] = Product._records;
+    Product._records = [
+        {
+            ...product,
+            properties_definitions: [
+                { name: "prop_char", type: "char", string: "Char property" },
+                { name: "prop_html", type: "html", string: "Html property" },
+            ],
+        },
+        ...otherProducts,
+    ];
+    const { model, env, pivotId } = await createSpreadsheetWithPivot();
+    await openSidePanel(model, env, pivotId);
+
+    await contains(".add-dimension.o-button").click();
+    await waitFor(fieldItemSelector("partner_properties"));
+    expect(fieldItemSelector("json_data")).toHaveCount(0);
+
+    await contains(`${fieldItemSelector("partner_properties")} button`).click();
+    await waitFor(fieldItemSelector("prop_char"));
+    expect(fieldItemSelector("prop_html")).toHaveCount(0);
+
+    await contains(`${fieldItemSelector("prop_char")} button`).click();
+    await contains(".pivot-defer-update .o-checkbox").click();
+    const definition = JSON.parse(JSON.stringify(model.getters.getPivotCoreDefinition(pivotId)));
+    expect(definition.columns.at(-1)).toEqual({
+        fieldName: "partner_properties.prop_char",
+        order: "asc",
+    });
 });
 
 test("select dimensions with arrow keys", async function () {
@@ -719,4 +824,36 @@ test("display pivot related filters panel", async function () {
     );
     await addGlobalFilter(model, { id: "43", type: "relation", label: "Filter 2" });
     expect(".o_side_panel_collapsible_title:contains(Matching 1 / 2 filters)").toHaveCount(1);
+});
+
+test("PivotModelFieldSelectorPopover in debug mode for column", async function () {
+    const { model, env, pivotId } = await createSpreadsheetWithPivot({
+        arch: /*xml*/ `
+            <pivot>
+                <field name="probability" type="measure"/>
+            </pivot>
+        `,
+    });
+    env.debug = true;
+    await openSidePanel(model, env, pivotId);
+    await contains(".add-dimension.o-button:eq(0)").click();
+    expect(
+        "li.o_model_field_selector_popover_item div.o_model_field_selector_popover_item_title"
+    ).toHaveCount(12);
+});
+
+test("PivotModelFieldSelectorPopover in debug mode for row", async function () {
+    const { model, env, pivotId } = await createSpreadsheetWithPivot({
+        arch: /*xml*/ `
+            <pivot>
+                <field name="probability" type="measure"/>
+            </pivot>
+        `,
+    });
+    env.debug = true;
+    await openSidePanel(model, env, pivotId);
+    await contains(".add-dimension.o-button:eq(1)").click();
+    expect(
+        "li.o_model_field_selector_popover_item div.o_model_field_selector_popover_item_title"
+    ).toHaveCount(12);
 });

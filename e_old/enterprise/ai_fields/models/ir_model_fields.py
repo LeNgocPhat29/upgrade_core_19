@@ -6,7 +6,7 @@ import logging
 
 from odoo import api, fields, models
 from odoo.addons.ai.utils.llm_api_service import LLMApiService
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Domain
 from odoo.tools import OrderedSet, SQL
 
@@ -25,6 +25,11 @@ class IrModelFields(models.Model):
         sanitize=True,
         sanitize_output_method='xml',
         help="Prompt given to the AI model to compute the field value")
+
+    @api.constrains('ai', 'readonly')
+    def _check_ai_readonly(self):
+        if any(field.ai and field.readonly for field in self):
+            raise ValidationError(self.env._("Readonly fields cannot be AI fields."))
 
     @api.depends('ai')
     def _compute_ai_domain(self):
@@ -77,7 +82,7 @@ class IrModelFields(models.Model):
 
         fields = self.search([
             '|',
-                '&', '&', ('ai', '=', True), ('system_prompt', '!=', False), ('ttype', 'in', ('char', 'text', 'html')),
+                '&', '&', '&', ('ai', '=', True), ('system_prompt', '!=', False), ('ttype', 'in', ('char', 'text', 'html')), ('readonly', '=', False),
                 '&', ('ttype', '=', 'properties_definition'), ('store', '=', True),
         ],
         order='id')
@@ -141,6 +146,7 @@ class IrModelFields(models.Model):
                AND COALESCE(definition->>'name', '') != ''
                AND definition->>'ai' = 'true'
                AND COALESCE(definition->>'system_prompt', '') != ''
+               AND definition->>'type' != 'separator'
                -- because we can add records at the end of the prompt, for security
                -- reason, we can not compute their values in the CRON
                AND definition->>'type' != 'many2one'

@@ -2,21 +2,82 @@ from collections import defaultdict
 
 from dateutil.relativedelta import relativedelta
 
-from odoo import api, models
+from odoo import fields, models
+
+
+class AccountReturnType(models.Model):
+    _inherit = 'account.return.type'
+
+    def _generate_all_returns(self, country_code, main_company, tax_unit=None):
+        rslt = super()._generate_all_returns(country_code, main_company, tax_unit=tax_unit)
+
+        if country_code == 'NL' and (ec_sales_return_type := self.env.ref('l10n_nl_reports.nl_ec_sales_list_return_type', raise_if_not_found=False)):
+
+            months_offset = ec_sales_return_type._get_periodicity_months_delay(main_company)
+            previous_period_start, previous_period_end = ec_sales_return_type._get_period_boundaries(main_company, fields.Date.context_today(self) - relativedelta(months=months_offset))
+            company_ids = self.env['account.return'].sudo()._get_company_ids(main_company, tax_unit, ec_sales_return_type.report_id)
+            ec_sales_list_tags_info = self.env['l10n_nl_reports.ec.sales.report.handler']._get_tax_tags_for_nl_sales_report()
+            ec_sales_list_tag_ids = [x for k, v in ec_sales_list_tags_info.items() if k in ('goods', 'services', 'triangular') for x in v]
+
+            need_ec_sales_list = bool(self.env['account.move.line'].search_count([
+                ('tax_tag_ids', 'in', ec_sales_list_tag_ids),
+                *self.env['account.move.line']._check_company_domain(company_ids.ids),
+                ('date', '>=', previous_period_start),
+                ('date', '<=', previous_period_end),
+            ], limit=1))
+
+            if need_ec_sales_list:
+                ec_sales_return_type._try_create_return_for_period(previous_period_start, main_company, tax_unit)
+
+        return rslt
 
 
 class AccountReturn(models.Model):
     _inherit = 'account.return'
 
-    @api.model
+    def action_submit(self):
+        self._check_all_branches_allowed()
+        handlers = {
+            'l10n_nl_reports.nl_tax_return_type': 'l10n_nl_reports.tax.report.handler',
+            'l10n_nl_reports.nl_tax_correction_return_type': 'l10n_nl_reports.tax.report.handler',
+            'l10n_nl_reports.nl_ec_sales_list_return_type': 'l10n_nl_reports.ec.sales.report.handler',
+        }
+        if handler := handlers.get(self.type_external_id):
+            options = self._get_closing_report_options()
+            return self.env[handler].open_xbrl_wizard(options)
+        return super().action_submit()
+
     def _evaluate_deadline(self, company, return_type, return_type_external_id, date_from, date_to):
+        months_per_period = return_type._get_periodicity_months_delay(company)
         if return_type_external_id == 'l10n_nl_reports.nl_tax_return_type' and not return_type.with_company(company).deadline_days_delay:
+            return date_to + relativedelta(months=1)
+        if return_type_external_id == 'l10n_nl_reports.nl_ec_sales_list_return_type' and months_per_period in (1, 3):
             return date_to + relativedelta(months=1)
 
         return super()._evaluate_deadline(company, return_type, return_type_external_id, date_from, date_to)
 
     def _get_pay_wizard(self):
         if self.type_id == self.env.ref('l10n_nl_reports.nl_tax_return_type'):
+            # New bank account of the Belastingdienst since 2026-05-01
+            account_number = 'NL04RABO0200112244'
+            belastingdienst_partner = self.env.ref('l10n_nl_reports.partner_belastingdienst_netherlands')
+            # sudo: the return can be paid by accountants, who can neither trust bank accounts
+            # nor write the return types
+            ResPartnerBank = self.env['res.partner.bank'].sudo().with_context(active_test=False)
+            belastingdienst_account = ResPartnerBank.search([
+                ('partner_id', '=', belastingdienst_partner.id),
+                ('sanitized_acc_number', '=', account_number),
+            ], limit=1)
+
+            if not belastingdienst_account:
+                belastingdienst_account = ResPartnerBank.create({
+                    'partner_id': belastingdienst_partner.id,
+                    'acc_number': account_number,
+                    'allow_out_payment': True,
+                })
+            belastingdienst_account.active = True
+            self.type_id.sudo().payment_partner_bank_id = belastingdienst_account
+
             vat_pay_wizard = self.env['l10n_nl_reports.vat.pay.wizard'].create({
                 'company_id': self.company_id.id,
                 'partner_bank_id': self.type_id.payment_partner_bank_id.id,
@@ -99,7 +160,6 @@ class AccountReturn(models.Model):
 
     def _get_closing_report_options(self):
         options = super()._get_closing_report_options()
-        options['return_id'] = self.id
 
         if self.type_id.id == self.env.ref('l10n_nl_reports.nl_tax_correction_return_type').id:
             options['l10n_nl_is_correction'] = True

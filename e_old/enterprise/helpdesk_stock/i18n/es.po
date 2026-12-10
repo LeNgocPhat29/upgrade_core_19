@@ -6,13 +6,15 @@
 # Martin Trigaux, 2022
 # Óscar Fonseca <tecnico@extreme-micro.com>, 2022
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Noemi Pla Garcia (nopl)" <nopl@odoo.com>, 2025, 2026.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0beta+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:46+0000\n"
-"PO-Revision-Date: 2025-09-15 11:59+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2025-12-30 18:45+0000\n"
+"PO-Revision-Date: 2026-12-04 23:25+0000\n"
+"Last-Translator: \"Noemi Pla Garcia (nopl)\" <nopl@odoo.com>\n"
 "Language-Team: Spanish <https://translate.odoo.com/projects/odoo-19/"
 "helpdesk_stock/es/>\n"
 "Language: es\n"
@@ -21,7 +23,7 @@ msgstr ""
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n != 0 && n % 1000000 == "
 "0) ? 1 : 2);\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: helpdesk_stock
 #. odoo-python
@@ -34,34 +36,41 @@ msgid ""
 "returned item</p>\n"
 "            "
 msgstr ""
+"\n"
+"                <p class="
+"\"o_view_nocontent_smiling_face o_view_nocontent_stock\"> Aún no hay órdenes "
+"de entrega. ¡Creemos una!</p>\n"
+"                <p>Envíale a los clientes un producto de reemplazo por un "
+"artículo perdido, dañado o devuelto</p>\n"
+"            "
 
 #. module: helpdesk_stock
 #. odoo-python
 #: code:addons/helpdesk_stock/models/stock_picking.py:0
 msgid " Delivery %(status)s"
-msgstr ""
+msgstr " Entrega %(status)s"
 
 #. module: helpdesk_stock
 #. odoo-python
 #: code:addons/helpdesk_stock/models/stock_picking.py:0
 msgid " Return %(status)s"
-msgstr ""
+msgstr " Devolución %(status)s"
 
 #. module: helpdesk_stock
 #: model_terms:ir.ui.view,arch_db:helpdesk_stock.view_picking_form_helpdesk
 msgid "<span class=\"o_stat_text\">Ticket</span>"
-msgstr ""
+msgstr "<span class=\"o_stat_text\">Ticket</span>"
 
 #. module: helpdesk_stock
 #. odoo-python
 #: code:addons/helpdesk_stock/models/helpdesk_ticket.py:0
 msgid "Create Replacement Order"
-msgstr ""
+msgstr "Crear pedido de reemplazo"
 
 #. module: helpdesk_stock
 #: model:ir.model,website_form_label:helpdesk_stock.model_helpdesk_ticket
 msgid "Create a Ticket"
-msgstr ""
+msgstr "Crear un ticket"
 
 #. module: helpdesk_stock
 #: model:ir.model.fields,field_description:helpdesk_stock.field_stock_return_picking__partner_id
@@ -71,19 +80,19 @@ msgstr "Cliente"
 #. module: helpdesk_stock
 #: model_terms:ir.ui.view,arch_db:helpdesk_stock.helpdesk_ticket_view_form_inherit_helpdesk_stock
 msgid "Deliveries"
-msgstr ""
+msgstr "Entregas"
 
 #. module: helpdesk_stock
 #. odoo-python
 #: code:addons/helpdesk_stock/models/helpdesk_ticket.py:0
 msgid "Delivery Orders"
-msgstr ""
+msgstr "Órdenes de entrega"
 
 #. module: helpdesk_stock
 #. odoo-python
 #: code:addons/helpdesk_stock/models/stock_picking.py:0
 msgid "Delivery created"
-msgstr ""
+msgstr "Entrega creada"
 
 #. module: helpdesk_stock
 #: model_terms:ir.ui.view,arch_db:helpdesk_stock.view_stock_return_picking_form_inherit_helpdesk_stock
@@ -98,7 +107,7 @@ msgstr "Entrega a devolver"
 #: model:ir.model.fields,field_description:helpdesk_stock.field_stock_return_picking__display_name
 #: model:ir.model.fields,field_description:helpdesk_stock.field_stock_return_picking_line__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Nombre a mostrar"
 
 #. module: helpdesk_stock
 #: model:ir.model.fields,help:helpdesk_stock.field_helpdesk_ticket__tracking
@@ -124,7 +133,7 @@ msgstr "Ticket de asistencia"
 #: model:ir.model.fields,field_description:helpdesk_stock.field_stock_return_picking__id
 #: model:ir.model.fields,field_description:helpdesk_stock.field_stock_return_picking_line__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: helpdesk_stock
 #: model:ir.model.fields,field_description:helpdesk_stock.field_helpdesk_ticket__lot_id
@@ -152,6 +161,23 @@ msgid ""
 "be modified on each ticket individually by adding or removing the portal "
 "user as follower."
 msgstr ""
+"Las personas que podrán ver este equipo de asistencia y sus tickets.\n"
+"\n"
+"- Usuarios internos invitados: los usuarios internos pueden acceder al "
+"equipo y a los tickets que están siguiendo. Este acceso se puede modificar "
+"en cada ticket al añadir o quitar al usuario de los seguidores.\n"
+"Un usuario con el permiso de acceso de administrador del servicio de "
+"asistencia puede acceder a este equipo y a los tickets, incluso si no forma "
+"parte de los seguidores.\n"
+"\n"
+"- Todos los usuarios internos: todos los usuarios internos pueden acceder al "
+"equipo y a todos los tickets sin distinción alguna.\n"
+"\n"
+"- Usuarios del portal invitados y todos los usuarios internos: todos los "
+"usuarios internos pueden acceder al equipo y a todos sus tickets.\n"
+"Los usuarios del portal solo pueden acceder a los tickets que están "
+"siguiendo. Este acceso se puede modificar en cada ticket al añadir o quitar "
+"al usuario del portal como seguidor."
 
 #. module: helpdesk_stock
 #: model:ir.model.fields,field_description:helpdesk_stock.field_stock_return_picking__picking_id
@@ -171,14 +197,14 @@ msgid ""
 "Product this ticket is about. If selected, only the sales orders, deliveries "
 "and invoices including this product will be visible."
 msgstr ""
-"El producto del que se trata este ticket. Si está seleccionado, solo serán "
-"visibles los pedidos de venta, entregas y facturas que incluyan este "
+"Producto al que se refiere este ticket. Si lo seleccionas, solo serán "
+"visibles los pedidos de venta, las entregas y las facturas que incluyan este "
 "producto."
 
 #. module: helpdesk_stock
 #: model_terms:ir.ui.view,arch_db:helpdesk_stock.helpdesk_ticket_view_form_inherit_stock_user
 msgid "Replace"
-msgstr ""
+msgstr "Reemplazar"
 
 #. module: helpdesk_stock
 #: model_terms:ir.ui.view,arch_db:helpdesk_stock.helpdesk_ticket_view_form_inherit_stock_user
@@ -205,7 +231,7 @@ msgstr "Albarán de devolución"
 #. module: helpdesk_stock
 #: model:ir.model,name:helpdesk_stock.model_stock_return_picking_line
 msgid "Return Picking Line"
-msgstr ""
+msgstr "Línea de albarán de devolución"
 
 #. module: helpdesk_stock
 #: model_terms:ir.ui.view,arch_db:helpdesk_stock.helpdesk_ticket_view_form_inherit_helpdesk_stock
@@ -236,7 +262,7 @@ msgstr "Pedido de venta adecuado"
 #. odoo-python
 #: code:addons/helpdesk_stock/models/stock_picking.py:0
 msgid "This transfer was created from the ticket"
-msgstr ""
+msgstr "Este traslado se ha creado a partir del ticket"
 
 #. module: helpdesk_stock
 #: model:ir.model.fields,field_description:helpdesk_stock.field_stock_return_picking__ticket_id
@@ -253,7 +279,7 @@ msgstr "Análisis de tickets"
 #: code:addons/helpdesk_stock/models/helpdesk_ticket.py:0
 #: code:addons/helpdesk_stock/wizard/stock_picking_return.py:0
 msgid "Ticket: %(ticket_name)s"
-msgstr ""
+msgstr "Ticket: %(ticket_name)s"
 
 #. module: helpdesk_stock
 #: model:ir.model.fields,field_description:helpdesk_stock.field_helpdesk_ticket__tracking
@@ -269,4 +295,4 @@ msgstr "Traslado"
 #. odoo-python
 #: code:addons/helpdesk_stock/models/helpdesk_ticket.py:0
 msgid "id"
-msgstr ""
+msgstr "ID"

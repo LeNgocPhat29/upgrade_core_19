@@ -1,20 +1,25 @@
 # Translation of Odoo Server.
 # This file contains the translation of the following modules:
-# 	* sale_renting_planning
+# * sale_renting_planning
 #
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# Dorin Hongu <dhongu@gmail.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:49+0000\n"
-"PO-Revision-Date: 2025-09-11 14:42+0000\n"
-"Last-Translator: \n"
-"Language-Team: \n"
-"Language: \n"
+"POT-Creation-Date: 2026-02-13 18:45+0000\n"
+"PO-Revision-Date: 2026-11-22 04:43+0000\n"
+"Last-Translator: Dorin Hongu <dhongu@gmail.com>\n"
+"Language-Team: Romanian <https://translate.odoo.com/projects/odoo-19/"
+"sale_renting_planning/ro/>\n"
+"Language: ro\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
-"Plural-Forms: \n"
+"Plural-Forms: nplurals=3; plural=n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < "
+"20)) ? 1 : 2;\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: sale_renting_planning
 #: model:ir.model.fields,help:sale_renting_planning.field_planning_role__sync_shift_rental
@@ -26,11 +31,16 @@ msgid ""
 "- On the website, users can’t select dates when no resources are available.\n"
 "- The order's rental period and the shift dates are synchronized."
 msgstr ""
+"- Creează comenzi de închiriere pentru schimburi.\n"
+"- Comenzile pentru produsele asociate acestui rol nu pot fi confirmate dacă "
+"nu sunt disponibile resurse pentru schimburi.\n"
+"- Pe site, utilizatorii nu pot selecta date fără resurse disponibile.\n"
+"- Perioada de închiriere a comenzii și datele schimbului sunt sincronizate."
 
 #. module: sale_renting_planning
 #: model_terms:ir.ui.view,arch_db:sale_renting_planning.planning_view_form_in_gantt_inherit
 msgid "Add to Last Order"
-msgstr ""
+msgstr "Adaugă la ultima comandă"
 
 #. module: sale_renting_planning
 #: model:ir.model.fields,field_description:sale_renting_planning.field_planning_role__display_name
@@ -38,7 +48,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:sale_renting_planning.field_sale_order__display_name
 #: model:ir.model.fields,field_description:sale_renting_planning.field_sale_order_line__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Nume afișat"
 
 #. module: sale_renting_planning
 #: model:ir.model.fields,field_description:sale_renting_planning.field_planning_role__id
@@ -46,56 +56,80 @@ msgstr ""
 #: model:ir.model.fields,field_description:sale_renting_planning.field_sale_order__id
 #: model:ir.model.fields,field_description:sale_renting_planning.field_sale_order_line__id
 msgid "ID"
+msgstr "ID"
+
+#. module: sale_renting_planning
+#. odoo-python
+#: code:addons/sale_renting_planning/models/planning_slot.py:0
+msgid "Impossible to generate a rental order for a shift in conflict."
 msgstr ""
+"Nu se poate genera o comandă de închiriere pentru un schimb aflat în "
+"conflict."
 
 #. module: sale_renting_planning
 #: model_terms:ir.ui.view,arch_db:sale_renting_planning.planning_view_form_in_gantt_inherit
 msgid "New Order"
-msgstr ""
+msgstr "Comandă nouă"
 
 #. module: sale_renting_planning
 #. odoo-python
 #: code:addons/sale_renting_planning/models/planning_slot.py:0
 msgid "No Rental Order is found."
-msgstr ""
+msgstr "Nu s-a găsit nicio comandă de închiriere."
 
 #. module: sale_renting_planning
 #. odoo-python
 #: code:addons/sale_renting_planning/models/planning_slot.py:0
 msgid "No resources are available for the shifts in: %s."
-msgstr ""
+msgstr "Nu sunt disponibile resurse pentru schimburile din: %s."
 
 #. module: sale_renting_planning
 #: model:ir.model,name:sale_renting_planning.model_planning_role
 msgid "Planning Role"
-msgstr ""
+msgstr "Planificare rol"
 
 #. module: sale_renting_planning
 #: model:ir.model,name:sale_renting_planning.model_planning_slot
 msgid "Planning Shift"
-msgstr ""
+msgstr "Planificare tură"
 
 #. module: sale_renting_planning
 #: model:ir.model,name:sale_renting_planning.model_sale_order
 msgid "Sales Order"
-msgstr ""
+msgstr "Comandă de vânzare"
 
 #. module: sale_renting_planning
 #: model:ir.model,name:sale_renting_planning.model_sale_order_line
 msgid "Sales Order Line"
-msgstr ""
+msgstr "Linie comandă vânzare"
 
 #. module: sale_renting_planning
 #. odoo-python
 #: code:addons/sale_renting_planning/models/planning_slot.py:0
 msgid "Shift added to last order"
-msgstr ""
+msgstr "Schimb adăugat la ultima comandă"
+
+#. module: sale_renting_planning
+#. odoo-python
+#: code:addons/sale_renting_planning/models/planning_slot.py:0
+msgid "Shift not rescheduled due to conflicts"
+msgstr "Schimbul nu a fost reprogramat din cauza conflictelor"
 
 #. module: sale_renting_planning
 #: model:ir.model.fields,field_description:sale_renting_planning.field_planning_role__sync_shift_rental
 #: model:ir.model.fields,field_description:sale_renting_planning.field_planning_slot__role_sync_shift_rental
 msgid "Sync Shifts and Rental Orders"
+msgstr "Sincronizează schimburile și comenzile de închiriere"
+
+#. module: sale_renting_planning
+#. odoo-python
+#: code:addons/sale_renting_planning/models/planning_slot.py:0
+msgid ""
+"The shift should not be in conflict to be able to correctly add it to an "
+"existing rental order."
 msgstr ""
+"Schimbul nu trebuie să fie în conflict pentru a putea fi adăugat corect la o "
+"comandă de închiriere existentă."
 
 #. module: sale_renting_planning
 #. odoo-python
@@ -104,6 +138,8 @@ msgid ""
 "This Sales Order can't be confirmed. No enough resources are available for "
 "the shifts in: %(product_name)s."
 msgstr ""
+"Comanda de vânzare nu poate fi confirmată. Nu sunt suficiente resurse pentru "
+"schimburile din: %(product_name)s."
 
 #. module: sale_renting_planning
 #. odoo-python
@@ -112,3 +148,5 @@ msgid ""
 "This Sales Order can't be confirmed. No resources are available for the "
 "shifts in: %(problematic_services)s."
 msgstr ""
+"Comanda de vânzare nu poate fi confirmată. Nu sunt disponibile resurse "
+"pentru schimburile din: %(problematic_services)s."

@@ -6,7 +6,7 @@ import logging
 
 from odoo import api, fields, models
 
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tools import convert
 from odoo.tools.misc import format_date
 
@@ -105,7 +105,7 @@ class HrAppraisal(models.Model):
             if appraisal.id or appraisal.state != '1_new':
                 continue
             for ongoing_appraisal in ongoing_appraisals:
-                if ongoing_appraisals.manager_ids == appraisal.manager_ids._origin\
+                if ongoing_appraisal.manager_ids == appraisal.manager_ids._origin\
                     and ongoing_appraisal.employee_id == appraisal.employee_id\
                         and ongoing_appraisal.id != appraisal.id:
                     appraisal.duplicate_appraisal_id = ongoing_appraisal.id
@@ -192,14 +192,31 @@ class HrAppraisal(models.Model):
             appraisal.employee_feedback_template = appraisal._get_appraisal_template('employee')
             appraisal.manager_feedback_template = appraisal._get_appraisal_template('manager')
 
-    @api.depends('department_id')
+    @api.depends('department_id', 'company_id')
     def _compute_appraisal_template(self):
         all_department_template_ids = self.env['hr.appraisal.template'].search(
-            [('department_ids', '=', False), ('company_id', 'in', self.department_id.company_id.ids + [False])])
+            [('department_ids', '=', False), ('company_id', 'in', self.company_id.ids + [False])])
         for appraisal in self:
-            appraisal.appraisal_template_id = appraisal.appraisal_template_id or \
+            # Keep the current template only when it belongs to the appraisal's
+            # department; otherwise prefer the department's own template and fall
+            # back to a generic one. This prevents a generic template that was
+            # auto-selected before the department was known from sticking, while
+            # still preserving a deliberate template chosen for that department.
+            # Also keep a compatible generic template once the appraisal exists,
+            # as it may then be a deliberate choice rather than the initial default.
+            current_template = appraisal.appraisal_template_id
+            is_department_template = current_template in appraisal.department_id.appraisal_template_ids
+            is_selected_generic_template = (
+                appraisal._origin.id
+                and current_template
+                and not current_template.department_ids
+                and current_template.company_id.id in [appraisal.company_id.id, False]
+            )
+            if not is_department_template and not is_selected_generic_template:
+                current_template = False
+            appraisal.appraisal_template_id = current_template or \
                 appraisal.department_id.appraisal_template_ids[:1] or \
-                all_department_template_ids.filtered(lambda t: t.company_id.id in [appraisal.department_id.company_id.id, False])[:1]
+                all_department_template_ids.filtered(lambda t: t.company_id.id in [appraisal.company_id.id, False])[:1]
 
     @api.depends('employee_feedback_published', 'manager_feedback_published')
     def _compute_waiting_feedback(self):
@@ -281,21 +298,45 @@ class HrAppraisal(models.Model):
                         note=self.env._('Fill appraisal for %s', appraisal.employee_id._get_html_link()),
                         user_id=employee.user_id.id)
 
+    def _is_appraisal_officer(self):
+        return self.env.su or self.env.user.has_group('hr_appraisal.group_hr_appraisal_user')
+
+    def _check_employee_hierarchy(self, employees):
+        # Regular employees can only appraise themselves and their subordinates
+        if not self._is_appraisal_officer() and (employees - self.env.user.get_employee_autocomplete_ids()):
+            raise AccessError(self.env._("You are not allowed to create an appraisal for this employee."))
+
     @api.model_create_multi
     def create(self, vals_list):
+        today = fields.Date.today()
+        for vals in vals_list:
+            self._ensure_min_next_appraisal_date(vals, today)
         appraisals = super().create(vals_list)
+        is_officer = self._is_appraisal_officer()
+        self._check_employee_hierarchy(appraisals.employee_id)
         appraisals_to_send = self.env['hr.appraisal']
+        user_employees = self.env.user.employee_ids
         for appraisal, vals in zip(appraisals, vals_list):
             if vals.get('state') and vals['state'] == '2_pending':
                 appraisals_to_send |= appraisal
             if vals.get('state') and vals['state'] == '1_new':
-                appraisal.employee_id.sudo().write({
-                    'last_appraisal_id': appraisal.id,
-                })
+                if is_officer or appraisal.employee_id not in user_employees:
+                    appraisal.employee_id.sudo().write({
+                        'last_appraisal_id': appraisal.id,
+                    })
         appraisals_to_send.send_appraisal()
         # TDE FIXME: check if we can use suggested recipients instead (master)
         appraisals.subscribe_employees()
         return appraisals
+
+    @api.model
+    def _ensure_min_next_appraisal_date(self, vals, min_date):
+        next_appraisal_date = vals.get('next_appraisal_date')
+        if not next_appraisal_date:
+            return
+        if isinstance(next_appraisal_date, str):
+            next_appraisal_date = fields.Date.from_string(next_appraisal_date)
+        vals['next_appraisal_date'] = max(min_date, next_appraisal_date)
 
     @api.depends('employee_feedback', 'can_see_employee_publish', 'employee_feedback_published')
     def _compute_accessible_employee_feedback(self):
@@ -350,7 +391,10 @@ class HrAppraisal(models.Model):
     def write(self, vals):
         if 'manager_feedback_published' in vals and not all(a.can_see_manager_publish for a in self):
             raise UserError(self.env._('The "Manager Feedback Published" cannot be changed by an employee.'))
+        if vals.get('employee_id'):
+            self._check_employee_hierarchy(self.env['hr.employee'].browse(vals['employee_id']))
 
+        self._ensure_min_next_appraisal_date(vals, fields.Date.today())
         force_published = self.env['hr.appraisal']
         if vals.get('employee_feedback_published'):
             user_employees = self.env.user.employee_ids
@@ -371,15 +415,19 @@ class HrAppraisal(models.Model):
             else:
                 vals['employee_feedback_published'] = True
                 vals['manager_feedback_published'] = True
+                if 'date_close' not in vals and (appraisals_to_close := self.filtered(lambda a: a.state != '3_done')):
+                    # Only the appraisals being closed now, the done ones keep their date
+                    super(HrAppraisal, appraisals_to_close).write({'date_close': fields.Date.context_today(self)})
                 self._appraisal_plan_post()
                 if self.env.user.partner_id.email_formatted:
                     body = self.env._("The appraisal's status has been set to Done by %s", self.env.user.name)
-                    self.message_notify(
-                        body=body,
-                        subject=self.env._("Your Appraisal has been completed"),
-                        partner_ids=appraisal.message_partner_ids.ids,
-                    )
-                    self.message_post(body=body)
+                    for appraisal in self:
+                        appraisal.message_notify(
+                            body=body,
+                            subject=self.env._("Your Appraisal has been completed"),
+                            partner_ids=appraisal.message_partner_ids.ids,
+                        )
+                        appraisal.message_post(body=body)
         result = super().write(vals)
         if force_published:
             for appraisal in force_published:
@@ -418,11 +466,11 @@ class HrAppraisal(models.Model):
             last_appraisal_date = employee.last_appraisal_id.date_close
             last_appraisal_months = last_appraisal_date and (
                 today.year - last_appraisal_date.year) * 12 + (today.month - last_appraisal_date.month)
+            months = (appraisal.date_close.year - employee.create_date.year) * \
+                12 + (appraisal.date_close.month - employee.create_date.month)
             if employee.user_id:
                 # an appraisal has been just created
                 if employee.appraisal_count == 1:
-                    months = (appraisal.date_close.year - employee.create_date.year) * \
-                        12 + (appraisal.date_close.month - employee.create_date.month)
                     note = self.env._("You arrived %s months ago. Your appraisal is created and you can fill it here.", months)
                 else:
                     note = self.env._("Your last appraisal was %s months ago. Your appraisal is created and you can fill it here.", last_appraisal_months)
@@ -430,19 +478,19 @@ class HrAppraisal(models.Model):
                     'mail.mail_activity_data_todo', today,
                     summary=self.env._('Appraisal to fill'),
                     note=note, user_id=employee.user_id.id)
-                for manager in managers.filtered('user_id'):
-                    if employee.appraisal_count == 1:
-                        note = self.env._(
-                            "The employee %(employee)s arrived %(months)s months ago. The appraisal is created and you can fill it here.",
-                            employee=employee._get_html_link(), months=months)
-                    else:
-                        note = self.env._(
-                            "The last appraisal of %(employee)s was %(months)s months ago. The appraisal is created and you can fill it here.",
-                            employee=appraisal.employee_id._get_html_link(), months=last_appraisal_months)
-                    appraisal.with_context(mail_activity_quick_update=True).activity_schedule(
-                        'mail.mail_activity_data_todo', today,
-                        summary=self.env._('Appraisal for %s to fill', employee.name),
-                        note=note, user_id=manager.user_id.id)
+            for manager in managers.filtered('user_id'):
+                if employee.appraisal_count == 1:
+                    note = self.env._(
+                        "The employee %(employee)s arrived %(months)s months ago. The appraisal is created and you can fill it here.",
+                        employee=employee._get_html_link(), months=months)
+                else:
+                    note = self.env._(
+                        "The last appraisal of %(employee)s was %(months)s months ago. The appraisal is created and you can fill it here.",
+                        employee=appraisal.employee_id._get_html_link(), months=last_appraisal_months)
+                appraisal.with_context(mail_activity_quick_update=True).activity_schedule(
+                    'mail.mail_activity_data_todo', today,
+                    summary=self.env._('Appraisal for %s to fill', employee.name),
+                    note=note, user_id=manager.user_id.id)
 
     @api.ondelete(at_uninstall=False)
     def _unlink_if_new_or_cancel(self):
@@ -467,7 +515,7 @@ class HrAppraisal(models.Model):
 
     def action_calendar_event(self):
         self.ensure_one()
-        partners = self.manager_ids.mapped('related_partner_id') | self.employee_id.related_partner_id | self.env.user.partner_id
+        partners = self.manager_ids.work_contact_id | self.employee_id.work_contact_id | self.env.user.partner_id
         action = self.env["ir.actions.actions"]._for_xml_id("calendar.action_calendar_event")
         action['context'] = {
             'default_partner_ids': partners.ids,
@@ -500,16 +548,19 @@ class HrAppraisal(models.Model):
 
     def action_back(self):
         self.state = '1_new'
+        self.assessment_note = False
+
+    def action_reopen(self):
+        self.state = '2_pending'
 
     def action_open_employee_appraisals(self):
-        self.ensure_one()
         view_id = self.env.ref('hr_appraisal.hr_appraisal_view_tree_orderby_create_date').id
         return {
             'name': self.env._('Previous Appraisals'),
             'res_model': 'hr.appraisal',
             'view_mode': 'list,kanban,form,gantt,calendar,activity',
             'views': [(view_id, 'list'), (False, 'kanban'), (False, 'form'), (False, 'gantt'), (False, 'calendar'), (False, 'activity')],
-            'domain': [('employee_id', '=', self.employee_id.id)],
+            'domain': [('employee_id', '=', self.employee_id.ids)],
             'type': 'ir.actions.act_window',
             'target': 'current',
             'context': {

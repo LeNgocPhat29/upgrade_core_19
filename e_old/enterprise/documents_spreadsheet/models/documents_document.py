@@ -33,6 +33,11 @@ SUPPORTED_PATHS = (
     "xl/media",
 )
 
+SUPPORTED_FILE_EXTENSION = (
+    ".xml",
+    ".rels"
+)
+
 XLSX_MIME_TYPES = [
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "application/wps-office.xlsx",
@@ -162,6 +167,7 @@ class DocumentsDocument(models.Model):
             'handler': sudo_self.handler,
             'access_url': sudo_self.access_url,
             'is_favorited': sudo_self.is_favorited,
+            'is_archived': sudo_self.active is False,
             'folder_id': sudo_self.folder_id.id,
             'copy_in_my_drive': self._cannot_create_sibling(),
         }
@@ -193,6 +199,9 @@ class DocumentsDocument(models.Model):
         spreadsheet_docs = self.filtered(lambda rec: rec.handler in ("spreadsheet", "frozen_spreadsheet"))
         spreadsheet_docs.file_extension = False
         super(DocumentsDocument, self - spreadsheet_docs)._compute_file_extension()
+
+    def _has_versioning(self):
+        return super()._has_versioning() and self.handler not in ("spreadsheet", "frozen_spreadsheet")
 
     @api.depends("attachment_id", "handler")
     def _compute_spreadsheet_data(self):
@@ -333,7 +342,7 @@ class DocumentsDocument(models.Model):
         def adjust_role(partner, role):
             """Ensure non-internal users do not have 'edit' access."""
             user_ids = partner.with_context(active_test=False).user_ids
-            return 'view' if not user_ids or user_ids.share else role
+            return 'view' if not user_ids or all(user_ids.mapped("share")) else role
 
         access_ids = [
             Command.create({
@@ -343,6 +352,14 @@ class DocumentsDocument(models.Model):
             for acc in self.access_ids.filtered("role")
         ]
 
+        # Keep the linked record: copy() does not include these computed fields.
+        linked_record_values = {}
+        if self.res_model and self.res_id:
+            linked_record_values = {
+                "res_model": self.res_model,
+                "res_id": self.res_id,
+            }
+
         doc = self.copy({
             "access_ids": access_ids,
             "attachment_id": False,
@@ -350,6 +367,7 @@ class DocumentsDocument(models.Model):
             "mimetype": "application/o-spreadsheet",
             "name": self.name.removesuffix(".xlsx"),
             "spreadsheet_data": json.dumps(unzipped),
+            **linked_record_values,
         })
 
         for attachment in attachments:
@@ -361,12 +379,21 @@ class DocumentsDocument(models.Model):
         csv_data = self._read_csv()
         spreadsheet_data = self._convert_csv_to_spreadsheet_data(csv_data)
 
+        # Keep the linked record: copy() does not include these computed fields.
+        linked_record_values = {}
+        if self.res_model and self.res_id:
+            linked_record_values = {
+                "res_model": self.res_model,
+                "res_id": self.res_id,
+            }
+
         doc = self.copy({
             'attachment_id': False,
             'handler': 'spreadsheet',
             'mimetype': 'application/o-spreadsheet',
             'name': self.name.removesuffix('.csv'),
             'spreadsheet_data': json.dumps(spreadsheet_data),
+            **linked_record_values,
         })
 
         return doc.id
@@ -462,30 +489,30 @@ class DocumentsDocument(models.Model):
     def _unzip_xlsx(self):
         file = io.BytesIO(self.attachment_id.raw)
         if not zipfile.is_zipfile(file) or self.mimetype not in XLSX_MIME_TYPES:
-            raise XSLXReadUserError(_("The file is not a xlsx file"))
+            raise UserError(_("The file is not a xlsx file"))
 
         unzipped_size = 0
         with zipfile.ZipFile(file) as input_zip:
             if len(input_zip.infolist()) > 1000:
-                raise XSLXReadUserError(_("The xlsx file is too big"))
+                raise UserError(_("The xlsx file is too big"))
 
             if "[Content_Types].xml" not in input_zip.namelist() or \
                     not any(name.startswith("xl/") for name in input_zip.namelist()):
-                raise XSLXReadUserError(_("The xlsx file is corrupted"))
+                raise UserError(_("The xlsx file is corrupted"))
 
             unzipped = {}
             attachments = []
             for info in input_zip.infolist():
-                if not (info.filename.endswith((".xml", ".xml.rels")) or "media/image" in info.filename) or\
+                if not (info.filename.endswith(SUPPORTED_FILE_EXTENSION) or "media/image" in info.filename) or\
                         not info.filename.startswith(SUPPORTED_PATHS):
                     # Don't extract files others than xmls or unsupported xmls
                     continue
 
                 unzipped_size += info.file_size
                 if unzipped_size > 50 * 1000 * 1000:  # 50MB
-                    raise XSLXReadUserError(_("The xlsx file is too big"))
+                    raise UserError(_("The xlsx file is too big"))
 
-                if info.filename.endswith((".xml", ".xml.rels")):
+                if info.filename.endswith(SUPPORTED_FILE_EXTENSION):
                     unzipped[info.filename] = input_zip.read(info.filename).decode()
                 elif "media/image" in info.filename:
                     image_file = input_zip.read(info.filename)
@@ -585,5 +612,12 @@ class DocumentsDocument(models.Model):
             attachments.append(attachment)
         return [a._get_media_info() for a in attachments]
 
-class XSLXReadUserError(UserError):
-    pass
+    def _get_spreadsheet_data_hash(self):
+        """The spreadsheet data is stored in the document's own attachment,
+        not in a `spreadsheet_binary_data` one. `checksum` is already related
+        to `attachment_id.checksum`, so no content is loaded.
+        """
+        self.ensure_one()
+        if self.handler != "spreadsheet":
+            return False
+        return self.sudo().checksum or False

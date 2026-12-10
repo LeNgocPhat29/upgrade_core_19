@@ -5,15 +5,18 @@
 # Translators:
 # Martin Trigaux, 2022
 # Jolien De Paepe, 2023
-# Erwin van der Ploeg <erwin@odooexperts.nl>, 2023
+# Erwin van der Ploeg <erwin@odooexperts.nl>, 2023, 2026.
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# Bren Driesen <brdri@odoo.com>, 2025, 2026.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# Odoo Translation Bot <c3p@odoo.com>, 2025.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:43+0000\n"
-"PO-Revision-Date: 2025-09-14 11:58+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2026-08-28 17:44+0000\n"
+"PO-Revision-Date: 2026-08-24 07:16+0000\n"
+"Last-Translator: Erwin van der Ploeg <erwin@odooexperts.nl>\n"
 "Language-Team: Dutch <https://translate.odoo.com/projects/odoo-19/web_studio/"
 "nl/>\n"
 "Language: nl\n"
@@ -21,7 +24,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: web_studio
 #. odoo-python
@@ -52,7 +55,7 @@ msgstr ""
 "andere weergavetypes, afhankelijk van de opties die je voor je model hebt "
 "gekozen.\n"
 "</p>\n"
-"<p>Je kunt deze schermen aanpassen door op het Studio-pictogram op het\n"
+"<p>Je kunt deze schermen aanpassen door op het Studio-icoon op het\n"
 "rechterbovenhoek (je kunt dit helpbericht daar ook aanpassen).\n"
 "                </p>\n"
 "            "
@@ -137,7 +140,7 @@ msgstr "%(user_name)s heeft zijn delegatie aan %(revoked_users)s ingetrokken"
 #. odoo-python
 #: code:addons/web_studio/controllers/main.py:0
 msgid "%s (Copy)"
-msgstr ""
+msgstr "%s (Kopie)"
 
 #. module: web_studio
 #. odoo-python
@@ -237,6 +240,11 @@ msgid "Access Control Lists"
 msgstr "Overzicht toegangsrechten"
 
 #. module: web_studio
+#. odoo-javascript
+#: code:addons/web_studio/static/src/client_action/action_editor/action_editor.js:0
+#: code:addons/web_studio/static/src/client_action/report_editor/report_editor_model.js:0
+#: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/properties/button_properties/button_properties.js:0
+#: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/properties/limit_group_visibility/limit_group_visibility.js:0
 #: model:ir.model,name:web_studio.model_res_groups
 msgid "Access Groups"
 msgstr "Toegangsgroepen"
@@ -887,7 +895,7 @@ msgstr "Wijzig afbeelding"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/report_editor/report_editor_wysiwyg/editor_plugins/report_editor_plugin.js:0
 msgid "Change the placeholder or the expression for an existing field"
-msgstr ""
+msgstr "Wijzig de placeholder of de expression voor een bestaand veld"
 
 #. module: web_studio
 #. odoo-javascript
@@ -1553,7 +1561,7 @@ msgstr "Domein"
 #. odoo-python
 #: code:addons/web_studio/models/ir_model.py:0
 msgid "Done"
-msgstr "Gereed"
+msgstr "Voltooid"
 
 #. module: web_studio
 #. odoo-javascript
@@ -1573,7 +1581,7 @@ msgstr "Sleep een menu naar rechts om een submenu aan te maken"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/editors/kanban/kanban_editor_record_menu.xml:0
 msgid "Dropdown menu"
-msgstr ""
+msgstr "Dropdown menu"
 
 #. module: web_studio
 #: model_terms:ir.ui.view,arch_db:web_studio.act_report_xml_view_kanban
@@ -1626,7 +1634,7 @@ msgstr "Wijzig waardes"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/report_editor/report_editor_wysiwyg/editor_plugins/report_editor_plugin.js:0
 msgid "Edit field"
-msgstr ""
+msgstr "Veld bewerken"
 
 #. module: web_studio
 #. odoo-javascript
@@ -1807,6 +1815,10 @@ msgid "Field properties: %s"
 msgstr "Veldeigenschappen: %s"
 
 #. module: web_studio
+#. odoo-javascript
+#: code:addons/web_studio/static/src/client_action/view_editor/editors/map/map_editor_sidebar.js:0
+#: code:addons/web_studio/static/src/client_action/view_editor/editors/pivot/pivot_editor.js:0
+#: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/field_configuration/field_configuration.js:0
 #: model:ir.model,name:web_studio.model_ir_model_fields
 msgid "Fields"
 msgstr "Velden"
@@ -1923,13 +1935,19 @@ msgstr "Formulier"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/xml_resource_editor/xml_resource_editor.xml:0
 msgid "Format"
-msgstr "Formatteer"
+msgstr "Formaat"
 
 #. module: web_studio
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/editors/cohort/cohort_editor.js:0
 msgid "Forward"
 msgstr "Vooruit"
+
+#. module: web_studio
+#. odoo-python
+#: code:addons/web_studio/models/ir_ui_view.py:0
+msgid "Future Activities"
+msgstr "Toekomstige activiteiten"
 
 #. module: web_studio
 #. odoo-javascript
@@ -2215,6 +2233,11 @@ msgid ""
 "as pictures, files, etc.\n"
 "        Include the corresponding fields in the export to get them."
 msgstr ""
+"Als dit is ingesteld worden bijlagen met betrekking tot de geëxporteerde "
+"records meegeleverd.\n"
+"Dit geldt niet voor bijlagen die zijn geüpload in binaire velden, zoals "
+"afbeeldingen, bestanden, enz.\n"
+"Voeg de betreffende velden toe aan de export om ze mee te krijgen."
 
 #. module: web_studio
 #: model:ir.model.fields,help:web_studio.field_studio_export_model__is_demo_data
@@ -2289,7 +2312,7 @@ msgstr "Gegevens opnemen"
 #. module: web_studio
 #: model:ir.model.fields,field_description:web_studio.field_studio_export_wizard__include_demo_data
 msgid "Include Demo Data"
-msgstr "Demogegevens opnemen"
+msgstr "Demodata opnemen"
 
 #. module: web_studio
 #. odoo-javascript
@@ -2310,7 +2333,7 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/report_editor/report_editor_wysiwyg/editor_plugins/studio_dynamic_placeholder_popover.xml:0
 msgid "Insert"
-msgstr ""
+msgstr "Invoegen"
 
 #. module: web_studio
 #. odoo-javascript
@@ -2450,6 +2473,12 @@ msgid "Last Updated on"
 msgstr "Laatst bijgewerkt op"
 
 #. module: web_studio
+#. odoo-python
+#: code:addons/web_studio/models/ir_ui_view.py:0
+msgid "Late Activities"
+msgstr "Te late activiteiten"
+
+#. module: web_studio
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/report_editor/report_editor_xml/report_editor_xml.xml:0
 msgid "Leave DIFF"
@@ -2506,7 +2535,7 @@ msgstr "Lijst"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/model_configurator/model_configurator.js:0
 msgid "Manually sort records in the kanban and list view"
-msgstr ""
+msgstr "Handmatig records sorteren in de Kanban- en lijstweergave"
 
 #. module: web_studio
 #. odoo-javascript
@@ -2661,6 +2690,10 @@ msgid "Model name"
 msgstr "Modelnaam"
 
 #. module: web_studio
+#. odoo-javascript
+#: code:addons/web_studio/static/src/client_action/menu_creator/menu_creator.js:0
+#: code:addons/web_studio/static/src/client_action/report_editor/report_editor_model.js:0
+#: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/field_configuration/field_configuration.js:0
 #: model:ir.model,name:web_studio.model_ir_model
 msgid "Models"
 msgstr "Modellen"
@@ -2719,8 +2752,8 @@ msgstr "Meer"
 #. module: web_studio
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/editors/components/view_fields.js:0
-msgid "Multine Text"
-msgstr "Tekst met meerdere regels"
+msgid "Multiline Text"
+msgstr "Meerdere regels tekst"
 
 #. module: web_studio
 #. odoo-javascript
@@ -2733,6 +2766,12 @@ msgstr "Meerdere records weergaven"
 #: code:addons/web_studio/models/ir_ui_view.py:0
 msgid "My %s"
 msgstr "Mijn %s"
+
+#. module: web_studio
+#. odoo-python
+#: code:addons/web_studio/models/ir_ui_view.py:0
+msgid "My Activities"
+msgstr "Mijn activiteiten"
 
 #. module: web_studio
 #. odoo-javascript
@@ -2964,7 +3003,7 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/report_editor/report_editor_wysiwyg/editor_plugins/studio_dynamic_placeholder_popover.xml:0
 msgid "Only visible during the edition of the report"
-msgstr ""
+msgstr "Alleen zichtbaar tijdens het bewerken van het rapport"
 
 #. module: web_studio
 #. odoo-javascript
@@ -3010,6 +3049,7 @@ msgstr "Papierformaat configuratie"
 
 #. module: web_studio
 #. odoo-javascript
+#: code:addons/web_studio/static/src/client_action/report_editor/report_editor_model.js:0
 #: code:addons/web_studio/static/src/client_action/report_editor/report_editor_wysiwyg/report_editor_wysiwyg.xml:0
 msgid "Paper format"
 msgstr "Papierformaat"
@@ -3607,7 +3647,7 @@ msgstr "Verstuur berichten, log notities en plan activiteiten"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/editors/search/search_editor.js:0
 msgid "Separator"
-msgstr "Scheidingsteken"
+msgstr "Scheidingslijn"
 
 #. module: web_studio
 #. odoo-python
@@ -3926,7 +3966,7 @@ msgstr "Studio Mixin"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/view_editor_model.js:0
 msgid "Subview %(viewType)s"
-msgstr ""
+msgstr "Subview %(viewType)s"
 
 #. module: web_studio
 #. odoo-javascript
@@ -3972,7 +4012,7 @@ msgstr "Technische naam"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/report_editor/report_editor_wysiwyg/editor_plugins/studio_dynamic_placeholder_popover.xml:0
 msgid "Technical name"
-msgstr ""
+msgstr "Technische naam"
 
 #. module: web_studio
 #. odoo-python
@@ -4244,6 +4284,12 @@ msgid "To <b>customize a field</b>, click on its <i>label</i>."
 msgstr "Om een <b>veld te personaliseren</b> klik je op het <i>label</i>."
 
 #. module: web_studio
+#. odoo-python
+#: code:addons/web_studio/models/ir_ui_view.py:0
+msgid "Today Activities"
+msgstr "Activiteiten van vandaag"
+
+#. module: web_studio
 #. odoo-javascript
 #: code:addons/web_studio/static/src/systray_item/systray_item.xml:0
 msgid "Toggle Studio"
@@ -4265,7 +4311,7 @@ msgstr "Soort"
 #. odoo-python
 #: code:addons/web_studio/models/ir_ui_view.py:0
 msgid "Type down your notes here..."
-msgstr "Noteer hier je notities..."
+msgstr "Voeg hier notities toe..."
 
 #. module: web_studio
 #. odoo-javascript
@@ -4294,7 +4340,7 @@ msgstr "Wijzigbaar"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/report_editor/report_editor_wysiwyg/editor_plugins/studio_dynamic_placeholder_popover.xml:0
 msgid "Update"
-msgstr ""
+msgstr "Bijwerken"
 
 #. module: web_studio
 #. odoo-javascript
@@ -4322,6 +4368,12 @@ msgstr "Gebruikerstoewijzing"
 #: code:addons/web_studio/static/src/approval/studio_approval.xml:0
 msgid "User avatar placeholder"
 msgstr "Tijdelijke aanduiding voor gebruikersavatar"
+
+#. module: web_studio
+#. odoo-javascript
+#: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/properties/button_properties/button_properties.js:0
+msgid "Users"
+msgstr "Gebruikers"
 
 #. module: web_studio
 #. odoo-javascript
@@ -4353,7 +4405,7 @@ msgstr "Waarde van lijst"
 #. module: web_studio
 #: model:ir.model,name:web_studio.model_ir_ui_view
 msgid "View"
-msgstr "Bekijk"
+msgstr "Weergave"
 
 #. module: web_studio
 #. odoo-javascript
@@ -4482,7 +4534,7 @@ msgid ""
 "<b>Odoo Studio</b> and customize any screen."
 msgstr ""
 "Wauw, leuk! En ik weet zeker dat je het nog beter kunt maken! Gebruik dit "
-"pictogram om <b>Odoo Studio</b> te openen en elk scherm aan te passen."
+"icoon om <b>Odoo Studio</b> te openen en elk scherm aan te passen."
 
 #. module: web_studio
 #. odoo-javascript
@@ -4506,8 +4558,23 @@ msgstr "Jaar"
 #. module: web_studio
 #. odoo-python
 #: code:addons/web_studio/models/studio_approval.py:0
+msgid "You are not allowed to delegate this approval rule."
+msgstr ""
+
+#. module: web_studio
+#. odoo-python
+#: code:addons/web_studio/models/studio_approval.py:0
 msgid "You can not approve this rule."
 msgstr "Je kunt deze regel niet goedkeuren."
+
+#. module: web_studio
+#. odoo-javascript
+#: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/properties/type_widget_properties/type_widget_properties.js:0
+msgid ""
+"You can't select the 'Start date field' and 'End date field' at the same time"
+msgstr ""
+"Je kunt het veld 'Startdatum' en het veld 'Einddatum' niet tegelijkertijd "
+"selecteren"
 
 #. module: web_studio
 #. odoo-python
@@ -4613,6 +4680,9 @@ msgstr "x_studio_"
 #: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/field_configuration/selection_content_dialog.xml:0
 msgid "{{ item.isInEdition ? 'Add selection' : 'Edit selection' }}"
 msgstr "{{ item.isInEdition ? 'Add selection' : 'Edit selection' }}"
+
+#~ msgid "Multine Text"
+#~ msgstr "Tekst met meerdere regels"
 
 #~ msgid ""
 #~ " <p class=\"o_view_nocontent_smiling_face\">\n"

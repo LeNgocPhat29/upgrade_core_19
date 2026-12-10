@@ -67,7 +67,7 @@
 
         <xpath expr="//table[@name='invoice_line_table']/tbody//span[@t-field='line.price_unit']" position="replace">
             <t t-set="line_edi_values" t-value="line._l10n_ec_prepare_edi_vals_to_export_USD()"/>
-            <span t-out="line_edi_values['price_unit']" t-options="{'widget': 'float', 'decimal_precision': 'Product Price'}"/>
+            <span t-out="line_edi_values['price_unit_currency']" t-options="{'widget': 'float', 'decimal_precision': 'Product Price'}"/>
         </xpath>
 
         <!-- Add a table for payment methods and additional info -->
@@ -84,7 +84,7 @@
                             <tr>
                                 <td t-esc="o.l10n_ec_sri_payment_id.name"/>
                                 <td class="text-end">
-                                    <span t-esc="sum(d['payment_total'] for d in o._l10n_ec_get_payment_data())"
+                                    <span t-esc="sum(d['payment_total_currency'] for d in o._l10n_ec_get_payment_data())"
                                         t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
                                 </td>
                             </tr>
@@ -152,8 +152,10 @@
                                         <span t-field="o.company_id.l10n_ec_withhold_agent_number"/>
                                         <br/>
                                     </t>
-                                    <t t-if="o.company_id.l10n_ec_regime == 'rimpe'">
-                                        RIMPE Contributor Type
+                                    <t t-if="o.company_id.l10n_ec_regime != 'regular'">
+                                        <strong>RIMPE Regime: </strong>
+                                        <span t-if="o.company_id.l10n_ec_regime == 'rimpe_emprendedor'" t-out="'CONTRIBUYENTE RÉGIMEN RIMPE'"/>
+                                        <span t-elif="o.company_id.l10n_ec_regime == 'rimpe_negocio_popular'" t-out="'CONTRIBUYENTE NEGOCIO POPULAR - RÉGIMEN RIMPE'"/>
                                         <br/>
                                     </t>
                                 </div>

@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
+from datetime import datetime, time
+
 from dateutil.relativedelta import relativedelta
+from pytz import timezone, UTC
 
 from odoo import  models, api, fields
 from odoo.tools import format_date, clean_context
@@ -36,24 +39,47 @@ class SaleOrderLine(models.Model):
             else:
                 period_end = line.order_id.next_invoice_date
             sub_outgoing_moves, sub_incoming_moves = super(SaleOrderLine, line)._get_outgoing_incoming_moves(strict)
+            subscription_procurement = self.env.context.get('subscription_procurement')
+            if not subscription_procurement and period_start == line.order_id.start_date:
+                # Moves delivered before the start date (e.g. delivery created at the confirmation
+                # of a subscription starting in the future) are delivered in the first period.
+                period_start = False
 
-            def date_filter(m):
+            company_tz = timezone(line.order_id.company_id.partner_id.tz or 'UTC')
+            period_start_timestamp = company_tz.localize(datetime.combine(period_start, time.min)).astimezone(UTC).replace(tzinfo=None) if period_start else None
+            period_end_timestamp = company_tz.localize(datetime.combine(period_end, time.min)).astimezone(UTC).replace(tzinfo=None) if period_end else None
+
+            def period_filter(m):
+                # subscription_procurement: a move belongs to the period it was created for. Its deadline is the
+                # end of that period (see _prepare_procurement_values), while its date becomes the
+                # validation date once done, which can be in another period.
+                period_date = subscription_procurement and m._get_subscription_period_date()
+                if period_date:
+                    return (
+                        (not period_start or period_start <= period_date)
+                        and (not period_end or period_date < period_end)
+                    )
+                # Otherwise, use the move date: the delivered quantity is what was delivered during the
+                # period, so a late delivery of a past period counts in the current one.
                 return (
-                    m.date_deadline
-                    and (not period_start or period_start <= m.date_deadline.date())
-                    and (not period_end or m.date_deadline.date() <= period_end)
+                    (not period_start_timestamp or period_start_timestamp <= m.date)
+                    and (not period_end_timestamp or m.date <= period_end_timestamp)
                 )
-
-            sub_outgoing_moves, sub_incoming_moves = sub_outgoing_moves.filtered(date_filter), sub_incoming_moves.filtered(date_filter)
+            sub_outgoing_moves, sub_incoming_moves = sub_outgoing_moves.filtered(period_filter), sub_incoming_moves.filtered(period_filter)
             outgoing_moves += sub_outgoing_moves
             incoming_moves += sub_incoming_moves
 
         return outgoing_moves, incoming_moves
 
+    def _inverse_customer_lead(self):
+        # The deadline of a subscription move is the end of its period, not the lead time
+        period_lines = self.move_ids._get_subscription_period_moves().sale_line_id
+        super(SaleOrderLine, self - period_lines)._inverse_customer_lead()
+
     def _get_stock_subscription_lines(self):
         """ Return the sale.order.line of self which relate to a subscription of storable products
         """
-        return self.filtered(lambda line: line.recurring_invoice and line.product_id.type == 'consu')
+        return self.filtered(lambda line: line.recurring_invoice and not line._subscription_is_one_time_sale() and line.product_id.type == 'consu')
 
     def _get_invoice_line_parameters(self):
         self.ensure_one()
@@ -119,9 +145,11 @@ class SaleOrderLine(models.Model):
             so = self.order_id
             start = so.last_invoice_date or so.start_date
             end = so.next_invoice_date
+            # Moves before the start date belong to the first period
+            is_first_period = start and start == so.start_date
 
             def date_filter(m):
-                return m.date_deadline and start and end and start <= m.date_deadline.date() < end
+                return m.date and start and end and (is_first_period or start <= m.date.date()) and m.date.date() < end
             return {
                 'incoming_moves': lambda m: base_filter['incoming_moves'](m) and date_filter(m),
                 'outgoing_moves': lambda m: base_filter['outgoing_moves'](m) and date_filter(m)
@@ -129,13 +157,15 @@ class SaleOrderLine(models.Model):
         return base_filter
 
     def _get_qty_procurement(self, previous_product_uom_qty=False):
-        """ Compute the quantity that was already delivered for the current period.
+        """ Compute the quantity that was already procured for the current period.
         """
         self.ensure_one()
         # If we update the line, we don't want it to affect the current period for subscriptions
         if self.recurring_invoice and previous_product_uom_qty and previous_product_uom_qty.get(self.id, 0):
             return self.product_uom_qty
-        return super()._get_qty_procurement(previous_product_uom_qty=previous_product_uom_qty)
+        return super(SaleOrderLine, self.with_context(subscription_procurement=True))._get_qty_procurement(
+            previous_product_uom_qty=previous_product_uom_qty
+        )
 
     def _prepare_procurement_values(self):
         """ Update move.line values
@@ -147,17 +177,24 @@ class SaleOrderLine(models.Model):
             return values
         # Remove 1 day as normal people thinks in terms of inclusive ranges.
         if not self.order_id.start_date or self.order_id.next_invoice_date == self.order_id.start_date and not self.order_id.last_invoice_date:
-            current_deadline = self.order_id.next_invoice_date + self.order_id.plan_id.billing_period - relativedelta(days=1)
+            move_date = self.order_id.next_invoice_date + self.order_id.plan_id.billing_period - relativedelta(days=1)
         else:
-            current_deadline = self.order_id.next_invoice_date - relativedelta(days=1)
+            move_date = self.order_id.next_invoice_date - relativedelta(days=1)
 
         current_period_start = self.order_id.last_invoice_date or self.order_id.start_date or fields.Date.today()
         lang_code = self.order_id.partner_id.lang
         format_start = format_date(self.env, current_period_start, lang_code=lang_code)
-        format_end = format_date(self.env, current_deadline, lang_code=lang_code)
+        format_end = format_date(self.env, move_date, lang_code=lang_code)
+        future_start = self.order_id.start_date and self.order_id.start_date > fields.Date.context_today(self)
+        if self.order_id.last_invoice_date or future_start:
+            # Plan the delivery at the start of the period (in the company timezone)
+            company_tz = timezone(self.order_id.company_id.partner_id.tz or 'UTC')
+            date_planned = company_tz.localize(datetime.combine(current_period_start, time.min)).astimezone(UTC).replace(tzinfo=None)
+        else:
+            date_planned = self.order_id.date_order or fields.Datetime.now()
         values.update({
-            'date_planned': current_period_start,
-            'date_deadline': current_deadline,
+            'date_planned': date_planned,
+            'date_deadline': move_date,
             'product_description_variants': f'{values.get("product_description_variants", "")}\n{format_start} to {format_end}',
         })
         return values

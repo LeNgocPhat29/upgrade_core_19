@@ -6,8 +6,9 @@ class PosConfig(models.Model):
 
     def get_limited_partners_loading(self, offset=0):
         partner_ids = super().get_limited_partners_loading(offset)
-        if (self.env.ref('l10n_ec.ec_final_consumer').id,) not in partner_ids:
-            partner_ids.append((self.env.ref('l10n_ec.ec_final_consumer').id,))
+        final_consumer = self.env.ref('l10n_ec.ec_final_consumer', raise_if_not_found=False)
+        if final_consumer and (final_consumer.id,) not in partner_ids:
+            partner_ids.append((final_consumer.id,))
         return partner_ids
 
     def _load_pos_data_read(self, records, config):

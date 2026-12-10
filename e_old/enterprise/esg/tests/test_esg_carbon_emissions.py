@@ -2,6 +2,8 @@ from dateutil.relativedelta import relativedelta
 from freezegun import freeze_time
 
 from odoo import fields
+from odoo.fields import Command
+from odoo.fields import Domain
 from odoo.tools import float_compare
 from odoo.exceptions import ValidationError
 
@@ -18,12 +20,12 @@ class TestEsgCarbonEmission(TestEsgCommon):
             'uom_id': self.env.ref('uom.product_uom_mile').id,
             'quantity': 100,
         })
-        self.assertEqual(other_emission.esg_emissions_value, 6.214)  # 100 (emission quantity) * 0.1 (factor value) * 0.6214 (km->mile conversion) = 6.214 kgCO2e
-        self.assertEqual(other_emission.esg_uncertainty_absolute_value, 2.1749)  # 6.214 (emission value) * 0.35 (factor uncertainty) = 2.1749 kgCO2e
+        self.assertAlmostEqual(other_emission.esg_emissions_value, 16.09344)  # 100 (emission quantity) * 0.1 (factor value) * 1.60934 (mile->km conversion) = 16.09344 kgCO2e
+        self.assertAlmostEqual(other_emission.esg_uncertainty_absolute_value, 5.632704)  # 16.09344 (emission value) * 0.35 (factor uncertainty) = 5.632704 kgCO2e
         # Change quantity
         other_emission.quantity = 200
-        self.assertEqual(other_emission.esg_emissions_value, 12.428)  # 200 (emission quantity) * 0.1 (factor value) * 0.6214 (km->mile conversion) = 12.428 kgCO2e
-        self.assertEqual(other_emission.esg_uncertainty_absolute_value, 4.3498)  # 12.428 (emission value) * 0.35 (factor uncertainty) = 2.1749 kgCO2e
+        self.assertAlmostEqual(other_emission.esg_emissions_value, 32.18688)  # 200 (emission quantity) * 0.1 (factor value) * 1.60934 (mile->km conversion) = 32.18688 kgCO2e
+        self.assertAlmostEqual(other_emission.esg_uncertainty_absolute_value, 11.265408)  # 32.18688 (emission value) * 0.35 (factor uncertainty) = 11.265408 kgCO2e
 
     def test_monetary_method_other_emission_value(self):
         other_emission = self.env['esg.other.emission'].create({
@@ -38,7 +40,21 @@ class TestEsgCarbonEmission(TestEsgCommon):
         # Change quantity
         other_emission.quantity = 300
         self.assertEqual(other_emission.esg_emissions_value, 3)  # 300 (emission quantity) * 0.01 (factor value) * 1.0 (EUR->EUR conversion) = 3 kgCO2e
-        self.assertEqual(other_emission.esg_uncertainty_absolute_value, 0.75)  # 3 (emission value) * 0.35 (factor uncertainty) = 0.75 kgCO2e
+        self.assertEqual(other_emission.esg_uncertainty_absolute_value, 0.75)  # 3 (emission value) * 0.25 (factor uncertainty) = 0.75 kgCO2e
+
+        other_emission_foreign_currency = self.env['esg.other.emission'].create({
+            'name': 'Office Electricity',
+            'date': '2024-12-01',
+            'esg_emission_factor_id': self.emission_factor_electricity_consumption.id,
+            'currency_id': self.env.ref('base.USD').id,
+            'quantity': 150,
+        })
+        self.assertEqual(other_emission_foreign_currency.esg_emissions_value, 3)  # 150 (emission quantity) * 0.01 (factor value) * 2.0 (USD->EUR conversion) = 3 kgCO2e
+        self.assertEqual(other_emission_foreign_currency.esg_uncertainty_absolute_value, 0.75)  # 3 (emission value) * 0.25 (factor uncertainty) = 0.75 kgCO2e
+        # Change quantity
+        other_emission_foreign_currency.quantity = 300
+        self.assertEqual(other_emission_foreign_currency.esg_emissions_value, 6)  # 300 (emission quantity) * 0.01 (factor value) * 2.0 (USD->EUR conversion) = 6 kgCO2e
+        self.assertEqual(other_emission_foreign_currency.esg_uncertainty_absolute_value, 1.5)  # 6 (emission value) * 0.25 (factor uncertainty) = 1.5 kgCO2e
 
     def test_physical_method_account_move_line_emission_value(self):
         bill_line = self.env['account.move.line'].create({
@@ -90,13 +106,12 @@ class TestEsgCarbonEmission(TestEsgCommon):
                     'esg_emission_factor_id': self.emission_factor_foreign_electricity_consumption.id,
                     'account_id': account.id,
                 })
-                conversion_rate = self.emission_factor_foreign_electricity_consumption.currency_id._convert(1, bill_line.currency_id, date=bill_line.date)
-                self.assertEqual(bill_line.esg_emissions_value * conversion_rate, 5.0 if esg_usable else 0)  # 100.0 (aml price) * 0.05 (factor value) * (USD->EUR conversion) = 5 * (USD->EUR conversion) kgCO2e
-                self.assertEqual(bill_line.esg_uncertainty_absolute_value, 2.25 if esg_usable else 0)  # 5.0 (emission value) * 0.45 (factor uncertainty) = 2.25 kgCO2e
+                self.assertEqual(bill_line.esg_emissions_value, 2.5 if esg_usable else 0)  # 100.0 (aml price) * 0.05 (factor value) * 0.5 (EUR->USD conversion) = 2.5 kgCO2e
+                self.assertEqual(bill_line.esg_uncertainty_absolute_value, 1.125 if esg_usable else 0)  # 2.5 (emission value) * 0.45 (factor uncertainty) = 1.125 kgCO2e
                 # Change price
                 bill_line.price_unit = 200.0
-                self.assertEqual(bill_line.esg_emissions_value * conversion_rate, 10.0 if esg_usable else 0)  # 200.0 (aml price) * 0.05 (factor value) * (USD->EUR conversion) = 10 * (USD->EUR conversion) kgCO2e
-                self.assertEqual(bill_line.esg_uncertainty_absolute_value, 4.5 if esg_usable else 0)  # 10.0 (emission value) * 0.45 (factor uncertainty) = 4.5 kgCO2e
+                self.assertEqual(bill_line.esg_emissions_value, 5.0 if esg_usable else 0)  # 200.0 (aml price) * 0.05 (factor value) * 0.5 (EUR->USD conversion) = 5 kgCO2e
+                self.assertEqual(bill_line.esg_uncertainty_absolute_value, 2.25 if esg_usable else 0)  # 5.0 (emission value) * 0.45 (factor uncertainty) = 2.25 kgCO2e
 
     def test_compute_method_other_emission(self):
         other_emission = self.env['esg.other.emission'].create({
@@ -428,3 +443,181 @@ class TestEsgCarbonEmission(TestEsgCommon):
             self.emission_factor_computers_production,
             'The assignation rule matches the product, so it should be used to assign this emission factor to the move line',
         )
+
+    def test_auto_generate_assignation_rules(self):
+        bill_line_1, bill_line_2, bill_line_3, bill_line_4 = self.env['account.move.line'].with_context(auto_generate_esg_assignation_rule=False).create([
+            {
+                'move_id': self.bill_1.id,
+                'product_id': self.product_a.id,
+                'price_unit': 250.0,
+                'account_id': self.expense_account.id,
+            },
+            {
+                'move_id': self.bill_1.id,
+                'product_id': self.product_b.id,
+                'price_unit': 150.0,
+                'account_id': self.expense_account.id,
+            },
+            {
+                'move_id': self.bill_1.id,
+                'product_id': self.product_a.id,
+                'quantity': 50,
+                'account_id': self.expense_account.id,
+                'esg_emission_factor_id': self.emission_factor_delivery_transportation.id,
+            },
+            {
+                'move_id': self.bill_1.id,
+                'product_id': self.product_b.id,
+                'quantity': 200,
+                'account_id': self.expense_account.id,
+                'esg_emission_factor_id': self.emission_factor_delivery_transportation.id,
+            },
+        ]).with_context(auto_generate_esg_assignation_rule=True)
+        emission_factors = self.emission_factor_delivery_transportation + self.emission_factor_electricity_consumption + self.emission_factor_computers_production
+        esg_assignation_rules_domain = Domain('esg_emission_factor_id', 'in', emission_factors.ids)
+        assignation_rules = self.env['esg.assignation.line'].search(esg_assignation_rules_domain)
+        self.assertFalse(assignation_rules, "No rule should exist for the emission factors selected for the test.")
+        bill2 = self.bill_1.copy({'line_ids': []})
+        _bill2_line_1, bill2_line_2, _bill2_line_3, bill2_line_4 = (bill_line_1 + bill_line_2 + bill_line_3 + bill_line_4).with_context(auto_generate_esg_assignation_rule=True).copy({'move_id': bill2.id})
+        assignation_rules = self.env['esg.assignation.line'].search(esg_assignation_rules_domain)
+        self.assertEqual(len(assignation_rules), 2, "2 rules should have been created for the emission factors used on the bill lines.")
+        for rule in assignation_rules:
+            self.assertEqual(rule.esg_emission_factor_id, self.emission_factor_delivery_transportation)
+            self.assertEqual(rule.partner_id, self.bill_1.partner_id)
+            self.assertEqual(rule.account_id, self.expense_account)
+        rule1, rule2 = assignation_rules
+        self.assertEqual(rule1.product_id, bill_line_3.product_id)
+        self.assertEqual(rule2.product_id, bill_line_4.product_id)
+
+        bill2_line_4.esg_emission_factor_id = self.emission_factor_computers_production
+        assignation_rules = self.env['esg.assignation.line'].search(esg_assignation_rules_domain)
+        self.assertEqual(len(assignation_rules), 1, "1 rule should exist, one should be removed since the rule has been breaking because of the changes on the AML.")
+        self.assertEqual(assignation_rules, rule1, "The remaining rule should be the one checked.")
+        bill2_line_4.account_id = self.expense_direct_cost_account
+        bill2_line_4.esg_emission_factor_id = self.emission_factor_delivery_transportation
+        assignation_rules = self.env['esg.assignation.line'].search(esg_assignation_rules_domain)
+        self.assertEqual(len(assignation_rules), 2, "2 rules should have been created for the emission factors used on the bill lines.")
+        for rule in assignation_rules:
+            self.assertEqual(rule.esg_emission_factor_id, self.emission_factor_delivery_transportation)
+            self.assertEqual(rule.partner_id, self.bill_1.partner_id)
+        rule1, rule2 = assignation_rules
+        self.assertEqual(rule1.product_id, bill_line_3.product_id)
+        self.assertEqual(rule1.account_id, self.expense_account)
+        self.assertFalse(rule2.product_id)
+        self.assertFalse(rule2.account_id)
+        (bill_line_2 + bill2_line_2).write({'esg_emission_factor_id': self.emission_factor_delivery_transportation.id})
+        assignation_rules = self.env['esg.assignation.line'].search(esg_assignation_rules_domain)
+        self.assertEqual(len(assignation_rules), 3, "3 rules should have been created for the emission factors used on the bill lines.")
+        for rule in assignation_rules:
+            self.assertEqual(rule.partner_id, self.bill_1.partner_id)
+            self.assertEqual(rule.partner_id, self.bill_1.partner_id)
+            self.assertEqual(rule.partner_id, self.bill_1.partner_id)
+        rule1, rule2, rule3 = assignation_rules
+        self.assertEqual(rule1.product_id, self.product_a)
+        self.assertFalse(rule2.product_id)
+        self.assertEqual(rule3.product_id, self.product_b)
+        self.assertEqual(rule1.account_id, self.expense_account)
+        self.assertFalse(rule2.account_id)
+        self.assertEqual(rule3.account_id, self.expense_account)
+
+    def test_auto_generate_assignation_rules_when_2_fields_common(self):
+        partner_c = self.env['res.partner'].create({'name': 'Partner C'})
+        self.bill_1.copy({'line_ids': [Command.create({'product_id': self.product_b.id, 'account_id': self.expense_account.id, 'esg_emission_factor_id': self.emission_factor_computers_production.id})], 'partner_id': self.partner_b.id})
+        self.bill_1.copy({'line_ids': [Command.create({'product_id': self.product_b.id, 'account_id': self.expense_account.id, 'esg_emission_factor_id': self.emission_factor_computers_production.id})], 'partner_id': partner_c.id})
+        assignation_rules_domain = [
+            ('esg_emission_factor_id', 'in', (self.emission_factor_delivery_transportation + self.emission_factor_computers_production).ids)
+        ]
+        self.assertFalse(self.env['esg.assignation.line'].search(assignation_rules_domain), "No rule should exist for the emission factors selected for the test.")
+        self.env['account.move.line'].create([
+            {'move_id': self.bill_1.id, 'product_id': self.product_a.id, 'account_id': self.expense_account.id, 'esg_emission_factor_id': self.emission_factor_delivery_transportation.id},
+            {'move_id': self.bill_1.id, 'product_id': self.product_a.id, 'account_id': self.expense_direct_cost_account.id, 'esg_emission_factor_id': self.emission_factor_delivery_transportation.id},
+            {'move_id': self.bill_1.id, 'product_id': self.product_a.id, 'account_id': self.expense_other_account.id, 'esg_emission_factor_id': self.emission_factor_delivery_transportation.id},
+            {'move_id': self.bill_1.id, 'product_id': self.product_b.id, 'account_id': self.expense_account.id, 'esg_emission_factor_id': self.emission_factor_computers_production.id},
+        ])
+        assignation_rules = self.env['esg.assignation.line'].search(assignation_rules_domain)
+        self.assertEqual(len(assignation_rules), 2, "2 rules should have been created")
+        rule1, rule2 = assignation_rules
+        self.assertEqual(rule1.esg_emission_factor_id, self.emission_factor_delivery_transportation)
+        self.assertEqual(rule1.partner_id, self.partner_a)
+        self.assertEqual(rule1.product_id, self.product_a)
+        self.assertFalse(rule1.account_id)
+        self.assertEqual(rule2.esg_emission_factor_id, self.emission_factor_computers_production)
+        self.assertFalse(rule2.partner_id)
+        self.assertEqual(rule2.product_id, self.product_b)
+        self.assertEqual(rule2.account_id, self.expense_account)
+
+    def test_auto_generate_assignation_rules_when_partner_in_common(self):
+        assignation_rules_domain = [
+            ('esg_emission_factor_id', '=', self.emission_factor_delivery_transportation.id),
+        ]
+        self.assertFalse(self.env['esg.assignation.line'].search(assignation_rules_domain), "No rule should exist for the emission factors selected for the test.")
+        self.env['account.move.line'].create([
+            {'move_id': self.bill_1.id, 'product_id': self.product_a.id, 'account_id': self.expense_account.id, 'esg_emission_factor_id': self.emission_factor_delivery_transportation.id},
+            {'move_id': self.bill_1.id, 'product_id': self.product_b.id, 'account_id': self.expense_direct_cost_account.id, 'esg_emission_factor_id': self.emission_factor_delivery_transportation.id},
+            {'move_id': self.bill_1.id, 'product_id': self.product_a.id, 'account_id': self.expense_other_account.id, 'esg_emission_factor_id': self.emission_factor_delivery_transportation.id},
+            {'move_id': self.bill_1.id, 'product_id': self.product_b.id, 'account_id': self.asset_fixed_account.id, 'esg_emission_factor_id': self.emission_factor_delivery_transportation.id},
+        ])
+        assignation_rules = self.env['esg.assignation.line'].search(assignation_rules_domain)
+        self.assertEqual(len(assignation_rules), 1, "1 rules should have been created")
+        rule = assignation_rules
+        self.assertEqual(rule.esg_emission_factor_id, self.emission_factor_delivery_transportation)
+        self.assertEqual(rule.partner_id, self.partner_a)
+        self.assertFalse(rule.product_id)
+        self.assertFalse(rule.account_id)
+
+    def test_auto_generate_assignation_rules_when_product_in_common(self):
+        partner_c = self.env['res.partner'].create({'name': 'Partner C'})
+        self.bill_1.copy({'line_ids': [Command.create({'product_id': self.product_a.id, 'account_id': self.expense_other_account.id, 'esg_emission_factor_id': self.emission_factor_delivery_transportation.id})], 'partner_id': self.partner_b.id})
+        self.bill_1.copy({'line_ids': [Command.create({'product_id': self.product_a.id, 'account_id': self.expense_direct_cost_account.id, 'esg_emission_factor_id': self.emission_factor_delivery_transportation.id})], 'partner_id': partner_c.id})
+        assignation_rules_domain = [
+            ('esg_emission_factor_id', 'in', (self.emission_factor_delivery_transportation + self.emission_factor_computers_production).ids)
+        ]
+        self.assertFalse(self.env['esg.assignation.line'].search(assignation_rules_domain), "No rule should exist for the emission factors selected for the test.")
+        self.env['account.move.line'].create([
+            {'move_id': self.bill_1.id, 'product_id': self.product_a.id, 'account_id': self.expense_account.id, 'esg_emission_factor_id': self.emission_factor_delivery_transportation.id},
+            {'move_id': self.bill_1.id, 'product_id': self.product_a.id, 'account_id': self.expense_direct_cost_account.id, 'esg_emission_factor_id': self.emission_factor_delivery_transportation.id},
+        ])
+        assignation_rules = self.env['esg.assignation.line'].search(assignation_rules_domain)
+        self.assertEqual(len(assignation_rules), 1, "1 rule should have been created")
+        rule = assignation_rules
+        self.assertEqual(rule.esg_emission_factor_id, self.emission_factor_delivery_transportation)
+        self.assertFalse(rule.partner_id)
+        self.assertEqual(rule.product_id, self.product_a)
+        self.assertFalse(rule.account_id)
+
+    def test_auto_generate_assignation_rules_when_account_in_common(self):
+        partner_c = self.env['res.partner'].create({'name': 'Partner C'})
+        self.bill_1.copy({'line_ids': [Command.create({'product_id': self.product_b.id, 'account_id': self.expense_account.id, 'esg_emission_factor_id': self.emission_factor_delivery_transportation.id})], 'partner_id': self.partner_b.id})
+        self.bill_1.copy({'line_ids': [Command.create({'product_id': self.product_a.id, 'account_id': self.expense_account.id, 'esg_emission_factor_id': self.emission_factor_delivery_transportation.id})], 'partner_id': partner_c.id})
+        assignation_rules_domain = [
+            ('esg_emission_factor_id', 'in', (self.emission_factor_delivery_transportation + self.emission_factor_computers_production).ids)
+        ]
+        self.assertFalse(self.env['esg.assignation.line'].search(assignation_rules_domain), "No rule should exist for the emission factors selected for the test.")
+        self.env['account.move.line'].create([
+            {'move_id': self.bill_1.id, 'product_id': self.product_a.id, 'account_id': self.expense_account.id, 'esg_emission_factor_id': self.emission_factor_delivery_transportation.id},
+            {'move_id': self.bill_1.id, 'product_id': self.product_b.id, 'account_id': self.expense_account.id, 'esg_emission_factor_id': self.emission_factor_delivery_transportation.id},
+        ])
+        assignation_rules = self.env['esg.assignation.line'].search(assignation_rules_domain)
+        self.assertEqual(len(assignation_rules), 1, "1 rule should have been created")
+        rule = assignation_rules
+        self.assertEqual(rule.esg_emission_factor_id, self.emission_factor_delivery_transportation)
+        self.assertFalse(rule.partner_id)
+        self.assertFalse(rule.product_id)
+        self.assertEqual(rule.account_id, self.expense_account)
+
+    def test_no_auto_generate_assignation_rules_on_copy(self):
+        assignation_rules_domain = [
+            ('esg_emission_factor_id', '=', self.emission_factor_delivery_transportation.id),
+        ]
+        self.assertFalse(self.env['esg.assignation.line'].search(assignation_rules_domain), "No rule should exist for the emission factors selected for the test.")
+        self.env['account.move.line'].create([
+            {'move_id': self.bill_1.id, 'product_id': self.product_a.id, 'account_id': self.expense_account.id, 'esg_emission_factor_id': self.emission_factor_delivery_transportation.id},
+            {'move_id': self.bill_1.id, 'product_id': self.product_b.id, 'account_id': self.expense_direct_cost_account.id, 'esg_emission_factor_id': self.emission_factor_delivery_transportation.id},
+            {'move_id': self.bill_1.id, 'product_id': self.product_a.id, 'account_id': self.expense_other_account.id, 'esg_emission_factor_id': self.emission_factor_delivery_transportation.id},
+            {'move_id': self.bill_1.id, 'product_id': self.product_b.id, 'account_id': self.asset_fixed_account.id, 'esg_emission_factor_id': self.emission_factor_delivery_transportation.id},
+        ])
+        assignation_rules = self.env['esg.assignation.line'].search(assignation_rules_domain)
+        self.assertEqual(len(assignation_rules), 1, "1 rules should have been created")
+        self.bill_1.copy()
+        assignation_rules = self.env['esg.assignation.line'].search(assignation_rules_domain)
+        self.assertEqual(len(assignation_rules), 1, "No new rules should have been created")

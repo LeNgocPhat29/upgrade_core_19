@@ -1,8 +1,11 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 import logging
 
+from requests.exceptions import RequestException
+
 from odoo import _, api, fields, models, modules
 from odoo.exceptions import UserError
+from odoo.tools.zeep.exceptions import Error as ZeepError
 
 _logger = logging.getLogger(__name__)
 
@@ -58,41 +61,67 @@ class AccountJournal(models.Model):
         # Note:
         # test mode is enabled only when self.registry.enter_test_mode(cr) is explicitely called.
         # this is the case for upgrade tests for example, but not for l10n_ar_edi tests.
-        if modules.module.current_test:
+        if modules.module.current_test or self.company_id._get_environment_type() == 'testing' and not self.company_id.sudo().l10n_ar_afip_ws_crt_id:
             return 0
 
-        pos_number = self.l10n_ar_afip_pos_number
         afip_ws = self.l10n_ar_afip_ws
-        connection = self.company_id._l10n_ar_get_connection(afip_ws)
-        client, auth = connection._get_client()
-        last = errors = False
+        if afip_ws not in ('wsfe', 'wsfex', 'wsbfe'):
+            return (self.env._('ARCA WS %s not implemented', afip_ws))
 
-        # We need to call a different method for every webservice type and assemble the returned errors if they exist
-        if afip_ws == 'wsfe':
-            response = client.service.FECompUltimoAutorizado(auth, pos_number, document_type.code)
-            if response.CbteNro:
-                last = response.CbteNro
-            if response.Errors:
-                errors = response.Errors
-        elif afip_ws == 'wsfex':
-            data = auth.copy()
-            data.update({'Cbte_Tipo': document_type.code, 'Pto_venta': pos_number})
-            response = client.service.FEXGetLast_CMP(Auth=data)
-            if response.FEXResult_LastCMP.Cbte_nro:
-                last = response.FEXResult_LastCMP.Cbte_nro
-            if response.FEXErr.ErrCode != 0 or response.FEXErr.ErrMsg != 'OK':
-                errors = response.FEXErr
-        elif afip_ws == 'wsbfe':
-            data = auth.copy()
-            data.update({'Tipo_cbte': document_type.code, 'Pto_venta': pos_number})
-            response = client.service.BFEGetLast_CMP(Auth=data)
-            if response.BFEResult_LastCMP.Cbte_nro:
-                last = response.BFEResult_LastCMP.Cbte_nro
-            if response.BFEErr.ErrCode != 0 or response.BFEErr.ErrMsg != 'OK':
-                errors = response.BFEErr
-        else:
-            return (_('ARCA WS %s not implemented', afip_ws))
-
+        client, auth = self.company_id._l10n_ar_get_connection(afip_ws)._get_client()
+        try:
+            last, errors = self._l10n_ar_get_arca_last_number(client, auth, document_type)
+        except (RequestException, ZeepError) as error:
+            raise UserError(self.env._(
+                "We could not get the last number authorized in ARCA (%(error)s). Please try again later.",
+                error=error,
+            )) from error
         if errors:
-            raise UserError(_('We receive this error trying to consult the last invoice number to ARCA:\n%s', str(errors)))
+            raise UserError(self.env._(
+                'We receive this error trying to consult the last invoice number to ARCA:\n%s',
+                ''.join('\n* Code %s: %s' % error for error in errors),
+            ))
         return last
+
+    def _l10n_ar_get_arca_last_number(self, client, auth, document_type):
+        """ Get the last number authorized in ARCA for the given document type in the ARCA POS of this journal
+        :return: (number, errors) with errors the list of (code, message) returned by ARCA
+        """
+        self.ensure_one()
+        pos_number = self.l10n_ar_afip_pos_number
+        # We need to call a different method for every webservice type
+        if self.l10n_ar_afip_ws == 'wsfe':
+            response = client.service.FECompUltimoAutorizado(auth, pos_number, document_type.code)
+            return response.CbteNro or 0, self._l10n_ar_get_arca_errors(response)
+        if self.l10n_ar_afip_ws == 'wsfex':
+            response = client.service.FEXGetLast_CMP(Auth=dict(auth, Cbte_Tipo=document_type.code, Pto_venta=pos_number))
+            last = response.FEXResult_LastCMP
+        else:
+            response = client.service.BFEGetLast_CMP(Auth=dict(auth, Tipo_cbte=document_type.code, Pto_venta=pos_number))
+            last = response.BFEResult_LastCMP
+        return (last and last.Cbte_nro) or 0, self._l10n_ar_get_arca_errors(response)
+
+    def _l10n_ar_consult_arca_document(self, client, auth, document_type, number):
+        """ Get the document of the given type and number authorized in ARCA in the ARCA POS of this journal
+        :return: (document, errors) with errors the list of (code, message) returned by ARCA
+        """
+        self.ensure_one()
+        pos_number = self.l10n_ar_afip_pos_number
+        # We need to call a different method for every webservice type
+        if self.l10n_ar_afip_ws == 'wsfe':
+            response = client.service.FECompConsultar(auth, {'CbteTipo': document_type.code, 'CbteNro': number, 'PtoVta': pos_number})
+            document = response.ResultGet
+        elif self.l10n_ar_afip_ws == 'wsfex':
+            response = client.service.FEXGetCMP(auth, {'Cbte_tipo': document_type.code, 'Punto_vta': pos_number, 'Cbte_nro': number})
+            document = response.FEXResultGet
+        else:
+            response = client.service.BFEGetCMP(auth, {'Tipo_cbte': document_type.code, 'Punto_vta': pos_number, 'Cbte_nro': number})
+            document = response.BFEResultGet
+        return document, self._l10n_ar_get_arca_errors(response)
+
+    def _l10n_ar_get_arca_errors(self, response):
+        """ :return: the list of (code, message) of the errors in the given ARCA response """
+        if self.l10n_ar_afip_ws == 'wsfe':
+            return [(err.Code, err.Msg) for err in response.Errors.Err] if response.Errors else []
+        err = response.FEXErr if self.l10n_ar_afip_ws == 'wsfex' else response.BFEErr
+        return [(err.ErrCode, err.ErrMsg)] if err.ErrCode != 0 or err.ErrMsg != 'OK' else []

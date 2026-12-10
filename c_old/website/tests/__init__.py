@@ -11,11 +11,13 @@ from . import test_converter
 from . import test_crawl
 from . import test_custom_snippets
 from . import test_disable_unused_snippets_assets
+from . import test_fonts
 from . import test_fuzzy
 from . import test_get_current_website
 from . import test_grid_layout
 from . import test_http_endpoint
 from . import test_iap
+from . import test_import
 from . import test_import_files
 from . import test_ir_asset
 from . import test_lang_url
@@ -27,6 +29,7 @@ from . import test_performance
 from . import test_qweb
 from . import test_redirect
 from . import test_res_users
+from . import test_save_xml
 from . import test_sitemap
 from . import test_skip_website_configurator
 from . import test_snippets

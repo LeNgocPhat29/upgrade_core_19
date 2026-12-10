@@ -10,7 +10,6 @@
         <field name="filter_journals" eval="True"/>
         <field name="country_id" ref="base.fr"/>
         <field name="filter_multi_company">selector</field>
-        <field name="allow_account_audit_status_on_lines" eval="True"/>
         <field name="column_ids">
             <record id="account_financial_report_l10n_fr_bilan_column00" model="account.report.column">
                 <field name="name">Gross</field>
@@ -51,7 +50,7 @@
                             <record id="account_financial_report_fr_bilan_actif_total_column3" model="account.report.expression">
                                 <field name="label">net</field>
                                 <field name="engine">aggregation</field>
-                                <field name="formula">CAPITAL_NON_APPELE.net + ACTIF_IMMOBILISE.net + ACTIF_CIRCULANT.net + REGULARISATION.net </field>
+                                <field name="formula">CAPITAL_NON_APPELE.net + FRAIS_ETABLISS.net + ACTIF_IMMOBILISE.net + ACTIF_CIRCULANT.net + REGULARISATION.net </field>
                             </record>
                         </field>
                         <field name="children_ids">
@@ -67,6 +66,28 @@
                                         <field name="label">net</field>
                                         <field name="engine">account_codes</field>
                                         <field name="formula">109</field>
+                                    </record>
+                                </field>
+                            </record>
+                            <record id="account_financial_report_line_02_1_0_1_fr_bilan_actif" model="account.report.line">
+                                <field name="name">Establishment costs</field>
+                                <field name="name@fr">Frais d'établissement</field>
+                                <field name="code">FRAIS_ETABLISS</field>
+                                <field name="expression_ids">
+                                    <record id="account_financial_report_line_02_1_0_1_fr_bilan_actif_column1" model="account.report.expression">
+                                        <field name="label">brut</field>
+                                        <field name="engine">account_codes</field>
+                                        <field name="formula">201</field>
+                                    </record>
+                                    <record id="account_financial_report_line_02_1_0_1_fr_bilan_actif_column2" model="account.report.expression">
+                                        <field name="label">amort</field>
+                                        <field name="engine">account_codes</field>
+                                        <field name="formula">-2801 - 2901</field>
+                                    </record>
+                                    <record id="account_financial_report_line_02_1_0_1_fr_bilan_actif_column3" model="account.report.expression">
+                                        <field name="label">net</field>
+                                        <field name="engine">account_codes</field>
+                                        <field name="formula">201 + 2801</field>
                                     </record>
                                 </field>
                             </record>
@@ -92,32 +113,10 @@
                                             <record id="account_financial_report_line_02_1_0_fr_bilan_actif_column3" model="account.report.expression">
                                                 <field name="label">net</field>
                                                 <field name="engine">aggregation</field>
-                                                <field name="formula">FRAIS_ETABLISS.net + FRAIS_DEVELOPEMENT.net + CONCESSION_SIMILAIRES.net + AUTRES.net + FONDS_COMMERCIAL.net + IMMOBILIS_COURS.net + AVANCES_ACOMPTES_CORPORE.net</field>
+                                                <field name="formula">FRAIS_DEVELOPEMENT.net + CONCESSION_SIMILAIRES.net + AUTRES.net + FONDS_COMMERCIAL.net + IMMOBILIS_COURS.net + AVANCES_ACOMPTES_CORPORE.net</field>
                                             </record>
                                         </field>
                                         <field name="children_ids">
-                                            <record id="account_financial_report_line_02_1_0_1_fr_bilan_actif" model="account.report.line">
-                                                <field name="name">Establishment costs</field>
-                                                <field name="name@fr">Frais d'établissement</field>
-                                                <field name="code">FRAIS_ETABLISS</field>
-                                                <field name="expression_ids">
-                                                    <record id="account_financial_report_line_02_1_0_1_fr_bilan_actif_column1" model="account.report.expression">
-                                                        <field name="label">brut</field>
-                                                        <field name="engine">account_codes</field>
-                                                        <field name="formula">201</field>
-                                                    </record>
-                                                    <record id="account_financial_report_line_02_1_0_1_fr_bilan_actif_column2" model="account.report.expression">
-                                                        <field name="label">amort</field>
-                                                        <field name="engine">account_codes</field>
-                                                        <field name="formula">-2801 - 2901</field>
-                                                    </record>
-                                                    <record id="account_financial_report_line_02_1_0_1_fr_bilan_actif_column3" model="account.report.expression">
-                                                        <field name="label">net</field>
-                                                        <field name="engine">account_codes</field>
-                                                        <field name="formula">201 + 2801</field>
-                                                    </record>
-                                                </field>
-                                            </record>
                                             <record id="account_financial_report_line_02_1_0_2_fr_bilan_actif" model="account.report.line">
                                                 <field name="name">Research and development costs</field>
                                                 <field name="name@fr">Frais de recherche et de développement</field>
@@ -292,12 +291,12 @@
                                                     <record id="account_financial_report_line_02_2_0_1_fr_bilan_actif_column2" model="account.report.expression">
                                                         <field name="label">amort</field>
                                                         <field name="engine">account_codes</field>
-                                                        <field name="formula">-2911 - 2811 - 2812</field>
+                                                        <field name="formula">-2911 - 2912 - 2811 - 2812</field>
                                                     </record>
                                                     <record id="account_financial_report_line_02_2_0_1_fr_bilan_actif_column3" model="account.report.expression">
                                                         <field name="label">net</field>
                                                         <field name="engine">account_codes</field>
-                                                        <field name="formula">211 + 212 + 2911 + 2811 + 2812</field>
+                                                        <field name="formula">211 + 212 + 2911 + 2912 + 2811 + 2812</field>
                                                     </record>
                                                 </field>
                                             </record>
@@ -316,12 +315,12 @@
                                                     <record id="account_financial_report_line_02_2_0_2_fr_bilan_actif_column2" model="account.report.expression">
                                                         <field name="label">amort</field>
                                                         <field name="engine">account_codes</field>
-                                                        <field name="formula">-2813 - 2814</field>
+                                                        <field name="formula">-2813 - 2814 - 2913 - 2914</field>
                                                     </record>
                                                     <record id="account_financial_report_line_02_2_0_2_fr_bilan_actif_column3" model="account.report.expression">
                                                         <field name="label">net</field>
                                                         <field name="engine">account_codes</field>
-                                                        <field name="formula">213 + 214 + 2813 + 2814 </field>
+                                                        <field name="formula">213 + 214 + 2813 + 2814 + 2913 + 2914</field>
                                                     </record>
                                                 </field>
                                             </record>
@@ -340,12 +339,12 @@
                                                     <record id="account_financial_report_line_02_2_0_3_fr_bilan_actif_column2" model="account.report.expression">
                                                         <field name="label">amort</field>
                                                         <field name="engine">account_codes</field>
-                                                        <field name="formula">-2815</field>
+                                                        <field name="formula">-2815 - 2915</field>
                                                     </record>
                                                     <record id="account_financial_report_line_02_2_0_3_fr_bilan_actif_column3" model="account.report.expression">
                                                         <field name="label">net</field>
                                                         <field name="engine">account_codes</field>
-                                                        <field name="formula">215 + 2815</field>
+                                                        <field name="formula">215 + 2815 + 2915</field>
                                                     </record>
                                                 </field>
                                             </record>
@@ -1200,6 +1199,18 @@
                                                 <field name="formula">total_all.balance</field>
                                                 <field name="date_scope">to_beginning_of_fiscalyear</field>
                                             </record>
+                                            <record id="account_financial_report_line_02_0_6_fr_bilan_passif_deprecated_income" model="account.report.expression">
+                                                <field name="label">deprecated_income</field>
+                                                <field name="engine">account_codes</field>
+                                                <field name="formula">-771 - 774 - 775 - 777 - 791 - 796 - 797</field>
+                                                <field name="date_scope">to_beginning_of_fiscalyear</field>
+                                            </record>
+                                            <record id="account_financial_report_line_02_0_6_fr_bilan_passif_deprecated_expense" model="account.report.expression">
+                                                <field name="label">deprecated_expense</field>
+                                                <field name="engine">account_codes</field>
+                                                <field name="formula">671 + 674 + 675 + 6812</field>
+                                                <field name="date_scope">to_beginning_of_fiscalyear</field>
+                                            </record>
                                             <record id="account_financial_report_line_02_0_6_fr_bilan_passif_accounts" model="account.report.expression">
                                                 <field name="label">accounts</field>
                                                 <field name="engine">domain</field>
@@ -1209,7 +1220,8 @@
                                             <record id="account_financial_report_line_02_0_6_fr_bilan_passif_net" model="account.report.expression">
                                                 <field name="label">net</field>
                                                 <field name="engine">aggregation</field>
-                                                <field name="formula">REPORT_NOUVEAU.past_pnl + REPORT_NOUVEAU.accounts</field>
+                                                <field name="formula">REPORT_NOUVEAU.past_pnl + REPORT_NOUVEAU.deprecated_income - REPORT_NOUVEAU.deprecated_expense + REPORT_NOUVEAU.accounts</field>
+                                                <field name="subformula" eval="False"/>
                                             </record>
                                         </field>
                                     </record>

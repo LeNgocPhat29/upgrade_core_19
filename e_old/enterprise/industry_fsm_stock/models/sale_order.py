@@ -12,6 +12,11 @@ class SaleOrder(models.Model):
             return False
         return super()._should_be_locked()
 
+    def _send_order_notification_mail(self, mail_template, *args, **kwargs):
+        if self.env.context.get('fsm_create_sale_order'):
+            return
+        super()._send_order_notification_mail(mail_template, *args, **kwargs)
+
     def _get_product_catalog_order_data(self, products, **kwargs):
         product_catalog = super()._get_product_catalog_order_data(products, **kwargs)
         if not self.env.context.get('fsm_task_id'):

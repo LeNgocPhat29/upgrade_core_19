@@ -59,6 +59,7 @@ invoice_1_request = {
             "lineCode": 146,
             "lineNetFigure": 259.6,
             "lineTaxedDiscount": 0,
+            "lineUnitNetFigure": 259.6,
             "lineUnitPrice": 295,
             "numberOfItems": 1,
             "operationType": "standardSales",
@@ -280,6 +281,7 @@ invoice_1_request = {
             "lineCode": 154,
             "lineNetFigure": 123.2,
             "lineTaxedDiscount": 0,
+            "lineUnitNetFigure": 123.2,
             "lineUnitPrice": 140,
             "numberOfItems": 1,
             "operationType": "standardSales",
@@ -531,6 +533,7 @@ invoice_1_request = {
         },
         "totalInvoice": 435,
         "totalLineAmounts": 435,
+        "totalLineNetFigure": 382.8,
     },
 }
 

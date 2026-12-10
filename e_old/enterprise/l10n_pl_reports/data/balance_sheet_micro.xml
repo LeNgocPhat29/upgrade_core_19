@@ -9,7 +9,6 @@
         <field name="filter_unfold_all" eval="True"/>
         <field name="country_id" ref="base.pl"/>
         <field name="filter_multi_company">selector</field>
-        <field name="allow_account_audit_status_on_lines" eval="True"/>
         <field name="column_ids">
             <record id="l10n_pl_micro_bs_column" model="account.report.column">
                 <field name="name">Balance</field>
@@ -66,7 +65,7 @@
                                 <field name="code">pl_micro_assets_b_2</field>
                                 <field name="groupby">account_id</field>
                                 <field name="foldable" eval="True"/>
-                                <field name="account_codes_formula">20.000.1 + 20.000.2 + 22.01 + 24.090.1 + 30.000.3 + 30.000.7</field>
+                                <field name="account_codes_formula">20.000.1 + 20.000.2 + 22.01 + 22.000.1D + 23.000.2 + 24.090.1 + 28 + 30.000.3 + 30.000.7</field>
                             </record>
                             <record id="l10n_pl_micro_bs_assets_b_3" model="account.report.line">
                                 <field name="name">- other</field>
@@ -119,7 +118,7 @@
                             <record id="l10n_pl_micro_bs_passives_a_balance_account_codes" model="account.report.expression">
                                 <field name="label">balance_account_codes</field>
                                 <field name="engine">account_codes</field>
-                                <field name="formula">-80.000.1- 80.000.4 - 81 - 82 - 85 - 86</field>
+                                <field name="formula">-80.000.1- 80.000.4 - 81 - 82 - 86</field>
                             </record>
                             <record id="l10n_pl_micro_bs_passives_a_balance_aggregate" model="account.report.expression">
                                 <field name="label">balance_aggregate</field>
@@ -174,7 +173,7 @@
                                 <field name="code">pl_micro_passives_b_2</field>
                                 <field name="groupby">account_id</field>
                                 <field name="foldable" eval="True"/>
-                                <field name="account_codes_formula">-24.010.1 - 23.000.2</field>
+                                <field name="account_codes_formula">-24.010.1</field>
                             </record>
                             <record id="l10n_pl_micro_bs_passives_b_3" model="account.report.line">
                                 <field name="name">- other</field>
@@ -183,7 +182,7 @@
                                 <field name="groupby">account_id</field>
                                 <field name="hide_if_zero" eval="True"/>
                                 <field name="foldable" eval="True"/>
-                                <field name="account_codes_formula">-84 - 64.01 - 65.01 - 29.01 - 24.03 - 24.05 - 24.020.2 - 23\(23.000.2) - 22\(22.01) - 20.000.3 - 21.00 - 28.00</field>
+                                <field name="account_codes_formula">-84 - 64.01 - 65.01 - 29.01 - 24.03 - 24.05 - 24.020.2 - 23\(23.000.2) - 22\(22.01,22.000.1) - 22.000.1C - 20.000.3 - 21.00 - 85</field>
                             </record>
                         </field>
                     </record>

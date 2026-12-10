@@ -2,6 +2,7 @@
 # pylint: disable=bad-whitespace
 from odoo import fields, Command
 from odoo.tests import tagged
+from odoo.exceptions import UserError
 
 from odoo.addons.account_reports.tests.common import TestAccountReportsCommon
 
@@ -272,3 +273,126 @@ class TestDiot(TestAccountReportsCommon):
         self.assertEqual(
             self.env[diot_report.custom_handler_model_name].action_get_dpiva_txt(options)['file_content'].decode(),
             "|1.0|2022|MES|Enero|1|1|||1|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|04|85|OTE2003102G1|||||||||||||||||||16|")
+
+    def test_diot_report_base_raised_to_accept_vat(self):
+        """ The SAT rejects a VAT amount higher than round(reported base * rate). Rounding the base and the VAT
+        independently can exceed it by 1, e.g. 15578.24 -> 15578 and 2492.52 -> 2493 but round(15578 * 0.16) = 2492.
+        The VAT must match the CFDIs, so the base is raised to the smallest one accepting it: 15579.
+        """
+        date_invoice = '2022-07-01'
+        tax = self.env.ref(f'account.{self.env.company.id}_tax14')
+
+        for partner, price_unit in ((self.partner_a, 15578.24), (self.partner_b, 603.41)):
+            move = self._create_invoice_one_line(
+                move_type='in_invoice',
+                partner_id=partner,
+                name='test vat cap',
+                price_unit=price_unit,
+                tax_ids=tax,
+                invoice_date=date_invoice,
+                invoice_payment_term_id=False,
+                post=True,
+            )
+            self._register_payment(move, payment_date=date_invoice)
+
+        diot_report = self.env.ref('l10n_mx.diot_report')
+        options = self._generate_options(diot_report, fields.Date.from_string('2022-01-01'), fields.Date.from_string('2022-12-31'))
+
+        self.assertLinesValues(
+            diot_report._get_lines(options),
+            # 1-4: partner information, 9: 16% paid, 17: 16% creditable VAT
+            [1, 2, 3, 4, 9, 17],
+            [
+                ('', '', '', '', 16181.65, 2589.07),
+                ('04', '85', 'OTE2003102G1', 'MEX', 15578.24, 2492.52),
+                ('05', '85', '12-3456789', 'USA', 603.41, 96.55),
+                ('', '', '', '', 16181.65, 2589.07),
+            ],
+            options,
+        )
+
+        self.assertEqual(
+            self.env[diot_report.custom_handler_model_name].action_get_diot_txt(options)['file_content'].decode(),
+            "04|85|OTE2003102G1|||||||||15579||||||||||2493||||||||||||||||||||||||||||||||01\n"
+            "05|85||12-3456789|partnerb|USA||||||604||||||||||97||||||||||||||||||||||||||||||||01"
+        )
+
+    def test_diot_report_base_raised_to_accept_creditable_and_non_creditable_vat(self):
+        """ Creditable and non-creditable VAT are rounded independently, so their sum can exceed the rounded VAT
+        by 1, e.g. base 247.50 + 378.75 = 626.25 -> 626 and VAT 60.60 + 39.60 -> 61 + 40 = 101, but
+        round(626 * 0.16) = 100. The base is raised by 3 to the smallest one accepting it: 629.
+        """
+        date_invoice = '2022-07-01'
+        tax_creditable = self.env.ref(f'account.{self.env.company.id}_tax14')
+        tax_non_creditable = self.env.ref(f'account.{self.env.company.id}_tax18')
+
+        for tax, price_unit in ((tax_creditable, 378.75), (tax_non_creditable, 247.50)):
+            move = self._create_invoice_one_line(
+                move_type='in_invoice',
+                partner_id=self.partner_a,
+                name='test vat cap',
+                price_unit=price_unit,
+                tax_ids=tax,
+                invoice_date=date_invoice,
+                invoice_payment_term_id=False,
+                post=True,
+            )
+            self._register_payment(move, payment_date=date_invoice)
+
+        diot_report = self.env.ref('l10n_mx.diot_report')
+        options = self._generate_options(diot_report, fields.Date.from_string('2022-01-01'), fields.Date.from_string('2022-12-31'))
+
+        self.assertLinesValues(
+            diot_report._get_lines(options),
+            # 1-4: partner information, 9: 16% paid, 17: 16% creditable VAT, 22: 16% non-creditable VAT
+            [1, 2, 3, 4, 9, 17, 22],
+            [
+                ('', '', '', '', 626.25, 60.60, 39.60),
+                ('04', '85', 'OTE2003102G1', 'MEX', 626.25, 60.60, 39.60),
+                ('', '', '', '', 626.25, 60.60, 39.60),
+            ],
+            options,
+        )
+
+        self.assertEqual(
+            self.env[diot_report.custom_handler_model_name].action_get_diot_txt(options)['file_content'].decode(),
+            "04|85|OTE2003102G1|||||||||629||||||||||61||||||||||||||40||||||||||||||||||01"
+        )
+
+    def test_diot_report_without_partner(self):
+        date_entry = '2022-07-01'
+        tax = self.env.ref(f'account.{self.env.company.id}_tax14')
+        diot_tag = tax.invoice_repartition_line_ids.tag_ids.filtered(lambda t: 'DIOT' in t.name)
+        line_vals = [
+            {
+                'account_id': self.company_data['default_account_expense'].id,
+                'debit': 100,
+            },
+            {
+                'account_id': self.company_data['default_account_tax_purchase'].id,
+                'debit': 16,
+                'tax_tag_ids': [Command.set(diot_tag.ids)],
+            },
+            {
+                'account_id': self.company_data['default_account_payable'].id,
+                'credit': 116,
+            },
+        ]
+        moves = self.env['account.move'].create([
+            {
+                'move_type': 'entry',
+                'date': date_entry,
+                'line_ids': [
+                    Command.create({**line, 'partner_id': self.partner_a.id if i == 0 else False})
+                    for line in line_vals
+                ]
+            } for i in range(2)
+        ])
+        moves.action_post()
+
+        diot_report = self.env.ref('l10n_mx.diot_report')
+        options = self._generate_options(diot_report, fields.Date.from_string('2022-01-01'), fields.Date.from_string('2022-12-31'))
+        diot_report._init_currency_table(options)
+
+        with self.assertRaises(UserError, msg="The report cannot be generated because there are entries with tax amounts but no partner assigned."):
+            self.env[diot_report.custom_handler_model_name].action_get_diot_txt(options)

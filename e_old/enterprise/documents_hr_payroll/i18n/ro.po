@@ -1,26 +1,32 @@
 # Translation of Odoo Server.
 # This file contains the translation of the following modules:
-# 	* documents_hr_payroll
+# * documents_hr_payroll
 #
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# Dorin Hongu <dhongu@gmail.com>, 2025, 2026.
+# Odoo Translation Bot <c3p@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:46+0000\n"
-"PO-Revision-Date: 2025-09-11 14:30+0000\n"
-"Last-Translator: \n"
-"Language-Team: \n"
-"Language: \n"
+"POT-Creation-Date: 2026-04-03 18:45+0000\n"
+"PO-Revision-Date: 2026-12-03 10:33+0000\n"
+"Last-Translator: Dorin Hongu <dhongu@gmail.com>\n"
+"Language-Team: Romanian <https://translate.odoo.com/projects/odoo-19/"
+"documents_hr_payroll/ro/>\n"
+"Language: ro\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
-"Plural-Forms: \n"
+"Plural-Forms: nplurals=3; plural=n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < "
+"20)) ? 1 : 2;\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: documents_hr_payroll
 #. odoo-python
 #: code:addons/documents_hr_payroll/models/hr_payslip.py:0
 msgid "%s Payslip(s) correctly sent."
-msgstr ""
+msgstr "Fluturași de salariu trimiși cu succes: %s."
 
 #. module: documents_hr_payroll
 #: model:mail.template,body_html:documents_hr_payroll.mail_template_new_payslip
@@ -50,6 +56,30 @@ msgid ""
 "    </tbody></table>\n"
 "                "
 msgstr ""
+"<table border=\"0\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%; "
+"margin:0px auto;\"><tbody>\n"
+"        <t t-set=\"document_access_link\" t-"
+"value=\"object.document_access_url\"/>\n"
+"        <tr><td valign=\"top\" style=\"text-align: left; font-size: 14px;\">"
+"\n"
+"            Stimate/Stimată <t t-out=\"object.employee_id.name\"/>, un nou "
+"fluturaș de salariu este disponibil.<br/><br/>\n"
+"            <t t-if=\"object.employee_id.user_id\">Vă rugăm să găsiți PDF-ul "
+"în portalul dumneavoastră de angajat.<br/><br/></t>\n"
+"            <div t-if=\"document_access_link\" style=\"text-align: center; "
+"padding: 16px 0px 16px 0px; font-size: 14px;\">\n"
+"                <a t-attf-href=\"{{ document_access_link }}\" "
+"target=\"_blank\" style=\"background-color: #875A7B; padding: 8px 16px 8px "
+"16px; text-decoration: none; color: #fff; border-radius: 5px; font-"
+"size:13px;\">\n"
+"                    Fluturașul de salariu\n"
+"                </a>\n"
+"            </div>\n"
+"            O zi frumoasă,<br/>\n"
+"            Echipa HR\n"
+"        </td></tr>\n"
+"    </tbody></table>\n"
+"                "
 
 #. module: documents_hr_payroll
 #: model:mail.template,body_html:documents_hr_payroll.mail_template_new_declaration
@@ -67,63 +97,77 @@ msgid ""
 "    </tbody></table>\n"
 "                "
 msgstr ""
+"<table border=\"0\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%; "
+"margin:0px auto;\"><tbody>\n"
+"        <tr><td valign=\"top\" style=\"text-align: left; font-size: 14px;"
+"\">\n"
+"            Dragă <t t-esc=\"object.name\"/>, un nou fișier de declarație "
+"este disponibil pentru dumneavoastră.<br/><br/>\n"
+"            Găsiți PDF-ul în portalul de angajat.<br/><br/>\n"
+"            O zi frumoasă,<br/>\n"
+"            Echipa HR\n"
+"        </td></tr>\n"
+"    </tbody></table>\n"
+"                "
 
 #. module: documents_hr_payroll
 #. odoo-python
 #: code:addons/documents_hr_payroll/models/hr_payslip.py:0
 msgid "A payslip should be validated or paid to be sent to the employee."
 msgstr ""
+"Fluturașul trebuie validat sau plătit înainte de a fi trimis angajatului."
 
 #. module: documents_hr_payroll
 #: model:ir.model,name:documents_hr_payroll.model_res_company
 msgid "Companies"
-msgstr ""
+msgstr "Companii"
 
 #. module: documents_hr_payroll
 #: model:ir.model,name:documents_hr_payroll.model_res_config_settings
 msgid "Config Settings"
-msgstr ""
+msgstr "Setări de configurare"
 
 #. module: documents_hr_payroll
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_hr_employee__display_name
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_hr_payroll_declaration_mixin__display_name
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_hr_payroll_employee_declaration__display_name
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_hr_payslip__display_name
+#: model:ir.model.fields,field_description:documents_hr_payroll.field_hr_payslip_run__display_name
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_res_company__display_name
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_res_config_settings__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Nume afișat"
 
 #. module: documents_hr_payroll
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_hr_payroll_employee_declaration__document_id
 msgid "Document"
-msgstr ""
+msgstr "Document"
 
 #. module: documents_hr_payroll
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_hr_payslip__document_access_url
 msgid "Document Access Url"
-msgstr ""
+msgstr "URL de acces la document"
 
 #. module: documents_hr_payroll
 #. odoo-python
 #: code:addons/documents_hr_payroll/models/hr_payroll_declaration_mixin.py:0
 msgid "Documents"
-msgstr ""
+msgstr "Documente"
 
 #. module: documents_hr_payroll
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_hr_payroll_declaration_mixin__documents_count
 msgid "Documents Count"
-msgstr ""
+msgstr "Număr documente"
 
 #. module: documents_hr_payroll
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_res_company__documents_hr_payslips_tags
 msgid "Documents Hr Payslips Tags"
-msgstr ""
+msgstr "Documente Hr Etichete state de plată"
 
 #. module: documents_hr_payroll
 #: model:ir.model,name:documents_hr_payroll.model_hr_employee
 msgid "Employee"
-msgstr ""
+msgstr "Angajat"
 
 #. module: documents_hr_payroll
 #. odoo-python
@@ -133,11 +177,14 @@ msgid ""
 "function:\n"
 "%s"
 msgstr ""
+"Pentru a folosi funcția „Trimite prin e-mail”, trebuie configurată adresa "
+"personală sau de serviciu a angajatului:\n"
+"%s"
 
 #. module: documents_hr_payroll
 #: model:hr.payroll.dashboard.warning,name:documents_hr_payroll.hr_payroll_dashboard_warning_employee_without_contact
 msgid "Employees Without Contacts"
-msgstr ""
+msgstr "Angajați fără date de contact"
 
 #. module: documents_hr_payroll
 #: model:ir.model.fields,help:documents_hr_payroll.field_res_company__worker_payroll_folder_id
@@ -145,172 +192,182 @@ msgid ""
 "Folder used when an employee with no user exists in the company, to store "
 "their payroll documents in a centralized place."
 msgstr ""
+"Folder pentru stocarea centralizată a documentelor de salarizare ale "
+"angajaților fără cont de utilizator în companie."
 
 #. module: documents_hr_payroll
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_hr_employee__id
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_hr_payroll_declaration_mixin__id
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_hr_payroll_employee_declaration__id
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_hr_payslip__id
+#: model:ir.model.fields,field_description:documents_hr_payroll.field_hr_payslip_run__id
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_res_company__id
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_res_config_settings__id
 msgid "ID"
-msgstr ""
-
-#. module: documents_hr_payroll
-#. odoo-javascript
-#: code:addons/documents_hr_payroll/static/src/views/employee_declaration_list/documents_hr_payroll_employee_declaration_list_controller.xml:0
-msgid "PDFs"
-msgstr ""
+msgstr "ID"
 
 #. module: documents_hr_payroll
 #. odoo-python
 #: code:addons/documents_hr_payroll/models/hr_payroll_employee_declaration.py:0
-msgid "PDFs are gonna be posted in Documents shortly"
-msgstr ""
+msgid "PDFs are going to be posted in Documents shortly"
+msgstr "Fișierele PDF vor apărea în Documente în curând"
+
+#. module: documents_hr_payroll
+#: model:ir.model,name:documents_hr_payroll.model_hr_payslip_run
+msgid "Pay Run"
+msgstr "Executare plată"
 
 #. module: documents_hr_payroll
 #: model:ir.model,name:documents_hr_payroll.model_hr_payslip
 msgid "Pay Slip"
-msgstr ""
+msgstr "Fluturaș de salariu"
 
 #. module: documents_hr_payroll
 #. odoo-python
 #: code:addons/documents_hr_payroll/models/res_company.py:0
 msgid "Payroll %s"
-msgstr ""
+msgstr "Salarizare %s"
 
 #. module: documents_hr_payroll
 #: model:ir.model,name:documents_hr_payroll.model_hr_payroll_declaration_mixin
 msgid "Payroll Declaration Mixin"
-msgstr ""
+msgstr "Mixin declarație salarizare"
 
 #. module: documents_hr_payroll
 #: model:ir.model,name:documents_hr_payroll.model_hr_payroll_employee_declaration
 msgid "Payroll Employee Declaration"
-msgstr ""
+msgstr "Declarație angajat salarizare"
 
 #. module: documents_hr_payroll
 #: model:mail.template,name:documents_hr_payroll.mail_template_new_declaration
 msgid "Payroll: New Declaration"
-msgstr ""
+msgstr "Salarizare: Declarație nouă"
 
 #. module: documents_hr_payroll
 #: model:mail.template,name:documents_hr_payroll.mail_template_new_payslip
 msgid "Payroll: New Payslip Document"
-msgstr ""
+msgstr "Salarizare: document nou de fluturaș"
 
 #. module: documents_hr_payroll
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_res_config_settings__documents_hr_payslips_tags
 msgid "Payslip"
-msgstr ""
+msgstr "Fluturaș de salariu"
 
 #. module: documents_hr_payroll
 #: model:documents.tag,name:documents_hr_payroll.documents_tag_payslips
 msgid "Payslips (HR)"
-msgstr ""
+msgstr "Fluturași de salariu (HR)"
 
 #. module: documents_hr_payroll
 #. odoo-python
 #: code:addons/documents_hr_payroll/models/hr_employee.py:0
 msgid "Payslips successfully sent to the employee."
-msgstr ""
+msgstr "Fluturașii de salariu au fost trimiși cu succes angajatului."
 
 #. module: documents_hr_payroll
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_hr_payroll_employee_declaration__pdf_to_post
 msgid "Pdf To Post"
-msgstr ""
-
-#. module: documents_hr_payroll
-#. odoo-javascript
-#: code:addons/documents_hr_payroll/static/src/views/employee_declaration_list/documents_hr_payroll_employee_declaration_list_controller.xml:0
-msgid "Post"
-msgstr ""
+msgstr "Postare PDF"
 
 #. module: documents_hr_payroll
 #. odoo-javascript
 #: code:addons/documents_hr_payroll/static/src/backend_components/cog_menu/hr_payroll_post_pdfs_cog_menu.xml:0
 msgid "Post PDFs"
-msgstr ""
+msgstr "Postare PDFs"
+
+#. module: documents_hr_payroll
+#. odoo-javascript
+#: code:addons/documents_hr_payroll/static/src/views/employee_declaration_list/documents_hr_payroll_employee_declaration_list_controller.xml:0
+msgid "Post Reports ("
+msgstr "Înregistrează rapoarte ("
 
 #. module: documents_hr_payroll
 #: model:ir.model.fields.selection,name:documents_hr_payroll.selection__hr_payroll_employee_declaration__state__pdf_posted
 msgid "Posted PDF"
-msgstr ""
+msgstr "PDF-uri postate"
 
 #. module: documents_hr_payroll
 #: model:ir.model.fields.selection,name:documents_hr_payroll.selection__hr_payroll_employee_declaration__state__pdf_to_post
 msgid "Queued PDF posting"
-msgstr ""
+msgstr "Listare PDF-uri postate"
 
 #. module: documents_hr_payroll
 #. odoo-python
 #: code:addons/documents_hr_payroll/models/hr_employee.py:0
 msgid "Resend All Employee's Payslips"
-msgstr ""
+msgstr "Retrimite toți fluturașii de salariu ai angajaților"
 
 #. module: documents_hr_payroll
 #: model:ir.actions.server,name:documents_hr_payroll.ir_actions_server_send_payslip_by_employee_by_email
 msgid "Resend All Payslips"
-msgstr ""
+msgstr "Retrimite toți fluturașii de salariu"
 
 #. module: documents_hr_payroll
 #: model:ir.actions.server,name:documents_hr_payroll.ir_actions_server_send_payslip_by_email
 #: model_terms:ir.ui.view,arch_db:documents_hr_payroll.view_hr_payslip_form_inherit_documents
 msgid "Send By Email"
-msgstr ""
+msgstr "Trimis prin e-mail"
 
 #. module: documents_hr_payroll
 #. odoo-python
 #: code:addons/documents_hr_payroll/models/hr_payslip.py:0
 msgid "Send Payslip By Email"
-msgstr ""
+msgstr "Trimite fluturașul de salariu prin e-mail"
 
 #. module: documents_hr_payroll
 #: model:mail.template,description:documents_hr_payroll.mail_template_new_payslip
 msgid "Sent to employee to notify them about their new payslip"
-msgstr ""
+msgstr "Trimis angajatului pentru a-l notifica despre noul fluturaș de salariu"
 
 #. module: documents_hr_payroll
 #. odoo-python
 #: code:addons/documents_hr_payroll/models/hr_payslip.py:0
 msgid "Some payslips could not be resend as they do not have related document"
 msgstr ""
+"Unii fluturași nu au putut fi retrimiși deoarece nu au un document asociat"
 
 #. module: documents_hr_payroll
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_hr_payroll_employee_declaration__state
 msgid "State"
-msgstr ""
+msgstr "Județ"
 
 #. module: documents_hr_payroll
 #. odoo-python
 #: code:addons/documents_hr_payroll/models/hr_payslip.py:0
 msgid "The payslip has been re-sent to the employee."
-msgstr ""
+msgstr "Fluturașul de salariu a fost retrimis angajatului."
 
 #. module: documents_hr_payroll
 #. odoo-python
 #: code:addons/documents_hr_payroll/models/hr_employee.py:0
 msgid "There is no valid payslip to send to the employee."
-msgstr ""
+msgstr "Nu există niciun fluturaș valid de trimis angajatului."
 
 #. module: documents_hr_payroll
 #: model:ir.model.fields,field_description:documents_hr_payroll.field_res_company__worker_payroll_folder_id
 msgid "Worker Payroll Folder"
-msgstr ""
+msgstr "Folderul de salarizare al angajatului"
 
 #. module: documents_hr_payroll
 #. odoo-python
 #: code:addons/documents_hr_payroll/models/hr_employee.py:0
 #: code:addons/documents_hr_payroll/models/hr_payslip.py:0
 msgid "You can not send the documents link to the employee."
-msgstr ""
+msgstr "Nu poți trimite linkul documentelor către angajat."
 
 #. module: documents_hr_payroll
 #: model:mail.template,subject:documents_hr_payroll.mail_template_new_payslip
 msgid "{{ object.employee_id.name }}, a new payslip is available for you"
 msgstr ""
+"{{ object.employee_id.name }}, un nou fluturaș de salariu este disponibil "
+"pentru dumneavoastră"
 
 #. module: documents_hr_payroll
 #: model:mail.template,subject:documents_hr_payroll.mail_template_new_declaration
 msgid "{{ object.name }}, a new declaration file is available for you"
 msgstr ""
+"{{ object.name }}, un nou fișier de declarație este disponibil pentru "
+"dumneavoastră"
+
+#~ msgid "Post"
+#~ msgstr "Postează"

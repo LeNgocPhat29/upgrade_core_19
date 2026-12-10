@@ -1,5 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 from datetime import date
+from freezegun import freeze_time
 
 from odoo.tests import tagged
 from .common import TestPayrollCommon
@@ -10,7 +11,7 @@ class TestRegularPayslip(TestPayrollCommon):
 
     @classmethod
     def setUpClass(cls):
-        super(TestRegularPayslip, cls).setUpClass()
+        super().setUpClass()
         cls.default_payroll_structure = cls.env.ref("l10n_au_hr_payroll.hr_payroll_structure_au_regular")
         cls.tax_treatment_category = 'R'
 
@@ -226,9 +227,8 @@ class TestRegularPayslip(TestPayrollCommon):
             'wage': 1250,
             'casual_loading': 0,
             'extra_pay': True,
-            'l10n_au_training_loan': False})
-        payslip_date = date(2023, 7, 3)
-        payslip_end_date = date(2023, 7, 9)
+            'l10n_au_training_loan': False,
+        })
         self._test_payslip(
             employee,
             contract,
@@ -250,8 +250,50 @@ class TestRegularPayslip(TestPayrollCommon):
                 ('SUPER.CONTRIBUTION', 100),
                 ('SUPER', 137.5),
             ],
-            payslip_date_from=payslip_date,
-            payslip_date_to=payslip_end_date,
+            payslip_date_from=date(2023, 7, 3),
+            payslip_date_to=date(2023, 7, 9),
+        )
+
+    def test_regular_payslip_bi_weekly_withholding_extra(self):
+        employee, contract = self._create_employee(contract_info={
+            'employee': 'Test Employee',
+            'employment_basis_code': 'F',
+            'leave_loading': 'regular',
+            'leave_loading_rate': 17.5,
+            'workplace_giving_employee': 0,
+            'workplace_giving_employer': 0,
+            'salary_sacrifice_superannuation': 100,
+            'salary_sacrifice_other': 100,
+            'wage_type': 'monthly',
+            'schedule_pay': 'bi-weekly',
+            'wage': 2200,
+            'casual_loading': 0,
+            'extra_pay': True,
+            'l10n_au_training_loan': False,
+        })
+        self._test_payslip(
+            employee,
+            contract,
+            expected_worked_days=[
+                # (work_entry_type_id.id, number_of_day, number_of_hours, amount)
+                (self.work_entry_types['WORK100'].id, 10, 76, 2200),
+            ],
+            expected_lines=[
+                # (code, total)
+                ('BASIC', 2200),
+                ('OTE', 2200),
+                ('SALARY.SACRIFICE.TOTAL', -200),
+                ('SALARY.SACRIFICE.OTHER', -100),
+                ('GROSS', 2000),
+                ('WITHHOLD', -566),
+                ('EXTRA.WITHHOLD', -13),
+                ('WITHHOLD.TOTAL', -579),
+                ('NET', 1421),
+                ('SUPER.CONTRIBUTION', 100),
+                ('SUPER', 242),
+            ],
+            payslip_date_from=date(2023, 7, 3),
+            payslip_date_to=date(2023, 7, 16),
         )
 
     def test_regular_payslip_7(self):
@@ -354,7 +396,7 @@ class TestRegularPayslip(TestPayrollCommon):
             'l10n_au_training_loan': False,
             'l10n_au_tax_free_threshold': True})
 
-        self.assertEqual(employee.l10n_au_tax_treatment_code, 'RDXXXX')
+        self.assertEqual(employee.l10n_au_tax_treatment_code, 'RTXXXX')
 
         self._test_payslip(
             employee,
@@ -470,4 +512,224 @@ class TestRegularPayslip(TestPayrollCommon):
             ],
             payslip_date_from=date(2025, 9, 29),
             payslip_date_to=date(2025, 10, 3)
+        )
+
+    def test_regular_11_qualifying_earnings(self):
+        # There will be a new line QE on the paslip from 1st July 2026
+        employee, contract = self._create_employee(contract_info={
+            'employee': 'Test Employee',
+            'employment_basis_code': 'F',
+            'wage_type': 'monthly',
+            'schedule_pay': 'weekly',
+            'wage': 2608.36,
+            'l10n_au_training_loan': True,
+            'l10n_au_tax_free_threshold': True})
+
+        self._test_payslip(
+            employee,
+            contract,
+            expected_worked_days=[
+                # (work_entry_type_id.id, number_of_day, number_of_hours, amount)
+                (self.work_entry_types['WORK100'].id, 5, 38, 2608.36),
+            ],
+            expected_lines=[
+                # (code, total)
+                ('BASIC', 2608.36),
+                ('OTE', 2608.36),
+                ('GROSS', 2608.36),
+                ('WITHHOLD', -659),
+                ('WITHHOLD.STUDY', -202),
+                ('MEDICARE', 0),
+                ('WITHHOLD.TOTAL', -861),
+                ('NET', 1747.32),
+                ('SUPER', 313),
+            ],
+            payslip_date_from=date(2026, 6, 1),
+            payslip_date_to=date(2026, 6, 7)
+        )
+
+        self._test_payslip(
+            employee,
+            contract,
+            expected_worked_days=[
+                # (work_entry_type_id.id, number_of_day, number_of_hours, amount)
+                (self.work_entry_types['WORK100'].id, 5, 38, 2608.36),
+            ],
+            expected_lines=[
+                # (code, total)
+                ('BASIC', 2608.36),
+                ('OTE', 2608.36),
+                ('GROSS', 2608.36),
+                ('QE', 2608.36),
+                ('WITHHOLD', -654),
+                ('WITHHOLD.STUDY', -193),
+                ('MEDICARE', 0),
+                ('WITHHOLD.TOTAL', -847),
+                ('NET', 1761.36),
+                ('SUPER', 313),
+            ],
+            payslip_date_from=date(2026, 7, 1),
+            payslip_date_to=date(2026, 7, 7)
+        )
+
+    @freeze_time('2026-07-15')
+    def test_regular_12_super_cap(self):
+        """ From 1 July 2026 the Super Guarantee is computed on the Qualifying Earnings
+        (QE) at the 12% rate, but only up to the yearly maximum contribution base (cap).
+        Once the cumulative QE of the financial year reaches the cap (270830) no further
+        super is accrued. Driven by ``rule_parameter_super_2026``: {"rate": 12, "cap": 270830}.
+        """
+        employee, contract = self._create_employee(contract_info={
+            'employee': 'Test Employee',
+            'employment_basis_code': 'F',
+            'wage_type': 'monthly',
+            'wage': 100000,
+            'l10n_au_training_loan': False,
+            'l10n_au_tax_free_threshold': True,
+        })
+
+        # Month 1: well below the cap -> full 12% on QE.
+        self._test_payslip(
+            employee,
+            contract,
+            expected_worked_days=[
+                (self.work_entry_types['WORK100'].id, 23, 174.8, 100000),
+            ],
+            expected_lines=[
+                ('BASIC', 100000),
+                ('OTE', 100000),
+                ('GROSS', 100000),
+                ('QE', 100000),
+                ('WITHHOLD', -44157),
+                ('MEDICARE', 0),
+                ('WITHHOLD.TOTAL', -44157),
+                ('NET', 55843),
+                ('SUPER', 12000),  # 100000 * 12%
+            ],
+            payslip_date_from=date(2026, 7, 1),
+            payslip_date_to=date(2026, 7, 31),
+        )
+
+        # Month 2: cumulative QE = 200000, still below the cap -> full 12%.
+        self._test_payslip(
+            employee,
+            contract,
+            expected_worked_days=[
+                (self.work_entry_types['WORK100'].id, 21, 159.6, 100000),
+            ],
+            expected_lines=[
+                ('BASIC', 100000),
+                ('OTE', 100000),
+                ('GROSS', 100000),
+                ('QE', 100000),
+                ('WITHHOLD', -44157),
+                ('MEDICARE', 0),
+                ('WITHHOLD.TOTAL', -44157),
+                ('NET', 55843),
+                ('SUPER', 12000),  # 100000 * 12%
+            ],
+            payslip_date_from=date(2026, 8, 1),
+            payslip_date_to=date(2026, 8, 31),
+        )
+
+        # Month 3: cumulative QE crosses the cap. Only 70830 (270830 - 200000) of QE
+        # remains eligible -> super is capped.
+        self._test_payslip(
+            employee,
+            contract,
+            expected_worked_days=[
+                (self.work_entry_types['WORK100'].id, 22, 167.2, 100000),
+            ],
+            expected_lines=[
+                ('BASIC', 100000),
+                ('OTE', 100000),
+                ('GROSS', 100000),
+                ('QE', 100000),
+                ('WITHHOLD', -44157),
+                ('MEDICARE', 0),
+                ('WITHHOLD.TOTAL', -44157),
+                ('NET', 55843),
+                ('SUPER', 8499.6),  # 70830 * 12%
+            ],
+            payslip_date_from=date(2026, 9, 1),
+            payslip_date_to=date(2026, 9, 30),
+        )
+
+        # Month 4: cap already reached -> no super accrued.
+        self._test_payslip(
+            employee,
+            contract,
+            expected_worked_days=[
+                (self.work_entry_types['WORK100'].id, 22, 167.2, 100000),
+            ],
+            expected_lines=[
+                ('BASIC', 100000),
+                ('OTE', 100000),
+                ('GROSS', 100000),
+                ('QE', 100000),
+                ('WITHHOLD', -44157),
+                ('MEDICARE', 0),
+                ('WITHHOLD.TOTAL', -44157),
+                ('NET', 55843),
+                ('SUPER', 0),  # cap reached
+            ],
+            payslip_date_from=date(2026, 10, 1),
+            payslip_date_to=date(2026, 10, 31),
+        )
+
+    def test_regular_super_across_financial_years(self):
+        """ A payslip starting before 1 July 2026 and ending after it should use the 2026 super rules, based on date_to,
+        and count towards the cap of the next payslips of the financial year. """
+        employee, contract = self._create_employee(contract_info={
+            'employee': 'Test Employee',
+            'employment_basis_code': 'F',
+            'wage_type': 'monthly',
+            'schedule_pay': 'weekly',
+            'wage': 200000,
+            'l10n_au_training_loan': False,
+            'l10n_au_tax_free_threshold': True})
+
+        self._test_payslip(
+            employee,
+            contract,
+            expected_worked_days=[
+                # (work_entry_type_id.id, number_of_day, number_of_hours, amount)
+                (self.work_entry_types['WORK100'].id, 5, 38, 200000),
+            ],
+            expected_lines=[
+                # (code, total)
+                ('BASIC', 200000),
+                ('OTE', 200000),
+                ('GROSS', 200000),
+                ('QE', 200000),
+                ('WITHHOLD', -93345),
+                ('MEDICARE', 0),
+                ('WITHHOLD.TOTAL', -93345),
+                ('NET', 106655),
+                ('SUPER', 24000),  # 200000 * 12%
+            ],
+            payslip_date_from=date(2026, 6, 29),
+            payslip_date_to=date(2026, 7, 5)
+        )
+
+        # Only 70830 (270830 - 200000) of QE remains eligible -> super is capped.
+        self._test_payslip(
+            employee,
+            contract,
+            expected_worked_days=[
+                (self.work_entry_types['WORK100'].id, 5, 38, 200000),
+            ],
+            expected_lines=[
+                ('BASIC', 200000),
+                ('OTE', 200000),
+                ('GROSS', 200000),
+                ('QE', 200000),
+                ('WITHHOLD', -93345),
+                ('MEDICARE', 0),
+                ('WITHHOLD.TOTAL', -93345),
+                ('NET', 106655),
+                ('SUPER', 8499.6),  # 70830 * 12%
+            ],
+            payslip_date_from=date(2026, 7, 6),
+            payslip_date_to=date(2026, 7, 12)
         )

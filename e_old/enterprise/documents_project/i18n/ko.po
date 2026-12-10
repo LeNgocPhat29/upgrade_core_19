@@ -7,13 +7,15 @@
 # Sarah Park, 2023
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Kwanghee Park (kwpa)" <kwpa@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0beta+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:46+0000\n"
-"PO-Revision-Date: 2025-09-16 12:11+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2026-04-17 18:48+0000\n"
+"PO-Revision-Date: 2025-11-16 05:28+0000\n"
+"Last-Translator: Weblate <noreply-mt-weblate@weblate.org>\n"
 "Language-Team: Korean <https://translate.odoo.com/projects/odoo-19/"
 "documents_project/ko/>\n"
 "Language: ko\n"
@@ -31,33 +33,38 @@ msgstr "첨부 파일"
 #. module: documents_project
 #: model:ir.model,name:documents_project.model_res_company
 msgid "Companies"
-msgstr ""
+msgstr "회사"
 
 #. module: documents_project
 #. odoo-python
 #: code:addons/documents_project/models/documents_document.py:0
 #: code:addons/documents_project/models/res_company.py:0
 msgid "Company Project Folders cannot be linked to another company.%s"
-msgstr ""
+msgstr "회사 프로젝트 폴더는 다른 회사에 연결할 수 없습니다.%s"
 
 #. module: documents_project
 #: model:ir.model,name:documents_project.model_res_config_settings
 msgid "Config Settings"
-msgstr ""
+msgstr "환경설정"
 
 #. module: documents_project
 #: model:documents.document,name:documents_project.project_1_document_1
 msgid "Daily Meeting Notes (today)"
-msgstr ""
+msgstr "일일 회의 메모 (오늘)"
 
 #. module: documents_project
 #: model:documents.document,name:documents_project.project_1_document_2
 msgid "Daily Meeting Notes (yesterday)"
-msgstr ""
+msgstr "일일 회의 메모 (어제)"
 
 #. module: documents_project
 #: model_terms:ir.ui.view,arch_db:documents_project.res_config_settings_view_form_inherit_documents_project
 msgid "Default Project Folder"
+msgstr "기본 프로젝트 폴더"
+
+#. module: documents_project
+#: model:ir.model.fields,field_description:documents_project.field_documents_operation__display_name
+msgid "Destination Display Name"
 msgstr ""
 
 #. module: documents_project
@@ -68,7 +75,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:documents_project.field_res_company__display_name
 #: model:ir.model.fields,field_description:documents_project.field_res_config_settings__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "표시명"
 
 #. module: documents_project
 #: model:ir.model,name:documents_project.model_documents_document
@@ -87,43 +94,49 @@ msgstr "문서"
 #. module: documents_project
 #: model:ir.model.fields,field_description:documents_project.field_project_project__documents_folder_id
 msgid "Documents Folder"
+msgstr "문서 폴더"
+
+#. module: documents_project
+#: model:ir.model,name:documents_project.model_documents_operation
+msgid "Documents Operation"
 msgstr ""
 
 #. module: documents_project
 #: model:documents.document,name:documents_project.project_1_document_3
 msgid "First Floor Plan"
-msgstr ""
+msgstr "1층 평면도"
 
 #. module: documents_project
 #: model_terms:ir.ui.view,arch_db:documents_project.res_config_settings_view_form_inherit_documents_project
 msgid "Folder"
-msgstr ""
+msgstr "폴더"
 
 #. module: documents_project
 #: model:ir.model.fields,help:documents_project.field_project_project__documents_folder_id
 msgid ""
 "Folder in which all of the documents of this project will be categorized."
-msgstr ""
+msgstr "해당 프로젝트에 대한 모든 문서가 분류될 폴더입니다."
 
 #. module: documents_project
 #: model_terms:ir.ui.view,arch_db:documents_project.res_config_settings_view_form_inherit_documents_project
 msgid "Folder where new projects are created"
-msgstr ""
+msgstr "새 프로젝트를 생성할 폴더"
 
 #. module: documents_project
 #: model:ir.model.fields,field_description:documents_project.field_documents_document__id
+#: model:ir.model.fields,field_description:documents_project.field_documents_operation__id
 #: model:ir.model.fields,field_description:documents_project.field_documents_tag__id
 #: model:ir.model.fields,field_description:documents_project.field_ir_attachment__id
 #: model:ir.model.fields,field_description:documents_project.field_project_project__id
 #: model:ir.model.fields,field_description:documents_project.field_res_company__id
 #: model:ir.model.fields,field_description:documents_project.field_res_config_settings__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: documents_project
 #: model:documents.document,name:documents_project.project_1_document_4
 msgid "Important Customer Letter"
-msgstr ""
+msgstr "중요한 고객 서신"
 
 #. module: documents_project
 #: model:ir.model,name:documents_project.model_project_project
@@ -134,7 +147,7 @@ msgstr "프로젝트"
 #: model:ir.model.fields,field_description:documents_project.field_res_company__documents_project_folder_id
 #: model:ir.model.fields,field_description:documents_project.field_res_config_settings__documents_project_folder_id
 msgid "Project Folder"
-msgstr ""
+msgstr "프로젝트 폴더"
 
 #. module: documents_project
 #: model:documents.document,name:documents_project.document_project_folder
@@ -145,7 +158,7 @@ msgstr "프로젝트"
 #. module: documents_project
 #: model:ir.model,name:documents_project.model_documents_tag
 msgid "Tag"
-msgstr ""
+msgstr "태그"
 
 #. module: documents_project
 #. odoo-python
@@ -154,6 +167,8 @@ msgid ""
 "The \"%(folder)s\" folder should either be in the \"%(company)s\" company "
 "like this project or be open to all companies."
 msgstr ""
+"\"%(folder)s\" 폴더는 이 프로젝트처럼 \"%(company)s\" 회사에 있거나 모든 회사"
+"에서 사용할 수 있어야 합니다."
 
 #. module: documents_project
 #. odoo-python
@@ -161,7 +176,7 @@ msgstr ""
 msgid ""
 "The \"%s\" folder is required by the Project application and cannot be "
 "archived."
-msgstr ""
+msgstr "\"%s\" 폴더는 프로젝트 앱에서 필수 항목이며 보관할 수 없습니다."
 
 #. module: documents_project
 #. odoo-python
@@ -175,12 +190,21 @@ msgstr ""
 
 #. module: documents_project
 #. odoo-python
+#: code:addons/documents_project/wizard/documents_operation.py:0
+msgid "This document belongs to %(task)s."
+msgstr ""
+
+#. module: documents_project
+#. odoo-python
 #: code:addons/documents_project/models/documents_document.py:0
 msgid ""
 "This folder should remain in the same company as the \"%(project)s\" project "
 "to which it is linked. Please update the company of the \"%(project)s\" "
 "project, or leave the company of this folder empty."
 msgstr ""
+"이 폴더는 연결된 \"%(project)s\" 프로젝트와 동일한 회사와 연결된 상태로 유지"
+"되어야 합니다. \"%(project)s\" 프로젝트의 회사를 업데이트하거나 이 폴더의 회"
+"사를 비워 두세요."
 
 #. module: documents_project
 #. odoo-python
@@ -193,18 +217,25 @@ msgid ""
 "Please update the company of those projects, or leave the company of this "
 "folder empty."
 msgstr ""
+"이 폴더는 연결되어 있는 다음의 프로젝트와 동일한 회사와 연결된 상태로 유지되"
+"어야 합니다\"\n"
+"%s\n"
+"\n"
+"프로젝트의 회사를 업데이트하거나 이 폴더의 회사를 비워 두세요."
 
 #. module: documents_project
 #. odoo-python
 #: code:addons/documents_project/models/documents_document.py:0
 msgid "Uh-oh! The project app needs the \"%s\" folder, so you can’t delete it."
 msgstr ""
+"잠시만요! 프로젝트 앱에는 \"%s\" 폴더가 반드시 있어야 합니다. 삭제할 수 없습"
+"니다."
 
 #. module: documents_project
 #. odoo-python
 #: code:addons/documents_project/models/documents_document.py:0
 msgid "You cannot archive the project base folder (%s)."
-msgstr ""
+msgstr "프로젝트 기본 폴더는 보관할 수 없습니다 (%s)."
 
 #. module: documents_project
 #. odoo-python
@@ -224,7 +255,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/documents_project/models/documents_document.py:0
 msgid "You cannot set a company on the %s folder."
-msgstr ""
+msgstr "회사를 %s 폴더에 설정할 수 없습니다."
 
 #~ msgid ""
 #~ "A set of condition and actions which will be available to all attachments "

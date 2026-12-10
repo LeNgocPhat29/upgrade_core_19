@@ -12,7 +12,7 @@ _logger = logging.getLogger(__name__)
 
 class AppraisalAskFeedback(models.TransientModel):
     _name = 'appraisal.ask.feedback'
-    _inherit = ['mail.composer.mixin']
+    _inherit = ['mail.composer.mixin', 'hr.mixin']
     _description = "Ask Feedback for Appraisal"
 
     def _default_appraisal_id(self):
@@ -38,7 +38,7 @@ class AppraisalAskFeedback(models.TransientModel):
         default=lambda self: self.env.user.partner_id.id,
     )
     allowed_survey_template_ids = fields.Many2many('survey.survey', compute='_compute_allowed_survey_template_ids')
-    survey_template_id = fields.Many2one('survey.survey', required=True, compute='_compute_survey_template_id', store=True,
+    survey_template_id = fields.Many2one('survey.survey', required=True, compute='_compute_survey_template_id', compute_sudo=False, store=True,
                                          readonly=False, domain="[('id', 'in', allowed_survey_template_ids)]")
     employee_ids = fields.Many2many(
         'hr.employee', string="Recipients", required=True)
@@ -71,7 +71,10 @@ class AppraisalAskFeedback(models.TransientModel):
 
     @api.depends('appraisal_id')
     def _compute_allowed_survey_template_ids(self):
-        all_appraisal_templates = self.env['survey.survey'].search([('survey_type', '=', 'appraisal')])
+        all_appraisal_templates = self.env['survey.survey'].search([
+            ('survey_type', '=', 'appraisal'),
+            ('question_and_page_ids', 'any', [('is_page', '=', False)]),
+        ])
         for wizard in self:
             wizard.allowed_survey_template_ids = wizard.appraisal_id.appraisal_template_id.survey_template_ids or all_appraisal_templates
 
@@ -175,6 +178,7 @@ class AppraisalAskFeedback(models.TransientModel):
 
     def action_send(self):
         self.ensure_one()
+        self.survey_template_id.sudo().check_validity()
 
         if fields.Date.today() > self.deadline:
             raise UserError(_("Please set an Answer Deadline in the future"))
@@ -190,8 +194,6 @@ class AppraisalAskFeedback(models.TransientModel):
                 self.appraisal_id.with_context(mail_activity_quick_update=True).activity_schedule(
                     'mail.mail_activity_data_todo', self.deadline,
                     summary=_('Fill the feedback form on survey'),
-                    note=_('An appraisal feedback was requested. Please take time to fill the <a href="%s" target="_blank">survey</a>',
-                        answer.get_start_url()),
                     user_id=employee.user_id.id)
 
         self.appraisal_id.employee_feedback_ids |= self.employee_ids

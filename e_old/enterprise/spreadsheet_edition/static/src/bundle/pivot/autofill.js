@@ -59,6 +59,16 @@ autofillModifiersRegistry
             if (!isOdooPivotFormula(data.cell.content, getters)) {
                 return { cellData: data.cell, tooltip: undefined };
             }
+            const pivotId = getters.getPivotIdFromPosition(data);
+            if (!getters.getPivot(pivotId).isValid()) {
+                return {
+                    cellData: data.cell,
+                    tooltip: {
+                        props: { content: [{ value: data.cell.content }] },
+                        component: AutofillTooltip,
+                    },
+                };
+            }
             rule.current += rule.increment;
             let isColumn;
             let steps;

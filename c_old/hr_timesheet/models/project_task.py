@@ -102,6 +102,24 @@ class ProjectTask(models.Model):
                 task.progress = 0.0
                 task.overtime = 0
 
+    def _read_group_select(self, aggregate_spec, query):
+        if aggregate_spec == 'progress:avg':
+            # Weigh each task by its allocated time, instead of giving the same
+            # weight to a task of one hour and a task of one hundred hours.
+            # A task without allocated time has no progress to speak of, so it
+            # is left out of both sums rather than counted as 0%.
+            allocated = self._field_to_sql(self._table, 'allocated_hours', query)
+            spent = self._field_to_sql(self._table, 'total_hours_spent', query)
+            return SQL(
+                """CASE WHEN SUM(%(allocated)s) FILTER (WHERE %(allocated)s > 0) > 0
+                        THEN SUM(%(spent)s) FILTER (WHERE %(allocated)s > 0)
+                             / SUM(%(allocated)s) FILTER (WHERE %(allocated)s > 0)
+                        ELSE 0.0
+                   END""",
+                allocated=allocated, spent=spent,
+            )
+        return super()._read_group_select(aggregate_spec, query)
+
     @api.depends('allocated_hours', 'remaining_hours')
     def _compute_remaining_hours_percentage(self):
         for task in self:
@@ -118,8 +136,7 @@ class ProjectTask(models.Model):
         sql = SQL("""(
             SELECT id
               FROM %s
-             WHERE remaining_hours > 0
-               AND allocated_hours > 0
+             WHERE allocated_hours > 0
                AND remaining_hours / allocated_hours %s %s
         )""", SQL.identifier(self._table), SQL(operator), value)
         return [('id', 'in', sql)]
@@ -282,7 +299,9 @@ class ProjectTask(models.Model):
     def _get_portal_total_hours_dict(self):
         if not (timesheetable_tasks := self.filtered('allow_timesheets')):
             return {}
+        sub_tasks = timesheetable_tasks._get_all_subtasks()
+        tasks_for_total = timesheetable_tasks - sub_tasks
         return {
-            'allocated_hours': sum(timesheetable_tasks.mapped('allocated_hours')),
-            'effective_hours': sum(timesheetable_tasks.mapped('effective_hours')),
+            'allocated_hours': sum(tasks_for_total.mapped('allocated_hours')),
+            'effective_hours': sum(tasks_for_total.mapped('total_hours_spent')),
         }

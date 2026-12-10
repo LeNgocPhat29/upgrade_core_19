@@ -3,13 +3,15 @@
 # * website_generator
 #
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# Saara Hakanen <sahak@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:50+0000\n"
-"PO-Revision-Date: 2025-09-16 17:06+0000\n"
-"Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
+"POT-Creation-Date: 2026-07-03 17:48+0000\n"
+"PO-Revision-Date: 2026-07-29 07:17+0000\n"
+"Last-Translator: Saara Hakanen <sahak@odoo.com>\n"
 "Language-Team: Finnish <https://translate.odoo.com/projects/odoo-19/"
 "website_generator/fi/>\n"
 "Language: fi\n"
@@ -17,7 +19,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: website_generator
 #: model:mail.template,body_html:website_generator.email_template_website_scrapped
@@ -120,6 +122,12 @@ msgid "Done, website generated"
 msgstr "Valmis, verkkosivu on luotu"
 
 #. module: website_generator
+#. odoo-javascript
+#: code:addons/website_generator/static/src/client_actions/configurator/configurator.js:0
+msgid "Error"
+msgstr "Virhe"
+
+#. module: website_generator
 #: model:ir.model,name:website_generator.model_ir_http
 msgid "HTTP Routing"
 msgstr "HTTP-reititys"
@@ -131,12 +139,6 @@ msgstr "HTTP-reititys"
 #: model:ir.model.fields,field_description:website_generator.field_website_page__id
 msgid "ID"
 msgstr "Tunnus"
-
-#. module: website_generator
-#. odoo-javascript
-#: code:addons/website_generator/static/src/client_actions/configurator/configurator.xml:0
-msgid "If you require more, you can contact us at"
-msgstr "Jos tarvitset lisätietoja, voit ottaa meihin yhteyttä osoitteessa"
 
 #. module: website_generator
 #. odoo-javascript
@@ -160,13 +162,13 @@ msgstr "Tuo"
 #. odoo-javascript
 #: code:addons/website_generator/static/src/builder/imported_footer_template_choice.xml:0
 msgid "Imported"
-msgstr ""
+msgstr "Tuotu"
 
 #. module: website_generator
 #. odoo-javascript
 #: code:addons/website_generator/static/src/builder/imported_footer_plugin.js:0
 msgid "Imported Footer"
-msgstr ""
+msgstr "Tuotu alatunniste"
 
 #. module: website_generator
 #. odoo-javascript
@@ -190,7 +192,7 @@ msgstr "Virheellisiä tuotavia tuotteita"
 #. odoo-python
 #: code:addons/website_generator/models/generator.py:0
 msgid "Invalid token"
-msgstr "Virheellinen pääsytunniste (token)"
+msgstr "Virheellinen tunniste"
 
 #. module: website_generator
 #. odoo-python
@@ -207,6 +209,12 @@ msgstr "Viimeksi päivittänyt"
 #: model:ir.model.fields,field_description:website_generator.field_website_generator_request__write_date
 msgid "Last Updated on"
 msgstr "Viimeksi päivitetty"
+
+#. module: website_generator
+#. odoo-javascript
+#: code:addons/website_generator/static/src/client_actions/configurator/configurator.xml:0
+msgid "Loading..."
+msgstr "Ladataan..."
 
 #. module: website_generator
 #: model:ir.model.fields,field_description:website_generator.field_website_generator_request__notified
@@ -300,6 +308,18 @@ msgstr "Onnistuminen"
 
 #. module: website_generator
 #. odoo-javascript
+#: code:addons/website_generator/static/src/client_actions/configurator/configurator.xml:0
+msgid "The URL is not reachable."
+msgstr "URL ei ole saavutettavissa."
+
+#. module: website_generator
+#. odoo-javascript
+#: code:addons/website_generator/static/src/client_actions/configurator/configurator.xml:0
+msgid "The URL is reachable."
+msgstr "URL on saavutettavissa."
+
+#. module: website_generator
+#. odoo-javascript
 #: code:addons/website_generator/static/src/systray_items/generator_request.js:0
 msgid "The import of your website has started!"
 msgstr "Verkkosivusi tuonti on alkanut!"
@@ -307,8 +327,20 @@ msgstr "Verkkosivusi tuonti on alkanut!"
 #. module: website_generator
 #. odoo-javascript
 #: code:addons/website_generator/static/src/client_actions/configurator/configurator.xml:0
-msgid "The maximum number of pages is 200 by default."
-msgstr "Sivujen enimmäismäärä on oletusarvoisesti 200."
+msgid "The maximum number of pages is 100."
+msgstr "Sivujen enimmäismäärä on 100."
+
+#. module: website_generator
+#. odoo-javascript
+#: code:addons/website_generator/static/src/client_actions/configurator/configurator.js:0
+msgid "The provided URL is not allowed"
+msgstr "Annettu URL ei ole sallittu"
+
+#. module: website_generator
+#. odoo-javascript
+#: code:addons/website_generator/static/src/client_actions/configurator/configurator.js:0
+msgid "The provided URL is not reachable"
+msgstr "Annettu URL ei ole saavutettavissa"
 
 #. module: website_generator
 #. odoo-python
@@ -353,10 +385,22 @@ msgid "This can take a few minutes."
 msgstr "Tämä saattaa kestää muutamia minuutteja."
 
 #. module: website_generator
+#. odoo-javascript
+#: code:addons/website_generator/static/src/client_actions/configurator/configurator.js:0
+msgid "Too many requests"
+msgstr "Liian monta pyyntöä"
+
+#. module: website_generator
 #. odoo-python
 #: code:addons/website_generator/models/page.py:0
 msgid "Top Menu for Website %s"
 msgstr "Päävalikko verkkosivulle %s"
+
+#. module: website_generator
+#. odoo-javascript
+#: code:addons/website_generator/static/src/client_actions/configurator/configurator.js:0
+msgid "URL redirection"
+msgstr "URL-uudelleenohjaus"
 
 #. module: website_generator
 #: model:ir.model.fields,field_description:website_generator.field_website_generator_request__target_url
@@ -470,11 +514,14 @@ msgstr "ja"
 msgid "https://www.odoo.com/"
 msgstr "https://www.odoo.com/"
 
-#. module: website_generator
-#. odoo-javascript
-#: code:addons/website_generator/static/src/client_actions/configurator/configurator.xml:0
-msgid "odoo.com/help"
-msgstr ""
+#~ msgid "If you require more, you can contact us at"
+#~ msgstr "Jos tarvitset lisätietoja, voit ottaa meihin yhteyttä osoitteessa"
+
+#~ msgid "The maximum number of pages is 200 by default."
+#~ msgstr "Sivujen enimmäismäärä on oletusarvoisesti 200."
+
+#~ msgid "odoo.com/help"
+#~ msgstr "odoo.com/help"
 
 #~ msgid "support@odoo.com"
 #~ msgstr "support@odoo.com"

@@ -42,7 +42,8 @@ class HrVersion(models.Model):
         readonly=False, store=True, groups="hr_payroll.group_hr_payroll_user", tracking=True,
         help="Define Basic salary from company cost compute it based on Wages (Including DA)")
     l10n_in_basic_percentage = fields.Float(string="Basic Salary Percentage", groups="hr_payroll.group_hr_payroll_user",
-        compute="_compute_l10n_in_basic_percentage", store=True, readonly=False, tracking=True)
+        compute="_compute_l10n_in_basic_percentage", store=True, readonly=False, tracking=True,
+        default=lambda self: self.env['hr.rule.parameter']._get_parameter_from_code('l10n_in_basic_percent', raise_if_not_found=False))
     l10n_in_standard_allowance = fields.Monetary(string="Standard Allowance", tracking=True,
         compute="_compute_l10n_in_standard_allowance", store=True, readonly=False,
         groups="hr_payroll.group_hr_payroll_user",
@@ -121,15 +122,13 @@ class HrVersion(models.Model):
     l10n_in_esic = fields.Boolean(related='company_id.l10n_in_esic', groups="hr_payroll.group_hr_payroll_user")
     l10n_in_esic_employee_amount = fields.Monetary(groups="hr_payroll.group_hr_payroll_user",
         compute="_compute_l10n_in_esic_employee_amount", store=True, readonly=False, tracking=True,
-        help='Employee contributions towards ESIC (Employees’ State Insurance Corporation) are\
-        calculated based on their gross wages.')
+        help='Employee contributions apply when the gross wage is below ₹21,000')
     l10n_in_esic_employee_percentage = fields.Float(string='Employee ESIC Percentage',
         compute="_compute_l10n_in_esic_employee_percentage", store=True, readonly=False,
         groups="hr_payroll.group_hr_payroll_user")
     l10n_in_esic_employer_amount = fields.Monetary(groups="hr_payroll.group_hr_payroll_user",
         compute="_compute_l10n_in_esic_employer_amount", store=True, readonly=False, tracking=True,
-        help='Employer contributions towards ESIC (Employees’ State Insurance Corporation) are calculated\
-        based on the employee’s gross wages.')
+        help='Employer contributions apply when the gross wage is below ₹21,000')
     l10n_in_esic_employer_percentage = fields.Float(string='Employer ESIC Percentage',
         compute="_compute_l10n_in_esic_employer_percentage", store=True, readonly=False,
         groups="hr_payroll.group_hr_payroll_user")
@@ -142,7 +141,7 @@ class HrVersion(models.Model):
         Welfare Fund.')
 # ----- end of deductions -----
     l10n_in_gross_salary = fields.Monetary(string="Gross Salary", compute="_compute_l10n_in_gross_salary", store=True,
-        groups="hr.group_hr_payroll_user")
+        groups="hr_payroll.group_hr_payroll_user")
     _check_l10n_in_hra_percentage = models.Constraint(
         'CHECK(l10n_in_hra_percentage >= 0 and l10n_in_hra_percentage <= 1)',
         'House-Rent Allowance Percentage should be between 0% and 100%!'
@@ -189,7 +188,11 @@ class HrVersion(models.Model):
         'l10n_in_leave_travel_allowance', 'wage', 'hourly_wage'
     )
     def _check_l10n_in_total_allowance_below_wage(self):
+        if self.env.context.get('salary_simulation'):
+            return False
         for version in self:
+            if version.company_id.country_code != 'IN':
+                continue
             monthly_wage = version._l10n_in_get_montly_wage()
             total_allowance = sum([
                 version.l10n_in_basic_salary_amount,
@@ -206,51 +209,62 @@ class HrVersion(models.Model):
                     total=format_amount(self.env, total_allowance, self.env.company.currency_id))
                 )
 
-    @api.depends('wage', 'hourly_wage', 'wage_type', 'resource_calendar_id.hours_per_day', 'l10n_in_basic_percentage')
+    @api.depends('wage', 'hourly_wage', 'wage_type', 'resource_calendar_id.hours_per_week', 'l10n_in_basic_percentage')
     def _compute_l10n_in_basic_salary_amount(self):
+        self.env.remove_to_compute(self._fields['l10n_in_basic_percentage'], self)
         for version in self:
+            if version.country_code != "IN":
+                version.l10n_in_basic_salary_amount = 0.0
+                continue
             monthly_wage = version._l10n_in_get_montly_wage()
             version.l10n_in_basic_salary_amount = monthly_wage * version.l10n_in_basic_percentage
 
-    @api.depends('l10n_in_basic_salary_amount', 'wage', 'hourly_wage', 'wage_type', 'resource_calendar_id.hours_per_day')
+    @api.depends('l10n_in_basic_salary_amount')
     def _compute_l10n_in_basic_percentage(self):
         for version in self:
+            if version.country_code != "IN":
+                version.l10n_in_basic_percentage = 0.0
+                continue
             monthly_wage = version._l10n_in_get_montly_wage()
             if not monthly_wage:
                 version.l10n_in_basic_percentage = 0.0
-                continue
-            if self.env.context.get('skip_percentage_calc'):
                 continue
             version.l10n_in_basic_percentage = version.l10n_in_basic_salary_amount / monthly_wage
 
     # ----- Allowances -----
     @api.depends('l10n_in_basic_salary_amount', 'l10n_in_hra_percentage')
     def _compute_l10n_in_hra(self):
+        self.env.remove_to_compute(self._fields['l10n_in_hra_percentage'], self)
         for version in self:
+            if version.country_code != "IN":
+                version.l10n_in_hra = 0.0
+                continue
             version.l10n_in_hra = version.l10n_in_basic_salary_amount *\
                 version.l10n_in_hra_percentage
 
     @api.depends('l10n_in_hra', 'l10n_in_basic_salary_amount')
     def _compute_l10n_in_hra_percentage(self):
         for version in self:
-            if not version.l10n_in_basic_salary_amount:
+            if version.country_code != "IN" or not version.l10n_in_basic_salary_amount:
                 version.l10n_in_hra_percentage = 0.0
-                continue
-            if self.env.context.get('skip_percentage_calc'):
                 continue
             version.l10n_in_hra_percentage = version.l10n_in_hra /\
                 version.l10n_in_basic_salary_amount
 
     @api.depends('l10n_in_basic_salary_amount', 'l10n_in_standard_allowance_percentage')
     def _compute_l10n_in_standard_allowance(self):
+        self.env.remove_to_compute(self._fields['l10n_in_standard_allowance_percentage'], self)
         for version in self:
+            if version.country_code != "IN":
+                version.l10n_in_standard_allowance = 0.0
+                continue
             version.l10n_in_standard_allowance = version.l10n_in_basic_salary_amount *\
                 version.l10n_in_standard_allowance_percentage
 
     @api.depends('l10n_in_standard_allowance', 'l10n_in_basic_salary_amount')
     def _compute_l10n_in_standard_allowance_percentage(self):
         for version in self:
-            if not version.l10n_in_basic_salary_amount:
+            if version.country_code != "IN" or not version.l10n_in_basic_salary_amount:
                 version.l10n_in_standard_allowance_percentage = 0.0
                 continue
             version.l10n_in_standard_allowance_percentage = version.l10n_in_standard_allowance /\
@@ -258,42 +272,49 @@ class HrVersion(models.Model):
 
     @api.depends('l10n_in_basic_salary_amount', 'l10n_in_performance_bonus_percentage')
     def _compute_l10n_in_performance_bonus(self):
+        self.env.remove_to_compute(self._fields['l10n_in_performance_bonus_percentage'], self)
         for version in self:
+            if version.country_code != "IN":
+                version.l10n_in_performance_bonus = 0.0
+                continue
             version.l10n_in_performance_bonus = version.l10n_in_basic_salary_amount *\
                 version.l10n_in_performance_bonus_percentage
 
     @api.depends('l10n_in_performance_bonus', 'l10n_in_basic_salary_amount')
     def _compute_l10n_in_performance_bonus_percentage(self):
         for version in self:
-            if not version.l10n_in_basic_salary_amount:
+            if version.country_code != "IN" or not version.l10n_in_basic_salary_amount:
                 version.l10n_in_performance_bonus_percentage = 0.0
-                continue
-            if self.env.context.get('skip_percentage_calc'):
                 continue
             version.l10n_in_performance_bonus_percentage = version.l10n_in_performance_bonus /\
                 version.l10n_in_basic_salary_amount
 
     @api.depends('l10n_in_basic_salary_amount', 'l10n_in_leave_travel_percentage')
     def _compute_l10n_in_leave_travel_allowance(self):
+        self.env.remove_to_compute(self._fields['l10n_in_leave_travel_percentage'], self)
         for version in self:
+            if version.country_code != "IN":
+                version.l10n_in_leave_travel_allowance = 0.0
+                continue
             version.l10n_in_leave_travel_allowance = version.l10n_in_basic_salary_amount *\
                 version.l10n_in_leave_travel_percentage
 
     @api.depends('l10n_in_leave_travel_allowance', 'l10n_in_basic_salary_amount')
     def _compute_l10n_in_leave_travel_percentage(self):
         for version in self:
-            if not version.l10n_in_basic_salary_amount:
+            if version.country_code != "IN" or not version.l10n_in_basic_salary_amount:
                 version.l10n_in_leave_travel_percentage = 0.0
-                continue
-            if self.env.context.get('skip_percentage_calc'):
                 continue
             version.l10n_in_leave_travel_percentage = version.l10n_in_leave_travel_allowance /\
                 version.l10n_in_basic_salary_amount
 
-    @api.depends('wage', 'hourly_wage', 'resource_calendar_id.hours_per_day', 'l10n_in_basic_salary_amount',
+    @api.depends('wage', 'hourly_wage', 'resource_calendar_id.hours_per_week', 'l10n_in_basic_salary_amount',
         'l10n_in_hra', 'l10n_in_performance_bonus', 'l10n_in_leave_travel_allowance', 'l10n_in_standard_allowance')
     def _compute_l10n_in_fixed_allowance(self):
         for version in self:
+            if version.country_code != "IN":
+                version.l10n_in_fixed_allowance = 0.0
+                continue
             if version.l10n_in_basic_salary_amount:
                 total_allowances = sum([
                     version.l10n_in_basic_salary_amount,
@@ -304,11 +325,13 @@ class HrVersion(models.Model):
                 ])
                 monthly_wage = version._l10n_in_get_montly_wage()
                 version.l10n_in_fixed_allowance = monthly_wage - total_allowances
+            else:
+                version.l10n_in_fixed_allowance = 0.0
 
     @api.depends('l10n_in_fixed_allowance')
     def _compute_l10n_in_fixed_allowance_percentage(self):
         for version in self:
-            if not version.l10n_in_basic_salary_amount:
+            if version.country_code != "IN" or not version.l10n_in_basic_salary_amount:
                 version.l10n_in_fixed_allowance_percentage = 0.0
                 continue
             version.l10n_in_fixed_allowance_percentage = version.l10n_in_fixed_allowance /\
@@ -317,16 +340,18 @@ class HrVersion(models.Model):
     # ----- Deductions -----
     @api.depends('l10n_in_basic_salary_amount', 'l10n_in_gratuity_percentage')
     def _compute_l10n_in_gratuity(self):
+        self.env.remove_to_compute(self._fields['l10n_in_gratuity_percentage'], self)
         for version in self:
+            if version.country_code != "IN":
+                version.l10n_in_gratuity = 0.0
+                continue
             version.l10n_in_gratuity = version.l10n_in_basic_salary_amount * version.l10n_in_gratuity_percentage
 
     @api.depends('l10n_in_gratuity', 'l10n_in_basic_salary_amount')
     def _compute_l10n_in_gratuity_percentage(self):
         for version in self:
-            if not version.l10n_in_basic_salary_amount:
+            if version.country_code != "IN" or not version.l10n_in_basic_salary_amount:
                 version.l10n_in_gratuity_percentage = 0.0
-                continue
-            if self.env.context.get('skip_percentage_calc'):
                 continue
             version.l10n_in_gratuity_percentage = version.l10n_in_gratuity / version.l10n_in_basic_salary_amount
 
@@ -336,7 +361,7 @@ class HrVersion(models.Model):
         pf_amount = rule_parameter._get_parameter_from_code('l10n_in_pf_amount', raise_if_not_found=False)
         pf_percentage = rule_parameter._get_parameter_from_code('l10n_in_pf_percent', raise_if_not_found=False)
         for version in self:
-            if not (version.wage or version.hourly_wage) or\
+            if version.country_code != "IN" or not (version.wage or version.hourly_wage) or\
                 not (version.l10n_in_pf_employee_type in ('fixed', 'calculate') and pf_percentage):
                 version.l10n_in_pf_employee_amount = 0.0
                 continue
@@ -348,6 +373,9 @@ class HrVersion(models.Model):
     @api.depends('l10n_in_pf_employee_amount', 'l10n_in_basic_salary_amount')
     def _compute_l10n_in_pf_employee_percentage(self):
         for version in self:
+            if version.country_code != "IN":
+                version.l10n_in_pf_employee_percentage = 0.0
+                continue
             if version.l10n_in_basic_salary_amount:
                 version.l10n_in_pf_employee_percentage = version.l10n_in_pf_employee_amount /\
                     version.l10n_in_basic_salary_amount
@@ -360,7 +388,7 @@ class HrVersion(models.Model):
         pf_amount = rule_parameter._get_parameter_from_code('l10n_in_pf_amount', raise_if_not_found=False)
         pf_percentage = rule_parameter._get_parameter_from_code('l10n_in_pf_percent', raise_if_not_found=False)
         for version in self:
-            if not (version.wage or version.hourly_wage) or\
+            if version.country_code != "IN" or not (version.wage or version.hourly_wage) or\
             not (version.l10n_in_pf_employer_type in ('fixed', 'calculate') and pf_percentage):
                 version.l10n_in_pf_employer_amount = 0.0
                 continue
@@ -372,6 +400,9 @@ class HrVersion(models.Model):
     @api.depends('l10n_in_pf_employer_amount', 'l10n_in_basic_salary_amount')
     def _compute_l10n_in_pf_employer_percentage(self):
         for version in self:
+            if version.country_code != "IN":
+                version.l10n_in_pf_employer_percentage = 0.0
+                continue
             if version.l10n_in_basic_salary_amount:
                 version.l10n_in_pf_employer_percentage = version.l10n_in_pf_employer_amount /\
                     version.l10n_in_basic_salary_amount
@@ -383,6 +414,9 @@ class HrVersion(models.Model):
         'l10n_in_internet_subscription', 'l10n_in_meal_voucher_amount', 'l10n_in_company_transport')
     def _compute_l10n_in_gross_salary(self):
         for version in self:
+            if version.country_code != "IN":
+                version.l10n_in_gross_salary = 0.0
+                continue
             version.l10n_in_gross_salary = sum([version.l10n_in_basic_salary_amount, version.l10n_in_hra,
                 version.l10n_in_fixed_allowance, version.l10n_in_performance_bonus, version.l10n_in_standard_allowance,
                 version.l10n_in_leave_travel_allowance, version.l10n_in_phone_subscription,
@@ -391,8 +425,9 @@ class HrVersion(models.Model):
 
     @api.depends('l10n_in_gross_salary', 'l10n_in_esic_employee_percentage')
     def _compute_l10n_in_esic_employee_amount(self):
+        self.env.remove_to_compute(self._fields['l10n_in_esic_employee_percentage'], self)
         for version in self:
-            if not version.l10n_in_gross_salary:
+            if version.country_code != "IN" or not version.l10n_in_gross_salary:
                 version.l10n_in_esic_employee_amount = 0.0
                 continue
             version.l10n_in_esic_employee_amount = version.l10n_in_gross_salary *\
@@ -401,18 +436,17 @@ class HrVersion(models.Model):
     @api.depends('l10n_in_esic_employee_amount', 'l10n_in_gross_salary')
     def _compute_l10n_in_esic_employee_percentage(self):
         for version in self:
-            if not version.l10n_in_gross_salary:
+            if version.country_code != "IN" or not version.l10n_in_gross_salary:
                 version.l10n_in_esic_employee_percentage = 0.0
-                continue
-            if self.env.context.get('skip_percentage_calc'):
                 continue
             version.l10n_in_esic_employee_percentage = version.l10n_in_esic_employee_amount /\
                 version.l10n_in_gross_salary
 
     @api.depends('l10n_in_gross_salary', 'l10n_in_esic_employer_percentage')
     def _compute_l10n_in_esic_employer_amount(self):
+        self.env.remove_to_compute(self._fields['l10n_in_esic_employer_percentage'], self)
         for version in self:
-            if not version.l10n_in_gross_salary:
+            if version.country_code != "IN" or not version.l10n_in_gross_salary:
                 version.l10n_in_esic_employer_amount = 0.0
                 continue
             version.l10n_in_esic_employer_amount = version.l10n_in_gross_salary *\
@@ -421,10 +455,8 @@ class HrVersion(models.Model):
     @api.depends('l10n_in_gross_salary', 'l10n_in_esic_employer_amount')
     def _compute_l10n_in_esic_employer_percentage(self):
         for version in self:
-            if not version.l10n_in_gross_salary:
+            if version.country_code != "IN" or not version.l10n_in_gross_salary:
                 version.l10n_in_esic_employer_percentage = 0.0
-                continue
-            if self.env.context.get('skip_percentage_calc'):
                 continue
             version.l10n_in_esic_employer_percentage = version.l10n_in_esic_employer_amount /\
                 version.l10n_in_gross_salary
@@ -433,6 +465,9 @@ class HrVersion(models.Model):
         'l10n_in_insured_second_children')
     def _compute_l10n_in_medical_insurance_total(self):
         for version in self:
+            if version.country_code != "IN":
+                version.l10n_in_medical_insurance_total = 0.0
+                continue
             insured_count = 1 + sum([
                 version.l10n_in_insured_spouse,
                 version.l10n_in_insured_first_children,
@@ -459,43 +494,20 @@ class HrVersion(models.Model):
                 "l10n_in_esic_employee_percentage", "l10n_in_esic_employer_amount", "l10n_in_esic_employer_percentage",
                 "l10n_in_labour_welfare", "l10n_in_lwf_employer_contribution", "l10n_in_lwf_employee_contribution",
                 "pt_rule_parameter_id", "l10n_in_pf_employee_type", "l10n_in_pf_employer_type",
-                "overtime_from_attendance",
             ]
         return whitelisted_fields
-
-    def _l10n_in_convert_amount(self, amount, period_from, period_to):
-        PERIODS_PER_YEAR = {
-            "daily": 260,
-            "weekly": 52,
-            "bi-weekly": 26,
-            "semi-monthly": 24,
-            "monthly": 12,
-            "bi-monthly": 6,
-            "quarterly": 4,
-            "semi-annually": 2,
-            "annually": 1,
-        }
-
-        NUMBER_OF_WEEKS = {
-            "daily": 1 / 5,
-            "weekly": 1,
-            "bi-weekly": 2,
-            "monthly": 13 / 3,
-            "quarterly": 13,
-            "annually": 13 * 4,
-        }
-        if period_to == "weekly":
-            return amount / NUMBER_OF_WEEKS[period_from]
-        coefficient = PERIODS_PER_YEAR[period_from] / PERIODS_PER_YEAR[period_to]
-        return amount * round(coefficient)
 
     def _l10n_in_get_montly_wage(self):
         """
         Returns the monthly wage based on the wage type and resource calendar.
         """
-        if self.wage_type == 'hourly':
-            hours_per_day = self.resource_calendar_id.hours_per_day
-            monthly_wage = self._l10n_in_convert_amount(self.hourly_wage * hours_per_day, "daily", "monthly")
+        if self.country_code != "IN":
+            return 0
+        calendar = self.resource_calendar_id or self.company_id.resource_calendar_id
+        if self.wage_type == 'hourly' and calendar:
+            hours_per_week = calendar.hours_per_week or calendar.full_time_required_hours or 0.0
+            monthly_hours = hours_per_week * 52 / 12 if hours_per_week else 0.0
+            monthly_wage = self.hourly_wage * monthly_hours
         else:
             monthly_wage = self.wage
         return max(monthly_wage, 0)

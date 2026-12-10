@@ -3,13 +3,13 @@
 # * pos_appointment
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
-# "Kwanghee Park (kwpa)" <kwpa@odoo.com>, 2025.
+# "Kwanghee Park (kwpa)" <kwpa@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:44+0000\n"
-"PO-Revision-Date: 2025-09-29 12:10+0000\n"
+"POT-Creation-Date: 2026-04-10 18:45+0000\n"
+"PO-Revision-Date: 2026-01-30 07:44+0000\n"
 "Last-Translator: \"Kwanghee Park (kwpa)\" <kwpa@odoo.com>\n"
 "Language-Team: Korean <https://translate.odoo.com/projects/odoo-19/"
 "pos_appointment/ko/>\n"
@@ -18,12 +18,12 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 5.14.3\n"
 
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_form_gantt_booking
 msgid "<span> hours</span>"
-msgstr ""
+msgstr "<span> 시간</span>"
 
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_form_gantt_booking
@@ -51,6 +51,7 @@ msgid "Appointment Status"
 msgstr "예약 상태"
 
 #. module: pos_appointment
+#: model:ir.model,name:pos_appointment.model_appointment_type
 #: model:ir.model.fields,field_description:pos_appointment.field_pos_config__appointment_type_id
 #: model:ir.model.fields,field_description:pos_appointment.field_res_config_settings__pos_appointment_type_id
 msgid "Appointment Type"
@@ -82,7 +83,7 @@ msgstr "예약 세부 사항"
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_form_gantt_booking
 msgid "Booking Name"
-msgstr ""
+msgstr "예약명"
 
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_form_gantt_booking
@@ -133,7 +134,9 @@ msgid "Delete"
 msgstr "삭제"
 
 #. module: pos_appointment
+#: model:ir.model.fields,field_description:pos_appointment.field_appointment_type__display_name
 #: model:ir.model.fields,field_description:pos_appointment.field_calendar_event__display_name
+#: model:ir.model.fields,field_description:pos_appointment.field_ir_ui_view__display_name
 #: model:ir.model.fields,field_description:pos_appointment.field_pos_config__display_name
 #: model:ir.model.fields,field_description:pos_appointment.field_pos_session__display_name
 #: model:ir.model.fields,field_description:pos_appointment.field_res_config_settings__display_name
@@ -168,7 +171,7 @@ msgstr "예약 수정"
 #. odoo-javascript
 #: code:addons/pos_appointment/static/src/app/kanban_extend/kanban_controller.xml:0
 msgid "Evening: 5:00 PM - 12:00 AM"
-msgstr ""
+msgstr "저녁: 5:00 PM - 12:00 AM"
 
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_gantt_booking_resource
@@ -178,10 +181,12 @@ msgstr "행사 세부 정보"
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_form_gantt_booking
 msgid "Extra Comments..."
-msgstr ""
+msgstr "추가 댓글..."
 
 #. module: pos_appointment
+#: model:ir.model.fields,field_description:pos_appointment.field_appointment_type__id
 #: model:ir.model.fields,field_description:pos_appointment.field_calendar_event__id
+#: model:ir.model.fields,field_description:pos_appointment.field_ir_ui_view__id
 #: model:ir.model.fields,field_description:pos_appointment.field_pos_config__id
 #: model:ir.model.fields,field_description:pos_appointment.field_pos_session__id
 #: model:ir.model.fields,field_description:pos_appointment.field_res_config_settings__id
@@ -263,13 +268,13 @@ msgstr "날짜 선택"
 #. module: pos_appointment
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_form_gantt_booking
 msgid "Select Resources"
-msgstr ""
+msgstr "리소스 선택"
 
 #. module: pos_appointment
 #. odoo-javascript
 #: code:addons/pos_appointment/static/src/app/kanban_extend/kanban_controller.xml:0
 msgid "Select hour"
-msgstr ""
+msgstr "시간 선택"
 
 #. module: pos_appointment
 #. odoo-javascript
@@ -286,6 +291,7 @@ msgstr "미지정"
 #. module: pos_appointment
 #. odoo-javascript
 #: code:addons/pos_appointment/static/src/app/gantt_overrides/gantt_renderer.js:0
+#: model:ir.model,name:pos_appointment.model_ir_ui_view
 msgid "View"
 msgstr "화면"
 
@@ -315,3 +321,11 @@ msgstr "대상:"
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_gantt_booking_resource
 msgid "hours"
 msgstr "시간"
+
+#. module: pos_appointment
+#. odoo-javascript
+#: code:addons/pos_appointment/static/src/app/kanban_extend/kanban_controller.xml:0
+#: code:addons/pos_appointment/static/src/app/kanban_extend/kanban_header.xml:0
+#: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_kanban
+msgid "p"
+msgstr ""

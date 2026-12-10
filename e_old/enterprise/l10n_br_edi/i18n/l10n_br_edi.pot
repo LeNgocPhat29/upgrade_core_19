@@ -4,13 +4,12 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 17.4alpha1+e\n"
+"Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2024-10-23 17:32+0000\n"
-"PO-Revision-Date: 2024-10-14 20:06+0000\n"
+"POT-Creation-Date: 2026-11-27 18:59+0000\n"
+"PO-Revision-Date: 2026-11-27 18:59+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
-"Language: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
@@ -49,7 +48,7 @@ msgid ""
 "        Best regards,\n"
 "        <t t-if=\"not is_html_empty(object.user_id.signature)\" data-o-mail-quote-container=\"1\">\n"
 "            <br/><br/>\n"
-"            <t t-out=\"object.user_id.signature or ''\" data-o-mail-quote=\"1\">--<br data-o-mail-quote=\"1\"/>Mitchell Admin</t>\n"
+"            <div data-o-mail-quote=\"1\">--<br data-o-mail-quote=\"1\"/><t t-out=\"object.user_id.signature or ''\" data-o-mail-quote=\"1\">Mitchell Admin</t></div>\n"
 "        </t>\n"
 "    </p>\n"
 "</div>\n"
@@ -170,9 +169,9 @@ msgstr ""
 #: model:ir.model.fields,help:l10n_br_edi.field_l10n_br_operation_type__l10n_br_cfop_code
 msgid ""
 "Brazil: Use this field to indicate a specific 'CFOP' for this operation. "
-"When this field is set, Avalara will use this CFOP number to issue the e-invoice. "
-"If this field is not set, Avalara will automatically provide the closest CFOP "
-"for the operation that is being used."
+"When this field is set, Avalara will use this CFOP number to issue the "
+"e-invoice. If this field is not set, Avalara will automatically provide the "
+"closest CFOP for the operation that is being used."
 msgstr ""
 
 #. module: l10n_br_edi
@@ -335,6 +334,12 @@ msgid "Correction Letter"
 msgstr ""
 
 #. module: l10n_br_edi
+#. odoo-python
+#: code:addons/l10n_br_edi/models/account_move.py:0
+msgid "Could not check the NFS-e status: %(error)s"
+msgstr ""
+
+#. module: l10n_br_edi
 #: model:ir.model,name:l10n_br_edi.model_res_country
 msgid "Country"
 msgstr ""
@@ -423,6 +428,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_br_edi/models/account_move.py:0
 msgid "E-invoice submitted successfully."
+msgstr ""
+
+#. module: l10n_br_edi
+#. odoo-python
+#: code:addons/l10n_br_edi/models/account_move.py:0
+msgid "E-invoice was cancelled: %s"
 msgstr ""
 
 #. module: l10n_br_edi
@@ -711,6 +722,12 @@ msgid "Pending"
 msgstr ""
 
 #. module: l10n_br_edi
+#. odoo-python
+#: code:addons/l10n_br_edi/models/account_move.py:0
+msgid "Please verify the situation with your city hall before trying again."
+msgstr ""
+
+#. module: l10n_br_edi
 #: model:ir.model.fields,field_description:l10n_br_edi.field_l10n_br_edi_cancel_range__reason
 #: model:ir.model.fields,field_description:l10n_br_edi.field_l10n_br_edi_invoice_update__reason
 msgid "Reason"
@@ -771,6 +788,12 @@ msgid "The CFOP code on %(operation_type)s must only contain digits (0-9)."
 msgstr ""
 
 #. module: l10n_br_edi
+#. odoo-python
+#: code:addons/l10n_br_edi/models/account_move.py:0
+msgid "The NFS-e has remained in pending status for more than 10 days."
+msgstr ""
+
+#. module: l10n_br_edi
 #: model:ir.model.fields,help:l10n_br_edi.field_l10n_br_edi_cancel_range__document_type_id
 msgid "The document type for which to invalidate the range."
 msgstr ""
@@ -823,6 +846,12 @@ msgid ""
 msgstr ""
 
 #. module: l10n_br_edi
+#. odoo-python
+#: code:addons/l10n_br_edi/models/account_move.py:0
+msgid "The system has stopped checking the NFS-e status automatically."
+msgstr ""
+
+#. module: l10n_br_edi
 #: model:ir.model,name:l10n_br_edi.model_l10n_br_edi_cancel_range
 msgid ""
 "This allows a user to inform the government a range of sequence numbers "
@@ -871,6 +900,12 @@ msgstr ""
 msgid ""
 "When checked an email will be sent informing the customer of the changes and"
 " the new EDI documents."
+msgstr ""
+
+#. module: l10n_br_edi
+#. odoo-python
+#: code:addons/l10n_br_edi/models/account_move_send.py:0
+msgid "You can only electronically send invoices and bills."
 msgstr ""
 
 #. module: l10n_br_edi

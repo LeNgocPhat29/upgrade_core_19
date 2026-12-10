@@ -18,6 +18,20 @@ class SaleOrder(models.Model):
     def _compute_recurring_stock_products(self):
         self.display_recurring_stock_delivery_warning = False
 
+    def write(self, vals):
+        if 'commitment_date' not in vals:
+            return super().write(vals)
+        # sale_stock sets the commitment date as deadline of the open deliveries, but the deadline of a
+        # subscription move is the end of its period (see sale.order.line._prepare_procurement_values)
+        period_moves = self.order_line.move_ids._get_subscription_period_moves().filtered(
+            lambda m: m.state not in ('done', 'cancel')
+        )
+        moves_by_deadline = period_moves.grouped('date_deadline')
+        res = super().write(vals)
+        for deadline, moves in moves_by_deadline.items():
+            moves.date_deadline = deadline
+        return res
+
     def _handle_post_invoice_hook_exception(self):
         super()._handle_post_invoice_hook_exception()
         for order in self:

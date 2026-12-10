@@ -11,4 +11,4 @@ class ResourceCalendarAttendance(models.Model):
 
     @api.model
     def _load_pos_preparation_data_fields(self):
-        return ['id', 'hour_from', 'hour_to', 'dayofweek', 'day_period']
+        return ['id', 'hour_from', 'hour_to', 'dayofweek', 'day_period', 'week_type', 'display_type']

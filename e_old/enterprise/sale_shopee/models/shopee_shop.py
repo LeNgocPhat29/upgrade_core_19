@@ -5,7 +5,7 @@ import math
 from datetime import datetime, timedelta
 
 from odoo import Command, _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.service.model import PG_CONCURRENCY_EXCEPTIONS_TO_RETRY
 
 from odoo.addons.sale_shopee import const, utils
@@ -252,10 +252,11 @@ class ShopeeShop(models.Model):
         :param int account_id: The Shopee account identifier.
         :param int shop_id: The Shopee shop identifier.
         :param dict shop_vals: The values to update the shop with.
+            TODO: rename to ``token_vals`` in master
         :return: shopee.shop
         """
         shop = self.search(
-            [('shop_identifier', '=', shop_id), ('account_id', '=', account_id)], limit=1
+            [('shop_identifier', '=', shop_id)], limit=1
         )
 
         if not shop:  # When call during the onboarding of an account (and not a shop)
@@ -266,9 +267,13 @@ class ShopeeShop(models.Model):
                 'company_id': company_id,
                 **shop_vals,  # Contains the tokens from the account
             })
+        elif shop_vals:
+            shop.write({
+                'account_id': account_id,
+                **shop_vals,
+            })
         else:
-            if shop_vals:
-                shop.write(shop_vals)
+            shop.write({'account_id': account_id})
             utils.request_access_token(shop)
 
         shop._update_shop_information(force_update=True)
@@ -447,6 +452,34 @@ class ShopeeShop(models.Model):
 
         return orders_detail
 
+    def _fetch_order_income(self, order_sn):
+        """Fetch the buyer-side income breakdown of a Shopee order from its escrow detail.
+
+        Only the order-level discounts paid by the buyer are read by the caller
+        (``voucher_from_seller``, ``voucher_from_shopee``, ``coins``); seller-side fees are out of
+        scope. An empty dict is returned when the escrow detail is not yet available so that order
+        creation can proceed, the residue then falling into the amount adjustment line as before.
+
+        :param str order_sn: Shopee's unique order identifier.
+        :return: The ``order_income`` mapping, or an empty dict.
+        :rtype: dict
+        """
+        self.ensure_one()
+        try:
+            response = utils.make_shopee_api_request(
+                self, "get_escrow_detail", {"order_sn": order_sn}
+            )
+        except utils.ShopeeRateLimitError:
+            raise
+        except (UserError, ValidationError):
+            _logger.warning(
+                "Could not fetch the escrow detail for Shopee order %(ref)s at shop with id"
+                " %(id)s; order-level discounts will fall into the amount adjustment line.",
+                {"ref": order_sn, "id": self.id},
+            )
+            return {}
+        return response.get("order_income") or {}
+
     def _process_order_data(self, order_data):
         """ Process the provided order details and return the matching sales order, if any.
 
@@ -528,7 +561,7 @@ class ShopeeShop(models.Model):
         :return: The created order.
         :rtype: sale.order
         """
-        shipping_code = order_data['shipping_carrier']
+        shipping_code = order_data.get("shipping_carrier")
         shipping_product = self._find_matching_product(
             shipping_code, 'default_shipping_product', 'Shopee Shipping', 'service'
         )
@@ -540,8 +573,11 @@ class ShopeeShop(models.Model):
         fiscal_position = self.env['account.fiscal.position'].with_company(
             self.company_id
         )._get_fiscal_position(contact_partner, delivery_partner)
-        order_lines_values = self._prepare_order_lines_values(
-            order_data, currency, fiscal_position, shipping_product
+
+        order_income = self._fetch_order_income(shopee_order_ref)
+        order_lines_values = (
+            self.with_context(order_income=order_income)
+            ._prepare_order_lines_values(order_data, currency, fiscal_position, shipping_product)
         )
         fulfillment_type = order_data['fulfillment_flag']
         order_lines = [
@@ -582,10 +618,99 @@ class ShopeeShop(models.Model):
             mail_create_nosubscribe=True
         ).with_company(self.company_id).create(order_vals)
 
+        self._adjust_order_total(order, currency, order_data["total_amount"])
+
         if order.picking_ids and shipping_code:  # The buyer chose a specific delivery method
             delivery_method = self._find_or_create_delivery_carrier(shipping_code, shipping_product)
             order.picking_ids.carrier_id = delivery_method
         return order
+
+    def _adjust_order_total(self, order, currency, shopee_total):
+        """Adjust the order total to reconcile with Shopee's ``total_amount``.
+
+        A single tax-free adjustment line absorbs the full residue. The residue
+        can come from any other component not explicitly modeled as a sale order line.
+
+        :param sale.order order: The order to adjust.
+        :param res.currency currency: The currency of the order.
+        :param float shopee_total: The total amount from Shopee.
+        """
+        residue = shopee_total - order.amount_total
+        if not order.amount_total or currency.is_zero(residue):
+            return
+
+        adjustment_product = self._find_matching_product(
+            "", "default_adjustment_product", "Shopee Amount Adjustment", "service"
+        )
+        order.order_line.create({
+            "order_id": order.id,
+            "product_id": adjustment_product.id,
+            "price_unit": residue,
+            "tax_ids": [],
+        })
+
+    def _prepare_discount_lines_values(
+        self, currency, tax_group_bases, discount_total, *, currency_rate=None,
+    ):
+        """Distribute an order-level discount across the product tax groups.
+
+        One negative discount line is created per distinct tax group, allocated pro-rata to each
+        group's buyer-paid (tax-inclusive) merchandise, so the discount reduces each group's taxable
+        base correctly. The allocation sums exactly to ``discount_total``; the remainder lands on the
+        largest group. Each line freezes its rounded tax split like the item lines do, so it keeps
+        its negative share of the discount. With a single tax group, this collapses to one discount
+        line.
+
+        :param res.currency currency: The currency of the sale order.
+        :param dict tax_group_bases: Map of tax-id tuple to ``{'taxes', 'base'}``.
+        :param float discount_total: The order-level discount to distribute.
+        :param float currency_rate: Order-date exchange rate used to freeze the tax split.
+        :return: The discount-line values list ready for `Command.create`.
+        :rtype: list[dict]
+        """
+        if currency.is_zero(discount_total) or not tax_group_bases:
+            return []
+
+        discount_product = self._find_matching_product(
+            "", "default_discount_product", "Shopee Order Discount", "service"
+        )
+        total_base = sum(tax_group_bases.values())
+        # Largest group first: in the degenerate zero-base case (no merchandise to weight the
+        # split by) the whole discount lands on it rather than on a marginal group.
+        tax_groups = sorted(tax_group_bases.items(), key=lambda item: item[1], reverse=True)
+
+        discount_lines_values = []
+        allocated_discount = 0.0
+        for index, (taxes, base) in enumerate(tax_groups):
+            if index == len(tax_groups) - 1 or currency.is_zero(total_base):
+                group_discount = discount_total - allocated_discount
+            else:
+                group_discount = currency.round(discount_total * base / total_base)
+            allocated_discount += group_discount
+            if currency.is_zero(group_discount):
+                continue
+            discount_subtotal = self._recompute_subtotal(
+                -group_discount, taxes, currency
+            )
+            extra_tax_data = self._prepare_reconciled_extra_tax_data(
+                1,
+                discount_subtotal,
+                -group_discount,
+                taxes,
+                currency,
+                currency_rate,
+                discount_product,
+            ) if currency_rate is not None else None
+            discount_lines_values.append(
+                self._convert_to_order_line_values(
+                    product_id=discount_product.id,
+                    subtotal=discount_subtotal,
+                    description=self.env._("Order Discount"),
+                    tax_ids=taxes.ids,
+                    extra_tax_data=extra_tax_data,
+                )
+            )
+        return discount_lines_values
 
     def _find_matching_product(
             self, internal_reference, default_xmlid, default_name, default_type, fallback=True
@@ -657,6 +782,11 @@ class ShopeeShop(models.Model):
                 ('name', '=ilike', state_name),  # shopee can return a state name in capital letters
                 ('country_id', '=', country.id),
             ], limit=1)
+        shopee_buyer_ref_field, shopee_buyer_identifier = (
+            ("shopee_buyer_identifier", shopee_buyer_identifier)
+            if not shopee_buyer_identifier or shopee_buyer_identifier < 2**31
+            else ("ref", f"Shopee-Buyer-{shopee_buyer_identifier}")
+        )
         partner_vals = {
             'street': street,
             'street2': street2,
@@ -667,7 +797,7 @@ class ShopeeShop(models.Model):
             'phone': phone,
             'customer_rank': 1,
             'company_id': self.company_id.id,
-            'shopee_buyer_identifier': shopee_buyer_identifier,
+            shopee_buyer_ref_field: shopee_buyer_identifier,
         }
 
         # The contact partner is searched based on all the personal information and only if the
@@ -681,7 +811,7 @@ class ShopeeShop(models.Model):
             *self.env['product.pricelist']._check_company_domain(self.company_id),
             ('type', '=', 'contact'),
             ('name', '=', buyer_name),
-            ('shopee_buyer_identifier', '=', shopee_buyer_identifier),
+            (shopee_buyer_ref_field, "=", shopee_buyer_identifier),
         ], limit=1) if shopee_buyer_identifier else None  # Don't match random partners.
         if not contact:
             contact_name = buyer_name or _("Shopee Customer #%(order_no)s", order_no=shopee_order_ref)
@@ -725,24 +855,34 @@ class ShopeeShop(models.Model):
         return contact, delivery
 
     def _prepare_order_lines_values(self, order_data, currency, fiscal_pos, shipping_product):
-        """ Prepare the values for the order lines to create based on Shopee data.
+        """Prepare the sale order lines values from the Shopee order data.
 
-        Note: self.ensure_one()
+        Each Shopee item becomes one `sale.order.line` values dict. The buyer-funded order-level
+        discount (vouchers and coins, read from the escrow ``order_income`` context key) is
+        distributed across the product tax groups, and shipping is appended as a final line when
+        the buyer-paid shipping fee is non-zero.
 
-        :param dict order_data: The order data related to the item data.
-        :param record currency: The currency of the sales order, as a `res.currency` record.
-        :param record fiscal_pos: The fiscal position of the sales order, as an
-                                  `account.fiscal.position` record.
+        :param dict order_data: The order data from the Shopee API.
+        :param res.currency currency: The currency of the sale order.
+        :param account.fiscal.position fiscal_pos: The fiscal position of the sale order.
         :param record shipping_product: The shipping product matching the shipping code, as a
                                         `product.product` record.
-        :return: The order lines values.
-        :rtype: dict
+        :return: The order-line values list ready for `Command.create`.
+        :rtype: list[dict]
         """
         self.ensure_one()
 
+        order_income = self.env.context.get('order_income') or {}
+        order_date = datetime.fromtimestamp(order_data["create_time"]).date()
+        currency_rate = self.env["res.currency"]._get_conversion_rate(
+            self.company_id.currency_id, currency, self.company_id, order_date,
+        )
         order_lines_values = []
+        # Buyer-paid (tax-inclusive) merchandise per distinct tax group, used to distribute the
+        # order-level discount in `_prepare_discount_lines_values`.
+        tax_group_bases = {}
         for item_data in order_data['item_list']:
-            sku = item_data['item_sku'] or item_data['model_sku']
+            sku = item_data['model_sku'] or item_data['item_sku']
             fulfillment_type = const.FULFILLMENT_TYPE_MAPPING[order_data['fulfillment_flag']]
             shopee_item = self._find_or_create_item(
                 sku, item_data['item_id'], item_data['model_id'], fulfillment_type
@@ -750,39 +890,78 @@ class ShopeeShop(models.Model):
             product_taxes = shopee_item.product_id.taxes_id._filter_taxes_by_company(
                 self.company_id
             )
-            # add promotion information to the description
-            promotion_type = self._get_promotion_type(item_data.get('promotion_type'))
-            promotion_id = item_data.get('promotion_id')
-            if not promotion_id:
-                description = _(
-                    "[%(sku)s] %(product_name)s", sku=sku, product_name=item_data['item_name']
-                )
-            else:
-                item_title = item_data['item_name']
-                description = _(
-                    '[%(sku)s] %(product_title)s\nPromotion: %(promotion_type)s - id: '
-                    '%(promotion_id)d',
-                    sku=sku,
-                    product_title=item_title,
-                    promotion_type=promotion_type,
-                    promotion_id=promotion_id,
-                )
-            quantity = item_data['model_quantity_purchased']
-            original_subtotal = quantity * item_data['model_original_price']
-            discounted_subtotal = quantity * item_data['model_discounted_price']
-
             taxes = fiscal_pos.map_tax(product_taxes)
-            subtotal = self._recompute_subtotal(
-                discounted_subtotal, taxes, currency
+
+            quantity = item_data['model_quantity_purchased']
+            paid_total = quantity * float(item_data["model_discounted_price"])
+
+            description = self._build_item_description(sku, item_data, currency)
+            price_unit = (
+                self._recompute_subtotal(paid_total / quantity, taxes, currency)
+                if quantity else 0.0
             )
-            order_lines_values.append(self._convert_to_order_line_values(
-                product_id=shopee_item.product_id.id,
-                description=description,
-                tax_ids=taxes.ids,
-                original_subtotal=original_subtotal,
-                subtotal=subtotal,
-                quantity=quantity,
-            ))
+            extra_tax_data = self._prepare_reconciled_extra_tax_data(
+                quantity,
+                price_unit,
+                paid_total,
+                taxes,
+                currency,
+                currency_rate,
+                shopee_item.product_id,
+            )
+
+            order_lines_values.append(
+                self._convert_to_order_line_values(
+                    product_id=shopee_item.product_id.id,
+                    subtotal=price_unit * quantity,
+                    description=description,
+                    quantity=quantity,
+                    tax_ids=taxes.ids,
+                    extra_tax_data=extra_tax_data,
+                )
+            )
+            tax_group_bases[taxes] = tax_group_bases.get(taxes, 0.0) + paid_total
+
+        # Order-level discount lines (vouchers, coins), distributed per tax group.
+        discount_total = (
+            float(order_income.get("voucher_from_seller") or 0)
+            + float(order_income.get("voucher_from_shopee") or 0)
+            + float(order_income.get("coins") or 0)
+        )
+        order_lines_values += self._prepare_discount_lines_values(
+            currency, tax_group_bases, discount_total, currency_rate=currency_rate,
+        )
+
+        # Shipping line. The buyer-paid fee comes from the escrow detail (it nets free-shipping
+        # subsidies, including a genuine 0); when the escrow detail is unavailable it defaults to 0
+        # and the shipping amount falls into the amount adjustment line instead.
+        shipping_fee = float(order_income.get("buyer_paid_shipping_fee", 0))
+        if not currency.is_zero(shipping_fee):
+            shipping_code = order_data.get("shipping_carrier")
+            shipping_product = self._find_matching_product(
+                shipping_code, "default_shipping_product", "Shopee Shipping", "service"
+            )
+            shipping_taxes_raw = shipping_product.taxes_id._filter_taxes_by_company(self.company_id)
+            shipping_taxes = fiscal_pos.map_tax(shipping_taxes_raw)
+            shipping_subtotal = self._recompute_subtotal(shipping_fee, shipping_taxes, currency)
+            shipping_extra_tax_data = self._prepare_reconciled_extra_tax_data(
+                1,
+                shipping_subtotal,
+                shipping_fee,
+                shipping_taxes,
+                currency,
+                currency_rate,
+                shipping_product,
+            )
+            order_lines_values.append(
+                self._convert_to_order_line_values(
+                    product_id=shipping_product.id,
+                    subtotal=shipping_subtotal,
+                    description=self.env._("Shipping: %(carrier)s", carrier=shipping_code),
+                    tax_ids=shipping_taxes.ids,
+                    extra_tax_data=shipping_extra_tax_data,
+                )
+            )
 
         return order_lines_values
 
@@ -847,66 +1026,177 @@ class ShopeeShop(models.Model):
         return promotion_type_mapping.get(promotion_type, _("Unknown Promotion Type"))
 
     def _recompute_subtotal(self, total, taxes, currency):
-        """ Compute the subtotal from the taxes.
+        """Compute the line subtotal that reconciles with a buyer-paid, tax-inclusive total.
 
-        Shopee does not include tax amount of the order, we need to recompute the subtotal from the
-        taxes on the product (or those given by the fiscal position) to match the order total.
+        Shopee does not report the tax amount of the order. The subtotal is derived from the taxes
+        on the product (or those given by the fiscal position) so that the line total matches
+        `total` whichever way the taxes are configured: a price-included tax reads the unit price
+        as gross, a price-excluded one adds its amount on top. A tax rate that differs from the one
+        Shopee charged therefore shifts the split between base and tax, but never the line total.
 
-        To achieve this, the subtotal is recomputed from the taxes for the total to match that of
-        the order. If the taxes used are not identical to those used by Shopee, the
-        recomputed subtotal will differ from the original subtotal.
+        The price-excluded tax amounts are backed out unrounded (`round_globally`): subtracting
+        rounded amounts would round the subtotal itself, and a rounded subtotal can land on a
+        half-cent tax (e.g. 15% of 8.70 = 1.305) that Odoo rounds away from the buyer-paid total.
 
-        :param float total: The original total.
+        :param float total: The buyer-paid amount per unit, tax included.
         :param account.tax taxes: The final taxes to use for the computation of the new subtotal.
         :param res.currency currency: The currency used by the rounding methods.
-        :return: The new subtotal.
+        :return: The new subtotal for one unit.
         :rtype: float
         """
-        taxes_res = taxes.with_context(force_price_include=True).compute_all(
-            total, currency=currency
+        tax_details = taxes._get_tax_details(
+            price_unit=total,
+            quantity=1.0,
+            rounding_method="round_globally",
+            special_mode="total_included",
         )
-        subtotal = taxes_res['total_excluded']
-        for tax_res in taxes_res['taxes']:
-            tax = self.env['account.tax'].browse(tax_res['id'])
-            if tax.price_include:
-                subtotal += tax_res['amount']
+        subtotal = tax_details["total_included"]
+        for tax_data in tax_details["taxes_data"]:
+            if not tax_data["tax"].price_include:
+                subtotal -= tax_data["tax_amount"]
         return subtotal
 
-    def _convert_to_order_line_values(self, **kwargs):
-        """ Convert and complete a dict of values to comply with fields of `sale.order.line`.
+    def _prepare_reconciled_extra_tax_data(
+        self, quantity, price_unit, paid_total, taxes, currency, currency_rate, product
+    ):
+        """Freeze the rounded tax split of a line so it stays on the buyer-paid total.
 
-        :param dict kwargs: The values to convert and complete.
-        :return: The completed values.
+        With a price-excluded tax, Odoo rounds the base and each tax separately, so their sum
+        can differ from `paid_total` by 0.01 whatever the unit price. The rounded amounts are
+        stored as manual amounts in `extra_tax_data`, as the global discount and down payment
+        flows do, and the line base absorbs the difference.
+
+        Example: the buyer paid 110.00 for a line taxed 7% price-included and 7% price-excluded.
+        `_recompute_subtotal` gives `price_unit` 103.245614..., which is exact before rounding::
+
+                              raw        rounded
+            base             96.491228   96.49
+            7% included       6.754386    6.75
+            7% excluded       6.754386    6.75
+            line total      110.000000  109.99   -> delta = 110.00 - 109.99 = +0.01
+
+        The taxes keep 6.75 and 6.75, the base takes the cent and becomes 96.50, and the line
+        stores 96.50 + 13.50 = 110.00 instead of leaving 0.01 to `_adjust_order_total`.
+
+        The same holds for a negative line, such as an order discount, whose `paid_total` is the
+        negative amount the line has to reach.
+
+        :param float quantity: Quantity of the line.
+        :param float price_unit: Unrounded unit price of the line, tax excluded.
+        :param float paid_total: Buyer-paid total of the line, tax included.
+        :param account.tax taxes: Taxes applied to the line.
+        :param res.currency currency: Currency of the sales order.
+        :param float currency_rate: Rate from the company currency to `currency`.
+        :param product.product product: Product of the line.
+        :return: The `extra_tax_data` value, or an empty dict when the line has no taxes or no
+                 quantity.
+        :rtype: dict
+        """
+        if not taxes or not quantity:
+            return {}
+
+        AccountTax = self.env["account.tax"]
+        company = self.company_id
+
+        # 1. Compute the line exactly as the sale order line will, rounding included, to see
+        #    what Odoo would store for this unit price. E.g. 96.49 + 6.75 + 6.75 = 109.99.
+        base_line = AccountTax._prepare_base_line_for_taxes_computation(
+            None,
+            tax_ids=taxes,
+            price_unit=price_unit,
+            quantity=quantity,
+            currency_id=currency,
+            rate=currency_rate,
+            product_id=product,
+            product_uom_id=product.uom_id,
+        )
+        AccountTax._add_tax_details_in_base_line(base_line, company)
+        AccountTax._round_base_lines_tax_details([base_line], company)
+
+        # 2. Reconcile a reduced copy of the line with the buyer-paid total, then freeze its
+        #    rounded split on the line itself, which keeps its quantity and unit price.
+        #    The sale line, and later its invoice line, reuse these manual amounts
+        #    instead of recomputing, until the price, quantity, or taxes change.
+        reduced_base_lines = AccountTax._reduce_base_lines_to_target_amount(
+            [base_line], company, "fixed", paid_total,
+        )
+        if not reduced_base_lines:
+            return {}
+        AccountTax._fix_base_lines_tax_details_on_manual_tax_amounts(reduced_base_lines, company)
+        for key in (
+            "manual_total_excluded_currency",
+            "manual_total_excluded",
+            "manual_tax_amounts",
+        ):
+            base_line[key] = reduced_base_lines[0][key]
+        return AccountTax._export_base_line_extra_tax_data(base_line)
+
+    def _convert_to_order_line_values(self, **kwargs):
+        """Convert values to sale order line format.
+
+        :param dict kwargs: Values including product_id, quantity, subtotal, extra_tax_data, etc.
+        :return: Sale order line values dict.
         :rtype: dict
         """
         subtotal = kwargs.get('subtotal', 0)
-        quantity = kwargs.get('quantity', 1)
-        original_subtotal = kwargs.get('original_subtotal', 0) or subtotal
-        diff = original_subtotal - subtotal
+        quantity = kwargs.get("quantity", 1)
         tax_ids = kwargs.get('tax_ids')
-        return {
-            'name': kwargs.get('description', ''),
-            'product_id': kwargs.get('product_id'),
-            'price_unit': original_subtotal / quantity if quantity else 0,
-            'tax_ids': tax_ids if tax_ids else [],
-            'product_uom_qty': quantity,
-            'discount': diff / original_subtotal * 100 if original_subtotal else 0,
+        line_values = {
+            "name": kwargs.get("description", ""),
+            "product_id": kwargs.get("product_id"),
+            "price_unit": subtotal / quantity if quantity else 0,
+            "tax_ids": tax_ids if tax_ids else [],
+            "product_uom_qty": quantity,
         }
+        if kwargs.get("extra_tax_data"):
+            line_values["extra_tax_data"] = kwargs["extra_tax_data"]
+        return line_values
+
+    def _build_item_description(self, sku, item_data, currency):
+        """Build the base description text for a Shopee item line.
+
+        Includes header, optional promotion line (guarded against absence of
+        `promotion_id` to stay robust against future Shopee API changes), and an
+        original-price line when the item was discounted.
+
+        :param str sku: The item SKU (used in the header).
+        :param dict item_data: The Shopee item payload.
+        :param res.currency currency: The currency (used to format the original price).
+        :return: The multi-line description text.
+        :rtype: str
+        """
+        lines = [f"[{sku}] {item_data['item_name']}"]
+        promotion_id = item_data.get("promotion_id")
+        if promotion_id:
+            lines.append(
+                self.env._(
+                    "Promotion: %(promotion_type)s - id: %(promotion_id)d\nOriginal price: %(price)s",
+                    promotion_type=self._get_promotion_type(item_data.get("promotion_type")),
+                    promotion_id=promotion_id,
+                    price=currency.format(float(item_data["model_original_price"])),
+                )
+            )
+        return "\n".join(lines)
 
     def _find_or_create_pricelist(self, currency):
-        """ Find or create the pricelist.
+        """ Find or create an empty pricelist for this marketplace and currency.
+
+        The sale order currency comes from the pricelist. Another list in the same
+        currency can carry discount rules, which change the imported total.
 
         :param res.currency currency: The currency of the pricelist
         :rtype: product.pricelist
         """
         self.ensure_one()
+        pricelist_name = f"Shopee {currency.name}"
         pricelist = self.env['product.pricelist'].with_context(active_test=False).search([
-            *self.env['product.pricelist']._check_company_domain(self.company_id),
+            ('name', '=', pricelist_name),
             ('currency_id', '=', currency.id),
+            *self.env['product.pricelist']._check_company_domain(self.company_id),
         ], limit=1)
         if not pricelist:
             pricelist = self.env['product.pricelist'].with_context(tracking_disable=True).create({
-                'name': _("Shopee Pricelist %(currency)s", currency=currency.name),
+                'name': pricelist_name,
                 'active': False,
                 'currency_id': currency.id,
                 'company_id': self.company_id.id,
@@ -997,7 +1287,13 @@ class ShopeeShop(models.Model):
         else:
             responsible_emails = {user.email for user in filter(
                 None, (self.user_id, self.env.ref('base.user_admin', raise_if_not_found=False))
-            )}
+            ) if user.email}
+            if not responsible_emails:
+                _logger.warning(
+                    "Could not send synchronization failure email because no"
+                    " responsible user has an email address configured."
+                )
+                return
             mail_template.with_context(
                 email_to=','.join(responsible_emails),
                 shopee_order_ref=shopee_order_ref,

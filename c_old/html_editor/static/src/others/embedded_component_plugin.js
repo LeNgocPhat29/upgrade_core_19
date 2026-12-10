@@ -1,6 +1,7 @@
 import { nodeToTree } from "@html_editor/core/history_plugin";
 import { Plugin } from "@html_editor/plugin";
 import { withSequence } from "@html_editor/utils/resource";
+import { selectElements } from "@html_editor/utils/dom_traversal";
 import { memoize } from "@web/core/utils/functions";
 import { renderToElement } from "@web/core/utils/render";
 
@@ -34,9 +35,15 @@ export class EmbeddedComponentPlugin extends Plugin {
         step_added_handlers: ({ stepCommonAncestor }) => this.handleComponents(stepCommonAncestor),
         external_step_added_handlers: () => this.handleComponents(this.editable),
 
+        before_sanitize_processors: this.preProcessSanitizedElem.bind(this),
+        after_sanitize_processors: [
+            this.postProcessSanitizedElem.bind(this),
+            this.removeUnsupportedComponents.bind(this),
+        ],
         serializable_descendants_processors: this.processDescendantsToSerialize.bind(this),
         attribute_change_processors: this.onChangeAttribute.bind(this),
         savable_mutation_record_predicates: this.isMutationRecordSavable.bind(this),
+        clipboard_content_processors: this.processClipboardContent.bind(this),
         move_node_whitelist_selectors: "[data-embedded]",
     };
 
@@ -59,6 +66,15 @@ export class EmbeddedComponentPlugin extends Plugin {
         });
         // First mount is done during history_reset_handlers which happens
         // when start_edition_handlers are called.
+    }
+
+    processClipboardContent(content) {
+        content.querySelectorAll("[data-embedded]").forEach((host) => {
+            const plugins = host.getAttribute("data-require-plugins")?.split(",") || [];
+            plugins.push(EmbeddedComponentPlugin.id);
+            host.setAttribute("data-require-plugins", plugins.join(","));
+        });
+        return content;
     }
 
     isMutationRecordSavable(record) {
@@ -331,5 +347,44 @@ export class EmbeddedComponentPlugin extends Plugin {
             delete host.dataset.oeProtected;
             delete host.dataset.embeddedState;
         });
+    }
+
+    preProcessSanitizedElem(elem) {
+        if (elem?.nodeType !== Node.ELEMENT_NODE) {
+            return elem;
+        }
+        for (const host of selectElements(elem, "[data-embedded-props], [data-embedded-state]")) {
+            if (host.dataset.embeddedProps) {
+                host.dataset.embeddedProps = encodeURIComponent(host.dataset.embeddedProps);
+            }
+            if (host.dataset.embeddedState) {
+                host.dataset.embeddedState = encodeURIComponent(host.dataset.embeddedState);
+            }
+        }
+        return elem;
+    }
+
+    removeUnsupportedComponents(elem) {
+        elem.querySelectorAll("[data-embedded]").forEach((host) => {
+            if (!this.getEmbedding(host)) {
+                host.remove();
+            }
+        });
+        return elem;
+    }
+
+    postProcessSanitizedElem(elem) {
+        if (elem?.nodeType !== Node.ELEMENT_NODE) {
+            return elem;
+        }
+        for (const host of selectElements(elem, "[data-embedded-props], [data-embedded-state]")) {
+            if (host.dataset.embeddedProps) {
+                host.dataset.embeddedProps = decodeURIComponent(host.dataset.embeddedProps);
+            }
+            if (host.dataset.embeddedState) {
+                host.dataset.embeddedState = decodeURIComponent(host.dataset.embeddedState);
+            }
+        }
+        return elem;
     }
 }

@@ -23,7 +23,8 @@ class AccountPaymentRegister(models.TransientModel):
     def _compute_l10n_mx_edi_payment_method_id(self):
         for wizard in self:
             if wizard.can_edit_wizard:
-                wizard.l10n_mx_edi_payment_method_id = wizard.line_ids.move_id.l10n_mx_edi_payment_method_id[:1]
+                wizard.l10n_mx_edi_payment_method_id = (wizard.journal_id.l10n_mx_edi_payment_method_id or
+                                                        wizard.line_ids.move_id.l10n_mx_edi_payment_method_id[:1])
             else:
                 wizard.l10n_mx_edi_payment_method_id = False
 

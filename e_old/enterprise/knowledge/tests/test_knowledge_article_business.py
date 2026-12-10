@@ -960,6 +960,7 @@ class TestKnowledgeArticleCopy(KnowledgeCommonBusinessCase):
         )
         self.assertFalse(new_article.child_ids)
         self.assertFalse(new_article.parent_id)
+        self.assertEqual(str(article_readonly.body), str(new_article.body))
 
     def test_article_make_private_copy_having_embedded_views_of_article_items(self):
         """ When the user copies an article, the system should copy the body
@@ -1770,3 +1771,49 @@ class TestKnowledgeArticleVisibility(KnowledgeCommon):
         self.assertEqual(Article.search([('is_article_visible', '=', False)]), self.workspace_article)
         self.assertEqual(Article.search([('is_article_visible', '!=', True)]), self.workspace_article)
         self.assertEqual(Article.search([('is_article_visible', '!=', False)]), self.shared_article + self.private_article)
+
+    @users("employee")
+    def test_workspace_article_visibility_reset(self):
+        """ Test that moving a workspace article to shared/private resets
+        is_article_visible_by_everyone to False, while modifying workspace
+        articles preserves it. """
+        Articles = self.env['knowledge.article']
+        cases = [
+            ('To Shared', lambda article: article.write({'internal_permission': 'none'}), 'shared', False),
+            ('To Private', lambda article: article._move_and_make_private(), 'private', False),
+            ('Stays Workspace', lambda article: article.write({'internal_permission': 'read'}), 'workspace', True),
+            ('Member Change', lambda article: article._add_members(self.customer, 'read'), 'workspace', True),
+        ]
+
+        for transition, move, category, expected_vis_by_everyone in cases:
+            with self.subTest(case=transition):
+                root_article = Articles.article_create(title=f"Root {transition}", is_private=False)
+                root_article.write({'is_article_visible_by_everyone': True})
+                root_article._add_members(self.partner_public, 'read')
+                child_article = Articles.article_create(title=f"Child {transition}", parent_id=root_article.id)
+
+                self.assertEqual(root_article.category, 'workspace')
+                self.assertTrue(child_article.is_article_visible_by_everyone)
+
+                move(root_article)
+
+                self.assertEqual(root_article.category, category)
+                self.assertEqual(root_article.is_article_visible_by_everyone, expected_vis_by_everyone)
+                self.assertEqual(child_article.is_article_visible_by_everyone, expected_vis_by_everyone)
+
+                # For non-members, check field compute, search(), and sidebar
+                non_member = self.user_employee_manager
+                self.assertEqual(root_article.with_user(non_member).is_article_visible, expected_vis_by_everyone)
+                self.assertEqual(child_article.with_user(non_member).is_article_visible, expected_vis_by_everyone)
+
+                visible_search = Articles.with_user(non_member).search([
+                    ('id', 'in', (root_article + child_article).ids),
+                    ('is_article_visible', '=', True),
+                ])
+                self.assertEqual(visible_search, root_article + child_article if expected_vis_by_everyone else Articles)
+
+                sidebar_articles = Articles.with_user(non_member).get_user_sorted_articles(root_article.name, hidden_mode=False)
+                if expected_vis_by_everyone:
+                    self.assertIn(root_article.id, [a['id'] for a in sidebar_articles])
+                else:
+                    self.assertNotIn(root_article.id, [a['id'] for a in sidebar_articles])

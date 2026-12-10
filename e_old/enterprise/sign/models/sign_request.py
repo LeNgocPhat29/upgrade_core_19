@@ -9,7 +9,7 @@ from markupsafe import Markup
 
 from odoo import _, api, fields, models, Command
 from odoo.exceptions import UserError, ValidationError
-from odoo.tools import get_lang, is_html_empty, format_date
+from odoo.tools import get_lang, is_html_empty, format_date, formataddr
 from odoo.tools.urls import urljoin as url_join
 
 
@@ -121,7 +121,7 @@ class SignRequest(models.Model):
             return NotImplemented
         my_partner_id = self.env.user.partner_id
         documents_ids = self.env['sign.request.item'].search([('partner_id', '=', my_partner_id.id), ('state', '=', 'sent'), ('is_mail_sent', '=', True)]).mapped('sign_request_id').ids
-        return [('id', 'not in', documents_ids)]
+        return [('id', 'in', documents_ids)]
 
     @api.depends('request_item_ids.state')
     def _compute_stats(self):
@@ -186,7 +186,9 @@ class SignRequest(models.Model):
         for item in self.template_id.sign_item_ids:
             if item.constant:
                 sign_values_by_role[item.responsible_id][str(item.id)] = {
-                    "name": item.name,
+                    # For constant strikethrough items, use "striked" instead of item name,
+                    # since item name returns "strikethrough" but we need "striked" to set the value correctly.
+                    "name": item.name if item.type_id.item_type != 'strikethrough' else 'striked',
                     "type_id": item.type_id.id,
                     "auto_field": item.type_id.sudo().auto_field
                 }
@@ -213,8 +215,13 @@ class SignRequest(models.Model):
         if vals.get('validity') and fields.Date.from_string(vals['validity']) < today:
             vals['state'] = 'expired'
 
-        res = super().write(vals)
-        return res
+        if vals.get('reference_doc'):
+            model, rec = vals['reference_doc'].split(',')
+            record = self.env[model].browse(int(rec)).exists()
+            if not record or not record.has_access('read'):
+                raise ValidationError(self.env._("You don't have access to the linked document."))
+
+        return super().write(vals)
 
     def copy_data(self, default=None):
         default = dict(default or {})
@@ -350,6 +357,7 @@ class SignRequest(models.Model):
         # user might not have access to Action Window model
         action_rec_sudo = self.env['ir.actions.act_window'].sudo().sudo().search([
             ('res_model', '=', self.reference_doc._name),
+            ('domain', 'not ilike', 'active_id'),
             ('context', 'not ilike', 'active_id')], limit=1)
         if action_rec_sudo:
             action = action_rec_sudo._get_action_dict()
@@ -368,7 +376,7 @@ class SignRequest(models.Model):
         # check if frontend user or backend
         action = self.env["ir.actions.actions"]._for_xml_id("sign.sign_request_action")
         result = {"action": action, "label": _("Close"), "custom_action": False}
-        if self.reference_doc and self.reference_doc.exists():
+        if self.reference_doc and self.reference_doc.exists() and self.reference_doc.has_access('read'):
             action = self._get_linked_record_action(action)
             result = {"action": action, "label": _("Back to %s", self.reference_doc._description), "custom_action": True}
         return result
@@ -411,9 +419,9 @@ class SignRequest(models.Model):
         self.ensure_one()
         if access_token is None:
             access_token = self.access_token
-        subject = _("The document %(template_name)s has been rejected by %(partner_name)s",
+        subject = _("The document %(template_name)s has been rejected by %(refuser_name)s",
             template_name=self.template_id.name,
-            partner_name=partner.name,
+            refuser_name=refuser.name,
         )
         base_url = self.get_base_url()
         partner_lang = get_lang(self.env, lang_code=partner.lang).code
@@ -436,6 +444,7 @@ class SignRequest(models.Model):
             },
             mail_values={
                 'subject': subject,
+                **({'email_to': formataddr((sign_request_item.partner_id.name, sign_request_item.signer_email))} if sign_request_item else {}),
             },
             force_send=force_send,
         )
@@ -444,9 +453,13 @@ class SignRequest(models.Model):
         # Send/Resend accesses for 'sent' sign.request.items by email
         allowed_request_ids = self.filtered(lambda sr: sr.state == 'sent')
         allowed_request_ids._check_senders_validity()
+        last_reminder = fields.Date.today()
+        if scheduled_datetime := self.env.context.get('scheduled_date') and self.env['mail.mail']._parse_scheduled_datetime(self.env.context.get('scheduled_date')):
+            # reminders should only start once the request has actually been sent
+            last_reminder = max(last_reminder, scheduled_datetime.date())
         for sign_request in allowed_request_ids:
             sign_request._get_next_sign_request_items().send_signature_accesses()
-            sign_request.last_reminder = fields.Date.today()
+            sign_request.last_reminder = last_reminder
 
     @api.model
     def _cron_reminder(self):
@@ -503,15 +516,17 @@ class SignRequest(models.Model):
                 self.env["ir.attachment"].create(attachment_values)
 
     def cancel(self):
-        for sign_request in self:
+        # Exclude sign requests that are in 'signed' state as they mustn't be canceled.
+        sign_requests = self.filtered(lambda request: request.state != 'signed')
+        for sign_request in sign_requests:
             sign_request.write({'access_token': self._default_access_token(), 'state': 'canceled'})
-        self.request_item_ids._cancel()
+        sign_requests.request_item_ids._cancel()
 
         # cancel activities for signers
-        for user in self.request_item_ids.sudo().partner_id.user_ids.filtered(lambda u: u.has_group('sign.group_sign_user')):
-            self.activity_unlink(['sign.mail_activity_data_signature_request'], user_id=user.id)
+        for user in sign_requests.request_item_ids.sudo().partner_id.user_ids.filtered(lambda u: u.has_group('sign.group_sign_user')):
+            sign_requests.activity_unlink(['sign.mail_activity_data_signature_request'], user_id=user.id)
 
-        self.env['sign.log'].sudo().create([{'sign_request_id': sign_request.id, 'action': 'cancel'} for sign_request in self])
+        self.env['sign.log'].sudo().create([{'sign_request_id': sign_request.id, 'action': 'cancel'} for sign_request in sign_requests])
 
     def _send_completed_documents(self):
         """ Send the completed document to signers and Contacts in copy with emails
@@ -528,7 +543,7 @@ class SignRequest(models.Model):
         request_edited = any(log.action == "update" for log in self.sign_log_ids)
         for sign_request_item in self.request_item_ids:
             self._send_completed_documents_message(signers, request_edited, sign_request_item.partner_id,
-                                                   access_token=sign_request_item.sudo().access_token, with_message_cc=False, force_send=True, sign_request_item=sign_request_item)
+                                                   access_token=sign_request_item.sudo().access_token, with_message_cc=False, force_send=False, sign_request_item=sign_request_item)
 
         cc_partners_valid = self.cc_partner_ids.filtered(lambda p: p.email_formatted)
         for cc_partner in cc_partners_valid:
@@ -548,6 +563,10 @@ class SignRequest(models.Model):
                 attachment_ids=self.completed_document_attachment_ids.ids,
                 partner_ids=cc_partners_valid.ids,
             )
+        # mails are queued to not block the signer on SMTP
+        mail_cron = self.env.ref('mail.ir_cron_mail_scheduler_action', raise_if_not_found=False)
+        if mail_cron:
+            mail_cron._trigger()
 
     def _send_completed_documents_message(self, signers, request_edited, partner, access_token=None, with_message_cc=True, force_send=False, sign_request_item=None):
         self.ensure_one()
@@ -577,6 +596,7 @@ class SignRequest(models.Model):
             mail_values={
                 'attachment_ids': self.attachment_ids.ids + self.completed_document_attachment_ids.ids,
                 'subject': _('%s has been edited and signed', self.reference) if request_edited else _('%s has been signed', self.reference),
+                **({'email_to': formataddr((sign_request_item.partner_id.name, sign_request_item.signer_email))} if sign_request_item else {}),
             },
             force_send=force_send,
         )
@@ -616,6 +636,16 @@ class SignRequest(models.Model):
 
         return final_log.log_hash if final_log else False
 
+    def _prepare_certificate_attachment_values(self, pdf_content, record):
+        """Return the ``ir.attachment`` creation values for the certificate of completion."""
+        return {
+            'name': self.env._("Certificate of completion - %s.pdf", time.strftime('%Y-%m-%d - %H:%M:%S')),
+            'raw': pdf_content,
+            'type': 'binary',
+            'res_model': self._name,
+            'res_id': record.id,
+        }
+
     def _generate_completed_documents(self):
         if self.state != 'signed':
             raise UserError(_("The completed document cannot be created because the sign request is not fully signed"))
@@ -649,13 +679,7 @@ class SignRequest(models.Model):
                     record.id,
                     data={'format_date': format_date, 'company_id': record.communication_company_id}
                 )
-                attachment_log = self.env['ir.attachment'].create({
-                    'name': self.env._("Certificate of completion - %s.pdf", time.strftime('%Y-%m-%d - %H:%M:%S')),
-                    'raw': pdf_content,
-                    'type': 'binary',
-                    'res_model': self._name,
-                    'res_id': record.id,
-                })
+                attachment_log = self.env['ir.attachment'].create(self._prepare_certificate_attachment_values(pdf_content, record))
                 self.completed_document_attachment_ids = [Command.link(attachment_log.id)] + [Command.link(att.id) for att in attachment_ids]
 
     def _get_signing_field_name(self) -> str:
@@ -687,7 +711,7 @@ class SignRequest(models.Model):
             mail_values['email_to'] = partner.email_formatted
 
         if partner and len(partner.user_ids) == 1 and partner.user_ids.notification_type == "inbox":
-            return self.message_notify(
+            self.message_notify(
                 attachment_ids=mail_values.get("attachment_ids"),
                 author_id=self.create_uid.partner_id.id,
                 body=body,

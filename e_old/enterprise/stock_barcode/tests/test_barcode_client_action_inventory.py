@@ -71,8 +71,12 @@ class TestInventoryAdjustmentBarcodeClientAction(TestBarcodeClientAction):
         ])
 
     def test_inventory_adjustment_multi_company(self):
-        """ When doing an Inventory Adjustment, ensures only products belonging
-        to current company or to no company can be scanned."""
+        """ When doing an Inventory Adjustment in Barcode:
+        - ensures only products belonging to the current company or to no
+          company can be scanned;
+        - ensures that only request counts of the current company are displayed
+          in the Barcode main menu.
+        """
         # Creates two companies and assign them to the user.
         company_a = self.env['res.company'].create({'name': 'Comp A - F2 FTW'})
         company_b = self.env['res.company'].create({'name': 'Comp B - F3 Wee-Wee Pool'})
@@ -88,6 +92,15 @@ class TestInventoryAdjustmentBarcodeClientAction(TestBarcodeClientAction):
             'is_storable': True,
             'barcode': 'product_no_company',
         })
+        # Create a quant, then request_count in the company A.
+        company_a_location = self.env['stock.location'].search([('company_id', '=', company_a.id), ('usage', '=', 'internal')], limit=1)
+        self.env['stock.quant']._update_available_quantity(product_no_company, company_a_location, 2)
+        wizard_request_count = self.env['stock.request.count'].create({
+            'user_id': self.env.user.id,
+            'quant_ids': product_no_company.stock_quant_ids.ids,
+            'show_expected_quantity': True,
+        })
+        wizard_request_count.action_request_count()
         self.start_tour("/odoo", 'test_inventory_adjustment_multi_company', login='admin', timeout=180)
         # Checks an inventory adjustment was correctly validated for each company.
         inventory_moves = self.env['stock.move'].search([
@@ -108,15 +121,21 @@ class TestInventoryAdjustmentBarcodeClientAction(TestBarcodeClientAction):
         WH/stock product2 qty: 1
         WH/stock/shelf1 product2 qty: 1
         WH/stock/shelf2 product1 qty: 1
+        - Add a product with the form view on an out-of-hierarchy location
         - Validate
         """
         self.env.user.write({'group_ids': [Command.link(self.env.ref('stock.group_stock_multi_locations').id)]})
+        out_of_hierarchy_loc = self.env['stock.location'].create({
+            'name': 'Out of Hierarchy Location',
+            'usage': 'internal',
+            'location_id': False,
+        })
         self.start_tour("/odoo/barcode", 'test_inventory_adjustment_multi_location', login='admin', timeout=180)
 
         inventory_moves = self.env['stock.move'].search([('product_id', 'in', [self.product1.id, self.product2.id]),
                                                          ('is_inventory', '=', True)])
-        self.assertEqual(len(inventory_moves), 4)
-        self.assertEqual(inventory_moves.mapped('state'), ['done', 'done', 'done', 'done'])
+        self.assertEqual(len(inventory_moves), 5)
+        self.assertEqual(inventory_moves.mapped('state'), ['done', 'done', 'done', 'done', 'done'])
         inventory_move_in_WH_stock = inventory_moves.filtered(lambda l: l.location_dest_id == self.stock_location)
         self.assertEqual(set(inventory_move_in_WH_stock.mapped('product_id')), {self.product1, self.product2})
         self.assertEqual(inventory_move_in_WH_stock.filtered(lambda l: l.product_id == self.product1).quantity, 2.0)
@@ -131,6 +150,11 @@ class TestInventoryAdjustmentBarcodeClientAction(TestBarcodeClientAction):
         self.assertEqual(len(inventory_move_in_shelf2), 1)
         self.assertEqual(inventory_move_in_shelf2.product_id, self.product1)
         self.assertEqual(inventory_move_in_shelf2.quantity, 1.0)
+
+        inventory_move_in_out_loc = inventory_moves.filtered(lambda l: l.location_dest_id == out_of_hierarchy_loc)
+        self.assertEqual(len(inventory_move_in_out_loc), 1)
+        self.assertEqual(inventory_move_in_out_loc.product_id, self.product1)
+        self.assertEqual(inventory_move_in_out_loc.quantity, 1.0)
 
     def test_inventory_adjustment_tracked_product(self):
         """ Simulate the following actions:
@@ -164,6 +188,7 @@ class TestInventoryAdjustmentBarcodeClientAction(TestBarcodeClientAction):
         self.assertEqual(mls_with_lot.filtered(lambda ml: ml.lot_id.name == 'lot2').qty_done, 1)
         self.assertEqual(mls_with_lot.filtered(lambda ml: ml.lot_id.name == 'lot3').qty_done, 1)
         self.assertEqual(set(mls_with_sn.mapped('lot_id.name')), {'serial1', 'serial2', 'serial3'})
+        self.assertFalse(moves_with_sn.lot_ids.company_id)
 
     def test_inventory_adjustment_tracked_product_multilocation(self):
         """ This test ensures two things:
@@ -285,7 +310,7 @@ class TestInventoryAdjustmentBarcodeClientAction(TestBarcodeClientAction):
             'show_expected_quantity': True,
         })
         wizard_request_count.action_request_count()
-        self.start_tour("/odoo/barcode?debug=assets", 'test_inventory_dialog_not_counted_serial_numbers', login='admin', timeout=180)
+        self.start_tour("/odoo/barcode", 'test_inventory_dialog_not_counted_serial_numbers', login='admin')
         self.assertRecordValues(quants, [
             {'product_id': self.productserial1.id, 'lot_id': serial1_sns[0].id, 'quantity': 1, 'location_id': self.shelf1.id},
             {'product_id': self.productserial1.id, 'lot_id': serial1_sns[1].id, 'quantity': 1, 'location_id': self.shelf1.id},
@@ -338,22 +363,44 @@ class TestInventoryAdjustmentBarcodeClientAction(TestBarcodeClientAction):
 
     def test_inventory_package(self):
         """ Simulate an adjustment where a package is scanned and edited """
-        self.env.user.write({'group_ids': [Command.link(self.env.ref('stock.group_tracking_lot').id)]})
+        self.env.user.write({'group_ids': [
+            Command.link(self.env.ref('stock.group_tracking_lot').id),
+            Command.link(self.env.ref('stock.group_production_lot').id),
+        ]})
 
-        pack = self.env['stock.package'].create({
-            'name': 'PACK001',
+        parent_pack = self.env['stock.package'].create({
+            'name': 'SUPERPACK',
         })
+        pack, pack2 = self.env['stock.package'].create([{
+            'name': f'PACK00{i + 1}',
+            'parent_package_id': parent_pack.id,
+            } for i in range(2)
+        ])
 
         self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 7, package_id=pack)
         self.env['stock.quant']._update_available_quantity(self.product2, self.stock_location, 3, package_id=pack)
+        self.env['stock.quant']._update_available_quantity(self.product1, self.stock_location, 3, package_id=pack2)
+        # Request count for these quants
+        quants_to_count = self.env['stock.quant'].search([('package_id', 'in', pack.ids + pack2.ids)])
+        request_wizard = self.env['stock.request.count'].create({
+            'quant_ids': quants_to_count.ids,
+            'show_expected_quantity': True,
+        })
+        request_wizard.action_request_count()
+        lot1, lot2 = self.env['stock.lot'].create([
+            {'name': name, 'product_id': self.productlot1.id} for name in ('lot1', 'lot2')
+        ])
+        self.env['stock.quant']._update_available_quantity(self.productlot1, self.stock_location, 3, lot_id=lot1, package_id=pack2)
+        self.env['stock.quant']._update_available_quantity(self.productlot1, self.stock_location, 2, lot_id=lot2, package_id=pack2)
 
         self.start_tour("/odoo/barcode", "test_inventory_package", login="admin", timeout=180)
 
         # Check the package is updated after adjustment
-        self.assertDictEqual(
-            {q.product_id: q.quantity for q in pack.quant_ids},
-            {self.product1: 7, self.product2: 21}
-        )
+        self.assertRecordValues(quants_to_count, [
+            {'product_id': self.product1.id, 'quantity': 7.0, 'package_id': pack.id},
+            {'product_id': self.product2.id, 'quantity': 21.0, 'package_id': pack.id},
+            {'product_id': self.product1.id, 'quantity': 3.0, 'package_id': pack2.id},
+        ])
 
     def test_inventory_packaging(self):
         """ Scans a product's packaging and ensures its quantity is correctly
@@ -433,6 +480,10 @@ class TestInventoryAdjustmentBarcodeClientAction(TestBarcodeClientAction):
         self.env['stock.quant']._update_available_quantity(self.product1, self.shelf2, 80.0)
 
         self.start_tour("/odoo/barcode", "test_inventory_packaging_location", login="admin")
+        # Relaunch the same tour with a mobile device config.
+        self.browser_size = '375x667'
+        self.touch_enabled = True
+        self.start_tour("/odoo/barcode", "test_inventory_packaging_location", login="admin")
 
     def test_inventory_owner_scan_package(self):
         group_owner = self.env.ref('stock.group_tracking_owner')
@@ -490,6 +541,43 @@ class TestInventoryAdjustmentBarcodeClientAction(TestBarcodeClientAction):
         wizard_request_count.action_request_count()
         self.start_tour("/odoo/barcode", 'test_inventory_setting_count_entire_locations_on', login='admin', timeout=180)
 
+    def test_inventory_count_on_lotless_tracked_quants(self):
+        """
+        Check that lotless quants can be edited via scans in inventory counts.
+        """
+        # Enables multilocations and tracking.
+        self.env.user.write({
+            'group_ids': [
+                Command.link(self.ref('stock.group_stock_multi_locations')),
+                Command.link(self.ref('stock.group_production_lot')),
+            ],
+        })
+        self.env['stock.quant']._update_available_quantity(self.productlot1, self.shelf1, 2, lot_id=False)
+        self.env['stock.quant']._update_available_quantity(self.productlot1, self.shelf2, 3, lot_id=False)
+        self.env['stock.quant']._update_available_quantity(self.productserial1, self.shelf2, 1, lot_id=False)
+
+        # Mark added quants as to count.
+        quants = self.env['stock.quant'].search([('product_id', 'in', [self.productlot1.id, self.productserial1.id])])
+        wizard_request_count = self.env['stock.request.count'].create({
+            'user_id': self.env.user.id,
+            'quant_ids': quants.ids,
+            'show_expected_quantity': True,
+        })
+        wizard_request_count.action_request_count()
+        self.start_tour("/odoo/barcode", 'test_inventory_count_on_lotless_tracked_quants', login='admin')
+        lots = self.env['stock.lot'].search([('product_id', 'in', [self.productlot1.id, self.productserial1.id])])
+        quants = self.env['stock.quant'].search([
+            ('product_id', 'in', [self.productlot1.id, self.productserial1.id]),
+            ('location_id', 'in', (self.shelf1.id, self.shelf2.id, self.warehouse.lot_stock_id.id)),
+        ])
+        self.assertRecordValues(quants, [
+            {'product_id': self.productlot1.id, 'location_id': self.shelf1.id, 'lot_id': False, 'quantity': 2.0},
+            {'product_id': self.productlot1.id, 'location_id': self.shelf2.id, 'lot_id': False, 'quantity': 0.0},
+            {'product_id': self.productserial1.id, 'location_id': self.shelf2.id, 'lot_id': False, 'quantity': 0.0},
+            {'product_id': self.productlot1.id, 'location_id': self.shelf2.id, 'lot_id': lots[0].id, 'quantity': 2.0},
+            {'product_id': self.productserial1.id, 'location_id': self.shelf2.id, 'lot_id': lots[1].id, 'quantity': 1.0},
+        ])
+
     def test_inventory_setting_count_entire_locations_off(self):
         """
         Check the scenario when the "Count Entire Locations" setting is disabled,
@@ -524,6 +612,7 @@ class TestInventoryAdjustmentBarcodeClientAction(TestBarcodeClientAction):
             'group_ids': [
                 Command.link(self.env.ref('stock.group_stock_multi_locations').id),
                 Command.link(self.env.ref('stock.group_production_lot').id),
+                Command.link(self.env.ref('uom.group_uom').id),
             ],
         })
         Quant = self.env['stock.quant']
@@ -540,6 +629,8 @@ class TestInventoryAdjustmentBarcodeClientAction(TestBarcodeClientAction):
             Quant._update_available_quantity(self.productserial1, self.stock_location, 1, lot_id=sn)
         Quant._update_available_quantity(self.productlot1, self.stock_location, 3, lot_id=lots[0])
         Quant._update_available_quantity(self.productlot1, self.stock_location, 4, lot_id=lots[1])
+        self.product1.uom_id = self.uom_dozen
+        self.uom_dozen.action_archive()
         Quant._update_available_quantity(self.product1, self.stock_location, 5)
 
         # Mark added quants as to count.
@@ -554,6 +645,7 @@ class TestInventoryAdjustmentBarcodeClientAction(TestBarcodeClientAction):
         self.start_tour("/odoo/barcode", 'test_inventory_setting_show_quantity_to_count_on', login='admin', timeout=180)
         # Disable the "Show Quantity to Count" setting and launch second tour.
         self.env['ir.config_parameter'].set_param('stock.show_expected_quantity_count', 'False')
+        self.env.user.write({'group_ids': [Command.unlink(self.env.ref('uom.group_uom').id)]})
         self.start_tour("/odoo/barcode", 'test_inventory_setting_show_quantity_to_count_off', login='admin', timeout=180)
 
     def test_inventory_using_buttons(self):
@@ -581,6 +673,8 @@ class TestInventoryAdjustmentBarcodeClientAction(TestBarcodeClientAction):
         self.assertEqual(productlot1_quant.quantity, 1.0)
         self.assertEqual(productlot1_quant.lot_id.name, 'toto-42')
         self.assertEqual(productlot1_quant.location_id.id, self.stock_location.id)
+        inventory_move_line = self.env['stock.move.line'].search([('product_id', '=', self.product1.id), ('is_inventory', '=', True)], limit=1)
+        self.assertEqual(inventory_move_line.reference, 'Very important reason')
 
     def test_inventory_adjustment_with_no_internal_location_quant(self):
         self.env.user.write({'group_ids': [Command.link(self.env.ref('stock.group_stock_multi_locations').id)]})
@@ -849,7 +943,7 @@ class TestInventoryAdjustmentBarcodeClientAction(TestBarcodeClientAction):
         })
         self.env["stock.quant"].create({
             'product_id': product.id,
-            'location_id': self.env.ref('stock.stock_location_stock').id,
+            'location_id': self.stock_location.id,
             'quantity': 10,
             'package_id': self.env['stock.package'].create({
                 'name': 'Package-test',
@@ -871,7 +965,7 @@ class TestInventoryAdjustmentBarcodeClientAction(TestBarcodeClientAction):
         shelf1 = self.env['stock.location'].create({
             'name': 'Shelf 11',
             'barcode': 'Shelf11',
-            'location_id': self.env.ref('stock.warehouse0').lot_stock_id.id,
+            'location_id': self.warehouse.lot_stock_id.id,
         })
         product = self.env['product.product'].create({
             'name': 'Product',

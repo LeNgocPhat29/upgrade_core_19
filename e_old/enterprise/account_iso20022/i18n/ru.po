@@ -1,16 +1,19 @@
 # Translation of Odoo Server.
 # This file contains the translation of the following modules:
-# 	* account_sepa
+# * account_sepa
 #
 # Translators:
+# "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Anastasiia Koroleva (koan)" <koan@odoo.com>, 2025.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 17.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:45+0000\n"
-"PO-Revision-Date: 2024-01-30 15:14+0400\n"
-"Last-Translator: \n"
-"Language-Team: Russian (https://app.transifex.com/odoo/teams/41243/ru/)\n"
+"POT-Creation-Date: 2026-02-20 18:42+0000\n"
+"PO-Revision-Date: 2025-12-06 09:50+0000\n"
+"Last-Translator: \"Anastasiia Koroleva (koan)\" <koan@odoo.com>\n"
+"Language-Team: Russian <https://translate.odoo.com/projects/odoo-19/"
+"account_iso20022/ru/>\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -18,6 +21,7 @@ msgstr ""
 "Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
 "(n%100>=11 && n%100<=14)? 2 : 3);\n"
+"X-Generator: Weblate 5.14.3\n"
 
 #. module: account_iso20022
 #. odoo-python
@@ -31,6 +35,8 @@ msgid ""
 "Ask the bank to group the bank transactions corresponding to these payments "
 "into a single transaction."
 msgstr ""
+"Попросить банк сгруппировать банковские транзакции, соответствующие этим "
+"платежам, в одну операцию."
 
 #. module: account_iso20022
 #: model:ir.model.fields.selection,name:account_iso20022.selection__account_journal__sepa_pain_version__pain_001_001_03_austrian_004
@@ -40,7 +46,7 @@ msgstr "Австрийская"
 #. module: account_iso20022
 #: model:ir.model,name:account_iso20022.model_account_bank_statement_line
 msgid "Bank Statement Line"
-msgstr ""
+msgstr "Строка банковской выписки"
 
 #. module: account_iso20022
 #: model_terms:ir.ui.view,arch_db:account_iso20022.view_batch_payment_form_inherit
@@ -55,7 +61,7 @@ msgstr "Пакетная оплата"
 #. module: account_iso20022
 #: model:ir.model.fields,field_description:account_iso20022.field_account_payment__iso20022_charge_bearer
 msgid "Charge Bearer"
-msgstr ""
+msgstr "Плательщик комиссии"
 
 #. module: account_iso20022
 #: model:ir.model,name:account_iso20022.model_res_company
@@ -71,7 +77,7 @@ msgstr "Параметры конфигурации"
 #. odoo-python
 #: code:addons/account_iso20022/models/account_batch_payment.py:0
 msgid "Configure Journal"
-msgstr ""
+msgstr "Настроить журнал"
 
 #. module: account_iso20022
 #: model:ir.model,name:account_iso20022.model_res_partner
@@ -81,29 +87,29 @@ msgstr "Контакты"
 #. module: account_iso20022
 #: model:ir.model,website_form_label:account_iso20022.model_res_partner
 msgid "Create a Customer"
-msgstr ""
+msgstr "Создать клиента"
 
 #. module: account_iso20022
 #: model_terms:ir.ui.view,arch_db:account_iso20022.view_account_journal_form
 msgid "Credit Transfer"
-msgstr ""
+msgstr "Перенос кредитов"
 
 #. module: account_iso20022
 #: model:ir.model.fields.selection,name:account_iso20022.selection__account_journal__iso20022_charge_bearer__cred
 #: model:ir.model.fields.selection,name:account_iso20022.selection__account_payment__iso20022_charge_bearer__cred
 msgid "Creditor"
-msgstr ""
+msgstr "Кредитор"
 
 #. module: account_iso20022
 #: model:ir.model.fields.selection,name:account_iso20022.selection__account_journal__iso20022_charge_bearer__debt
 #: model:ir.model.fields.selection,name:account_iso20022.selection__account_payment__iso20022_charge_bearer__debt
 msgid "Debtor"
-msgstr ""
+msgstr "Должник"
 
 #. module: account_iso20022
 #: model:ir.model.fields,field_description:account_iso20022.field_account_journal__iso20022_default_priority
 msgid "Default Priority"
-msgstr ""
+msgstr "Приоритет по умолчанию"
 
 #. module: account_iso20022
 #: model:ir.model.fields,field_description:account_iso20022.field_account_bank_statement_line__display_name
@@ -115,19 +121,19 @@ msgstr ""
 #: model:ir.model.fields,field_description:account_iso20022.field_res_config_settings__display_name
 #: model:ir.model.fields,field_description:account_iso20022.field_res_partner__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Отображаемое имя"
 
 #. module: account_iso20022
 #. odoo-python
 #: code:addons/account_iso20022/models/account_journal.py:0
 msgid "Employee %s has no country in their address."
-msgstr ""
+msgstr "У сотрудника %s не указана страна в адресе."
 
 #. module: account_iso20022
 #: model:ir.model.fields,field_description:account_iso20022.field_account_bank_statement_line__end_to_end_uuid
 #: model:ir.model.fields,field_description:account_iso20022.field_account_payment__end_to_end_uuid
 msgid "End to End ID"
-msgstr ""
+msgstr "Сквозной ID"
 
 #. module: account_iso20022
 #: model:ir.model.fields,help:account_iso20022.field_res_company__iso20022_orgid_issr
@@ -147,18 +153,18 @@ msgstr "Немецкий"
 #. odoo-python
 #: code:addons/account_iso20022/models/account_batch_payment.py:0
 msgid "Go to settings"
-msgstr ""
+msgstr "Перейти к настройкам"
 
 #. module: account_iso20022
 #: model:ir.model.fields.selection,name:account_iso20022.selection__account_journal__iso20022_default_priority__high
 #: model:ir.model.fields.selection,name:account_iso20022.selection__account_payment__iso20022_priority__high
 msgid "HIGH - High priority"
-msgstr ""
+msgstr "HIGH – Высокий приоритет"
 
 #. module: account_iso20022
 #: model:ir.model.fields,field_description:account_iso20022.field_account_journal__has_iso20022_payment_method
 msgid "Has Iso20022 Payment Method"
-msgstr ""
+msgstr "Используется метод оплаты ISO 20022"
 
 #. module: account_iso20022
 #: model:ir.model.fields,field_description:account_iso20022.field_account_journal__has_sepa_ct_payment_method
@@ -175,17 +181,17 @@ msgstr "Способ оплаты Sepa Ct"
 #: model:ir.model.fields,field_description:account_iso20022.field_res_config_settings__id
 #: model:ir.model.fields,field_description:account_iso20022.field_res_partner__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: account_iso20022
 #: model:ir.model.fields,field_description:account_iso20022.field_account_journal__iso20022_charge_bearer
 msgid "ISO 20022 Charge Bearer"
-msgstr ""
+msgstr "Сторона, несущая расходы ISO 20022"
 
 #. module: account_iso20022
 #: model:account.payment.method,name:account_iso20022.account_payment_method_iso20022
 msgid "ISO20022"
-msgstr ""
+msgstr "ISO20022"
 
 #. module: account_iso20022
 #: model:ir.model.fields,field_description:account_iso20022.field_res_company__iso20022_orgid_id
@@ -204,7 +210,7 @@ msgstr "Идентификация, присвоенная учреждение�
 #: model:ir.model.fields,field_description:account_iso20022.field_account_payment__payment_method_is_iso20022
 #: model:ir.model.fields,field_description:account_iso20022.field_account_payment_method__is_iso20022
 msgid "Is Iso20022"
-msgstr ""
+msgstr "Является ISO 20022"
 
 #. module: account_iso20022
 #: model:ir.model.fields,field_description:account_iso20022.field_res_company__iso20022_orgid_issr
@@ -235,7 +241,7 @@ msgstr "Идентификатор юридического лица"
 #: model:ir.model.fields.selection,name:account_iso20022.selection__account_journal__iso20022_default_priority__norm
 #: model:ir.model.fields.selection,name:account_iso20022.selection__account_payment__iso20022_priority__norm
 msgid "NORM - Normal"
-msgstr ""
+msgstr "NORM - Стандарт"
 
 #. module: account_iso20022
 #: model:ir.model.fields,help:account_iso20022.field_res_config_settings__iso20022_initiating_party_name
@@ -250,7 +256,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_iso20022/models/account_batch_payment.py:0
 msgid "Non-EUR Payments"
-msgstr ""
+msgstr "Платежи не в EUR"
 
 #. module: account_iso20022
 #. odoo-python
@@ -288,30 +294,12 @@ msgstr "Платежи для отправки через SEPA"
 #. odoo-python
 #: code:addons/account_iso20022/models/account_batch_payment.py:0
 msgid "Payments without IBAN"
-msgstr ""
-
-#. module: account_iso20022
-#. odoo-python
-#: code:addons/account_iso20022/models/account_journal_iso20022_ch.py:0
-msgid "Please set a bank on the journal '%(journal_name)s'."
-msgstr ""
-
-#. module: account_iso20022
-#. odoo-python
-#: code:addons/account_iso20022/models/account_journal_iso20022_ch.py:0
-msgid "Please set an account number on the journal '%(journal_name)s'."
-msgstr ""
-
-#. module: account_iso20022
-#. odoo-python
-#: code:addons/account_iso20022/models/account_journal_iso20022_ch.py:0
-msgid "Please set the bank identifier code (BIC) on this bank: %(bank_name)s"
-msgstr ""
+msgstr "Платежи без IBAN"
 
 #. module: account_iso20022
 #: model:ir.model.fields,field_description:account_iso20022.field_account_payment__iso20022_priority
 msgid "Priority"
-msgstr ""
+msgstr "Приоритет"
 
 #. module: account_iso20022
 #: model:ir.model.fields,field_description:account_iso20022.field_account_batch_payment__iso20022_batch_booking
@@ -333,13 +321,13 @@ msgstr "Отправка кредитных переводов SEPA"
 #: model:ir.model.fields,field_description:account_iso20022.field_account_journal__sepa_pain_version
 #: model:ir.model.fields,field_description:account_iso20022.field_account_payment__sepa_pain_version
 msgid "SEPA XML Format"
-msgstr ""
+msgstr "Формат SEPA XML"
 
 #. module: account_iso20022
 #. odoo-python
 #: code:addons/account_iso20022/models/account_payment.py:0
 msgid "SEPA only accepts payments in EUR."
-msgstr ""
+msgstr "SEPA поддерживает только платежи в EUR."
 
 #. module: account_iso20022
 #. odoo-python
@@ -347,45 +335,39 @@ msgstr ""
 msgid ""
 "SEPA only accepts payments in EUR. Some payments are using another currency."
 msgstr ""
+"SEPA поддерживает только платежи в EUR. Некоторые платежи указаны в другой "
+"валюте."
 
 #. module: account_iso20022
 #: model:ir.model.fields,help:account_iso20022.field_account_journal__sepa_pain_version
 #: model:ir.model.fields,help:account_iso20022.field_account_payment__sepa_pain_version
 msgid ""
 "SEPA version to use to generate Credit Transfer XML files from this journal"
-msgstr ""
+msgstr "Версия SEPA, используемая для генерации XML-файлов перевода"
 
 #. module: account_iso20022
 #: model:ir.model.fields.selection,name:account_iso20022.selection__account_journal__iso20022_default_priority__svda
 #: model:ir.model.fields.selection,name:account_iso20022.selection__account_payment__iso20022_priority__svda
 msgid "SVDA - Same value date"
-msgstr ""
+msgstr "SVDA - День в день"
 
 #. module: account_iso20022
 #: model:ir.model.fields.selection,name:account_iso20022.selection__account_journal__iso20022_charge_bearer__slev
 #: model:ir.model.fields.selection,name:account_iso20022.selection__account_payment__iso20022_charge_bearer__slev
 msgid "Service Level"
-msgstr ""
+msgstr "Уровень обслуживания"
 
 #. module: account_iso20022
 #: model:ir.model.fields.selection,name:account_iso20022.selection__account_journal__iso20022_charge_bearer__shar
 #: model:ir.model.fields.selection,name:account_iso20022.selection__account_payment__iso20022_charge_bearer__shar
 msgid "Shared"
-msgstr ""
+msgstr "Общий"
 
 #. module: account_iso20022
 #. odoo-python
 #: code:addons/account_iso20022/models/account_batch_payment.py:0
 msgid "Some payments are above the maximum amount allowed."
 msgstr "Некоторые платежи превышают максимально допустимую сумму."
-
-#. module: account_iso20022
-#. odoo-python
-#: code:addons/account_iso20022/models/account_journal_sepa_ct.py:0
-msgid ""
-"Some payments are missing a value for 'UETR', required for the SEPA "
-"Pain.001.001.09 format."
-msgstr ""
 
 #. module: account_iso20022
 #. odoo-python
@@ -399,6 +381,8 @@ msgid ""
 "Specifies which party/parties will bear the charges associated with the "
 "processing of ISO 20022 payment transactions from this journal."
 msgstr ""
+"Определяет, какая сторона будет оплачивать комиссию, связанную с обработкой "
+"платежных транзакций ISO 20022 из этого журнала."
 
 #. module: account_iso20022
 #: model:ir.model.fields,help:account_iso20022.field_account_payment__iso20022_charge_bearer
@@ -406,16 +390,17 @@ msgid ""
 "Specifies which party/parties will bear the charges associated with the "
 "processing of the payment transaction."
 msgstr ""
+"Определяет, какая сторона будет оплачивать расходы по обработке платежа."
 
 #. module: account_iso20022
 #: model:account.payment.method,name:account_iso20022.account_payment_method_iso20022_se
 msgid "Swedish ISO20022"
-msgstr ""
+msgstr "Шведский ISO20022"
 
 #. module: account_iso20022
 #: model:account.payment.method,name:account_iso20022.account_payment_method_iso20022_ch
 msgid "Swiss ISO20022"
-msgstr ""
+msgstr "Swiss ISO20022"
 
 #. module: account_iso20022
 #. odoo-python
@@ -430,6 +415,14 @@ msgid ""
 "- 2 letters or digits: location code\n"
 "- 3 letters or digits: branch code, optional\n"
 msgstr ""
+"BIC-код '%(bic_code)s', связанный с банком '%(bank)s' банковского счета '%"
+"(account)s' партнера '%(partner)s', не соответствует требуемой конвенции.\n"
+"Он должен содержать 8 или 11 символов и соответствовать следующей "
+"структуре:\n"
+"- 4 буквы: код учреждения или код банка\n"
+"- 2 буквы: код страны\n"
+"- 2 буквы или цифры: код местонахождения\n"
+"- 3 буквы или цифры: код филиала, необязательно\n"
 
 #. module: account_iso20022
 #. odoo-python
@@ -452,6 +445,8 @@ msgid ""
 "The Name Identification and Issuer details are required to proceed. Please "
 "configure them in the settings."
 msgstr ""
+"Для продолжения необходимо указать данные идентификации и эмитента. "
+"Настройте их в параметрах."
 
 #. module: account_iso20022
 #. odoo-python
@@ -461,6 +456,9 @@ msgid ""
 "IBAN.\n"
 "A valid IBAN account is required to use SEPA features."
 msgstr ""
+"Банковский счет %(account)s в журнале «%(journal)s» не является счетом типа "
+"IBAN.\n"
+"Для использования функций SEPA необходим действующий IBAN-счет."
 
 #. module: account_iso20022
 #. odoo-python
@@ -469,6 +467,7 @@ msgid ""
 "The customer bank account set on some payments does not have an IBAN number. "
 "This is required for SEPA."
 msgstr ""
+"Указанный у клиента банковский счет не содержит IBAN. Для SEPA он обязателен."
 
 #. module: account_iso20022
 #. odoo-python
@@ -484,7 +483,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_iso20022/models/account_journal.py:0
 msgid "This journal does not have a bank account defined."
-msgstr ""
+msgstr "У данного журнала не задан банковский счет."
 
 #. module: account_iso20022
 #. odoo-python
@@ -495,7 +494,7 @@ msgstr "Слишком много транзакций для одного фа�
 #. module: account_iso20022
 #: model:account.payment.method,name:account_iso20022.account_payment_method_iso20022_us
 msgid "U.S. ISO20022"
-msgstr ""
+msgstr "ISO 20022 для США"
 
 #. module: account_iso20022
 #: model:ir.model.fields,field_description:account_iso20022.field_account_payment__iso20022_uetr
@@ -506,13 +505,13 @@ msgstr "UETR"
 #: model:ir.model.fields.selection,name:account_iso20022.selection__account_journal__iso20022_default_priority__urgp
 #: model:ir.model.fields.selection,name:account_iso20022.selection__account_payment__iso20022_priority__urgp
 msgid "URGP - Critical urgency"
-msgstr ""
+msgstr "URGP - Критическая срочность"
 
 #. module: account_iso20022
 #: model:ir.model.fields,help:account_iso20022.field_account_bank_statement_line__end_to_end_uuid
 #: model:ir.model.fields,help:account_iso20022.field_account_payment__end_to_end_uuid
 msgid "Unique end-to-end assigned by the initiating party"
-msgstr ""
+msgstr "Уникальный сквозной идентификатор, присвоенный инициатором платежа"
 
 #. module: account_iso20022
 #: model:ir.model.fields,help:account_iso20022.field_account_payment__iso20022_uetr
@@ -523,7 +522,7 @@ msgstr "Уникальная сквозная ссылка на транзакц
 #. odoo-python
 #: code:addons/account_iso20022/models/account_batch_payment.py:0
 msgid "View Payments"
-msgstr ""
+msgstr "Просмотр платежей"
 
 #. module: account_iso20022
 #: model:ir.model.fields,help:account_iso20022.field_res_company__iso20022_initiating_party_name
@@ -531,6 +530,7 @@ msgid ""
 "Will appear as the name of the party initiating the payment. Limited to 70 "
 "characters."
 msgstr ""
+"Отображается как наименование стороны, инициирующей платеж (до 70 символов)."
 
 #. module: account_iso20022
 #: model:ir.model.fields,help:account_iso20022.field_res_config_settings__iso20022_orgid_issr
@@ -551,29 +551,29 @@ msgstr "Наименование вашей компании"
 #. odoo-python
 #: code:addons/account_iso20022/models/account_journal_dashboard.py:0
 msgid "is_sent"
-msgstr ""
+msgstr "is_sent"
 
 #. module: account_iso20022
 #: model:ir.model.fields.selection,name:account_iso20022.selection__account_journal__sepa_pain_version__pain_001_001_03
 msgid "pain.001.001.03"
-msgstr ""
+msgstr "pain.001.001.03"
 
 #. module: account_iso20022
 #: model:ir.model.fields.selection,name:account_iso20022.selection__account_journal__sepa_pain_version__pain_001_001_09
 msgid "pain.001.001.09"
-msgstr ""
+msgstr "pain.001.001.09"
 
 #. module: account_iso20022
 #. odoo-python
 #: code:addons/account_iso20022/models/account_journal_dashboard.py:0
 msgid "payment_method_line_id.code"
-msgstr ""
+msgstr "payment_method_line_id.code"
 
 #. module: account_iso20022
 #. odoo-python
 #: code:addons/account_iso20022/models/account_journal_dashboard.py:0
 msgid "state"
-msgstr ""
+msgstr "статус"
 
 #. module: account_iso20022
 #: model:ir.model.fields,help:account_iso20022.field_account_journal__iso20022_default_priority
@@ -584,6 +584,28 @@ msgid ""
 "• URGP: Critical, requires immediate processing.\n"
 "• SVDA: Payments must settle on same day as submission."
 msgstr ""
+"• NORM: Стандартное время обработки.\n"
+"• HIGH: Платеж с высоким приоритетом.\n"
+"• URGP: Критично, требует немедленной обработки.\n"
+"• SVDA: Платежи должны быть исполнены в тот же день."
+
+#~ msgid ""
+#~ "Some payments are missing a value for 'UETR', required for the SEPA "
+#~ "Pain.001.001.09 format."
+#~ msgstr ""
+#~ "Для некоторых платежей отсутствует значение «UETR», необходимое для "
+#~ "формата SEPA Pain.001.001.09."
+
+#~ msgid "Please set a bank on the journal '%(journal_name)s'."
+#~ msgstr "Чтобы продолжить, укажите банк в журнале '%(journal_name)s'."
+
+#~ msgid "Please set an account number on the journal '%(journal_name)s'."
+#~ msgstr ""
+#~ "Для этого журнала '%(journal_name)s' необходимо указать номер счета."
+
+#~ msgid ""
+#~ "Please set the bank identifier code (BIC) on this bank: %(bank_name)s"
+#~ msgstr "Пожалуйста, укажите BIC-код для банка: %(bank_name)s"
 
 #~ msgid "A bank account must be set on the following documents: "
 #~ msgstr "Банковский счет должен быть указан в следующих документах:"

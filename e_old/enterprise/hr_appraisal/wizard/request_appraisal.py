@@ -13,7 +13,6 @@ class RequestAppraisal(models.TransientModel):
     _name = 'request.appraisal'
     _inherit = ['mail.composer.mixin']
     _description = "Request an Appraisal"
-    _unrestricted_rendering = True
 
     @api.model
     def default_get(self, fields):
@@ -71,7 +70,7 @@ class RequestAppraisal(models.TransientModel):
     def _check_template_id(self):
         """Check the default templates are used.
 
-        This is necessary to ensure the safety of _unrestricted_rendering.
+        This is necessary as the template is rendered as superuser.
         """
         for appraisal_request in self.filtered('template_id'):
             template = appraisal_request.template_id
@@ -85,8 +84,9 @@ class RequestAppraisal(models.TransientModel):
                     wrong_template_name=template.display_name,
                 ))
 
-    @api.depends('employee_id')
+    @api.depends('appraisal_id', 'employee_id', 'template_id')
     def _compute_subject(self):
+        self._check_template_id()
         for wizard_su in self.filtered(lambda w: w.employee_id and w.template_id).sudo():
             wizard_su.subject = wizard_su.template_id._render_template(
                 wizard_su.template_id.subject,
@@ -96,19 +96,21 @@ class RequestAppraisal(models.TransientModel):
                 options={'post_process': True}
             )[self.env.user.id]
 
-    @api.depends('template_id', 'recipient_ids', 'user_body')
+    @api.depends('appraisal_id', 'template_id', 'recipient_ids', 'user_body')
     def _compute_body(self):
+        self._check_template_id()
         for wizard in self:
             user_body = wizard.user_body
             user_body = user_body if not is_html_empty(html_sanitize(user_body, strip_style=True, strip_classes=True)) else False
             if wizard.template_id:
+                appraisal = wizard.appraisal_id
                 ctx = {
                     'employee_to_name': ', '.join(wizard.recipient_ids.sorted('name').mapped('name')),
                     'author_name': wizard.author_id.name,
                     'author_mail': wizard.author_id.email,
                     'date_close': format_date(self.env, wizard.appraisal_id.date_close),
                     'recipient_users': wizard.recipient_ids.mapped('user_ids'),
-                    'url': "ctx['url']",
+                    'url': f'{appraisal.get_base_url()}/mail/view?model=hr.appraisal&res_id={appraisal.id}',
                     'user_body': user_body,
                     'author_signature': wizard.author_id.user_id.signature,
                     'manager_names': ', '.join(wizard.appraisal_id.manager_ids.mapped('name')),
@@ -123,37 +125,24 @@ class RequestAppraisal(models.TransientModel):
             elif not wizard.body:
                 wizard.body = ''
 
-    def _compute_can_edit_body(self):
-        for record in self:
-            # Do not bypass verification (as the template is rendered 2 times with 2 different models)
-            record.can_edit_body = True
-
     # Overrides of mail.composer.mixin
     @api.depends('subject')  # fake trigger otherwise not computed in new mode
     def _compute_render_model(self):
         self.render_model = 'hr.appraisal'
 
     def action_invite(self):
-        """ Process the wizard content and proceed with sending the related
-            email(s), rendering any template patterns on the fly if needed """
+        """ Post the wizard content on the appraisal and notify the recipients.
+            The content is not rendered again as it contains user input. """
         self.ensure_one()
         appraisal = self.appraisal_id
 
-        ctx = {
-            'url': '/mail/view?model=%s&res_id=%s' % ('hr.appraisal', appraisal.id),
-        }
-        context_self = self.with_context(ctx)
-        subject = context_self._render_field('subject', appraisal.ids)[appraisal.id]
-        context_self.sudo().body = context_self.body.replace('href', 't-att-href')
-        body = context_self._render_field('body', appraisal.ids)[appraisal.id]
-
         appraisal.message_post(
             author_id=self.author_id.id,
-            body=body,
+            body=self.body,
             email_layout_xmlid='mail.mail_notification_light',
             message_type='comment',
             partner_ids=self.recipient_ids.ids,
-            subject=subject,
+            subject=self.subject,
             attachment_ids=self.template_id.attachment_ids.ids,
         )
 

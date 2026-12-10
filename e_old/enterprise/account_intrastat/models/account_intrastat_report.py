@@ -29,6 +29,7 @@ _qn_unknown_individual_vat_country_codes = ('FI', 'SE', 'SK', 'DE', 'AT')
 
 _grouping_keys = [
     'intrastat_type',
+    'intrastat_type_code',
     'system',
     'country_code',
     'transaction_code',
@@ -134,6 +135,13 @@ class AccountIntrastatReportHandler(models.AbstractModel):
         # TO OVERRIDE
         return True
 
+    def _get_ignored_partner_vat_prefix(self):
+        """Return the VAT prefix of the partners that cannot be the acquirer of a dispatch: one
+        identified in our own country is not identified in the country the goods are shipped to."""
+        # TO EXTEND
+        code = self.env.company.account_fiscal_country_id.code
+        return 'EL' if code == 'GR' else code
+
     def _get_exporting_query_data(self):
         # TO OVERRIDE
         return SQL()
@@ -173,6 +181,7 @@ class AccountIntrastatReportHandler(models.AbstractModel):
                 result_dict = {
                     'system': f"{res['system']} ({res['intrastat_type']})",
                     'intrastat_type': res['intrastat_type'],
+                    'intrastat_type_code': res['intrastat_type_code'],
                     'country_name': res['country_name'],
                     'country_code': res['country_code'],
                     'transaction_code': res['transaction_code'],
@@ -289,6 +298,9 @@ class AccountIntrastatReportHandler(models.AbstractModel):
         )
         lang = self.env.user.lang or get_lang(self.env).code
         self_lang = self.with_context(lang=lang)
+        ignored_vat_prefix = self._get_ignored_partner_vat_prefix()
+        # a vat saved as '' (like contact created from the website) must count as no vat
+        partner_vat = SQL("NULLIF(TRIM(partner.vat), '')")
         query = SQL("""
             SELECT
                 %(select_from_groupby)s AS grouping_key,
@@ -307,7 +319,7 @@ class AccountIntrastatReportHandler(models.AbstractModel):
                     %(weight_rounding)s
                 )) AS weight,
                 CASE WHEN code.supplementary_unit IS NOT NULL and SUM(prod.intrastat_supplementary_unit_amount) != 0
-                    THEN CAST(SUM(prod.intrastat_supplementary_unit_amount * account_move_line.quantity * inv_line_uom.factor / prod_uom.factor) AS numeric)
+                    THEN ROUND(CAST(SUM(prod.intrastat_supplementary_unit_amount * account_move_line.quantity * inv_line_uom.factor / prod_uom.factor) AS numeric), 2)
                     ELSE NULL END AS supplementary_units,
                 code.supplementary_unit AS supplementary_units_code,
                 -- We double sign the balance to make sure that we keep consistency between invoice/bill and the intrastat report
@@ -317,8 +329,9 @@ class AccountIntrastatReportHandler(models.AbstractModel):
                 SUM(SIGN(account_move_line.quantity) * SIGN(account_move_line.price_unit) * ABS(account_move_line.amount_currency)) AS value_currency,
                 CASE WHEN product_country.code = 'GB' THEN 'XU' ELSE COALESCE(product_country.code, %(unknown_country_code)s) END AS intrastat_product_origin_country_code,
                 %(product_country_name)s AS intrastat_product_origin_country_name,
-                CASE WHEN partner.vat IS NOT NULL THEN partner.vat
-                     WHEN partner.vat IS NULL AND partner.is_company IS FALSE THEN %(unknown_individual_vat)s
+                CASE
+                     WHEN %(partner_vat)s IS NOT NULL %(partner_vat_condition)s THEN %(partner_vat)s
+                     WHEN %(partner_vat)s IS NULL AND partner.is_company IS FALSE THEN %(unknown_individual_vat)s
                      ELSE 'QV999999999999'
                 END AS partner_vat,
                 MAX(CASE WHEN prod.id IS NULL THEN 1 ELSE 0 END) AS missing_product,
@@ -366,6 +379,7 @@ class AccountIntrastatReportHandler(models.AbstractModel):
                 %(product_type_condition)s
                 %(vat_condition)s
                 %(country_condition)s
+                %(extra_conditions)s
             GROUP BY
                 %(groupby)s, grouping_key, invoice_currency.name
             """,
@@ -374,18 +388,30 @@ class AccountIntrastatReportHandler(models.AbstractModel):
             import_merchandise_code=_merchandise_import_code.get(self.env.company.country_id.code, '29'),
             export_merchandise_code=_merchandise_export_code.get(self.env.company.country_id.code, '19'),
             country_name=self_lang.env['res.country']._field_to_sql('country', 'name'),
-            country_id=self.env.company.country_id.id,
+            country_id=self.env.company.country_id.id or None,
             commodity_code=query_params['commodity_code'],
             balance_select=report._currency_table_apply_rate(SQL("account_move_line.balance")),
             unknown_country_code=_unknown_country_code.get(self.env.company.country_id.code, 'QV'),
             product_country_name=self_lang.env['res.country']._field_to_sql('product_country', 'name'),
             unknown_individual_vat='QN999999999999' if self.env.company.country_id.code in _qn_unknown_individual_vat_country_codes else 'QV999999999999',
-            system=SQL("CASE WHEN account_move.move_type IN ('in_invoice', 'out_refund') THEN %s ELSE %s END AS intrastat_type", _('Arrival'), _('Dispatch')),
+            partner_vat=partner_vat,
+            partner_vat_condition=SQL(
+                "AND (account_move.move_type IN ('in_invoice', 'out_refund') OR NOT STARTS_WITH(partner.vat, %s))",
+                ignored_vat_prefix,
+            ) if ignored_vat_prefix else SQL(),
+            system=SQL(
+                "CASE WHEN account_move.move_type IN ('in_invoice', 'out_refund') THEN %s ELSE %s END AS intrastat_type,"
+                "CASE WHEN account_move.move_type IN ('in_invoice', 'out_refund') THEN 'arrival' ELSE 'dispatch' END AS intrastat_type_code",
+                _('Arrival'), _('Dispatch'),
+            ),
             warnings=SQL("""
                 ARRAY_AGG(account_move_line.id) FILTER (WHERE transaction.expiry_date <= account_move.invoice_date) AS warning_expired_trans,
                 ARRAY_AGG(account_move_line.id) FILTER (WHERE transaction.start_date > account_move.invoice_date) AS warning_premature_trans,
                 ARRAY_AGG(account_move_line.id) FILTER (WHERE transaction.id IS NULL AND prodt.type = 'consu') AS warning_missing_trans,
                 ARRAY_AGG(account_move_line.id) FILTER (WHERE prod.id IS NULL) AS warning_missing_product,
+                ARRAY_AGG(account_move_line.id) FILTER (WHERE product_country.code IS NULL AND prodt.type = 'consu') AS warning_missing_country,
+                ARRAY_AGG(account_move.id) FILTER (WHERE COALESCE(inv_transport.code, comp_transport.code) IS NULL AND prodt.type = 'consu') AS warning_missing_transport_mode,
+                ARRAY_AGG(partner.id) FILTER (WHERE partner.vat IS NULL) AS warning_missing_partner_vat,
                 ARRAY_AGG(prod.id) FILTER (WHERE COALESCE(prod.intrastat_supplementary_unit_amount, 0) = 0 AND code.supplementary_unit IS NOT NULL) AS warning_missing_unit,
                 ARRAY_AGG(prod.id) FILTER (WHERE COALESCE(prod.weight, 0) = 0 AND code.supplementary_unit IS NULL AND prod.id IS NOT NULL AND prodt.type = 'consu') AS warning_missing_weight,
                 ARRAY_AGG(prod.id) FILTER (WHERE code.expiry_date <= account_move.invoice_date) AS warning_expired_%(commodity_warning_suffix)s,
@@ -403,8 +429,9 @@ class AccountIntrastatReportHandler(models.AbstractModel):
             # where
             search_condition=report_query.where_clause,
             product_type_condition=query_params['product_type_condition'],
-            vat_condition=SQL("AND partner.vat IS NOT NULL") if options['intrastat_with_vat'] else SQL(),
+            vat_condition=SQL("AND %s IS NOT NULL", partner_vat) if options['intrastat_with_vat'] else SQL(),
             country_condition=query_params['country_condition'],
+            extra_conditions=query_params.get('extra_conditions', SQL()),
             # group by
             groupby=SQL(', ').join(SQL(key) for key in _grouping_keys) if options['export_mode'] != 'file' and current_groupby == 'intrastat_grouping' else self._get_export_groupby_clause(),
         )
@@ -417,7 +444,7 @@ class AccountIntrastatReportHandler(models.AbstractModel):
 
     def _custom_line_postprocessor(self, report, options, lines):
         for line in lines:
-            if name := re.search(r"^[A-Za-z]+(/\d+)+", line['name']):
+            if name := re.search(r"^[A-Za-z]+([/-]\d+)+", line['name']):
                 line['name'] = name.group()
         return lines
 
@@ -473,7 +500,7 @@ class AccountIntrastatReportHandler(models.AbstractModel):
         else:
             domain_dict['region_code'] = [('move_id.company_id.intrastat_region_id', '=', False)]
 
-        if grouping_key_dict['system'] == _merchandise_import_code.get(self.env.company.country_id.code, '29'):
+        if is_arrival := (grouping_key_dict['system'] == _merchandise_import_code.get(self.env.company.country_id.code, '29')):
             domain_dict['system'] = [('move_id.move_type', 'in', ['in_invoice', 'out_refund'])]
         else:
             domain_dict['system'] = [('move_id.move_type', 'not in', ['in_invoice', 'out_refund'])]
@@ -491,6 +518,11 @@ class AccountIntrastatReportHandler(models.AbstractModel):
 
         if grouping_key_dict['partner_vat'] in ['QN999999999999', 'QV999999999999']:
             domain_dict['partner_vat'] = [('move_id.partner_id.vat', '=', False)]
+            if not is_arrival and grouping_key_dict['partner_vat'] == 'QV999999999999' and (prefix := self._get_ignored_partner_vat_prefix()):
+                domain_dict['partner_vat'] = Domain.OR([
+                    domain_dict['partner_vat'],
+                    [('move_id.partner_id.vat', '=like', f'{prefix}%')],
+                ])
         else:
             domain_dict['partner_vat'] = [
                 ('move_id.partner_id.vat', '=', grouping_key_dict['partner_vat'])
@@ -660,6 +692,19 @@ class AccountIntrastatReportHandler(models.AbstractModel):
         }
 
     @api.model
+    def action_missing_partner(self, options, params):
+        partners = self.env['res.partner'].browse(params['ids'])
+        return partners._get_records_action(name="Partners")
+
+    @api.model
+    def action_invalid_transport_mode(self, options, params):
+        return self.action_invalid_transport_mode_moves(params['ids'])
+
+    @api.model
+    def action_missing_origin_country(self, options, params):
+        return self.action_missing_intrastat_product_origin_country_code(params['ids'])
+
+    @api.model
     def _check_date_range(self, options, allow_quarterly=True):
         date_from = fields.Date.to_date(options['date']['date_from'])
         date_to = fields.Date.to_date(options['date']['date_to'])
@@ -700,6 +745,9 @@ class AccountIntrastatServicesReportHandler(models.AbstractModel):
     _name = 'account.intrastat.services.report.handler'
     _inherit = 'account.intrastat.report.handler'
     _description = 'Intrastat Services Report Custom Handler'
+
+    def _get_ignored_partner_vat_prefix(self):
+        return None
 
     def _get_intrastat_report_query(self, report, options, current_groupby, query_params=None, offset=None, limit=None, warnings=None, order_by=True):
         query_params = {

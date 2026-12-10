@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+from datetime import datetime, timedelta
 from freezegun import freeze_time
 from odoo import Command
 from odoo.addons.mrp.tests.common import TestMrpCommon
@@ -141,3 +142,33 @@ class TestMrpReportEmployeeCost(TestMrpCommon):
                 'unit_cost': 53.0,
             }]
         )
+
+    def test_mrp_report_productive_time_cost(self):
+        """Test employee costs and workcenter duration with overlapping productive
+        time periods."""
+        mo = self.env['mrp.production'].create({'bom_id': self.bom_4.id})
+        mo.action_confirm()
+        workorder = mo.workorder_ids[0]
+        workorder.workcenter_id.write({'costs_hour': 100})
+        employees = self.env['hr.employee'].create([{'name': f'Mechanic {i}', 'hourly_cost': 25} for i in range(2)])
+        with freeze_time('2025-06-08'):
+            self.env['mrp.workcenter.productivity'].create([{
+                'workorder_id': workorder.id,
+                'workcenter_id': workorder.workcenter_id.id,
+                'employee_id': employee.id,
+                'loss_id': self.env.ref('mrp.block_reason7').id,
+                'date_start': datetime.now(),
+                'date_end': datetime.now() + timedelta(hours=1)
+            } for employee in employees])
+            mo.button_mark_done()
+            self.env.flush_all()  # report record not created without flush
+            self.assertEqual(workorder.duration, 60)
+            self.assertRecordValues(
+                self.env['mrp.report'].search([('production_id', '=', mo.id)]),
+                [{
+                    'duration': 60,
+                    'employee_cost': 50.0,
+                    'operation_cost': 100.0,
+                    'total_cost': 150.0,
+                }]
+            )

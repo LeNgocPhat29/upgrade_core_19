@@ -2,11 +2,14 @@
 
 from datetime import date
 
-from odoo.tests.common import tagged
+from dateutil.relativedelta import relativedelta
+
+from odoo.tests.common import freeze_time, tagged
 from odoo.addons.hr_payroll_account.tests.common import TestPayslipValidationCommon
 
 
 @tagged('post_install', 'post_install_l10n', '-at_install', 'payslips_validation')
+@freeze_time('2024-01-01')
 class TestPayslipValidation(TestPayslipValidationCommon):
 
     @classmethod
@@ -84,3 +87,73 @@ class TestPayslipValidation(TestPayslipValidationCommon):
         payslip = self._generate_payslip(date(2024, 1, 1), date(2024, 1, 15))
         payslip_results = {'BASIC': 2032.61, 'GROSS': 2032.61, 'HEALTH_FUND': 56.91, 'CASH_SICKNESS_FUND': 5.08, 'RETIREMENT_FUND': 162.61, 'DEPENDENCY_INSURANCE': 23.88, 'TOTAL_CONTRIBUTIONS': 248.48, 'FD': 103.28, 'AC_AE': 87.39, 'TOTAL_ALLOWANCES': 190.67, 'TAXABLE_AMOUNT': 1617.34, 'TAXES': 168.8, 'CIS': -21.51, 'CIS_CI_CO2': -6.02, 'CISSM': 0.0, 'NET_TEMP': 1642.86, 'NET': 1642.86}
         self._validate_payslip(payslip, payslip_results)
+
+    def _assert_cic(self, payslip, expected_cic):
+        self.assertIn('CIC', payslip.line_ids.mapped('code'))
+        self.assertAlmostEqual(payslip._get_line_values(['CIC'])['CIC'][payslip.id]['total'], -expected_cic, places=2)
+
+    def test_cic_2026_scale(self):
+        self.contract.l10n_lu_meal_voucher_amount = 0
+        # One wage per bracket of the CIC salarié 2026 scale. The 2024 wages are indexed
+        # in June 2026 (944.43 to 992.24), hence the gross. CIC amounts are rounded up to the cent.
+        expected_gross_and_cic_by_wage = {
+            1050: (1103.15, 0),
+            1150: (1208.22, 1.34),
+            1700: (1786.06, 2.95),
+            4000: (4202.49, 19.06),
+            6000: (6303.74, 22),
+            9100: (9560.67, 22.29),
+            12000: (12607.48, 24),
+            13700: (14393.54, 24.93),
+            16000: (16809.97, 27.13),
+        }
+        for wage, (expected_gross, expected_cic) in expected_gross_and_cic_by_wage.items():
+            with self.subTest(wage=wage):
+                self.contract.wage = wage
+                payslip = self._generate_payslip(date(2026, 6, 1), date(2026, 6, 30))
+                self.assertAlmostEqual(payslip._get_line_values(['GROSS'])['GROSS'][payslip.id]['total'], expected_gross, places=2)
+                self._assert_cic(payslip, expected_cic)
+
+        payslip = self._generate_payslip(date(2026, 5, 1), date(2026, 5, 31))
+        self.assertNotIn('CIC', payslip.line_ids.mapped('code'))
+
+    def test_cic_2026_catch_up(self):
+        self.contract.l10n_lu_meal_voucher_amount = 0
+        # June to October are validated before the update, without CIC.
+        # Indexed gross: 4202.49 (CIC 19.06) with a wage of 4000, 6303.74 (CIC 22) with 6000.
+        # No tax ID in June, so no CIS and no CIC for that month.
+        cic_rule = self.env.ref('l10n_lu_hr_payroll.l10n_lu_employees_cic')
+        cic_rule.active = False
+        for month, wage in [(6, 4000), (7, 4000), (8, 6000), (9, 6000), (10, 6000)]:
+            self.employee.l10n_lu_tax_id_number = '123' if month > 6 else False
+            self.contract.wage = wage
+            payslip = self._generate_payslip(date(2026, month, 1), date(2026, month, 1) + relativedelta(day=31))
+            payslip.action_payslip_done()
+        cic_rule.active = True
+
+        # No CIS anymore in November: no CIC for November, but July to October are
+        # still caught up (19.06 + 3 x 22). Computing it again does not pay twice.
+        self.employee.l10n_lu_tax_credit_cis = False
+        payslip = self._generate_payslip(date(2026, 11, 1), date(2026, 11, 30))
+        self._assert_cic(payslip, 85.06)
+        payslip.compute_sheet()
+        self._assert_cic(payslip, 85.06)
+        payslip.action_payslip_done()
+        self.employee.l10n_lu_tax_credit_cis = True
+
+        # A second October payslip, created late: the CIC is due on the October total
+        # (12607.48, CIC 24) and the 22 of the first one were already caught up
+        payslip = self._generate_payslip(date(2026, 10, 1), date(2026, 10, 31))
+        self._assert_cic(payslip, 2)
+        payslip.action_payslip_done()
+
+        payslip = self._generate_payslip(date(2026, 12, 1), date(2026, 12, 31))
+        self._assert_cic(payslip, 22)
+        payslip.action_payslip_done()
+
+        # A second December payslip only pays the CIC left on the December total
+        payslip = self._generate_payslip(date(2026, 12, 1), date(2026, 12, 31))
+        self._assert_cic(payslip, 2)
+
+        payslip = self._generate_payslip(date(2027, 1, 1), date(2027, 1, 31))
+        self.assertNotIn('CIC', payslip.line_ids.mapped('code'))

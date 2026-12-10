@@ -11,7 +11,7 @@ import {
     setCellStyle,
     updatePivot,
 } from "@spreadsheet/../tests/helpers/commands";
-import { getCellFormula, getCell } from "@spreadsheet/../tests/helpers/getters";
+import { getCellFormula, getCell, getCellContent } from "@spreadsheet/../tests/helpers/getters";
 import { createSpreadsheetWithPivot } from "@spreadsheet/../tests/helpers/pivot";
 import { createModelFromGrid } from "@spreadsheet/../tests/helpers/model";
 import { waitForDataLoaded } from "@spreadsheet/helpers/model";
@@ -229,6 +229,25 @@ test("Can autofill positional row headers vertically", async () => {
     model.dispatch("AUTOFILL_SELECT", { col: 1, row: 3 });
     const tooltipContent = model.getters.getAutofillTooltip().props.content;
     expect(tooltipContent).toEqual([{ value: "April 2016" }, { value: "" }]);
+});
+
+test("Can autofill positional row headers horizontally", async () => {
+    const { model } = await createSpreadsheetWithPivot({
+        arch: /*xml*/ `
+                <pivot>
+                    <field name="date" interval="month" type="col"/>
+                    <field name="product_id"  type="row"/>
+                    <field name="probability" type="measure"/>
+                </pivot>`,
+    });
+    setCellContent(model, "A3", `=PIVOT.HEADER(1,"#product_id",1)`);
+    expect(getPivotAutofillValue(model, "A3", { direction: "right", steps: 1 })).toBe(
+        `=PIVOT.VALUE(1,"probability:avg","date:month",DATE(2016,4,1))`
+    );
+    selectCell(model, "A3");
+    model.dispatch("AUTOFILL_SELECT", { col: 1, row: 3 });
+    const tooltipContent = model.getters.getAutofillTooltip().props.content;
+    expect(tooltipContent).toEqual([{ value: "xpad" }]);
 });
 
 test("Can autofill positional col horizontally", async () => {
@@ -930,7 +949,7 @@ test("Autofill pivot keeps format but neither style nor border", async function 
     // Check that the format of E3 has been correctly applied to E4 but not the style nor the border
     const filledCell = getCell(model, "E4");
     expect(filledCell.style).toBe(undefined);
-    expect(model.getters.getCellBorder({ sheetId, col, row: row + 1 })).toEqual({});
+    expect(model.getters.getCellBorder({ sheetId, col, row: row + 1 })).toBe(null);
     expect(filledCell.format).toBe("#,##0.0");
 });
 
@@ -1006,6 +1025,19 @@ test("Can autofill pivot with collapsed dimensions", async () => {
     expect(getCell(model, "A5").content).toBe(`=PIVOT.HEADER(1)`);
 });
 
+test("Autofill does not crash when autofilling wrong relational id", async () => {
+    const { model } = await createSpreadsheetWithPivot({
+        arch: /*xml*/ `
+                <pivot>
+                    <field name="product_id"  type="col"/>
+                    <field name="date" interval="month" type="row"/>
+                    <field name="probability" type="measure"/>
+                </pivot>`,
+    });
+    const formula = `=PIVOT.HEADER(1,"product_id",9999)`;
+    expect(model.getters.getTooltipFormula(formula)).toEqual([{ value: "Unknown" }]);
+});
+
 test("Can autofill pivot with custom groups", async () => {
     Product._records.push(
         { id: 200, display_name: "chair", name: "chair" },
@@ -1078,3 +1110,31 @@ test("Can autofill pivot with custom groups", async () => {
         `=PIVOT.VALUE(1,"probability:sum","bar",TRUE,"GroupedProducts",false)`
     );
 });
+
+test("Autofill ignores pivots that are not valid", async() => {
+    const { model } = await createSpreadsheetWithPivot({
+        arch: /*xml*/ `
+                <pivot>
+                    <field name="tag_ids" type="col"/>
+                    <field name="date" interval="month" type="row"/>
+                    <field name="product_id"  type="row"/>
+                    <field name="probability" type="measure"/>
+                </pivot>`,
+        pivotType: "static"
+    });
+    const pivotId = model.getters.getPivotIds()[0];
+    updatePivot(model,pivotId, {
+        measures: [{id: "invalid", fieldName:"invalidField", aggregator:"sum"}]
+    });
+    let tooltipContent;
+    const contentB1 = getCellContent(model, "B1");
+    selectCell(model, "B1");
+    model.dispatch("AUTOFILL_SELECT", { col: 1, row: 1 });
+    tooltipContent = model.getters.getAutofillTooltip().props.content;
+    expect(tooltipContent[tooltipContent.length - 1].value).toBe(contentB1);
+    selectCell(model, "B3");
+    const contentB3 = getCellContent(model, "B3");
+    model.dispatch("AUTOFILL_SELECT", { col: 1, row: 4 });
+    tooltipContent = model.getters.getAutofillTooltip().props.content;
+    expect(tooltipContent[tooltipContent.length - 1].value).toBe(contentB3);
+})

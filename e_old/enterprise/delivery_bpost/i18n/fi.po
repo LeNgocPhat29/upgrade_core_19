@@ -9,13 +9,15 @@
 # Kim Asplund <kim.asplund@gmail.com>, 2022
 # Ossi Mantylahti <ossi.mantylahti@obs-solutions.fi>, 2023
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# Saara Hakanen <sahak@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:44+0000\n"
-"PO-Revision-Date: 2025-09-16 15:20+0000\n"
-"Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
+"POT-Creation-Date: 2026-05-08 17:41+0000\n"
+"PO-Revision-Date: 2026-10-07 07:05+0000\n"
+"Last-Translator: Saara Hakanen <sahak@odoo.com>\n"
 "Language-Team: Finnish <https://translate.odoo.com/projects/odoo-19/"
 "delivery_bpost/fi/>\n"
 "Language: fi\n"
@@ -23,7 +25,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: delivery_bpost
 #: model:ir.model.fields.selection,name:delivery_bpost.selection__delivery_carrier__bpost_label_stock_type__a4
@@ -110,7 +112,7 @@ msgstr "Bpost World Express Pro"
 #. module: delivery_bpost
 #: model:ir.model.fields,field_description:delivery_bpost.field_stock_package_type__package_carrier_type
 msgid "Carrier"
-msgstr "Kuljetusyhtiö"
+msgstr "Kuljetusyritys"
 
 #. module: delivery_bpost
 #: model:ir.model.fields.selection,name:delivery_bpost.selection__delivery_carrier__bpost_shipment_type__documents
@@ -131,12 +133,17 @@ msgstr "Tuhoa"
 #: model:ir.model.fields,field_description:delivery_bpost.field_delivery_carrier__display_name
 #: model:ir.model.fields,field_description:delivery_bpost.field_stock_package_type__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Näyttönimi"
 
 #. module: delivery_bpost
 #: model:ir.model.fields.selection,name:delivery_bpost.selection__delivery_carrier__bpost_delivery_nature__domestic
 msgid "Domestic"
 msgstr "Domestic"
+
+#. module: delivery_bpost
+#: model_terms:ir.ui.view,arch_db:delivery_bpost.bpost_shipping_request
+msgid "EUR"
+msgstr "EUR"
 
 #. module: delivery_bpost
 #: model:ir.model.fields.selection,name:delivery_bpost.selection__delivery_carrier__bpost_shipment_type__gift
@@ -152,7 +159,7 @@ msgstr "TAVARAT"
 #: model:ir.model.fields,field_description:delivery_bpost.field_delivery_carrier__id
 #: model:ir.model.fields,field_description:delivery_bpost.field_stock_package_type__id
 msgid "ID"
-msgstr ""
+msgstr "Tunnus"
 
 #. module: delivery_bpost
 #: model:ir.model.fields.selection,name:delivery_bpost.selection__delivery_carrier__bpost_delivery_nature__international
@@ -205,6 +212,26 @@ msgstr "Salasana"
 #: code:addons/delivery_bpost/models/bpost_request.py:0
 msgid "Please provide at least one item to ship."
 msgstr "Anna vähintään yksi lähetettävä tuote."
+
+#. module: delivery_bpost
+#. odoo-python
+#: code:addons/delivery_bpost/models/bpost_request.py:0
+msgid ""
+"Product [%s] is missing a Country of Origin, which is required for "
+"international shipping."
+msgstr ""
+"Tuotteelta [%s] puuttuu alkuperämaa. Se on pakollinen kansainvälisissä "
+"toimituksissa."
+
+#. module: delivery_bpost
+#. odoo-python
+#: code:addons/delivery_bpost/models/bpost_request.py:0
+msgid ""
+"Product [%s] is missing an HS Code, which is required for international "
+"shipping."
+msgstr ""
+"Tuotteelta [%s] puuttuu HS-koodi. Se on pakollinen kansainvälisissä "
+"toimituksissa."
 
 #. module: delivery_bpost
 #: model:ir.model.fields,field_description:delivery_bpost.field_delivery_carrier__delivery_type
@@ -274,8 +301,7 @@ msgid ""
 "field(s):  \n"
 " %s)"
 msgstr ""
-"Yrityksenne/varastonne osoite on epätäydellinen tai väärä (Puuttuva(t) "
-"kenttä(t):\n"
+"Yrityksen/varaston osoite on keskeneräinen tai väärä (Puuttuvat kentät:\n"
 " %s)"
 
 #. module: delivery_bpost
@@ -296,8 +322,8 @@ msgid ""
 "missing for the following product(s): \n"
 " %s"
 msgstr ""
-"Arvioitua toimitushintaa ei voida laskea, koska seuraavan tuotteen "
-"(seuraavien tuotteiden) paino puuttuu:\n"
+"Toimitushinnan arviota ei voi laskea, koska seuraavien tuotteiden paino "
+"puuttuu:\n"
 " %s"
 
 #. module: delivery_bpost
@@ -307,7 +333,7 @@ msgid ""
 "The recipient address is incomplete or wrong (Missing field(s):  \n"
 " %s)"
 msgstr ""
-"Vastaanottajan osoite on epätäydellinen tai väärä (Puuttuva(t) kenttä(t):\n"
+"Vastaanottajan osoite on keskeneräinen tai väärä (Puuttuvat kentät:\n"
 " %s)"
 
 #. module: delivery_bpost

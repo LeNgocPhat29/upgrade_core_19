@@ -140,6 +140,7 @@ class TestAccountFollowupReports(TestAccountReportsCommon, TestAccountFollowupCo
                 'name': 'some_attachment.pdf',
                 'res_id': invoice.id,
                 'res_model': 'account.move',
+                'res_field': 'invoice_pdf_report_file',  # simulates send & print
                 'datas': 'test',
                 'type': 'binary',
             })
@@ -157,7 +158,7 @@ class TestAccountFollowupReports(TestAccountReportsCommon, TestAccountFollowupCo
             with patch.object(self.env.registry['account.report'], 'export_to_pdf', autospec=True, side_effect=lambda *args, **kwargs: {'file_name': 'fake_partner_ledger.pdf', 'file_content': b'', 'file_type': 'pdf'}):
                 self.partner_a.execute_followup(options)
         sent_attachments = self.env['mail.message'].search([('partner_ids', '=', self.partner_a.id)]).attachment_ids
-        self.assertEqual(sent_attachments.mapped('name'), ['some_attachment.pdf', 'some_attachment.pdf', f'{self.partner_a.name} - fake_partner_ledger.pdf'])
+        self.assertEqual(sent_attachments.mapped('name'), [f'{self.partner_a.name} - fake_partner_ledger.pdf', 'some_attachment.pdf', 'some_attachment.pdf'])
 
         options.update(
             attachment_ids=[],
@@ -222,9 +223,9 @@ class TestAccountFollowupReports(TestAccountReportsCommon, TestAccountFollowupCo
             #   Name                                    Date,           Due Date,       Doc.      Total Due
             [   0,                                      1,              2,              3,        5],
             [
-                ('INV/2016/00001',                      '01/01/2016',   '01/01/2016',   '',       '$\xa0500.00'),
-                ('',                                    '',             '',             '',       '$\xa0500.00'),
-                ('',                                    '',             '',             '',       '$\xa0500.00'),
+                ('INV/2016/00001',                      '01/01/2016',   '01/01/2016',   '',       f'{self.env.company.currency_id.symbol}\xa0500.00'),
+                ('',                                    '',             '',             '',       f'{self.env.company.currency_id.symbol}\xa0500.00'),
+                ('',                                    '',             '',             '',       f'{self.env.company.currency_id.symbol}\xa0500.00'),
             ],
             options,
         )
@@ -855,14 +856,45 @@ class TestAccountFollowupReports(TestAccountReportsCommon, TestAccountFollowupCo
             'datas': 'test',
             'type': 'binary',
         })
-        invoice._message_set_main_attachment_id(invoice_attachment)
+        send_wizard = self.env['account.move.send.wizard']\
+            .with_context(active_model='account.move', active_ids=invoice.ids)\
+            .create({'sending_methods': ['manual']})
+        send_wizard.action_send_and_print()
 
         self.partner_a._compute_unpaid_invoices()
         with patch.object(self.env.registry['account.report'], 'export_to_pdf', autospec=True, side_effect=lambda *args, **kwargs: {'file_name': 'fake_partner_ledger.pdf', 'file_content': b'', 'file_type': 'pdf'}):
             self.partner_a.action_manually_process_automatic_followups()
 
         sent_attachments = self.env['mail.message'].search([('partner_ids', '=', self.partner_a.id)]).attachment_ids
-        self.assertEqual(sent_attachments.mapped('name'), ['some_attachment.pdf', f'{self.partner_a.name} - fake_partner_ledger.pdf'])
+        self.assertEqual(sent_attachments.mapped('name'), [f'{self.partner_a.name} - fake_partner_ledger.pdf', invoice._get_invoice_report_filename()])
+
+    def test_automatic_followup_no_followup_invoice_not_attached(self):
+        followup_line = self.env['account_followup.followup.line'].create({
+            'company_id': self.env.company.id,
+            'name': 'First Reminder',
+            'delay': 15,
+            'send_email': True,
+        })
+        invoice = self._create_invoice(invoice_date='2016-01-01', post=True)
+
+        self.assertPartnerFollowup(self.partner_a, 'in_need_of_action', followup_line)
+
+        send_wizard = self.env['account.move.send.wizard']\
+            .with_context(active_model='account.move', active_ids=invoice.ids)\
+            .create({'sending_methods': ['manual']})
+        send_wizard.action_send_and_print()
+
+        # Simulate toggling "No Follow-Up" in the customer statement.
+        invoice.line_ids.filtered(lambda l: l.account_id.account_type == 'asset_receivable').no_followup = True
+
+        self.partner_a._compute_unpaid_invoices()
+        with patch.object(self.env.registry['account.report'], 'export_to_pdf', autospec=True, side_effect=lambda *args, **kwargs: {'file_name': 'fake_partner_ledger.pdf', 'file_content': b'', 'file_type': 'pdf'}):
+            self.partner_a.action_manually_process_automatic_followups()
+
+        sent_attachments = self.env['mail.message'].search([
+            ('partner_ids', '=', self.partner_a.id),
+        ], order='id desc', limit=1).attachment_ids
+        self.assertNotIn(invoice._get_invoice_report_filename(), sent_attachments.mapped('name'))
 
     def test_manual_followup_report_invoices_removed(self):
         followup_line = self.env['account_followup.followup.line'].create({
@@ -950,6 +982,92 @@ class TestAccountFollowupReports(TestAccountReportsCommon, TestAccountFollowupCo
         sent_attachments = self.env['mail.message'].search([('partner_ids', '=', self.partner_a.id)]).attachment_ids
         self.assertEqual(sent_attachments.mapped('name'), [f'{self.partner_a.name} - fake_partner_ledger.pdf'])
 
+    def _prepare_invoices_and_attachments(self):
+        invoice_1 = self.init_invoice("out_invoice", amounts=[1000], post=True)
+        invoice_2 = self.init_invoice("out_invoice", amounts=[2000], post=True)
+        invoice_3 = self.init_invoice("out_invoice", amounts=[3000], post=True)
+        invoice_4 = self.init_invoice("out_invoice", amounts=[4000], post=True)
+        invoice_5 = self.init_invoice("out_invoice", amounts=[5000], post=True)
+
+        attachment_1 = self.env['ir.attachment'].create({
+            'name': 'att_1.pdf',
+            'res_id': invoice_1.id,
+            'res_model': 'account.move',
+            'datas': 'test',
+            'type': 'binary',
+        })
+        invoice_1._message_set_main_attachment_id(attachment_1)
+
+        attachment_2 = self.env['ir.attachment'].create([{
+            'name': 'att_2.pdf',
+            'res_id': invoice_2.id,
+            'res_model': 'account.move',
+            'res_field': 'invoice_pdf_report_file',  # simulates send & print
+            'datas': 'test',
+            'type': 'binary',
+        }])
+
+        # Attachement 3.1 should be ignored because Send & Print invoices take precedence
+        attachment_3_1 = self.env['ir.attachment'].create({
+            'name': 'att_3_1.pdf',
+            'res_id': invoice_3.id,
+            'res_model': 'account.move',
+            'datas': 'test',
+            'type': 'binary',
+        })
+        invoice_3._message_set_main_attachment_id(attachment_3_1)
+        attachment_3_2 = self.env['ir.attachment'].create([{
+            'name': 'att_3_2.pdf',
+            'res_id': invoice_3.id,
+            'res_model': 'account.move',
+            'res_field': 'invoice_pdf_report_file',  # simulates send & print
+            'datas': 'test',
+            'type': 'binary',
+        }])
+
+        # No attachement for invoice_4
+
+        # Attachement 5 should be ignored because it is not from Send & Print and not set as the main attachment
+        self.env['ir.attachment'].create({
+            'name': 'att_5.pdf',
+            'res_id': invoice_5.id,
+            'res_model': 'account.move',
+            'datas': 'test',
+            'type': 'binary',
+        })
+
+        return (
+            invoice_1 + invoice_2 + invoice_3 + invoice_4 + invoice_5,
+            attachment_1 + attachment_2 + attachment_3_2,
+        )
+
+    def test_manual_followup_invoice_attachments_pdf_report_file(self):
+        invoices, attachments_not_ignored = self._prepare_invoices_and_attachments()
+        wizard = self.env['account_followup.manual_reminder'].with_context(
+            active_model='res.partner',
+            active_ids=invoices[1].partner_id.ids,
+        ).create({})
+
+        self.assertEqual(invoices[1].partner_id.unreconciled_aml_ids.move_id, invoices)
+        self.assertEqual(wizard.attachment_ids, attachments_not_ignored, "The manually uploaded PDF should only be attached to the follow-up if there is no Send & Print Invoice.")
+
+    def test_auto_followup_invoice_attachments_pdf_report_file(self):
+        invoices, attachments_not_ignored = self._prepare_invoices_and_attachments()
+        self.env['account_followup.followup.line'].create({
+            'company_id': self.env.company.id,
+            'name': 'First Reminder',
+            'delay': 15,
+            'send_email': True,
+        })
+        with patch.object(self.env.registry['account.report'], 'export_to_pdf', autospec=True, side_effect=lambda *args, **kwargs: {'file_name': 'fake_partner_ledger.pdf', 'file_content': b'', 'file_type': 'pdf'}):
+            self.partner_a.action_manually_process_automatic_followups()
+
+        sent_attachments = self.env['mail.message'].search([('partner_ids', '=', invoices.partner_id.id)]).attachment_ids
+        self.assertEqual(
+            sent_attachments.mapped('name'),
+            [f'{self.partner_a.name} - fake_partner_ledger.pdf', *attachments_not_ignored.mapped('name')],
+        )
+
     def test_followup_report_with_entries(self):
         """
             Entries shouldn't have a due date or be added to total_overdue on the followup report and on the partner.
@@ -1002,10 +1120,10 @@ class TestAccountFollowupReports(TestAccountReportsCommon, TestAccountFollowupCo
                 #   Name                                    Date,           Due Date,       Doc.      Total Due
                 [   0,                                      1,              2,              3,        5],
                 [
-                    ('MISC/2016/01/0001',                   '01/02/2016',   '',             '',       '$\xa0500.00'),
-                    ('INV/2016/00001',                      '01/01/2016',   '01/01/2016',   '',       '$\xa0300.00'),
-                    ('',                                    '',             '',             '',       '$\xa0800.00'),
-                    ('',                                    '',             '',             '',       '$\xa0300.00'),
+                    ('MISC/2016/01/0001',                   '01/02/2016',   '',             '',       f'{self.env.company.currency_id.symbol}\xa0500.00'),
+                    ('INV/2016/00001',                      '01/01/2016',   '01/01/2016',   '',       f'{self.env.company.currency_id.symbol}\xa0300.00'),
+                    ('',                                    '',             '',             '',       f'{self.env.company.currency_id.symbol}\xa0800.00'),
+                    ('',                                    '',             '',             '',       f'{self.env.company.currency_id.symbol}\xa0300.00'),
                 ],
                 options,
             )
@@ -1039,3 +1157,109 @@ class TestAccountFollowupReports(TestAccountReportsCommon, TestAccountFollowupCo
         with patch.object(self.env.registry['ir.actions.report'], '_run_wkhtmltopdf', _run_wkhtmltopdf):
             followup_letter = self.env['ir.actions.report'].with_context(force_report_rendering=True)._render_qweb_pdf('account_followup.report_followup_print_all', self.partner_a.id)[0]
         self.assertTrue(followup_letter)
+
+    def test_automatic_followup_report_attachments_from_template(self):
+        mail_template = self.env['mail.template'].create({
+            'name': 'reminder',
+            'model_id': self.env['ir.model']._get_id('res.partner'),
+            'email_cc': 'john.carmac@example.me',
+        })
+        template_attachment = self.env['ir.attachment'].create({
+            'name': 'template_attachment.pdf',
+            'res_id': mail_template.id,
+            'res_model': 'mail.template',
+            'datas': 'test',
+            'type': 'binary',
+        })
+        mail_template.attachment_ids = [template_attachment.id]
+
+        dynamic_report = self.env['ir.actions.report'].create({
+            'name': 'Test Report Partner',
+            'model': 'res.partner',
+            'report_name': 'account_followup.report_followup_print_all',
+            'print_report_name': "'followup_dynamic_report'",
+        })
+        mail_template.report_template_ids = [dynamic_report.id]
+
+        followup_line = self.env['account_followup.followup.line'].create({
+            'company_id': self.env.company.id,
+            'name': 'First Reminder',
+            'delay': 15,
+            'send_email': True,
+            'mail_template_id': mail_template.id,
+        })
+        invoice = self.env['account.move'].create({
+            'move_type': 'out_invoice',
+            'invoice_date': '2016-01-01',
+            'partner_id': self.partner_a.id,
+            'invoice_line_ids': [Command.create({
+                'quantity': 1,
+                'price_unit': 500,
+                'tax_ids': [],
+            })]
+        })
+        invoice.action_post()
+        self.assertPartnerFollowup(self.partner_a, 'in_need_of_action', followup_line)
+
+        invoice_attachment = self.env['ir.attachment'].create({
+            'name': 'invoice_attachment.pdf',
+            'res_id': invoice.id,
+            'res_model': 'account.move',
+            'res_field': 'invoice_pdf_report_file',  # simulates send & print
+            'datas': 'test',
+            'type': 'binary',
+        })
+        invoice._message_set_main_attachment_id(invoice_attachment)
+
+        self.partner_a._compute_unpaid_invoices()
+        with patch.object(self.env.registry['account.report'], 'export_to_pdf', autospec=True, side_effect=lambda *args, **kwargs: {'file_name': 'fake_partner_ledger.pdf', 'file_content': b'', 'file_type': 'pdf'}):
+            self.partner_a.action_manually_process_automatic_followups()
+
+        sent_attachments = self.env['mail.message'].search([('partner_ids', '=', self.partner_a.id)]).attachment_ids
+        self.assertEqual(sent_attachments.mapped('name'), [f'{self.partner_a.name} - fake_partner_ledger.pdf', 'template_attachment.pdf', 'followup_dynamic_report.html', 'invoice_attachment.pdf'])
+
+    def test_manual_followup_no_followup_invoice_not_attached(self):
+        mail_template = self.env['mail.template'].create({
+            'name': 'reminder',
+            'model_id': self.env['ir.model']._get_id('res.partner'),
+        })
+
+        self.env['account_followup.followup.line'].create({
+            'company_id': self.env.company.id,
+            'name': 'First Reminder',
+            'delay': 15,
+            'send_email': True,
+            'mail_template_id': mail_template.id,
+        })
+        invoice = self._create_invoice(invoice_date='2016-01-01', post=True)
+
+        invoice_attachment = self.env['ir.attachment'].create({
+            'name': 'invoice_attachment.pdf',
+            'res_id': invoice.id,
+            'res_model': 'account.move',
+            'res_field': 'invoice_pdf_report_file',
+            'datas': 'test',
+            'type': 'binary',
+        })
+        invoice._message_set_main_attachment_id(invoice_attachment)
+
+        # Simulate toggling "No Follow-Up" in the customer statement.
+        invoice.line_ids.filtered(lambda l: l.account_id.account_type == 'asset_receivable').no_followup = True
+
+        wizard = self.env['account_followup.manual_reminder'].with_context(
+            active_model='res.partner',
+            active_ids=self.partner_a.ids,
+        ).create({})
+
+        self.assertNotIn(
+            invoice_attachment.id,
+            wizard.attachment_ids.ids,
+            "The invoice marked as No Follow-Up should not be part of the wizard attachments list.",
+        )
+
+        options = wizard._get_wizard_options()
+        options['followup_line'] = self.partner_a.followup_line_id or self.partner_a._get_first_followup_level()
+        with patch.object(self.env.registry['account.report'], 'export_to_pdf', autospec=True, side_effect=lambda *args, **kwargs: {'file_name': 'fake_partner_ledger.pdf', 'file_content': b'', 'file_type': 'pdf'}):
+            self.partner_a._get_followup_attachments(options)
+
+        self.assertNotIn(invoice_attachment.id, options['attachment_ids'])

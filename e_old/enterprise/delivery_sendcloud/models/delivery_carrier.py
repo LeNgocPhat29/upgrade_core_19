@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
+import json
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError, RedirectWarning
 from odoo.tools import float_is_zero, float_round
@@ -30,7 +31,7 @@ class DeliveryCarrier(models.Model):
     sendcloud_can_batch_shipping = fields.Boolean(
         related="sendcloud_shipping_id.has_multicollo")
     sendcloud_use_batch_shipping = fields.Boolean(
-        string="Use Batch Shipping",
+        string="Use Multicollo",
         help="When sending multiple parcels, combine them in one shipment. Not supported for international shipping requiring customs' documentation",)
 
     @api.constrains('delivery_type', 'sendcloud_public_key', 'sendcloud_secret_key')
@@ -124,7 +125,10 @@ class DeliveryCarrier(models.Model):
             }
         messages = []
         if packages_no > 1:
-            messages.append(_("Note that this price is for %s packages since the order weight is more than the maximum weight allowed by the shipping method.", packages_no))
+            if self.sendcloud_convert_weight(order_weight or order.shipping_weight, grams=True) >= self.sendcloud_shipping_id.max_weight:
+                messages.append(_("Note that this price is for %s packages since the order weight is more than the maximum weight allowed by the shipping method.", packages_no))
+            else:
+                messages.append(_("Note that this price is for %s packages since the order weight is more than the maximum packaging weight.", packages_no))
 
         # Check if the products individually fit in the delivery method
         max_weight_user_uom = self.sendcloud_convert_weight(self.sendcloud_shipping_id.max_weight - 1, grams=True, reverse=True)
@@ -195,12 +199,14 @@ class DeliveryCarrier(models.Model):
         sendcloud = self._get_sendcloud()
         if not picking.sendcloud_parcel_ref:
             return
-        # since there can be more than one id stored, comma seperated, only the first will be tracked
-        parcel_id = picking.sendcloud_parcel_ref[0]
-        if isinstance(parcel_id, list):  # Multicollo
-            parcel_id = parcel_id[0]
-        res = sendcloud._track_shipment(parcel_id)
-        return res['tracking_url']
+        # since there can be more than one id stored, comma seperated, all of them will be tracked.
+        tracking_urls = []
+        for parcel_id in picking.sendcloud_parcel_ref:
+            if isinstance(parcel_id, list):  # Multicollo
+                parcel_id = parcel_id[0]
+            res = sendcloud._track_shipment(parcel_id)
+            tracking_urls.append([res['tracking_number'], res['tracking_url']])
+        return json.dumps(tracking_urls)
 
     def sendcloud_get_return_label(self, picking, tracking_number=None, origin_date=None):
         sendcloud = self._get_sendcloud()

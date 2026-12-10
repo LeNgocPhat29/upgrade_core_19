@@ -21,14 +21,21 @@ export const ProductNameAndDescriptionListRendererMixin = {
         let activeColumns = super.getActiveColumns();
         const productCol = activeColumns.find((col) => this.productColumns.includes(col.name));
         const labelCol = activeColumns.find((col) => col.name === this.descriptionColumn);
+        // The label is only rendered inside the product cell when the product column uses a widget
+        // extending ProductNameAndDescriptionField. Otherwise, the description column must stay visible.
+        const productColShowsLabel =
+            productCol?.field?.component?.prototype instanceof ProductNameAndDescriptionField;
 
-        if (productCol) {
+        if (productCol && productColShowsLabel) {
             if (labelCol) {
                 this.props.list.records.forEach((record) => (record.columnIsProductAndLabel = true));
             } else {
                 this.props.list.records.forEach((record) => (record.columnIsProductAndLabel = false));
             }
             activeColumns = activeColumns.filter((col) => col.name !== this.descriptionColumn);
+            this.titleField = productCol.name;
+        } else if (productCol) {
+            this.props.list.records.forEach((record) => (record.columnIsProductAndLabel = false));
             this.titleField = productCol.name;
         } else {
             this.titleField = "name";
@@ -120,8 +127,9 @@ export class ProductNameAndDescriptionField extends Component {
         }
         return {
             ...p,
-            canOpen: !this.props.readonly || this.isProductClickable,
+            canOpen: p.canOpen && (!this.props.readonly || this.isProductClickable),
             placeholder: _t("Search a product"),
+            preventMemoization: true,
             value,
         };
     }

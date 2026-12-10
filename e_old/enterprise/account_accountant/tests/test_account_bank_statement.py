@@ -2,7 +2,9 @@ import base64
 
 from .common import TestBankRecWidgetCommon
 from odoo import Command, fields
+from odoo.exceptions import ValidationError
 from odoo.tests import tagged
+from odoo.tests.common import Like, new_test_user
 
 
 @tagged('post_install', '-at_install')
@@ -29,6 +31,19 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
                 }),
             ],
         })
+
+        cls.default_tax = cls.env['account.tax'].create({
+            'name': 'default_tax',
+            'amount_type': 'fixed',
+            'amount': 10.0,
+        })
+        cls.default_tax_account = cls.env['account.account'].create({
+            'name': 'account with default tax',
+            'code': '101010',
+            'tax_ids': [Command.set(cls.default_tax.ids)],
+        })
+
+        cls.partner_c = cls.env['res.partner'].create({'name': 'bla bla'})
 
     def _create_and_post_payment(self, amount=100, memo=None, post=True, **kwargs):
         payment = self.env['account.payment'].create({
@@ -57,6 +72,56 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
 
         self.assertEqual(len(statement_line.move_id.line_ids), 3)
         self.assertNotEqual(statement_line.move_id.line_ids[-1].account_id, statement_line.journal_id.suspense_account_id)
+
+    def test_internal_transfer_branch_reconcile_model(self):
+        """ Test that an internal transfer between a branch and its parent
+            company can be completed without raising User Errors, even when the
+            branch line was processed by a branch-only reconciliation model.
+        """
+        company = self.company_data['company']
+        branch = self.env['res.company'].create({
+            'name': "Branch Co",
+            'parent_id': company.id,
+            'account_journal_suspense_account_id': company.account_journal_suspense_account_id.id,
+        })
+        self.env.user.company_ids = [Command.link(branch.id)]
+        branch_bank_journal = self.env['account.journal'].with_company(branch).create({
+            'name': "Bank Branch",
+            'type': 'bank',
+            'code': 'BNKBR',
+            'company_id': branch.id,
+        })
+        reconcile_model = self.env['account.reconcile.model'].with_company(branch).create({
+            'name': "Internal transfer",
+            'company_id': branch.id,
+            'line_ids': [Command.create({
+                'account_id': company.transfer_account_id.id,
+                'amount_type': 'percentage',
+                'amount_string': '100',
+                'label': "Internal transfer",
+            })],
+        })
+
+        # Branch statement line reconciled through the branch reconcile model.
+        branch_st_line = self._create_st_line(
+            amount=-100.0, journal_id=branch_bank_journal.id, update_create_date=False,
+        )
+        reconcile_model.with_company(branch).trigger_reconciliation_model(branch_st_line.ids)
+        transfer_line = branch_st_line.move_id.line_ids.filtered(
+            lambda line: line.account_id == company.transfer_account_id and not line.reconciled
+        )
+        self.assertTrue(branch_st_line.is_reconciled)
+        self.assertEqual(transfer_line.reconcile_model_id, reconcile_model)
+
+        # Parent company statement line reconciled against the branch transfer line (internal transfer).
+        company_st_line = self._create_st_line(amount=100.0, update_create_date=False)
+        company_st_line.set_line_bank_statement_line(transfer_line.ids)
+
+        self.assertTrue(company_st_line.is_reconciled)
+        new_transfer_line = company_st_line.move_id.line_ids.filtered(
+            lambda line: line.account_id == company.transfer_account_id
+        )
+        self.assertFalse(new_transfer_line.reconcile_model_id)
 
     def test_set_line_bank_statement_line_with_open_balance(self):
         """Test that an open balance entry is created when the move lines don't fully cover the statement balance."""
@@ -246,6 +311,24 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
             {'account_id': payment.outstanding_account_id.id, 'amount_currency': -100.0, 'currency_id': self.company_data['currency'].id, 'balance': -100.0, 'reconciled': True},
         ])
 
+    def test_reconciliation_with_case_insensitive_payment_reference(self):
+        self._create_and_post_payment(amount=100, memo="pay_AretqwwXerereE")
+        statement_line = self._create_st_line(amount=100, payment_ref="PAY_ARETQWWXEREREE", update_create_date=False)
+        statement_line._try_auto_reconcile_statement_lines()
+
+        self.assertTrue(statement_line.is_reconciled)
+
+    def test_reconciliation_with_overlapping_payment_references(self):
+        """ Overlapping references are ambiguous and must not be used to reconcile."""
+        inv_lines = self.env['account.move.line']
+        for ref in ('pay_AretqwwXerereE', 'PAY_ARETQWWXEREREE', 'Pay_aretqwwxereree'):
+            inv_lines += self._create_invoice_line('out_invoice', ref=ref, invoice_line_ids=[{'price_unit': 100.0}])
+        statement_line = self._create_st_line(amount=100, payment_ref="pay_AretqwwXerereE", update_create_date=False)
+        statement_line._try_auto_reconcile_statement_lines()
+
+        self.assertFalse(statement_line.is_reconciled)
+        self.assertFalse(inv_lines.filtered('reconciled'))
+
     def test_reconciliation_with_unique_label_memo_match_and_negative_amounts(self):
         """Make sure the behaviour is the same if the statement line is encoded with negative amounts."""
         payment = self._create_and_post_payment(amount=100, memo="pay_AretqwwXerereE")
@@ -295,6 +378,40 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
         ])
         # Now the payment should be fully reconciled and marked as paid
         self.assertEqual(payment.state, 'paid')
+
+    def test_multiple_reconcile_with_foreign_currency(self):
+        """Create a payment, then create 2 st_lines matching the payment."""
+        payment = self._create_and_post_payment(amount=400, memo="pay_AretqwwXerereE", currency_id=self.other_currency.id)
+        statement_line_1 = self._create_st_line(amount=200, payment_ref="pay_AretqwwXerereE", update_create_date=False)
+        statement_line_1._try_auto_reconcile_statement_lines()
+        self.assertRecordValues(statement_line_1.line_ids, [
+            {'account_id': statement_line_1.journal_id.default_account_id.id, 'balance': 200.0, 'reconciled': False},
+            {'account_id': payment.outstanding_account_id.id, 'balance': -200.0, 'reconciled': True},
+        ])
+
+        inv_line = self._create_invoice_line(
+            'out_invoice',
+            invoice_date='2017-01-01',
+            invoice_line_ids=[{'price_unit': 1000.0}],
+        )
+        statement_line_2 = self._create_st_line(amount=1000, payment_ref=inv_line.name, update_create_date=False)
+        statement_line_2._try_auto_reconcile_statement_lines()
+        self.assertRecordValues(statement_line_2.line_ids, [
+            {'account_id': statement_line_2.journal_id.default_account_id.id, 'balance': 1000.0, 'reconciled': False},
+            {'account_id': inv_line.account_id.id, 'balance': -1000.0, 'reconciled': True},
+        ])
+        foreign_inv_line = self._create_invoice_line(
+            'out_invoice',
+            currency_id=self.other_currency.id,
+            invoice_date='2017-01-01',
+            invoice_line_ids=[{'price_unit': 2000.0}],
+        )
+        statement_line_3 = self._create_st_line(amount=1000, payment_ref=foreign_inv_line.name, update_create_date=False)
+        statement_line_3._try_auto_reconcile_statement_lines()
+        self.assertRecordValues(statement_line_3.line_ids, [
+            {'account_id': statement_line_2.journal_id.default_account_id.id, 'balance': 1000.0, 'reconciled': False},
+            {'account_id': statement_line_2.journal_id.suspense_account_id.id, 'balance': -1000.0, 'reconciled': False},
+        ])
 
     def test_unreconciliation_base_case_invoice(self):
         st_line = self._create_st_line(1000.0, update_create_date=False)
@@ -413,6 +530,28 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
             {'account_id': st_line.journal_id.suspense_account_id.id, 'amount_currency': -500.0, 'currency_id': self.company_data['currency'].id, 'balance': -500.0, 'reconciled': False},
         ])
 
+    def test_manual_edit_change_currency(self):
+        self.account_current_assets_1 = self.company_data['default_account_deferred_expense']
+        st_line = self._create_st_line(1000.0, update_create_date=False)
+
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'amount_currency': 1000.0, 'currency_id': self.company_data['currency'].id, 'balance': 1000.0, 'reconciled': False},
+            {'account_id': st_line.journal_id.suspense_account_id.id, 'amount_currency': -1000.0, 'currency_id': self.company_data['currency'].id, 'balance': -1000.0, 'reconciled': False},
+        ])
+
+        st_line.set_account_bank_statement_line(st_line.line_ids[-1].id, self.account_current_assets_1.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'amount_currency': 1000.0, 'currency_id': self.company_data['currency'].id, 'balance': 1000.0, 'reconciled': False},
+            {'account_id': self.account_current_assets_1.id, 'amount_currency': -1000.0, 'currency_id': self.company_data['currency'].id, 'balance': -1000.0, 'reconciled': False},
+        ])
+
+        st_line.edit_reconcile_line(st_line.line_ids[1].id, {'balance': -500, 'amount_currency': -500, 'currency_id': self.other_currency.id})
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'amount_currency': 1000.0, 'currency_id': self.company_data['currency'].id, 'balance': 1000.0, 'reconciled': False},
+            {'account_id': self.account_current_assets_1.id, 'amount_currency': -500.0, 'currency_id': self.other_currency.id, 'balance': -500.0, 'reconciled': False},
+            {'account_id': st_line.journal_id.suspense_account_id.id, 'amount_currency': -500.0, 'currency_id': self.company_data['currency'].id, 'balance': -500.0, 'reconciled': False},
+        ])
+
     def test_res_partner_bank_find_create_multi_account(self):
         """ Make sure that we can save multiple bank accounts for a partner. """
         partner = self.env['res.partner'].create({'name': "Zitycard"})
@@ -462,6 +601,7 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
         ])
 
     def test_early_payment_discount_basic_case_smaller_amount(self):
+        early_pay_acc = self.env.company.account_journal_early_pay_discount_loss_account_id
         st_line = self._create_st_line(100.0, date='2017-01-10', update_create_date=False)
         inv_line_with_epd = self._create_invoice_line(
             'out_invoice',
@@ -473,8 +613,41 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
         self.assertRecordValues(st_line.line_ids, [
             {'account_id': st_line.journal_id.default_account_id.id, 'amount_currency': 100.0, 'currency_id': self.company_data['currency'].id, 'balance': 100.0, 'reconciled': False},
             {'account_id': inv_line_with_epd.account_id.id, 'amount_currency': -90.0, 'currency_id': self.company_data['currency'].id, 'balance': -90.0, 'reconciled': True},
-            {'account_id': st_line.journal_id.suspense_account_id.id, 'amount_currency': -10.0, 'currency_id': self.company_data['currency'].id, 'balance': -10.0, 'reconciled': False},
+            {'account_id': early_pay_acc.id, 'amount_currency': 9.0, 'currency_id': self.company_data['currency'].id, 'balance': 9.0, 'reconciled': False},
+            {'account_id': st_line.journal_id.suspense_account_id.id, 'amount_currency': -19.0, 'currency_id': self.company_data['currency'].id, 'balance': -19.0, 'reconciled': False},
         ])
+
+    def test_early_payment_discount_batch_reconcile_merges_tax_lines(self):
+        """Batch-reconciling invoices sharing a tax with an EPD keeps one discount base line
+        per invoice but merges their tax lines into one, so the tax report base is not doubled."""
+        self.early_payment_term.early_pay_discount_computation = 'included'
+        invoice_lines = self.env['account.move.line']
+        for price in (100.0, 200.0):
+            invoice_lines += self._create_invoice_line(
+                'out_invoice',
+                date='2017-01-04',
+                invoice_payment_term_id=self.early_payment_term.id,
+                invoice_line_ids=[{'price_unit': price, 'tax_ids': [Command.set(self.tax_sale_a.ids)]}],
+            )
+        st_line = self._create_st_line(310.5, date='2017-01-10', update_create_date=False)
+        st_line.set_line_bank_statement_line(invoice_lines.ids)
+
+        tax_acc = self.company_data['default_account_tax_sale']
+        early_pay_acc = self.env.company.account_journal_early_pay_discount_loss_account_id
+        self.assertRecordValues(st_line.line_ids.sorted('balance'), [
+            {'account_id': invoice_lines.account_id.id,                 'balance': -230.0, 'reconciled': True},
+            {'account_id': invoice_lines.account_id.id,                 'balance': -115.0, 'reconciled': True},
+            {'account_id': tax_acc.id,                                  'balance': 4.5,    'reconciled': False},
+            {'account_id': early_pay_acc.id,                            'balance': 10.0,   'reconciled': False},
+            {'account_id': early_pay_acc.id,                            'balance': 20.0,   'reconciled': False},
+            {'account_id': st_line.journal_id.default_account_id.id,    'balance': 310.5,  'reconciled': False},
+        ])
+
+        # Removing the larger discount recomputes the merged tax line from 4.5 to 1.5.
+        epd_base_line = st_line.line_ids.filtered(lambda l: l.account_id == early_pay_acc and l.tax_ids).sorted('balance')[-1]
+        st_line.delete_reconciled_line(epd_base_line.id)
+        epd_tax_line = st_line.line_ids.filtered(lambda l: l.tax_line_id == self.tax_sale_a)
+        self.assertEqual(epd_tax_line.balance, 1.5)
 
     def test_exchange_diff_basic_case(self):
         self.other_currency.rate_ids = [Command.create({
@@ -785,6 +958,18 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
         st_line._retrieve_partner()
         self.assertFalse(st_line.partner_id)
 
+    def test_retrieve_partner_from_partner_name_odoobot(self):
+        """This test ensure that OdooBot is not set on a statement line with the retrieve partner"""
+        odoobot = self.env.ref('base.partner_root')
+        odoobot.company_id = self.env.company.id
+        st_line = self._create_st_line(
+            1000.0,
+            partner_id=None,
+            partner_name="ODOO",
+            update_create_date=False,
+        )
+        self.assertNotEqual(st_line.partner_id, odoobot)
+
     def test_retrieve_partner_from_previous_reconciled_st_line(self):
         """Test the retrieve partner from a previous reconciled st-line."""
         # Use 2 partner with the same name, so we can't retrieve it from the partner name
@@ -796,7 +981,7 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
         st_line = self._create_st_line(1000.0, partner_id=None, partner_name="Turlututu", update_create_date=False)
         # This st_line should be the one we retrieve the partner from
         st_line_2 = self._create_st_line(1000.0, partner_id=partner_b.id, partner_name="Turlututu", update_create_date=False)
-        inv_line = self._create_invoice_line('out_invoice', invoice_line_ids=[{'price_unit': 1000.0}])
+        inv_line = self._create_invoice_line('out_invoice', partner_id=partner_b.id, invoice_line_ids=[{'price_unit': 1000.0}])
         st_line_2.set_line_bank_statement_line(inv_line.id)
 
         st_line._retrieve_partner()
@@ -815,7 +1000,7 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
         })
 
         st_line_1 = self._create_st_line(1000.0, partner_id=partner_b.id, partner_name="Turlututu", update_create_date=False)
-        inv_line = self._create_invoice_line('out_invoice', invoice_line_ids=[{'price_unit': 1000.0}])
+        inv_line = self._create_invoice_line('out_invoice', partner_id=partner_b.id, invoice_line_ids=[{'price_unit': 1000.0}])
         st_line_1.set_line_bank_statement_line(inv_line.id)
 
         st_line_2 = self._create_st_line(1000.0, partner_id=None, partner_name="Turlututu", update_create_date=False)
@@ -827,6 +1012,22 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
         self.assertEqual(st_line_2.partner_id, partner_b)
         self.assertEqual(st_line_3.partner_id, bank_account.partner_id)
         self.assertEqual(st_line_4.partner_id, partner_c)
+
+    def test_retrieve_partner_with_multiple_matches(self):
+        """ Test if the retrieve partner from partner name doesn't erase the result of
+            the retrieve partner from bank account.
+        """
+        partner_a, _partner_b = self.env['res.partner'].create([
+            {'name': 'Bobybob'},
+            {'name': 'Turlututu'},
+        ])
+        bank_account = self.env['res.partner.bank'].create({
+            'acc_number': '123456789',
+            'partner_id': partner_a.id,
+        })
+        st_line = self._create_st_line(1000.0, partner_id=None, account_number="123456789", partner_name="Turlututu", update_create_date=False)
+        st_line._retrieve_partner()
+        self.assertEqual(st_line.partner_id, bank_account.partner_id)
 
     def test_res_partner_bank_find_create_when_archived(self):
         """ Test we don't get the "The combination Account Number/Partner must be unique." error with archived
@@ -1634,26 +1835,51 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
         reco_model = self.env.ref(f'account.account_reco_model_fee_{st_line.journal_id.id}', raise_if_not_found=False)
         self.assertTrue(reco_model, "A new reco model for fees should have been created")
 
-    def test_exchange_diff_single_currency(self):
-        """
-        This test will create a new journal with another currencies as the one from the company with a rounding of 1. Then do a
-        statement line in that currency and adding an invoice in that currency aswell, it should not create an exchange diff move
-        """
-        currency_yen = self.setup_other_currency('JPY', rounding=1.0, rates=[('2017-01-01', 133.62)])
-        new_journal = self.env['account.journal'].create({
-            'name': 'test',
-            'code': 'TBNK',
-            'type': 'bank',
-            'currency_id': currency_yen.id,
-        })
-        st_line = self._create_st_line(50.0, journal_id=new_journal.id, update_create_date=False)
-        inv_line = self._create_invoice_line('out_invoice', invoice_line_ids=[{'price_unit': 100.0}], currency_id=currency_yen.id)
+    def test_do_not_tolerate_if_rec_from_invoice(self):
+        self.env['ir.config_parameter'].set_param('account_accountant.bank_rec_payment_tolerance', '0.03')
+        inv_line = self._create_invoice_line(
+            'out_invoice',
+            partner_id=self.partner_a.id,
+            invoice_date='2020-01-01',
+            invoice_line_ids=[{'price_unit': 500.0}],
+        )
+        move = inv_line.move_id
+        st_line = self._create_st_line(
+            490.0,
+            date='2020-01-05',
+            partner_id=self.partner_a.id,
+            update_create_date=False,
+        )
+        move.js_assign_outstanding_line(st_line.line_ids[0].id)
+        self.assertEqual(move.status_in_payment, 'partial')
+        # Since we don't have the payment tolerance, we have a residual amount on the line and can be added to the statement
+        self.assertEqual(10, inv_line.amount_residual)
+        inv_line = self._create_invoice_line(
+            'out_invoice',
+            partner_id=self.partner_a.id,
+            invoice_date='2020-01-01',
+            invoice_line_ids=[{'price_unit': 500.0}],
+        )
+        move = inv_line.move_id
+        st_line = self._create_st_line(
+            490.0,
+            date='2020-01-05',
+            partner_id=self.partner_a.id,
+            update_create_date=False,
+        )
         st_line.set_line_bank_statement_line(inv_line.id)
-        self.assertRecordValues(st_line.line_ids, [
-            {'account_id': st_line.journal_id.default_account_id.id, 'amount_currency': 50.0, 'currency_id': currency_yen.id, 'balance': 0.37, 'reconciled': False},
-            {'account_id': self.partner_a.property_account_receivable_id.id, 'amount_currency': -50.0, 'currency_id': currency_yen.id, 'balance': -0.37, 'reconciled': True},
-        ])
-        self.assertFalse(st_line.line_ids[1].matched_debit_ids.exchange_move_id)
+        self.assertEqual(move.status_in_payment, 'paid')
+
+    def test_auto_match_multiple_candidates_tolerance(self):
+        move_line = self._create_invoice_line('out_invoice', invoice_date='2017-01-10', invoice_line_ids=[{'price_unit': 149.5}])
+        statement_line = self._create_st_line(amount=150, partner_id=self.partner_a.id, date='2017-01-08', update_create_date=False)
+        statement_line._try_auto_reconcile_statement_lines()
+        self.assertFalse(statement_line.line_ids.reconciled_lines_ids)
+
+        self.env['ir.config_parameter'].set_param('account_accountant.bank_rec_payment_tolerance', '0.03')
+        statement_line = self._create_st_line(amount=150, partner_id=self.partner_a.id, date='2017-01-08', update_create_date=False)
+        statement_line._try_auto_reconcile_statement_lines()
+        self.assertEqual(statement_line.line_ids.reconciled_lines_ids, move_line)
 
     def test_multi_currency_with_foreign(self):
         currency_yen = self.setup_other_currency('JPY', rounding=1.0, rates=[('2017-01-01', 10.00)])
@@ -1717,98 +1943,6 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
             "The test reco model should be assigned on the new suspense line",
         )
 
-    def test_author_of_the_messages_when_auto_reconciliation(self):
-        """ Test that the author of the messages in the chatter is set correctly when reconciling a statement lines automatically. """
-
-        invoice = self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, invoice_line_ids=[{'price_unit': 1000.0}])
-        statement_line = self._create_st_line(1000.0, payment_ref=invoice.move_id.name, update_create_date=False)
-        self.env.cr.flush()  # force tracking message
-
-        statement_line.with_context(tracking_disable=False, mail_notrack=False)._try_auto_reconcile_statement_lines()
-        self.env.cr.flush()  # force tracking message
-
-        messages = self.env['mail.message'].search([
-            ('model', '=', 'account.move'),
-            ('res_id', '=', statement_line.move_id.id),
-        ])
-        self.assertEqual(len(messages), 3)
-        self.assertEqual(messages.author_id, self.env.ref('base.partner_root'), "The author of the messages should be OdooBot.")
-
-    def test_author_of_the_messages_when_manual_reconciliation(self):
-        """ Test that the author of the messages in the chatter is set correctly when reconciling a statement lines manually. """
-
-        invoice = self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, invoice_line_ids=[{'price_unit': 1000.0}])
-        statement_line = self._create_st_line(1000.0, payment_ref=invoice.move_id.name, update_create_date=False)
-        self.env.cr.flush()  # force tracking message
-
-        statement_line.with_context(tracking_disable=False, mail_notrack=False).set_line_bank_statement_line(invoice.id)
-        self.env.cr.flush()  # force tracking message
-
-        messages = self.env['mail.message'].search([
-            ('model', '=', 'account.move'),
-            ('res_id', '=', statement_line.move_id.id),
-        ])
-        self.assertEqual(len(messages), 3)
-        self.assertEqual(messages.author_id, self.env.user.partner_id, "The author of the messages should be the current user.")
-
-    def test_author_of_the_messages_when_partner_set(self):
-        """ Test that the author of the messages in the chatter is set correctly when a partner is set manually or automatically on a statement line. """
-
-        invoice_1 = self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, invoice_line_ids=[{'price_unit': 1000.0}])
-        invoice_2 = self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, invoice_line_ids=[{'price_unit': 1500.0}])
-        statement_line_1 = self._create_st_line(1000.0, partner_name='xyz', payment_ref=invoice_1.move_id.name, update_create_date=False)
-        statement_line_2 = self._create_st_line(1500.0, partner_name='xyz', payment_ref=invoice_2.move_id.name, update_create_date=False)
-        self.env.cr.flush()  # force tracking message
-
-        statement_line_1.with_context(tracking_disable=False, mail_notrack=False).set_partner_bank_statement_line(self.partner_a.id)
-        self.env.cr.flush()  # force tracking message
-
-        messages = self.env['mail.message'].search([
-            ('model', '=', 'account.move'),
-            ('res_id', '=', statement_line_1.move_id.id),
-        ])
-        self.assertEqual(len(messages), 3)
-        self.assertEqual(messages[0].author_id, self.env.user.partner_id, "The author of the messages should be the current user.")
-
-        messages = self.env['mail.message'].search([
-            ('model', '=', 'account.move'),
-            ('res_id', '=', statement_line_2.move_id.id),
-        ])
-        self.assertEqual(len(messages), 3)
-        self.assertEqual(messages.author_id, self.env.ref('base.partner_root'), "The author of the messages should be the OdooBot.")
-
-    def test_author_of_the_messages_when_reco_model_set(self):
-        """ Test that the author of the messages in the chatter is set correctly when a reconciliation model is set manually or automatically on a statement line. """
-
-        reco_model = self.env['account.reconcile.model'].create({
-            'name': 'Test',
-            'match_label': 'contains',
-            'match_label_param': 'TEST',
-        })
-        statement_line_1 = self._create_st_line(1000.0, payment_ref="Testing 1", update_create_date=False)
-        statement_line_2 = self._create_st_line(1500.0, payment_ref="Testing 2", update_create_date=False)
-
-        # 1. Manual reco model set should be done by user
-        reco_model.with_context(tracking_disable=False, mail_notrack=False).trigger_reconciliation_model(statement_line_1.id)
-
-        messages = self.env['mail.message'].search([
-            ('model', '=', 'account.move'),
-            ('res_id', '=', statement_line_1.move_id.id),
-        ])
-        self.assertEqual(len(messages), 3)
-        self.assertEqual(messages[0].author_id, self.env.user.partner_id, "The author of the messages should be the current user.")
-
-        # 2. Automatic reco model set should be done by OdooBot
-        # We simulate the automatic reconciliation by setting the trigger to auto_reconcile on the reco model
-        reco_model.with_context(tracking_disable=False, mail_notrack=False).write({'trigger': 'auto_reconcile'})
-
-        messages = self.env['mail.message'].search([
-            ('model', '=', 'account.move'),
-            ('res_id', '=', statement_line_2.move_id.id),
-        ])
-        self.assertEqual(len(messages), 3)
-        self.assertEqual(messages.author_id, self.env.ref('base.partner_root'), "Automatic reco model set should be done by OdooBot.")
-
     def test_delete_lines_with_different_reco_model(self):
         reco_model1 = self.env['account.reconcile.model'].create({
             'name': 'Test reco model',
@@ -1845,45 +1979,25 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
         )
 
     def test_account_default_taxes_of_reco_model(self):
-        default_tax = self.env['account.tax'].create({
-            'name': "default_tax",
-            'amount_type': 'fixed',
-            'amount': -10.0,
-        })
-        account = self.env['account.account'].create({
-            'name': 'account with default tax',
-            'code': '101010',
-            'tax_ids': [Command.link(default_tax.id)]
-        })
         reco_model = self.env['account.reconcile.model'].create({
             'name': 'test reco model',
-            'line_ids': [Command.create({'account_id': account.id})],
+            'line_ids': [Command.create({'account_id': self.default_tax_account.id})],
         })
         st_line = self._create_st_line(100.0, update_create_date=False)
         reco_model._trigger_reconciliation_model(st_line)
         self.assertRecordValues(st_line.line_ids, [
-            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'amount_currency': 100.0, 'currency_id': self.company_data['currency'].id, 'balance': 100.0, 'reconciled': False},
-            {'account_id': account.id, 'tax_ids': default_tax.ids, 'tax_line_id': False, 'amount_currency': -90.0, 'currency_id': self.company_data['currency'].id, 'balance': -90.0, 'reconciled': False},
-            {'account_id': account.id, 'tax_ids': [], 'tax_line_id': default_tax.id, 'amount_currency': -10.0, 'currency_id': self.company_data['currency'].id, 'balance': -10.0, 'reconciled': False},
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 100.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': self.default_tax.ids, 'tax_line_id': False, 'balance': -90.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': self.default_tax.id, 'balance': -10.0, 'reconciled': False},
         ])
 
     def test_add_default_tax_of_account_with_set_account(self):
-        default_tax = self.env['account.tax'].create({
-            'name': "default_tax",
-            'amount_type': 'fixed',
-            'amount': -20.0,
-        })
-        account = self.env['account.account'].create({
-            'name': 'account with default tax',
-            'code': '101010',
-            'tax_ids': [Command.link(default_tax.id)]
-        })
         st_line = self._create_st_line(200.0, update_create_date=False)
-        st_line.with_context(account_default_taxes=True).set_account_bank_statement_line(st_line.line_ids[-1].id, account.id)
+        st_line.with_context(account_default_taxes=True).set_account_bank_statement_line(st_line.line_ids[-1].id, self.default_tax_account.id)
         self.assertRecordValues(st_line.line_ids, [
-            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'amount_currency': 200.0, 'currency_id': self.company_data['currency'].id, 'balance': 200.0, 'reconciled': False},
-            {'account_id': account.id, 'tax_ids': default_tax.ids, 'tax_line_id': False, 'amount_currency': -180.0, 'currency_id': self.company_data['currency'].id, 'balance': -180.0, 'reconciled': False},
-            {'account_id': account.id, 'tax_ids': [], 'tax_line_id': default_tax.id, 'amount_currency': -20.0, 'currency_id': self.company_data['currency'].id, 'balance': -20.0, 'reconciled': False},
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 200.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': self.default_tax.ids, 'tax_line_id': False, 'balance': -190.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': self.default_tax.id, 'balance': -10.0, 'reconciled': False},
         ])
 
     def test_reconcile_invoice_foreign_currency_lost_precision_case(self):
@@ -1989,17 +2103,12 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
         This ensures we keep the bill matching after adding the account with tax.
         """
         tax = self.env['account.tax'].create({
-            'name': "10% tax",
+            'name': '10% tax',
             'amount_type': 'percent',
             'amount': 10.0,
             'type_tax_use': 'purchase',
         })
-        account = self.env['account.account'].create({
-            'name': 'account with default tax',
-            'code': '101010',
-            'tax_ids': [Command.link(tax.id)],
-        })
-
+        self.default_tax_account.tax_ids = tax
         bill = self._create_invoice_line(
             move_type='in_invoice',
             invoice_date='2019-06-24',
@@ -2008,7 +2117,7 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
         bill_rec_line = bill.line_ids.filtered(lambda x: x.account_id.account_type == 'liability_payable')
         statement_line = self._create_st_line(amount=-2530, partner_id=self.partner_a.id)
         statement_line.set_line_bank_statement_line(bill_rec_line.ids)
-        statement_line.with_context(account_default_taxes=True).set_account_bank_statement_line(statement_line.line_ids[-1].id, account.id)
+        statement_line.with_context(account_default_taxes=True).set_account_bank_statement_line(statement_line.line_ids[-1].id, self.default_tax_account.id)
 
         # Statement line: 2530
         # Invoice: 2200 (2000 + 10% tax)
@@ -2017,8 +2126,8 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
         self.assertRecordValues(statement_line.line_ids, [
             {'account_id': statement_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': -2530.00, 'reconciled': False, 'reconciled_lines_ids': []},
             {'account_id': bill_rec_line.account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 2200.00, 'reconciled': True, 'reconciled_lines_ids': bill_rec_line.ids},
-            {'account_id': account.id, 'tax_ids': tax.ids, 'tax_line_id': False, 'balance': 300.00, 'reconciled': False, 'reconciled_lines_ids': []},
-            {'account_id': account.id, 'tax_ids': [], 'tax_line_id': tax.id, 'balance': 30.00, 'reconciled': False, 'reconciled_lines_ids': []},
+            {'account_id': self.default_tax_account.id, 'tax_ids': tax.ids, 'tax_line_id': False, 'balance': 300, 'reconciled': False, 'reconciled_lines_ids': []},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': tax.id, 'balance': 30, 'reconciled': False, 'reconciled_lines_ids': []},
         ])
 
     def test_reconcile_refund_with_bank_statement_line(self):
@@ -2156,6 +2265,40 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
             statement_line.move_id.id: 100,
         })
 
+    def test_reconcile_payment_widget_remove_partials(self):
+        statement_line_1 = self.env['account.bank.statement.line'].create({
+            'name': 'test_statement',
+            'date': '2019-06-28',
+            'payment_ref': 'line_1',
+            'partner_id': self.partner_a.id,
+            'amount': 50.0,
+        })
+        statement_line_2 = self.env['account.bank.statement.line'].create({
+            'name': 'test_statement',
+            'date': '2019-06-28',
+            'payment_ref': 'line_2',
+            'partner_id': self.partner_a.id,
+            'amount': 50.0,
+        })
+
+        invoice = self.init_invoice(move_type='out_invoice', invoice_date='2019-06-24', amounts=[100],
+                                      partner=self.partner_a, post=True)
+
+        for line in (statement_line_1, statement_line_2):
+            statement_line_rec_line = line.move_id.line_ids.filtered(
+                lambda x: x.account_id.account_type == 'asset_cash')
+            invoice.js_assign_outstanding_line(statement_line_rec_line.id)
+
+        partial_id = invoice._get_all_reconciled_invoice_partials()[0].get('partial_id')
+
+        statement_line_rec_line = statement_line_1.move_id.line_ids.filtered(lambda x: x.account_id.account_type == 'asset_cash')
+        statement_line_rec_line.move_id.js_remove_outstanding_partial(partial_id)
+
+        # statement_line_2 is still reconciled
+        self.assert_invoice_outstanding_reconciled_widget(invoice, {
+            statement_line_2.move_id.id: 50.0,
+        })
+
     def test_remove_partner_from_set_account_line(self):
         st_line = self._create_st_line(100.0, update_create_date=False, partner_id=self.partner_a.id)
         st_line.set_account_bank_statement_line(st_line.line_ids[-1].id, self.account_revenue_1.id)
@@ -2163,23 +2306,29 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
             {'account_id': st_line.journal_id.default_account_id.id, 'partner_id': self.partner_a.id, 'balance': 100.0, 'reconciled': False},
             {'account_id': self.account_revenue_1.id, 'partner_id': self.partner_a.id, 'balance': -100.0, 'reconciled': False},
         ])
+        st_line.edit_reconcile_line(st_line.line_ids[-1].id, {'balance': -20, 'amount_currency': -20})
+        st_line.set_account_bank_statement_line(st_line.line_ids[-1].id, self.account_revenue_1.id)
+        st_line.edit_reconcile_line(st_line.line_ids[-1].id, {'balance': -20, 'amount_currency': -20})
+        st_line.set_account_bank_statement_line(st_line.line_ids[-1].id, self.account_revenue_1.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'partner_id': self.partner_a.id, 'balance': 100.0},
+            {'account_id': self.account_revenue_1.id, 'partner_id': self.partner_a.id, 'balance': -20.0},
+            {'account_id': self.account_revenue_1.id, 'partner_id': self.partner_a.id, 'balance': -20.0},
+            {'account_id': self.account_revenue_1.id, 'partner_id': self.partner_a.id, 'balance': -60.0},
+        ])
         st_line.edit_reconcile_line(st_line.line_ids[-1].id, {'partner_id': False})
         self.assertRecordValues(st_line.line_ids, [
-            {'account_id': st_line.journal_id.default_account_id.id, 'partner_id': self.partner_a.id, 'balance': 100.0, 'reconciled': False},
-            {'account_id': self.account_revenue_1.id, 'partner_id': False, 'balance': -100.0, 'reconciled': False},
+            {'account_id': st_line.journal_id.default_account_id.id, 'partner_id': self.partner_a.id, 'balance': 100.0},
+            {'account_id': self.account_revenue_1.id, 'partner_id': self.partner_a.id, 'balance': -20.0},
+            {'account_id': self.account_revenue_1.id, 'partner_id': self.partner_a.id, 'balance': -20.0},
+            {'account_id': self.account_revenue_1.id, 'partner_id': False, 'balance': -60.0},
         ])
-
-    def test_reconciliation_without_payment_account(self):
-        """Test reconciliation when there is no payment account on the payment method."""
-        # make sure that no payment account is set on the payment method lines
-        self.company_data['default_journal_bank'].inbound_payment_method_line_ids.payment_account_id = False
-        self.company_data['default_journal_bank'].outbound_payment_method_line_ids.payment_account_id = False
-        self._create_and_post_payment(amount=100)
-        statement_line = self._create_st_line(amount=100, update_create_date=False)
-        statement_line._try_auto_reconcile_statement_lines()
-        self.assertRecordValues(statement_line.line_ids, [
-            {'account_id': self.company_data['default_journal_bank'].default_account_id.id, 'balance': 100.0, 'reconciled': False},
-            {'account_id': self.company_data['default_journal_bank'].suspense_account_id.id, 'balance': -100.0, 'reconciled': False},
+        st_line.edit_reconcile_line(st_line.line_ids[2].id, {'partner_id': False})
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'partner_id': self.partner_a.id, 'balance': 100.0},
+            {'account_id': self.account_revenue_1.id, 'partner_id': self.partner_a.id, 'balance': -20.0},
+            {'account_id': self.account_revenue_1.id, 'partner_id': False, 'balance': -60.0},
+            {'account_id': self.account_revenue_1.id, 'partner_id': False, 'balance': -20.0},
         ])
 
     def test_analytic_distribution_for_early_payment_statement(self):
@@ -2243,6 +2392,234 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
 
         early_payment_line = statement.line_ids.filtered(lambda p: p.balance == 2.0)
         self.assertTrue(early_payment_line.analytic_distribution)
+
+    def test_edit_account_id_analytic(self):
+        analytic_plan = self.env['account.analytic.plan'].create({'name': 'Plan Test'})
+        analytic_account_1 = self.env['account.analytic.account'].create({
+            'name': 'analytic_account_1',
+            'plan_id': analytic_plan.id,
+        })
+        analytic_distribution = self.env['account.analytic.distribution.model'].create({
+            'analytic_distribution': {analytic_account_1.id: 100},
+        })
+        account = self.env['account.account'].create({
+            'name': "test account",
+            'code': "60001",
+            'account_type': "expense",
+        })
+        st_line = self._create_st_line(amount=100, update_create_date=False)
+        st_line.edit_reconcile_line(st_line.line_ids[-1].id, {
+            'analytic_distribution': analytic_distribution.analytic_distribution,
+        })
+        old_analytic_line = st_line.line_ids[1].analytic_line_ids
+        self.assertEqual(len(old_analytic_line), 1)
+        self.assertTrue(old_analytic_line)
+        st_line.edit_reconcile_line(st_line.line_ids[-1].id, {
+            'account_id': account.id,
+        })
+        self.assertNotEqual(old_analytic_line, st_line.line_ids[1].analytic_line_ids)
+        self.assertEqual(len(st_line.line_ids[1].analytic_line_ids), 1)
+
+    def test_reconciliation_without_payment_account(self):
+        """Test reconciliation when there is no payment account on the payment method."""
+        # make sure that no payment account is set on the payment method lines
+        self.company_data['default_journal_bank'].inbound_payment_method_line_ids.payment_account_id = False
+        self.company_data['default_journal_bank'].outbound_payment_method_line_ids.payment_account_id = False
+        self._create_and_post_payment(amount=100)
+        statement_line = self._create_st_line(amount=100, update_create_date=False)
+        statement_line._try_auto_reconcile_statement_lines()
+        self.assertRecordValues(statement_line.line_ids, [
+            {'account_id': self.company_data['default_journal_bank'].default_account_id.id, 'balance': 100.0, 'reconciled': False},
+            {'account_id': self.company_data['default_journal_bank'].suspense_account_id.id, 'balance': -100.0, 'reconciled': False},
+        ])
+
+    def test_set_account_then_edit_with_taxes(self):
+        st_line = self._create_st_line(200.0, update_create_date=False)
+        st_line.with_context(account_default_taxes=True).set_account_bank_statement_line(st_line.line_ids[-1].id, self.account_revenue_1.id)
+
+        st_line.edit_reconcile_line(st_line.line_ids[-1].id, {
+            'tax_ids': [Command.link(self.default_tax.id)],
+        })
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 200.0, 'reconciled': False},
+            {'account_id': self.account_revenue_1.id, 'tax_ids': self.default_tax.ids, 'tax_line_id': False, 'balance': -190.0, 'reconciled': False},
+            {'account_id': self.account_revenue_1.id, 'tax_ids': [], 'tax_line_id': self.default_tax.id, 'balance': -10.0, 'reconciled': False},
+        ])
+
+    def test_delete_line_with_taxes(self):
+        st_line = self._create_st_line(200.0, update_create_date=False)
+        st_line.with_context(account_default_taxes=True).set_account_bank_statement_line(st_line.line_ids[-1].id, self.default_tax_account.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 200.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': self.default_tax.ids, 'tax_line_id': False, 'balance': -190.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': self.default_tax.id, 'balance': -10.0, 'reconciled': False},
+        ])
+        # In the ui we cannot delete tax line, so we will delete the line link to the tax
+        st_line.delete_reconciled_line(st_line.line_ids[-2].id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 200.0, 'reconciled': False},
+            {'account_id': st_line.journal_id.suspense_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': -200.0, 'reconciled': False},
+        ])
+
+    def test_delete_line_with_taxes_with_multiple_lines(self):
+        st_line = self._create_st_line(200.0, update_create_date=False)
+        self.default_tax_account.tax_ids = False
+        st_line.with_context(account_default_taxes=True).set_account_bank_statement_line(st_line.line_ids[-1].id, self.default_tax_account.id)
+        st_line.edit_reconcile_line(st_line.line_ids[-1].id, {'balance': -100, 'amount_currency': -100, 'tax_ids': [Command.link(self.default_tax.id)]})
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 200.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': self.default_tax.ids, 'tax_line_id': False, 'balance': -90.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': self.default_tax.id, 'balance': -10.0, 'reconciled': False},
+            {'account_id': st_line.journal_id.suspense_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': -100.0, 'reconciled': False},
+        ])
+        st_line.with_context(account_default_taxes=True).set_account_bank_statement_line(st_line.line_ids[-1].id, self.default_tax_account.id)
+        st_line.edit_reconcile_line(st_line.line_ids[-1].id, {'tax_ids': [Command.link(self.default_tax.id)]})
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 200.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': self.default_tax.ids, 'tax_line_id': False, 'balance': -90.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': self.default_tax.ids, 'tax_line_id': False, 'balance': -90.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': self.default_tax.id, 'balance': -20.0, 'reconciled': False},
+        ])
+        # In the ui we cannot delete tax line, so we will delete the line link to the tax
+        st_line.delete_reconciled_line(st_line.line_ids[-2].id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 200.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': self.default_tax.ids, 'tax_line_id': False, 'balance': -90.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': self.default_tax.id, 'balance': -10.0, 'reconciled': False},
+            {'account_id': st_line.journal_id.suspense_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': -100.0, 'reconciled': False},
+        ])
+
+    def test_set_account_then_edit_remove_taxes(self):
+        st_line = self._create_st_line(200.0, update_create_date=False)
+        st_line.with_context(account_default_taxes=True).set_account_bank_statement_line(st_line.line_ids[-1].id, self.default_tax_account.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 200.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': self.default_tax.ids, 'tax_line_id': False, 'balance': -190.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': self.default_tax.id, 'balance': -10.0, 'reconciled': False},
+        ])
+        st_line.edit_reconcile_line(st_line.line_ids[-2].id, {'tax_ids': [Command.unlink(self.default_tax.id)]})
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 200.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': False, 'balance': -200.0, 'reconciled': False},
+        ])
+
+    def test_set_account_then_edit_multiple_taxes(self):
+        new_tax = self.env['account.tax'].create({
+            'name': 'new_tax',
+            'amount_type': 'fixed',
+            'amount': 20.0,
+        })
+        st_line = self._create_st_line(200.0, update_create_date=False)
+        st_line.with_context(account_default_taxes=True).set_account_bank_statement_line(st_line.line_ids[-1].id, self.default_tax_account.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 200.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': self.default_tax.ids, 'tax_line_id': False, 'balance': -190.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': self.default_tax.id, 'balance': -10.0, 'reconciled': False},
+        ])
+        st_line.edit_reconcile_line(st_line.line_ids[-2].id, {'tax_ids': [Command.link(new_tax.id)]})
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 200.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': (self.default_tax + new_tax).ids, 'tax_line_id': False, 'balance': -170.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': new_tax.id, 'balance': -20.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': self.default_tax.id, 'balance': -10.0, 'reconciled': False},
+        ])
+
+    def test_set_account_multiple_taxes_delete_line(self):
+        new_tax = self.env['account.tax'].create({
+            'name': 'new_tax',
+            'amount_type': 'fixed',
+            'amount': 20.0,
+        })
+        self.default_tax_account.tax_ids = [Command.set((self.default_tax + new_tax).ids)]
+        st_line = self._create_st_line(200.0, update_create_date=False)
+        st_line.with_context(account_default_taxes=True).set_account_bank_statement_line(st_line.line_ids[-1].id, self.default_tax_account.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 200.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': (self.default_tax + new_tax).ids, 'tax_line_id': False, 'balance': -170.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': self.default_tax.id, 'balance': -10.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': new_tax.id, 'balance': -20.0, 'reconciled': False},
+        ])
+        st_line.edit_reconcile_line(st_line.line_ids[1].id, {'tax_ids': [Command.unlink(self.default_tax.id)]})
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 200.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': new_tax.ids, 'tax_line_id': False, 'balance': -180.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': new_tax.id, 'balance': -20.0, 'reconciled': False},
+        ])
+
+    def test_set_account_then_edit_remove_taxes_and_add_new_tax(self):
+        new_tax = self.env['account.tax'].create({
+            'name': 'new_tax',
+            'amount_type': 'fixed',
+            'amount': 20.0,
+        })
+        st_line = self._create_st_line(200.0, update_create_date=False)
+        st_line.with_context(account_default_taxes=True).set_account_bank_statement_line(st_line.line_ids[-1].id, self.default_tax_account.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 200.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': self.default_tax.ids, 'tax_line_id': False, 'balance': -190.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': self.default_tax.id, 'balance': -10.0, 'reconciled': False},
+        ])
+        st_line.edit_reconcile_line(st_line.line_ids[1].id, {'tax_ids': [Command.unlink(self.default_tax.id), Command.set(new_tax.ids)]})
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 200.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': new_tax.ids, 'tax_line_id': False, 'balance': -180.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': new_tax.id, 'balance': -20.0, 'reconciled': False},
+        ])
+
+    def test_set_account_then_edit_remove_taxes_and_add_new_taxes(self):
+        new_tax = self.env['account.tax'].create({
+            'name': 'new_tax',
+            'amount_type': 'fixed',
+            'amount': 20.0,
+        })
+        st_line = self._create_st_line(200.0, update_create_date=False)
+        st_line.with_context(account_default_taxes=True).set_account_bank_statement_line(st_line.line_ids[-1].id, self.default_tax_account.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 200.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': self.default_tax.ids, 'tax_line_id': False, 'balance': -190.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': self.default_tax.id, 'balance': -10.0, 'reconciled': False},
+        ])
+        st_line.edit_reconcile_line(st_line.line_ids[1].id, {'tax_ids': [Command.unlink(self.default_tax.id), Command.set((new_tax + self.default_tax).ids)]})
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 200.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': (self.default_tax + new_tax).ids, 'tax_line_id': False, 'balance': -170.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': new_tax.id, 'balance': -20.0, 'reconciled': False},
+            {'account_id': self.default_tax_account.id, 'tax_ids': [], 'tax_line_id': self.default_tax.id, 'balance': -10.0, 'reconciled': False},
+        ])
+
+    def test_multiple_tax_with_different_types(self):
+        sale_tax = self.env['account.tax'].create({
+            'name': '10% S',
+            'amount': 10.0,
+            'amount_type': 'percent',
+            'type_tax_use': 'sale',
+        })
+        purchase_tax = self.env['account.tax'].create({
+            'name': '10% P',
+            'amount': 10.0,
+            'amount_type': 'percent',
+            'type_tax_use': 'purchase',
+        })
+        st_line = self._create_st_line(100.0, update_create_date=False)
+        st_line.with_context(account_default_taxes=True).set_account_bank_statement_line(st_line.line_ids[-1].id, self.account_revenue_1.id)
+
+        st_line.edit_reconcile_line(st_line.line_ids[-1].id, {
+            'tax_ids': [Command.link(purchase_tax.id), Command.link(sale_tax.id)],
+        })
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 100.0, 'reconciled': False},
+            {'account_id': self.account_revenue_1.id, 'tax_ids': (purchase_tax + sale_tax).ids, 'tax_line_id': False, 'balance': -83.34, 'reconciled': False},
+            {'account_id': self.account_revenue_1.id, 'tax_ids': [], 'tax_line_id': sale_tax.id, 'balance': -8.33, 'reconciled': False},
+            {'account_id': self.account_revenue_1.id, 'tax_ids': [], 'tax_line_id': purchase_tax.id, 'balance': -8.33, 'reconciled': False},
+        ])
+        st_line.edit_reconcile_line(st_line.line_ids[1].id, {
+            'tax_ids': [Command.unlink(purchase_tax.id)],
+        })
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 100.0, 'reconciled': False},
+            {'account_id': self.account_revenue_1.id, 'tax_ids': sale_tax.ids, 'tax_line_id': False, 'balance': -90.91, 'reconciled': False},
+            {'account_id': self.account_revenue_1.id, 'tax_ids': [], 'tax_line_id': sale_tax.id, 'balance': -9.09, 'reconciled': False},
+        ])
 
     def test_upload_xml(self):
         xml = b"""<?xml version='1.0' encoding='UTF-8'?>
@@ -2517,3 +2894,1459 @@ class TestAccountBankStatement(TestBankRecWidgetCommon):
             {'account_id': self.company_data['default_account_payable'].id, 'balance': 100.0, 'reconciled': True},
         ])
         self.assertTrue(test_currency.active)
+
+    def test_reconciliation_with_payment_terms(self):
+        """ Test the scenario where a transaction is already fully consumed before the last installment of the payment term.
+        When adding the invoice lines from the bank reconciliation widget, they should all be added despite the lower amount
+        on the statement line.
+        When adding the statement line from the invoice, the reconciliation should stop if the statement line amount is consumed,
+        partially paying the invoice.
+        """
+        payment_term = self.env['account.payment.term'].create({
+            'name': 'Test payment term',
+            'company_id': self.company_data['company'].id,
+            'line_ids': [
+                Command.create({
+                    'value': 'percent',
+                    'value_amount': amount,
+                    'nb_days': nb_days,
+                }) for amount, nb_days in [(33.33, 0), (33.33, 30), (33.34, 60)]
+            ],
+        })
+
+        payment_term_2 = self.env['account.payment.term'].create({
+            'name': 'Test payment term',
+            'company_id': self.company_data['company'].id,
+            'line_ids': [
+                Command.create({
+                    'value': 'percent',
+                    'value_amount': amount,
+                    'nb_days': nb_days,
+                }) for amount, nb_days in [(50.0, 0), (50.0, 30)]
+            ],
+        })
+        suspense_account = self.company_data['default_journal_bank'].suspense_account_id
+
+        # Case 1: No installments
+        statement_line = self._create_st_line(amount=-90, update_create_date=False)
+        move_line_1 = self._create_invoice_line('in_invoice', invoice_line_ids=[{'price_unit': 200.0}])
+        statement_line.set_line_bank_statement_line(move_line_1.ids)
+        self.assertRecordValues(statement_line.line_ids, [
+            {'account_id': statement_line.journal_id.default_account_id.id, 'amount_currency': -90.0, 'currency_id': self.company_data['currency'].id, 'balance': -90.0, 'reconciled': False},
+            {'account_id': move_line_1.account_id.id, 'amount_currency': 90.0, 'currency_id': self.company_data['currency'].id, 'balance': 90.0, 'reconciled': True},
+        ])
+
+        # Case 2: 2 installments
+        ## Case 2.1: Adding from the bank rec widget
+        statement_line = self._create_st_line(amount=-90, update_create_date=False)
+        move_line_1 = self._create_invoice_line('in_invoice', invoice_payment_term_id=payment_term_2.id, invoice_line_ids=[{'price_unit': 200.0}])
+        statement_line.set_line_bank_statement_line(move_line_1.ids)
+        self.assertRecordValues(statement_line.line_ids, [
+            {'account_id': statement_line.journal_id.default_account_id.id, 'amount_currency': -90.0, 'currency_id': self.company_data['currency'].id, 'balance': -90.0, 'reconciled': False},
+            {'account_id': move_line_1.account_id.id, 'amount_currency': 100.0, 'currency_id': self.company_data['currency'].id, 'balance': 100.0, 'reconciled': True},
+            {'account_id': move_line_1.account_id.id, 'amount_currency': 100.0, 'currency_id': self.company_data['currency'].id, 'balance': 100.0, 'reconciled': True},
+            {'account_id': suspense_account.id, 'amount_currency': -110.0, 'currency_id': self.company_data['currency'].id, 'balance': -110.0, 'reconciled': False},
+        ])
+        ## Case 2.2: Adding from the invoice
+        statement_line = self._create_st_line(amount=-90, update_create_date=False)
+        move_line_1 = self._create_invoice_line('in_invoice', invoice_payment_term_id=payment_term_2.id, invoice_line_ids=[{'price_unit': 200.0}])
+        move_line_1.move_id.js_assign_outstanding_line(statement_line.line_ids[0].id)
+        self.assertRecordValues(statement_line.line_ids, [
+            {'account_id': statement_line.journal_id.default_account_id.id, 'amount_currency': -90.0, 'currency_id': self.company_data['currency'].id, 'balance': -90.0, 'reconciled': False},
+            {'account_id': move_line_1.account_id.id, 'amount_currency': 90.0, 'currency_id': self.company_data['currency'].id, 'balance': 90.0, 'reconciled': True},
+        ])
+        ## Case 2.3: Adding from the invoice, with just enough for the first installment to be fully paid
+        statement_line = self._create_st_line(amount=-100, update_create_date=False)
+        move_line_1 = self._create_invoice_line('in_invoice', invoice_payment_term_id=payment_term_2.id, invoice_line_ids=[{'price_unit': 200.0}])
+        move_line_1.move_id.js_assign_outstanding_line(statement_line.line_ids[0].id)
+        self.assertRecordValues(statement_line.line_ids, [
+            {'account_id': statement_line.journal_id.default_account_id.id, 'amount_currency': -100.0, 'currency_id': self.company_data['currency'].id, 'balance': -100.0, 'reconciled': False},
+            {'account_id': move_line_1.account_id.id, 'amount_currency': 100.0, 'currency_id': self.company_data['currency'].id, 'balance': 100.0, 'reconciled': True},
+        ])
+
+        # Case 3: 3 installments
+        ## Case 3.1: Adding from the bank rec widget
+        statement_line = self._create_st_line(amount=-90, update_create_date=False)
+        move_line_1 = self._create_invoice_line('in_invoice', invoice_payment_term_id=payment_term.id, invoice_line_ids=[{'price_unit': 200.0}])
+        statement_line.set_line_bank_statement_line(move_line_1.ids)
+        self.assertRecordValues(statement_line.line_ids, [
+            {'account_id': statement_line.journal_id.default_account_id.id, 'amount_currency': -90.0, 'currency_id': self.company_data['currency'].id, 'balance': -90.0, 'reconciled': False},
+            {'account_id': move_line_1.account_id.id, 'amount_currency': 66.66, 'currency_id': self.company_data['currency'].id, 'balance': 66.66, 'reconciled': True},
+            {'account_id': move_line_1.account_id.id, 'amount_currency': 66.66, 'currency_id': self.company_data['currency'].id, 'balance': 66.66, 'reconciled': True},
+            {'account_id': move_line_1.account_id.id, 'amount_currency': 66.68, 'currency_id': self.company_data['currency'].id, 'balance': 66.68, 'reconciled': True},
+            {'account_id': suspense_account.id, 'amount_currency': -110.0, 'currency_id': self.company_data['currency'].id, 'balance': -110.0, 'reconciled': False},
+        ])
+        ## Case 3.2: Adding from the invoice
+        statement_line = self._create_st_line(amount=-90, update_create_date=False)
+        move_line_1 = self._create_invoice_line('in_invoice', invoice_payment_term_id=payment_term.id, invoice_line_ids=[{'price_unit': 200.0}])
+        move_line_1.move_id.js_assign_outstanding_line(statement_line.line_ids[0].id)
+        self.assertRecordValues(statement_line.line_ids, [
+            {'account_id': statement_line.journal_id.default_account_id.id, 'amount_currency': -90.0, 'currency_id': self.company_data['currency'].id, 'balance': -90.0, 'reconciled': False},
+            {'account_id': move_line_1.account_id.id, 'amount_currency': 66.66, 'currency_id': self.company_data['currency'].id, 'balance': 66.66, 'reconciled': True},
+            {'account_id': move_line_1.account_id.id, 'amount_currency': 23.34, 'currency_id': self.company_data['currency'].id, 'balance': 23.34, 'reconciled': True},
+        ])
+
+        # Case 4:  3 installments with foreign currency on invoice
+        ## Case 4.1: Adding from the bank rec widget
+        statement_line_2 = self._create_st_line(amount=-90, update_create_date=False)
+        move_line_2 = self._create_invoice_line('in_invoice', currency_id=self.other_currency.id, invoice_payment_term_id=payment_term.id, invoice_line_ids=[{'price_unit': 400.0}])
+        statement_line_2.set_line_bank_statement_line(move_line_2.ids)
+        self.assertRecordValues(statement_line_2.line_ids, [
+            {'account_id': statement_line_2.journal_id.default_account_id.id, 'amount_currency': -90.0, 'currency_id': self.company_data['currency'].id, 'balance': -90.0, 'reconciled': False},
+            {'account_id': move_line_2.account_id.id, 'amount_currency': 133.32, 'currency_id': self.other_currency.id, 'balance': 66.66, 'reconciled': True},
+            {'account_id': move_line_2.account_id.id, 'amount_currency': 133.32, 'currency_id': self.other_currency.id, 'balance': 66.66, 'reconciled': True},
+            {'account_id': move_line_2.account_id.id, 'amount_currency': 133.36, 'currency_id': self.other_currency.id, 'balance': 66.68, 'reconciled': True},
+            {'account_id': suspense_account.id, 'amount_currency': -110.0, 'currency_id': self.company_data['currency'].id, 'balance': -110.0, 'reconciled': False},
+        ])
+        ## Case 4.2: Adding from the invoice
+        statement_line_2 = self._create_st_line(amount=-90, update_create_date=False)
+        move_line_2 = self._create_invoice_line('in_invoice', currency_id=self.other_currency.id, invoice_payment_term_id=payment_term.id, invoice_line_ids=[{'price_unit': 400.0}])
+        move_line_2.move_id.js_assign_outstanding_line(statement_line_2.line_ids[0].id)
+        self.assertRecordValues(statement_line_2.line_ids, [
+            {'account_id': statement_line_2.journal_id.default_account_id.id, 'amount_currency': -90.0, 'currency_id': self.company_data['currency'].id, 'balance': -90.0, 'reconciled': False},
+            {'account_id': move_line_2.account_id.id, 'amount_currency': 133.32, 'currency_id': self.other_currency.id, 'balance': 66.66, 'reconciled': True},
+            {'account_id': move_line_2.account_id.id, 'amount_currency': 46.68, 'currency_id': self.other_currency.id, 'balance': 23.34, 'reconciled': True},
+        ])
+
+        # Case 5: 3 installments with foreign currency on statement line
+        new_journal = self.env['account.journal'].create({
+            'name': 'test',
+            'code': 'TBNK',
+            'type': 'bank',
+            'currency_id': self.other_currency.id,
+        })
+        suspense_account_other = new_journal.suspense_account_id
+        ## Case 5.1: Adding from the bank rec widget
+        statement_line_3 = self._create_st_line(amount=-180, journal_id=new_journal.id, update_create_date=False)
+        move_line_3 = self._create_invoice_line('in_invoice', invoice_payment_term_id=payment_term.id, invoice_line_ids=[{'price_unit': 200.0}])
+        statement_line_3.set_line_bank_statement_line(move_line_3.ids)
+        self.assertRecordValues(statement_line_3.line_ids, [
+            {'account_id': statement_line_3.journal_id.default_account_id.id, 'amount_currency': -180.0, 'currency_id': self.other_currency.id, 'balance': -90.0, 'reconciled': False},
+            {'account_id': move_line_3.account_id.id, 'amount_currency': 66.66, 'currency_id': self.company_data['currency'].id, 'balance': 66.66, 'reconciled': True},
+            {'account_id': move_line_3.account_id.id, 'amount_currency': 66.66, 'currency_id': self.company_data['currency'].id, 'balance': 66.66, 'reconciled': True},
+            {'account_id': move_line_3.account_id.id, 'amount_currency': 66.68, 'currency_id': self.company_data['currency'].id, 'balance': 66.68, 'reconciled': True},
+            {'account_id': suspense_account_other.id, 'amount_currency': -220.0, 'currency_id': self.other_currency.id, 'balance': -110.0, 'reconciled': False},
+        ])
+        ## Case 5.2: Adding from the invoice
+        statement_line_3 = self._create_st_line(amount=-180, journal_id=new_journal.id, update_create_date=False)
+        move_line_3 = self._create_invoice_line('in_invoice', invoice_payment_term_id=payment_term.id, invoice_line_ids=[{'price_unit': 200.0}])
+        move_line_3.move_id.js_assign_outstanding_line(statement_line_3.line_ids[0].id)
+        self.assertRecordValues(statement_line_3.line_ids, [
+            {'account_id': statement_line_3.journal_id.default_account_id.id, 'amount_currency': -180.0, 'currency_id': self.other_currency.id, 'balance': -90.0, 'reconciled': False},
+            {'account_id': move_line_3.account_id.id, 'amount_currency': 66.66, 'currency_id': self.company_data['currency'].id, 'balance': 66.66, 'reconciled': True},
+            {'account_id': move_line_3.account_id.id, 'amount_currency': 23.34, 'currency_id': self.company_data['currency'].id, 'balance': 23.34, 'reconciled': True},
+        ])
+
+        # Case 6: 3 installments with foreign currency on both invoice and statement line
+        ## Case 6.1: Adding from the bank rec widget
+        statement_line_4 = self._create_st_line(amount=-180, journal_id=new_journal.id, update_create_date=False)
+        move_line_4 = self._create_invoice_line('in_invoice', currency_id=self.other_currency.id, invoice_payment_term_id=payment_term.id, invoice_line_ids=[{'price_unit': 400.0}])
+        statement_line_4.set_line_bank_statement_line(move_line_4.ids)
+        self.assertRecordValues(statement_line_4.line_ids, [
+            {'account_id': statement_line_4.journal_id.default_account_id.id, 'amount_currency': -180.0, 'currency_id': self.other_currency.id, 'balance': -90.0, 'reconciled': False},
+            {'account_id': move_line_4.account_id.id, 'amount_currency': 133.32, 'currency_id': self.other_currency.id, 'balance': 66.66, 'reconciled': True},
+            {'account_id': move_line_4.account_id.id, 'amount_currency': 133.32, 'currency_id': self.other_currency.id, 'balance': 66.66, 'reconciled': True},
+            {'account_id': move_line_4.account_id.id, 'amount_currency': 133.36, 'currency_id': self.other_currency.id, 'balance': 66.68, 'reconciled': True},
+            {'account_id': suspense_account_other.id, 'amount_currency': -220.0, 'currency_id': self.other_currency.id, 'balance': -110.0, 'reconciled': False},
+        ])
+        ## Case 6.2: Adding from the invoice
+        statement_line_4 = self._create_st_line(amount=-180, journal_id=new_journal.id, update_create_date=False)
+        move_line_4 = self._create_invoice_line('in_invoice', currency_id=self.other_currency.id, invoice_payment_term_id=payment_term.id, invoice_line_ids=[{'price_unit': 400.0}])
+        move_line_4.move_id.js_assign_outstanding_line(statement_line_4.line_ids[0].id)
+        self.assertRecordValues(statement_line_4.line_ids, [
+            {'account_id': statement_line_4.journal_id.default_account_id.id, 'amount_currency': -180.0, 'currency_id': self.other_currency.id, 'balance': -90.0, 'reconciled': False},
+            {'account_id': move_line_4.account_id.id, 'amount_currency': 133.32, 'currency_id': self.other_currency.id, 'balance': 66.66, 'reconciled': True},
+            {'account_id': move_line_4.account_id.id, 'amount_currency': 46.68, 'currency_id': self.other_currency.id, 'balance': 23.34, 'reconciled': True},
+        ])
+
+        for move in (move_line_1 + move_line_2 + move_line_3 + move_line_4).mapped('move_id'):
+            self.assertEqual(move.payment_state, 'partial')
+
+    def test_create_rule_during_reconcile_with_previous_statements(self):
+        """
+        Test auto creation of reconciliation rule with line references having a
+        common trailing space
+        """
+        refs = (
+                'TEST REFERENCE TO NORMALIZE   123,12',
+                'TEST REFERENCE TO NORMALIZE  234,23',
+                'TEST REFERENCE TO NORMALIZE 345,12',
+                'TEST REFERENCE TO NORMALIZE   234,12',
+                'TEST REFERENCE TO NORMALIZE 123,12',
+        )
+        bank_lines = self.env['account.bank.statement.line'].create([
+            {
+                'journal_id': self.company_data['default_journal_bank'].id,
+                'date': '2020-01-01',
+                'payment_ref': payment_ref,
+                'amount': 100,
+                'sequence': 1,
+                'counterpart_account_id': self.account_revenue_1.id,
+            } for payment_ref in refs
+        ])
+
+        bank_lines[-1].set_account_bank_statement_line(bank_lines[-1].line_ids[-1].id, self.account_revenue_1.id)
+
+        # Reconciliation rule created succesfully with the escaped common substring
+        rule = self.env['account.reconcile.model'].search([
+            ('match_label_param', '=', 'TEST REFERENCE TO NORMALIZE'),
+        ], limit=1)
+        self.assertTrue(rule)
+
+    def test_auto_match_multiple_candidates_select_closer_prior_date(self):
+        self._create_invoice_line('out_invoice', invoice_date='2017-01-08', invoice_line_ids=[{'price_unit': 150}])
+        self._create_invoice_line('out_invoice', invoice_date='2017-01-06', invoice_line_ids=[{'price_unit': 150}])
+        statement_line = self._create_st_line(amount=150, partner_id=self.partner_a.id, date='2017-01-08', update_create_date=False)
+        statement_line._try_auto_reconcile_statement_lines()
+        # Nothing will be selected since we have 2 candidates with a prior date
+        self.assertFalse(statement_line.line_ids[-1].reconciled_lines_ids)
+
+    def test_auto_match_one_canditate_selected_prior_date(self):
+        self._create_invoice_line('out_invoice', invoice_date='2017-01-10', invoice_line_ids=[{'price_unit': 150}])
+        move_line_2 = self._create_invoice_line('out_invoice', invoice_date='2017-01-08', invoice_line_ids=[{'price_unit': 150}])
+        statement_line = self._create_st_line(amount=150, partner_id=self.partner_a.id, date='2017-01-08', update_create_date=False)
+        statement_line._try_auto_reconcile_statement_lines()
+        # move_line_2 will be selected because it's the one with the closer prior or equal date.
+        self.assertEqual(statement_line.line_ids[-1].reconciled_lines_ids, move_line_2)
+
+    def test_auto_match_no_canditate_selected_prior_date(self):
+        self._create_invoice_line('out_invoice', invoice_date='2017-01-10', invoice_line_ids=[{'price_unit': 150}])
+        self._create_invoice_line('out_invoice', invoice_date='2017-01-09', invoice_line_ids=[{'price_unit': 150}])
+        statement_line = self._create_st_line(amount=150, partner_id=self.partner_a.id, date='2017-01-08', update_create_date=False)
+        statement_line._try_auto_reconcile_statement_lines()
+        # move_line_2 will be selected because it's the one with the closer prior or equal date.
+        self.assertFalse(statement_line.line_ids[-1].reconciled_lines_ids)
+
+    def test_set_partner_on_statement_line_reconciles_with_move_line_missing_invoice_date(self):
+        """Test that setting a partner on statement line reconciles it with a move line missing an
+        invoice_date."""
+        # Draft invoice (no invoice_date set)
+        draft_move = self.env['account.move'].create({
+            'move_type': 'out_invoice',
+            'partner_id': self.partner_a.id,
+            'invoice_line_ids': [Command.create({'name': 'line', 'price_unit': 100})],
+        })
+        self.assertFalse(draft_move.line_ids[0].invoice_date)
+
+        prior_move_line = self._create_invoice_line(
+            'out_invoice', invoice_date='2017-01-08', invoice_line_ids=[{'price_unit': 100}]
+        )
+        statement_line = self._create_st_line(100.0, date='2017-01-10')
+        statement_line.set_partner_bank_statement_line(self.partner_a.id)
+
+        self.assertEqual(statement_line.partner_id, self.partner_a)
+        self.assertEqual(statement_line.line_ids[-1].reconciled_lines_ids, prior_move_line)
+
+    def test_edit_statement_line_with_exchange_diff(self):
+        """ When editing a bank statement line with an exchange diff, like setting the invoice
+            as fully paid, the exchange diff should be replaced by a new one, and the invoice
+            should be marked as fully paid.
+
+            That's what we do, but when the currency rate decrease, the exchange diff is first
+            reverted and reconcile, then we try to reconcile the other lines. But the reconciled
+            exchange diff line is interfering with the other one's.
+
+            It shouldn't be the case, and the reconciled exchange diff lines should be filtered
+            out of the lines to edit.
+        """
+        chf_currency = self.setup_other_currency('CHF', rates=[('2016-01-01', 2.0), ('2016-06-20', 1.0)])
+        chf_journal = self.env['account.journal'].create({
+            'name': 'Test Bank CHF',
+            'type': 'bank',
+            'code': 'TBCHF',
+            'currency_id': chf_currency.id,
+        })
+        invoice_line = self._create_invoice_line(
+            'out_invoice',
+            invoice_date='2016-06-15',
+            invoice_line_ids=[{'price_unit': 1000.0}],
+            currency_id=chf_currency.id,
+        )
+        st_line = self._create_st_line(950.0, date='2016-06-21', update_create_date=False, foreign_currency_id=chf_currency.id, journal_id=chf_journal.id)
+        st_line.set_line_bank_statement_line(invoice_line.ids)
+        st_line.edit_reconcile_line(st_line.line_ids[1].id, {'balance': -1000, 'amount_currency': -1000})
+        self.assertEqual(invoice_line.move_id.status_in_payment, 'paid')
+        self.assertRecordValues(st_line.line_ids, [
+            {'balance': 950.0,      'reconciled': False},
+            {'balance': -1000.0,    'reconciled': True},
+            {'balance': 50.0,       'reconciled': False},
+        ])
+
+        # editing only the analytic distribution should also work.
+        analytic_account = self.env['account.analytic.account'].create({
+            'name': 'analytic_account',
+            'plan_id': self.env['account.analytic.plan'].create({'name': 'Plan Test'}).id,
+        })
+        st_line.edit_reconcile_line(st_line.line_ids[1].id, {'analytic_distribution': {str(analytic_account.id): 100}})
+        self.assertEqual(invoice_line.move_id.status_in_payment, 'paid')
+        self.assertRecordValues(st_line.line_ids, [
+            {'balance': 950.0,      'reconciled': False},
+            {'balance': -1000.0,    'reconciled': True},
+            {'balance': 50.0,       'reconciled': False},
+        ])
+        self.assertEqual(st_line.line_ids[1].analytic_distribution, {str(analytic_account.id): 100})
+
+    def test_reconcile_epd_with_exchange_diff(self):
+        """ When setting an invoice containing an early payment discount that should also apply an exchange difference,
+            a payment with move is created to correctly handle the EPD + exchange différence, as we don't want any
+            exchange difference line in the bank rec widget.
+        """
+        chf_currency = self.setup_other_currency('CHF', rates=[('2016-01-01', 2.0), ('2016-06-20', 4.0)])
+        invoice_line = self._create_invoice_line(
+            'out_invoice',
+            invoice_date='2016-06-15',
+            invoice_payment_term_id=self.early_payment_term.id,
+            invoice_line_ids=[{'price_unit': 100.0}],
+            currency_id=chf_currency.id,
+        )
+        st_line = self._create_st_line(22.5, date='2016-06-21', update_create_date=False, foreign_currency_id=chf_currency.id)
+        st_line.set_line_bank_statement_line(invoice_line.ids)
+        payment_move = invoice_line.move_id.matched_payment_ids.move_id
+        self.assertTrue(payment_move)
+        outstanding_line = payment_move.line_ids.filtered(lambda line: line.account_type == 'asset_current')
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id,    'partner_id': self.partner_a.id,   'balance': 22.5,    'amount_currency': 22.5,  'reconciled': False},
+            {'account_id': outstanding_line.account_id.id,              'partner_id': self.partner_a.id,   'balance': -22.5,   'amount_currency': -90.0, 'reconciled': True},
+        ])
+
+    def test_reconcile_epd_with_partial(self):
+        """ When reconciling an invoice with an early payment discount on a statement line
+            with an amount smaller than the invoice's one (even after applying the EPD),
+            the line should still be a partial.
+        """
+        st_line = self._create_st_line(70.0, date='2017-01-10', update_create_date=False)
+        inv_line_with_epd = self._create_invoice_line(
+            'out_invoice',
+            date='2017-01-04',
+            invoice_payment_term_id=self.early_payment_term.id,
+            invoice_line_ids=[{'price_unit': 100.0}],
+        )
+        st_line.set_line_bank_statement_line(inv_line_with_epd.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id,    'balance': 70.0,    'reconciled': False},
+            {'account_id': inv_line_with_epd.account_id.id,             'balance': -70.0,   'reconciled': True},
+        ])
+
+    def test_reconcile_bill_epd_with_larger_statement_line(self):
+        """ Tests a basic case of applying an early payment discount on a vendor bill.
+            When adding it on a statement line that has a larger amount, it should still apply the EPD
+        """
+        st_line = self._create_st_line(-200.0, date='2017-01-10', update_create_date=False)
+        early_pay_acc = self.env.company.account_journal_early_pay_discount_gain_account_id
+        bill_line_with_epd = self._create_invoice_line(
+            'in_invoice',
+            date='2017-01-04',
+            invoice_payment_term_id=self.early_payment_term.id,
+            invoice_line_ids=[{'price_unit': 100.0}],
+        )
+        st_line.set_line_bank_statement_line(bill_line_with_epd.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id,    'balance': -200.0,  'reconciled': False},
+            {'account_id': bill_line_with_epd.account_id.id,            'balance': 100.0,   'reconciled': True},
+            {'account_id': early_pay_acc.id,                            'balance': -10.0,    'reconciled': False},
+            {'account_id': st_line.journal_id.suspense_account_id.id,   'balance': 110.0,  'reconciled': False},
+        ])
+
+    def test_line_computation_on_edit_line(self):
+        """ When editing a statement line, only the edited line, the suspense and
+            the not reconciled lines should be modified.
+        """
+        usd_currency = self.setup_other_currency('USD', rates=[('2017-01-01', 2.00)])
+        eur_currency = self.setup_other_currency('EUR', rates=[('2017-01-01', 1.00)])
+        eur_journal = self.env['account.journal'].create({
+            'name': 'Test Bank EUR',
+            'type': 'bank',
+            'code': 'TBEUR',
+            'currency_id': eur_currency.id,
+        })
+        st_line = self._create_st_line(5000, date='2017-01-10', update_create_date=False, journal_id=eur_journal.id)
+        eur_invoice_line = self._create_invoice_line(
+            'out_invoice',
+            invoice_date='2017-01-10',
+            invoice_line_ids=[{'price_unit': 1000.0}],
+            currency_id=eur_currency.id,
+        )
+        usd_invoice_line = self._create_invoice_line(
+            'out_invoice',
+            invoice_date='2017-01-10',
+            invoice_line_ids=[{'price_unit': 1000.0}],
+            currency_id=usd_currency.id,
+        )
+        st_line.set_line_bank_statement_line(usd_invoice_line.id)
+        st_line.set_line_bank_statement_line(eur_invoice_line.id)
+        st_line.set_account_bank_statement_line(st_line.line_ids[-1].id, self.account_revenue_1.id)
+        st_line.edit_reconcile_line(st_line.line_ids[-1].id, {'balance': -2000, 'amount_currency': -1000})
+        self.assertRecordValues(st_line.line_ids, [
+            {'amount_currency': 5000.0, 'balance': 10000.0, 'reconciled': False},
+            {'amount_currency': -1000.0, 'balance': -1000.0, 'reconciled': True},
+            {'amount_currency': -1000.0, 'balance': -2000.0, 'reconciled': True},
+            {'amount_currency': -1000.0, 'balance': -2000.0, 'reconciled': False},
+            {'amount_currency': -2500.0, 'balance': -5000.0, 'reconciled': False},
+        ])
+
+    def test_reconcile_partialed_amounts(self):
+        """ Scenario of reconciling an invoice line with multiple statements
+        of lesser amounts, resulting in multiple partial reconciliation amounts.
+        """
+        st_line_50 = self._create_st_line(50.0, update_create_date=False)
+        st_line_300 = self._create_st_line(300.0, update_create_date=False)
+        st_line_400 = self._create_st_line(400.0, update_create_date=False)
+        st_line_500 = self._create_st_line(500.0, update_create_date=False)
+        inv_line = self._create_invoice_line('out_invoice', invoice_line_ids=[{'price_unit': 1000.0}])
+
+        st_line_50.set_line_bank_statement_line(inv_line.id)
+        self.assertRecordValues(st_line_50.line_ids, [
+            {'account_id': st_line_50.journal_id.default_account_id.id,     'balance': 50.0,    'reconciled': False},
+            {'account_id': inv_line.account_id.id,                          'balance': -50.0,   'reconciled': True},
+        ])
+
+        st_line_300.set_line_bank_statement_line(inv_line.id)
+        self.assertRecordValues(st_line_300.line_ids, [
+            {'account_id': st_line_300.journal_id.default_account_id.id,    'balance': 300.0,   'reconciled': False},
+            {'account_id': inv_line.account_id.id,                          'balance': -300.0,  'reconciled': True},
+        ])
+
+        st_line_400.set_line_bank_statement_line(inv_line.id)
+        self.assertRecordValues(st_line_400.line_ids, [
+            {'account_id': st_line_400.journal_id.default_account_id.id,    'balance': 400.0,   'reconciled': False},
+            {'account_id': inv_line.account_id.id,                          'balance': -400.0,  'reconciled': True},
+        ])
+
+        st_line_500.set_line_bank_statement_line(inv_line.id)
+        self.assertRecordValues(st_line_500.line_ids, [
+            {'account_id': st_line_500.journal_id.default_account_id.id,    'balance': 500.0,   'reconciled': False},
+            {'account_id': inv_line.account_id.id,                          'balance': -250.0,  'reconciled': True},
+            {'account_id': st_line_500.journal_id.suspense_account_id.id,   'balance': -250.0,  'reconciled': False},
+        ])
+
+    def test_full_amount_switch_html_multi_statements(self):
+        """ Test full_amount_switch_html is computed only for move lines related to statement lines """
+        st_line_50 = self._create_st_line(50.0, update_create_date=False)
+        st_line_300 = self._create_st_line(300.0, update_create_date=False)
+        inv_line = self._create_invoice_line('out_invoice', invoice_line_ids=[{'price_unit': 350.0}])
+
+        st_line_50.set_line_bank_statement_line(inv_line.id)
+        st_line_300.set_line_bank_statement_line(inv_line.id)
+
+        self.assertFalse(inv_line.full_amount_switch_html)
+        self.assertTrue(any(line.full_amount_switch_html for line in st_line_50.line_ids))
+        self.assertTrue(any(line.full_amount_switch_html for line in st_line_300.line_ids))
+
+    def test_apply_full_amount_html_currencies(self):
+        st_line = self._create_st_line(50.0, update_create_date=False)
+        invoice_line = self._create_invoice_line(
+            'out_invoice',
+            invoice_date='2017-01-1',
+            invoice_payment_term_id=self.early_payment_term.id,
+            invoice_line_ids=[{'price_unit': 150.0}],
+            currency_id=self.other_currency.id,
+        )
+        st_line.set_line_bank_statement_line(invoice_line.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'balance': 50.0, 'amount_currency': 50.0, 'reconciled': False},
+            {'account_id': invoice_line.account_id.id, 'balance': -50.0, 'amount_currency': -100.0, 'reconciled': True},
+        ])
+        st_line.edit_reconcile_line(st_line.line_ids[-1].id, {'balance': -150, 'amount_currency': -300})
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'balance': 50.0, 'amount_currency': 50.0, 'reconciled': False},
+            {'account_id': invoice_line.account_id.id, 'balance': -150.0, 'amount_currency': -300.0, 'reconciled': False},
+            {'account_id': st_line.journal_id.suspense_account_id.id, 'balance': 100.0, 'amount_currency': 100.0, 'reconciled': False},
+        ])
+
+    def test_edit_reconcile_line_with_positive_balance(self):
+        """Editing a reconciled bank statement line with a positive balance should update the line
+           and create a suspense line."""
+        st_line = self._create_st_line(50.0, update_create_date=False)
+        invoice_line = self._create_invoice_line(
+            'out_invoice',
+            invoice_date='2017-01-1',
+            invoice_payment_term_id=self.early_payment_term.id,
+            invoice_line_ids=[{'price_unit': 150.0}],
+            currency_id=self.other_currency.id,
+        )
+        st_line.set_line_bank_statement_line(invoice_line.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'balance': 50.0, 'amount_currency': 50.0, 'reconciled': False},
+            {'account_id': invoice_line.account_id.id, 'balance': -50.0, 'amount_currency': -100.0, 'reconciled': True},
+        ])
+        st_line.edit_reconcile_line(st_line.line_ids[-1].id, {'balance': 150, 'amount_currency': 300})
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'balance': 50.0, 'amount_currency': 50.0, 'reconciled': False},
+            {'account_id': invoice_line.account_id.id, 'balance': 150.0, 'amount_currency': 300.0, 'reconciled': False},
+            {'account_id': st_line.journal_id.suspense_account_id.id, 'balance': -200.0, 'amount_currency': -200.0, 'reconciled': False},
+        ])
+
+    def test_reco_model_empty_space_at_the_end(self):
+        st_line_1 = self._create_st_line(amount=100, payment_ref="Pret                            ", update_create_date=False)
+        st_line_2 = self._create_st_line(amount=100, payment_ref="Course                            ", update_create_date=False)
+
+        st_line_1.set_account_bank_statement_line(st_line_1.line_ids[-1].id, self.account_revenue_1.id)
+        st_line_2.set_account_bank_statement_line(st_line_2.line_ids[-1].id, self.account_revenue_1.id)
+
+        # No reco model should be created
+        reco_model = self.env['account.reconcile.model'].search([
+            ('match_label', '=', 'match_regex'),
+            ('match_label_param', '=', '\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ '),
+        ])
+        self.assertFalse(reco_model.exists())
+
+    def test_set_partner_multiple_statement_line(self):
+        invoice_1 = self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, invoice_line_ids=[{'price_unit': 1000.0}])
+        invoice_2 = self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, invoice_line_ids=[{'price_unit': 1500.0}])
+        statement_line_1 = self._create_st_line(amount=100, update_create_date=False, partner_id=False)
+        statement_line_2 = self._create_st_line(1000.0, partner_name='xyz', payment_ref=invoice_1.move_id.name, update_create_date=False)
+        statement_line_3 = self._create_st_line(1500.0, partner_name='xyz', payment_ref=invoice_2.move_id.name, update_create_date=False)
+        self.env.cr.flush()  # force tracking message
+
+        (statement_line_1 + statement_line_2).with_context(
+            tracking_disable=False,
+            mail_notrack=False,
+        ).set_partner_bank_statement_line(self.partner_a.id)
+        self.env.cr.flush()  # force tracking message
+
+        self.assertEqual(statement_line_1.partner_id, self.partner_a)
+        self.assertEqual(statement_line_2.partner_id, self.partner_a)
+        self.assertEqual(statement_line_3.partner_id, self.partner_a)
+
+    def test_set_account_multiple_statement_lines(self):
+        st_line_1 = self._create_st_line(500.0, update_create_date=False)
+        st_line_2 = self._create_st_line(500.0, update_create_date=False)
+
+        (st_line_1 + st_line_2).set_account_bank_statement_line([st_line_1.line_ids[-1].id, st_line_2.line_ids[-1].id], self.account_revenue_1.id)
+        self.assertRecordValues(st_line_1.line_ids, [
+            {'account_id': st_line_1.journal_id.default_account_id.id, 'amount_currency': 500.0, 'balance': 500.0, 'reconciled': False},
+            {'account_id': self.company_data['default_account_revenue'].id, 'amount_currency': -500.0, 'balance': -500.0, 'reconciled': False},
+        ])
+        self.assertRecordValues(st_line_2.line_ids, [
+            {'account_id': st_line_2.journal_id.default_account_id.id, 'amount_currency': 500.0, 'balance': 500.0, 'reconciled': False},
+            {'account_id': self.company_data['default_account_revenue'].id, 'amount_currency': -500.0, 'balance': -500.0, 'reconciled': False},
+        ])
+
+    def test_remove_epd_with_tax(self):
+        """ When adding an invoice with an eligible early payment discount, with a tax on its line,
+            an EPD line as well as a tax line for that EPD will be added. When removing the EPD line,
+            the tax line should be deleted aswell (but not the invoice line)
+        """
+        tax = self.env['account.tax'].create({
+            'name': 'new_tax',
+            'amount_type': 'percent',
+            'amount': 20.0,
+            'type_tax_use': 'sale',
+        })
+        suspense_account = self.company_data['default_journal_bank'].suspense_account_id
+        early_pay_acc = self.env.company.account_journal_early_pay_discount_loss_account_id
+
+        statement_line = self._create_st_line(amount=200, date='2017-01-10', update_create_date=False)
+        move_line = self._create_invoice_line(
+            'out_invoice',
+            date='2017-01-04',
+            invoice_payment_term_id=self.early_payment_term.id,
+            invoice_line_ids=[{'price_unit': 100.0, 'tax_ids': tax.ids}])
+        statement_line.set_line_bank_statement_line(move_line.ids)
+
+        self.assertRecordValues(statement_line.line_ids, [
+            {'account_id': statement_line.journal_id.default_account_id.id, 'amount_currency': 200.0, 'currency_id': self.company_data['currency'].id, 'balance': 200.0, 'reconciled': False},
+            {'account_id': move_line.account_id.id, 'amount_currency': -120.0, 'currency_id': self.company_data['currency'].id, 'balance': -120.0, 'reconciled': True},
+            {'account_id': early_pay_acc.id, 'amount_currency': 10.0, 'currency_id': self.company_data['currency'].id, 'balance': 10.0, 'reconciled': False},
+            {'account_id': self.account_revenue_1.id, 'amount_currency': 2.0, 'currency_id': self.company_data['currency'].id, 'balance': 2.0, 'reconciled': False},
+            {'account_id': suspense_account.id, 'amount_currency': -92.0, 'currency_id': self.company_data['currency'].id, 'balance': -92.0, 'reconciled': False},
+        ])
+
+        epd_line = statement_line.line_ids.filtered(lambda line: line.account_id == early_pay_acc)
+        statement_line.delete_reconciled_line(epd_line.ids)
+
+        self.assertRecordValues(statement_line.line_ids, [
+            {'account_id': statement_line.journal_id.default_account_id.id, 'amount_currency': 200.0, 'currency_id': self.company_data['currency'].id, 'balance': 200.0, 'reconciled': False},
+            {'account_id': move_line.account_id.id, 'amount_currency': -120.0, 'currency_id': self.company_data['currency'].id, 'balance': -120.0, 'reconciled': True},
+            {'account_id': suspense_account.id, 'amount_currency': -80.0, 'currency_id': self.company_data['currency'].id, 'balance': -80.0, 'reconciled': False},
+        ])
+
+    def test_delete_reconciled_line_with_tax_reconcile_account(self):
+        """Test removing a move line when the tax account is reconcilable"""
+
+        inv_line = self._create_invoice_line(
+            'out_invoice',
+            invoice_line_ids=[{'price_unit': 100.0, 'tax_ids': [Command.set(self.default_tax.ids)]}],
+        )
+        tax_line = inv_line.move_id.line_ids.filtered(lambda l: l.tax_line_id)
+        st_line = self._create_st_line(-200.0, update_create_date=False)
+        st_line.set_line_bank_statement_line([tax_line.id])
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': -200.0, 'reconciled': False},
+            {'account_id': tax_line.account_id.id, 'tax_ids': [], 'tax_line_id': tax_line.tax_line_id.id, 'balance': 10.0, 'reconciled': True},
+            {'account_id': st_line.journal_id.suspense_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 190.0, 'reconciled': False},
+        ])
+        st_line.delete_reconciled_line(st_line.line_ids[-2].id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': -200.0, 'reconciled': False},
+            {'account_id': st_line.journal_id.suspense_account_id.id, 'tax_ids': [], 'tax_line_id': False, 'balance': 200.0, 'reconciled': False},
+        ])
+
+    def test_early_payment_discount_multi_bill_statement(self):
+        early_pay_acc = self.env.company.account_journal_early_pay_discount_gain_account_id
+        self.company_data['default_journal_bank'].outbound_payment_method_line_ids.payment_account_id = False
+        inv_line_with_epd = self._create_invoice_line(
+            'in_invoice',
+            date='2017-01-10',
+            invoice_payment_term_id=self.early_payment_term.id,
+            invoice_line_ids=[{'price_unit': 100.0}],
+        )
+        payment = self.env['account.payment.register'].with_context(active_model='account.move', active_ids=inv_line_with_epd.move_id.ids).create({
+            'payment_date': '2017-01-10',
+        })._create_payments()
+
+        st_line = self._create_st_line(-100.0, date='2017-01-11', update_create_date=False)
+        st_line.set_line_bank_statement_line([inv_line_with_epd.id])
+        self.assertEqual(payment.state, 'paid')
+
+    def test_credit_warning_excludes_unreconciled_bank_statement_line(self):
+        """Credit warning must account for outstanding bank statement lines."""
+        self.env.company.account_use_credit_limit = True
+        self.partner_a.credit_limit = 1000.0
+        inv_line = self._create_invoice_line(
+            'out_invoice',
+            invoice_line_ids=[{'price_unit': 2000.0, 'tax_ids': []}],
+        )
+        invoice = inv_line.move_id
+        invoice.button_draft()  # warning only shows on draft invoices
+        self.assertTrue(invoice.partner_credit_warning)
+
+        # An unreconciled bank statement line for the partner
+        # should reduce the effective outstanding exposure.
+        self._create_st_line(
+            amount=1500.0,
+            date='2017-01-01',
+            partner_id=self.partner_a.id,
+        )
+        invoice.invalidate_recordset(['partner_credit_warning'])
+        self.assertFalse(invoice.partner_credit_warning)
+
+    def test_credit_warning_excludes_reconciled_bank_statement_line(self):
+        """Credit warning must account for bank statement lines already matched to the invoice."""
+        self.env.company.account_use_credit_limit = True
+        self.partner_a.credit_limit = 1000.0
+        inv_line = self._create_invoice_line(
+            'out_invoice',
+            invoice_line_ids=[{'price_unit': 2000.0, 'tax_ids': []}],
+        )
+        invoice = inv_line.move_id
+        invoice.button_draft()  # warning only shows on draft invoices
+        self.assertTrue(invoice.partner_credit_warning)
+
+        st_line = self._create_st_line(
+            amount=1500.0,
+            date='2017-01-01',
+            partner_id=self.partner_a.id,
+        )
+        invoice.action_post()  # reconciliation requires a posted move
+        bank_cash_line = st_line.move_id.line_ids.filtered(
+            lambda l: l.account_id.account_type == 'asset_cash'
+        )
+        invoice.js_assign_outstanding_line(bank_cash_line.id)
+        invoice.button_draft()  # warning only shows on draft invoices
+        self.assertFalse(invoice.partner_credit_warning)
+
+    def test_common_substring(self):
+        """Test finding longest common substring in fake payment_ref"""
+
+        # Fake Creditor Reference
+        payment_ref1 = "RF33 4434 5675 9111 4543 8787"
+        payment_ref2 = "RF13 4434 5675 9111 4512 7777"
+        payment_ref3 = "RF67 3791 6912 4434 5675 9132"
+        non_matching_ref = "ABCDEFG"
+        BankStatementLine = self.env['account.bank.statement.line']
+
+        self.assertEqual(BankStatementLine._get_common_substring([payment_ref1, payment_ref2]), '3 4434 5675 9111 45')
+        self.assertEqual(BankStatementLine._get_common_substring([payment_ref1, payment_ref2, payment_ref3]), '4434 5675 91')
+        self.assertIsNone(BankStatementLine._get_common_substring([payment_ref1, non_matching_ref]))
+        self.assertIsNone(BankStatementLine._get_common_substring([payment_ref1, payment_ref2, non_matching_ref]))
+
+    def test_tax_base_amount_bank_fees_reconciliation(self):
+        """Test tax_base_amount value is correctly updated after reconciliation."""
+
+        journal_entry = self.env['account.move'].create({
+            'move_type': 'entry',
+            'date': fields.Date.context_today(self),
+            'journal_id': self.company_data['default_journal_misc'].id,
+            'line_ids': [
+                Command.create({
+                    'account_id': self.company_data['default_account_revenue'].id,
+                    'credit': 1000.0,
+                    'tax_ids': [Command.set(self.tax_sale_a.ids)],
+                }),
+                Command.create({
+                    'account_id': self.company_data['default_journal_bank'].default_account_id.id,
+                    'debit': 1150.0,
+                }),
+            ]
+        })
+        journal_entry.action_post()
+
+        reco_model = self.env['account.reconcile.model'].search([
+            ('name', '=', 'Bank Fees'),
+            ('company_id', '=', self.company_data['company'].id)
+        ], limit=1)
+        reco_model.line_ids.write({'tax_ids': [Command.set(self.tax_sale_a.ids)]})
+
+        st_line = self._create_st_line(
+            amount=-2000.0,
+            payment_ref='bank fees',
+            update_create_date=False,
+        )
+        reco_model._trigger_reconciliation_model(st_line)
+        st_tax_line = st_line.line_ids.filtered(lambda l: l.tax_line_id == self.tax_sale_a)
+        self.assertEqual(st_tax_line.tax_base_amount, 1739.13)
+
+    def test_try_auto_reconcile_retry_after_error(self):
+        """Ensures the lines of a failing batch will be retried during the next run of _try_auto_reconcile_statement_lines"""
+        original_method = self.env.registry['account.bank.statement.line']._try_auto_reconcile_statement_lines
+        has_failed = False
+
+        def patched_try_auto_reconcile(self_model, company_id=None):
+            nonlocal has_failed
+            if not has_failed:
+                has_failed = True
+                raise ValidationError("Simulating a validation error")
+            return original_method(self_model, company_id)
+
+        payment = self._create_and_post_payment(amount=100, memo="pay_AretqwwXerereE")
+        statement_line = self._create_st_line(amount=100, payment_ref="pay_AretqwwXerereE", update_create_date=False)
+
+        self.patch(self.env.registry['account.bank.statement.line'], '_try_auto_reconcile_statement_lines', patched_try_auto_reconcile)
+
+        with self.assertLogs('odoo.addons.account_accountant.models.account_bank_statement') as log_catcher:
+            self.env['account.bank.statement.line']._cron_try_auto_reconcile_statement_lines(batch_size=50)
+
+        self.assertEqual(
+            [
+                Like('...found 1 statement lines...'),
+                Like('...Simulating a validation error...'),
+                Like('...found 0 statement lines...'),
+                Like('...the cron will be triggered again...'),
+            ],
+            log_catcher.output,
+            "The first run should have failed. The cron should retry to process the failed line"
+        )
+
+        with self.assertLogs('odoo.addons.account_accountant.models.account_bank_statement') as log_catcher:
+            self.env['account.bank.statement.line']._cron_try_auto_reconcile_statement_lines(batch_size=50)
+
+        self.assertEqual(
+            [
+                Like('...found 1 statement lines...'),
+                Like('...set line...'),
+                Like('...found 0 statement lines...'),
+            ],
+            log_catcher.output,
+            "The second run should have been succesfull."
+        )
+        self.assertRecordValues(statement_line.line_ids, [
+            {'account_id': statement_line.journal_id.default_account_id.id, 'balance': 100.0, 'reconciled': False},
+            {'account_id': payment.outstanding_account_id.id, 'balance': -100.0, 'reconciled': True},
+        ])
+
+    def test_try_auto_reconcile_drop_after_many_errors(self):
+        """Ensures the lines that fails twice won't be retried again"""
+        original_method = self.env.registry['account.bank.statement.line']._try_auto_reconcile_statement_lines
+        has_failed = 0
+
+        def patched_try_auto_reconcile(self_model, company_id=None):
+            nonlocal has_failed
+            if has_failed < 2:
+                has_failed = has_failed + 1
+                raise ValidationError("Simulating a validation error")
+            return original_method(self_model, company_id)
+
+        self._create_and_post_payment(amount=100, memo="pay_AretqwwXerereE")
+        statement_line = self._create_st_line(amount=100, payment_ref="pay_AretqwwXerereE", update_create_date=False)
+
+        self.patch(self.env.registry['account.bank.statement.line'], '_try_auto_reconcile_statement_lines', patched_try_auto_reconcile)
+
+        with self.assertLogs('odoo.addons.account_accountant.models.account_bank_statement') as log_catcher:
+            self.env['account.bank.statement.line']._cron_try_auto_reconcile_statement_lines(batch_size=50)
+
+        self.assertEqual(
+            [
+                Like('...found 1 statement lines...'),
+                Like('...Simulating a validation error...'),
+                Like('...found 0 statement lines...'),
+                Like('...the cron will be triggered again...'),
+            ],
+            log_catcher.output,
+            "The first run should have failed. The cron should retry to process the failed line"
+        )
+
+        with self.assertLogs('odoo.addons.account_accountant.models.account_bank_statement') as log_catcher:
+            self.env['account.bank.statement.line']._cron_try_auto_reconcile_statement_lines(batch_size=50)
+
+        self.assertEqual(
+            [
+                Like('...found 1 statement lines...'),
+                Like('...Simulating a validation error...'),
+                Like('...found 0 statement lines...'),
+            ],
+            log_catcher.output,
+            "The second run should have failed too."
+        )
+
+        with self.assertLogs('odoo.addons.account_accountant.models.account_bank_statement') as log_catcher:
+            self.env['account.bank.statement.line']._cron_try_auto_reconcile_statement_lines(batch_size=50)
+
+        self.assertEqual([Like('...found 0 statement lines...')], log_catcher.output, "We shouldn't find any new line.")
+        self.assertRecordValues(statement_line.line_ids, [
+            {'account_id': statement_line.journal_id.default_account_id.id, 'balance': 100.0, 'reconciled': False},
+            {'account_id': statement_line.journal_id.suspense_account_id.id, 'balance': -100.0, 'reconciled': False},
+        ])
+
+    def test_try_auto_reconcile_multiple_batches(self):
+        """Ensure one batch failing and retried later on doesn't interfer with other batch"""
+        original_method = self.env.registry['account.bank.statement.line']._try_auto_reconcile_statement_lines
+        count = 0
+
+        def patched_try_auto_reconcile(self_model, company_id=None):
+            nonlocal count
+            count = count + 1
+            if count % 2:
+                raise ValidationError("Simulating a validation error")
+            return original_method(self_model, company_id)
+
+        self._create_and_post_payment(amount=100, memo="line #1")
+        statement_line_1 = self._create_st_line(amount=100, payment_ref="line #1", update_create_date=False)
+        payment = self._create_and_post_payment(amount=100, memo="line #2")
+        statement_line_2 = self._create_st_line(amount=100, payment_ref="line #2", update_create_date=False)
+
+        self.patch(self.env.registry['account.bank.statement.line'], '_try_auto_reconcile_statement_lines', patched_try_auto_reconcile)
+
+        with self.assertLogs('odoo.addons.account_accountant.models.account_bank_statement') as log_catcher:
+            self.env['account.bank.statement.line']._cron_try_auto_reconcile_statement_lines(batch_size=1)
+
+        self.assertEqual(
+            [
+                Like('...found 2 statement lines...'),
+                Like('...Simulating a validation error...'),
+                Like('...found 1 statement lines...'),
+                Like('...set line...'),
+                Like('...found 0 statement lines...'),
+                Like('...the cron will be triggered again...'),
+            ],
+            log_catcher.output,
+            "The first run should have found 2 batch of 1 line, fail one of them and succesfully process the other. The cron should retry to process the failed line"
+        )
+
+        with self.assertLogs('odoo.addons.account_accountant.models.account_bank_statement') as log_catcher:
+            self.env['account.bank.statement.line']._cron_try_auto_reconcile_statement_lines(batch_size=1)
+
+        self.assertEqual(
+            [
+                Like('...found 1 statement lines...'),
+                Like('...Simulating a validation error...'),
+                Like('...found 0 statement lines...'),
+            ],
+            log_catcher.output,
+            "The second run should have failed."
+        )
+        self.assertRecordValues(statement_line_1.line_ids, [
+            {'account_id': statement_line_1.journal_id.default_account_id.id, 'balance': 100.0, 'reconciled': False},
+            {'account_id': statement_line_1.journal_id.suspense_account_id.id, 'balance': -100.0, 'reconciled': False},
+        ])
+        self.assertRecordValues(statement_line_2.line_ids, [
+            {'account_id': statement_line_2.journal_id.default_account_id.id, 'balance': 100.0, 'reconciled': False},
+            {'account_id': payment.outstanding_account_id.id, 'balance': -100.0, 'reconciled': True},
+        ])
+
+    def test_account_basic_user_can_undo_unchecked_reconciliation(self):
+        """Test that a Invoicing & Banks user can undo reconciliation on a bank statement line when the move is not checked/reviewed"""
+        if 'accountant' not in self.env["ir.module.module"]._installed():
+            self.skipTest('accountant is not installed')
+        invoicing_banks_user = new_test_user(self.env, 'inv_bank', groups='account.group_account_basic')
+        st_line = self._create_st_line(100.0, update_create_date=False)
+        inv_line = self._create_invoice_line('out_invoice', invoice_line_ids=[{'price_unit': 350.0}])
+
+        st_line.with_user(invoicing_banks_user).set_line_bank_statement_line(inv_line.id)
+
+        self.assertFalse(st_line.checked)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'amount_currency': 100.0, 'currency_id': self.company_data['currency'].id, 'balance': 100.0, 'reconciled': False},
+            {'account_id': self.partner_a.property_account_receivable_id.id, 'amount_currency': -100.0, 'currency_id': self.company_data['currency'].id, 'balance': -100.0, 'reconciled': True},
+        ])
+
+        # Should not raise an AccessError for a user with Invoicing & Banks rights.
+        st_line.with_user(invoicing_banks_user).action_undo_reconciliation()
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'amount_currency': 100.0, 'currency_id': self.company_data['currency'].id, 'balance': 100.0, 'reconciled': False},
+            {'account_id': st_line.journal_id.suspense_account_id.id, 'amount_currency': -100.0, 'currency_id': self.company_data['currency'].id, 'balance': -100.0, 'reconciled': False},
+        ])
+
+    def test_account_basic_user_cannot_undo_checked_reconciliation(self):
+        """Test that a Invoicing & Banks user cannot undo reconciliation on a bank statement line when the move is checked/reviewed"""
+        if 'accountant' not in self.env["ir.module.module"]._installed():
+            self.skipTest('accountant is not installed')
+        invoicing_banks_user = new_test_user(self.env, 'inv_bank', groups='account.group_account_basic')
+        st_line = self._create_st_line(100.0, update_create_date=False)
+        inv_line = self._create_invoice_line('out_invoice', invoice_line_ids=[{'price_unit': 350.0}])
+
+        st_line.with_user(invoicing_banks_user).set_line_bank_statement_line(inv_line.id)
+        st_line.checked = True
+
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'amount_currency': 100.0, 'currency_id': self.company_data['currency'].id, 'balance': 100.0, 'reconciled': False},
+            {'account_id': self.partner_a.property_account_receivable_id.id, 'amount_currency': -100.0, 'currency_id': self.company_data['currency'].id, 'balance': -100.0, 'reconciled': True},
+        ])
+
+        with self.assertRaises(ValidationError):
+            st_line.with_user(invoicing_banks_user).action_undo_reconciliation()
+
+    def test_reconciliation_with_installments(self):
+        """
+        Test the scenario where a transaction is already fully consumed before the last installment of the payment term.
+        The auto reconcile should match the installments in order until the statement line amount is fully consumed.
+        """
+        payment_term = self.env['account.payment.term'].create({
+            'name': 'Test payment term',
+            'company_id': self.company_data['company'].id,
+            'line_ids': [
+                Command.create({
+                    'value': 'percent',
+                    'value_amount': amount,
+                    'nb_days': nb_days,
+                }) for amount, nb_days in [(30, 0), (30, 30), (40, 60)]
+            ],
+        })
+
+        move_line_1 = self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, invoice_payment_term_id=payment_term.id, invoice_line_ids=[{'price_unit': 200.0}])
+        statement_line = self._create_st_line(amount=90, partner_id=self.partner_a.id, payment_ref=move_line_1[0].move_name, update_create_date=False)
+        statement_line._try_auto_reconcile_statement_lines()
+        self.assertRecordValues(statement_line.line_ids, [
+            {'account_id': statement_line.journal_id.default_account_id.id, 'amount_currency': 90.0, 'currency_id': self.company_data['currency'].id, 'balance': 90.0, 'reconciled': False},
+            {'account_id': move_line_1.account_id.id, 'amount_currency': -60, 'currency_id': self.company_data['currency'].id, 'balance': -60, 'reconciled': True},
+            {'account_id': move_line_1.account_id.id, 'amount_currency': -30, 'currency_id': self.company_data['currency'].id, 'balance': -30, 'reconciled': True},
+        ])
+
+    def test_reconciliation_with_installments_multi_currency(self):
+        """
+        Test the scenario where a transaction is already fully consumed before the last installment of the payment term for multi currencies.
+        The auto reconcile should match the installments in order until the statement line amount is fully consumed.
+        """
+        payment_term = self.env['account.payment.term'].create({
+            'name': 'Test payment term',
+            'company_id': self.company_data['company'].id,
+            'line_ids': [
+                Command.create({
+                    'value': 'percent',
+                    'value_amount': amount,
+                    'nb_days': nb_days,
+                }) for amount, nb_days in [(30, 0), (30, 30), (40, 60)]
+            ],
+        })
+
+        move_line_1 = self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, invoice_payment_term_id=payment_term.id, invoice_line_ids=[{'price_unit': 200.0}])
+        statement_line = self._create_st_line(amount=90, partner_id=self.partner_a.id, payment_ref=move_line_1[0].move_name, update_create_date=False, foreign_currency_id=self.other_currency.id)
+        statement_line._try_auto_reconcile_statement_lines()
+        self.assertRecordValues(statement_line.line_ids, [
+            {'account_id': statement_line.journal_id.default_account_id.id, 'amount_currency': 90.0, 'currency_id': self.company_data['currency'].id, 'balance': 90.0, 'reconciled': False},
+            {'account_id': move_line_1.account_id.id, 'amount_currency': -60, 'currency_id': self.company_data['currency'].id, 'balance': -60.0, 'reconciled': True},
+            {'account_id': move_line_1.account_id.id, 'amount_currency': -30, 'currency_id': self.company_data['currency'].id, 'balance': -30.0, 'reconciled': True},
+        ])
+
+        move_line_1 = self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, invoice_payment_term_id=payment_term.id, invoice_line_ids=[{'price_unit': 400.0}], currency_id=self.other_currency.id)
+        statement_line = self._create_st_line(amount=90, partner_id=self.partner_a.id, payment_ref=move_line_1[0].move_name, update_create_date=False)
+        statement_line._try_auto_reconcile_statement_lines()
+        self.assertRecordValues(statement_line.line_ids, [
+            {'account_id': statement_line.journal_id.default_account_id.id, 'amount_currency': 90.0, 'currency_id': self.company_data['currency'].id, 'balance': 90.0, 'reconciled': False},
+            {'account_id': move_line_1.account_id.id, 'amount_currency': -120.0, 'currency_id': self.other_currency.id, 'balance': -60.0, 'reconciled': True},
+            {'account_id': move_line_1.account_id.id, 'amount_currency': -60.0, 'currency_id': self.other_currency.id, 'balance': -30.0, 'reconciled': True},
+        ])
+
+    def test_exchange_diff_small_coarse_rounding_currency(self):
+        """ A small but real exchange difference must be correctly recorded
+        as an exchange difference move when a line is fully reconciled,
+        even when the transaction currency has a coarse rounding (0
+        decimals), like HUF. """
+        comp_curr = self.env.company.currency_id
+        foreign_curr = self.setup_other_currency('JPY', rounding=1.0, rates=[
+            ('2020-06-01', 270.6),
+            ('2020-06-10', 272.9),
+        ])
+        inv_line = self._create_invoice_line(
+            'out_invoice',
+            currency_id=foreign_curr.id,
+            invoice_date='2020-06-01',
+            invoice_line_ids=[{'price_unit': 11480.0}],
+        )
+        st_line = self._create_st_line(
+            42.07,
+            date='2020-06-10',
+            update_create_date=False,
+        )
+        st_line.set_line_bank_statement_line(inv_line.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'amount_currency': 42.07,    'currency_id': comp_curr.id,    'balance': 42.07,  'reconciled': False},
+            {'account_id': inv_line.account_id.id,                   'amount_currency': -11480.0, 'currency_id': foreign_curr.id, 'balance': -42.07, 'reconciled': True},
+        ])
+        exchange_move = st_line.line_ids[1].matched_debit_ids.exchange_move_id
+        self.assertTrue(exchange_move, "A real exchange difference of ~0.35 should have been recorded.")
+        self.assertRecordValues(exchange_move.line_ids, [
+            {'account_id': inv_line.account_id.id, 'balance': -0.35},
+            {'account_id': self.env.company.expense_currency_exchange_account_id.id, 'balance': 0.35},
+        ])
+
+    def test_exchange_diff_multiple_coarse_rounding_currency(self):
+        """Ensure multiple invoices in a coarse rounding currency are fully
+        reconciled without leaving a company currency rounding difference.
+        """
+        comp_curr = self.env.company.currency_id
+        foreign_curr = self.setup_other_currency('JPY', rounding=1.0, rates=[
+            ('2020-06-01', 270.6),
+            ('2020-06-10', 272.9),
+        ])
+
+        inv_line_1 = self._create_invoice_line(
+            'out_invoice',
+            currency_id=foreign_curr.id,
+            invoice_date='2020-06-01',
+            invoice_line_ids=[{'price_unit': 11480.0}],
+        )
+        inv_line_2 = self._create_invoice_line(
+            'out_invoice',
+            currency_id=foreign_curr.id,
+            invoice_date='2020-06-01',
+            invoice_line_ids=[{'price_unit': 11480.0}],
+        )
+
+        # 22,960 HUF at the statement rate (272.9 HUF/USD) = 84.13 USD.
+        st_line = self._create_st_line(
+            84.13,
+            date='2020-06-10',
+            foreign_currency_id=foreign_curr.id,
+            amount_currency=22960.0,
+            update_create_date=False,
+        )
+
+        st_line.set_line_bank_statement_line(
+            (inv_line_1 + inv_line_2).ids,
+        )
+
+        self.assertRecordValues(st_line.line_ids, [
+            {
+                'account_id': st_line.journal_id.default_account_id.id,
+                'amount_currency': 84.13,
+                'currency_id': comp_curr.id,
+                'balance': 84.13,
+                'reconciled': False,
+            },
+            {
+                'account_id': inv_line_1.account_id.id,
+                'amount_currency': -11480.0,
+                'currency_id': foreign_curr.id,
+                'balance': -42.06,
+                'reconciled': True,
+            },
+            {
+                'account_id': inv_line_2.account_id.id,
+                'amount_currency': -11480.0,
+                'currency_id': foreign_curr.id,
+                'balance': -42.07,
+                'reconciled': True,
+            },
+        ])
+
+        self.assertTrue(inv_line_1.reconciled)
+        self.assertTrue(inv_line_2.reconciled)
+
+    def test_auto_reconcile_multiple_refs_in_label_incoming(self):
+        """ A transaction whose label lists several invoice references should reconcile all of them.
+
+        A third open invoice is created so the partner's total open amount differs from the
+        transaction: the total-amount matching can't apply, and the payment ref matching has to
+        reconcile both references on its own.
+        """
+        move_line_1 = self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, invoice_line_ids=[{'price_unit': 300.0, 'tax_ids': []}])
+        move_line_2 = self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, invoice_line_ids=[{'price_unit': 200.0, 'tax_ids': []}])
+        move_line_3 = self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, invoice_line_ids=[{'price_unit': 100.0, 'tax_ids': []}])
+
+        statement_line = self._create_st_line(
+            amount=500.0,
+            partner_id=self.partner_a.id,
+            payment_ref=f"{move_line_1.move_name}, {move_line_2.move_name}",
+            update_create_date=False,
+        )
+        statement_line._try_auto_reconcile_statement_lines()
+
+        self.assertTrue(statement_line.is_reconciled)
+        self.assertEqual(statement_line.line_ids.reconciled_lines_ids, move_line_1 + move_line_2)
+        self.assertFalse(move_line_3.reconciled)
+
+    def test_auto_reconcile_multiple_refs_in_label_outgoing(self):
+        """ Same as above, for a vendor payment: the sign of the transaction shouldn't stop the
+        matching after the first bill.
+        """
+        move_line_1 = self._create_invoice_line('in_invoice', partner_id=self.partner_a.id, invoice_line_ids=[{'price_unit': 300.0, 'tax_ids': []}])
+        move_line_2 = self._create_invoice_line('in_invoice', partner_id=self.partner_a.id, invoice_line_ids=[{'price_unit': 200.0, 'tax_ids': []}])
+        move_line_3 = self._create_invoice_line('in_invoice', partner_id=self.partner_a.id, invoice_line_ids=[{'price_unit': 100.0, 'tax_ids': []}])
+
+        statement_line = self._create_st_line(
+            amount=-500.0,
+            partner_id=self.partner_a.id,
+            payment_ref=f"{move_line_1.move_name}, {move_line_2.move_name}",
+            update_create_date=False,
+        )
+        statement_line._try_auto_reconcile_statement_lines()
+
+        self.assertTrue(statement_line.is_reconciled)
+        self.assertEqual(statement_line.line_ids.reconciled_lines_ids, move_line_1 + move_line_2)
+        self.assertFalse(move_line_3.reconciled)
+
+    def test_action_delete_line_from_button(self):
+        st_line_1 = self._create_st_line(100.0, update_create_date=False)
+        st_line_2 = self._create_st_line(100.0, update_create_date=False)
+
+        st_line_1.set_account_bank_statement_line(st_line_1.line_ids[-1].id, self.account_revenue_1.id)
+        st_line_2.set_account_bank_statement_line(st_line_2.line_ids[-1].id, self.account_revenue_1.id)
+
+        first_line = st_line_1.line_ids[-1]
+        second_line = st_line_2.line_ids[-1]
+        (first_line + second_line).action_delete_reconciled_line()
+        self.assertRecordValues(st_line_1.line_ids, [
+            {'account_id': st_line_1.journal_id.default_account_id.id, 'balance': 100.0, 'reconciled': False},
+            {'account_id': st_line_1.journal_id.suspense_account_id.id, 'balance': -100.0, 'reconciled': False},
+        ])
+
+        self.assertRecordValues(st_line_2.line_ids, [
+            {'account_id': st_line_2.journal_id.default_account_id.id, 'balance': 100.0, 'reconciled': False},
+            {'account_id': st_line_2.journal_id.suspense_account_id.id, 'balance': -100.0, 'reconciled': False},
+        ])
+
+    def test_rounding_difference_multiple_lines_without_exchange_diff(self):
+        """Ensure multiple bills paid at their own rate don't leave a company
+        currency rounding difference on the suspense account.
+        """
+        foreign_curr = self.setup_other_currency('CHF', rates=[('2017-01-01', 3.0)])
+        journal = self.env['account.journal'].create({
+            'name': 'test',
+            'code': 'TBNK',
+            'type': 'bank',
+            'currency_id': foreign_curr.id,
+        })
+
+        # 3.33 + 3.33 + 4.33 = 10.99 while 33 CHF = 11.00 USD.
+        inv_line_1, inv_line_2, inv_line_3 = (
+            self._create_invoice_line(
+                'in_invoice',
+                currency_id=foreign_curr.id,
+                invoice_date='2017-01-01',
+                invoice_line_ids=[{'price_unit': price_unit}],
+            )
+            for price_unit in (10.0, 10.0, 13.0)
+        )
+        st_line = self._create_st_line(-33.0, date='2017-01-01', journal_id=journal.id, update_create_date=False)
+
+        st_line.set_line_bank_statement_line((inv_line_1 + inv_line_2 + inv_line_3).ids)
+
+        self.assertRecordValues(st_line.line_ids.sorted('balance'), [
+            {'account_id': journal.default_account_id.id, 'amount_currency': -33.0, 'currency_id': foreign_curr.id, 'balance': -11.0},
+            {'account_id': inv_line_1.account_id.id,      'amount_currency': 10.0,  'currency_id': foreign_curr.id, 'balance': 3.33},
+            {'account_id': inv_line_2.account_id.id,      'amount_currency': 10.0,  'currency_id': foreign_curr.id, 'balance': 3.33},
+            {'account_id': inv_line_3.account_id.id,      'amount_currency': 13.0,  'currency_id': foreign_curr.id, 'balance': 4.34},
+        ])
+        self.assertRecordValues(inv_line_3.matched_debit_ids.exchange_move_id.line_ids, [
+            {'account_id': inv_line_3.account_id.id, 'balance': -0.01, 'currency_id': foreign_curr.id},
+            {'account_id': self.env.company.expense_currency_exchange_account_id.id, 'balance': 0.01, 'currency_id': foreign_curr.id},
+        ])
+
+    def test_auto_reconcile_same_ref_multiple_partners_no_st_line_partner(self):
+        """ Two invoices of two different partners share the same reference. A statement line without partner can't decide between them: nothing should be matched. """
+        self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, payment_reference="REFABC123", invoice_line_ids=[{'price_unit': 100.0}])
+        self._create_invoice_line('out_invoice', partner_id=self.partner_b.id, payment_reference="REFABC123", invoice_line_ids=[{'price_unit': 100.0}])
+        st_line = self._create_st_line(100.0, payment_ref="REFABC123", update_create_date=False)
+
+        st_line._try_auto_reconcile_statement_lines()
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'balance': 100.0, 'reconciled': False},
+            {'account_id': st_line.journal_id.suspense_account_id.id, 'balance': -100.0, 'reconciled': False},
+        ])
+
+    def test_auto_reconcile_same_ref_multiple_partners_st_line_partner(self):
+        """ Two invoices of two different partners share the same reference. The statement line has the
+        partner of one of them: the reference must be used to match the invoice of that partner
+        """
+        inv_line_a = self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, payment_reference="REFABC123", invoice_line_ids=[{'price_unit': 100.0}])
+        self._create_invoice_line('out_invoice', partner_id=self.partner_b.id, payment_reference="REFABC123", invoice_line_ids=[{'price_unit': 100.0}])
+        st_line = self._create_st_line(100.0, payment_ref="REFABC123", partner_id=self.partner_a.id, update_create_date=False)
+        st_line._try_auto_reconcile_statement_lines()
+
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'balance': 100.0, 'reconciled': False},
+            {'account_id': inv_line_a.account_id.id, 'balance': -100.0, 'reconciled': True},
+        ])
+
+    def test_auto_reconcile_same_ref_multiple_partners_st_line_partner_partial(self):
+        """ Same as above, but the statement line amount differs from the invoice: the reference match
+        is still used, leaving the remaining amount on the suspense account.
+        """
+        inv_line_a = self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, payment_reference="REFABC123", invoice_line_ids=[{'price_unit': 60.0}])
+        self._create_invoice_line('out_invoice', partner_id=self.partner_b.id, payment_reference="REFABC123", invoice_line_ids=[{'price_unit': 60.0}])
+        st_line = self._create_st_line(100.0, payment_ref="REFABC123", partner_id=self.partner_a.id, update_create_date=False)
+
+        st_line._try_auto_reconcile_statement_lines()
+
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'balance': 100.0, 'reconciled': False},
+            {'account_id': inv_line_a.account_id.id, 'balance': -60.0, 'reconciled': True},
+            {'account_id': st_line.journal_id.suspense_account_id.id, 'balance': -40.0, 'reconciled': False},
+        ])
+
+    def test_auto_reconcile_same_ref_multiple_candidates_same_partner(self):
+        """ Several invoices of the statement line partner share the same reference: still ambiguous,
+        the reference can't be used.
+
+        Amounts differ from the statement line so that the amount matching doesn't apply either.
+        """
+        self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, payment_reference="REFABC123", invoice_line_ids=[{'price_unit': 70.0}])
+        self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, payment_reference="REFABC123", invoice_line_ids=[{'price_unit': 80.0}])
+        self._create_invoice_line('out_invoice', partner_id=self.partner_b.id, payment_reference="REFABC123", invoice_line_ids=[{'price_unit': 90.0}])
+        st_line = self._create_st_line(100.0, payment_ref="REFABC123", partner_id=self.partner_a.id, update_create_date=False)
+
+        st_line._try_auto_reconcile_statement_lines()
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'balance': 100.0, 'reconciled': False},
+            {'account_id': st_line.journal_id.suspense_account_id.id, 'balance': -100.0, 'reconciled': False},
+        ])
+
+    def test_auto_reconcile_same_ref_multiple_candidates_other_partner(self):
+        """ Several invoices share the same reference but none belongs to the statement line partner:
+        nothing should be matched.
+        """
+        partner_c = self.env['res.partner'].create({'name': "Partner C"})
+        self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, payment_reference="REFABC123", invoice_line_ids=[{'price_unit': 100.0}])
+        self._create_invoice_line('out_invoice', partner_id=self.partner_b.id, payment_reference="REFABC123", invoice_line_ids=[{'price_unit': 100.0}])
+        st_line = self._create_st_line(100.0, payment_ref="REFABC123", partner_id=partner_c.id, update_create_date=False)
+
+        st_line._try_auto_reconcile_statement_lines()
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'balance': 100.0, 'reconciled': False},
+            {'account_id': st_line.journal_id.suspense_account_id.id, 'balance': -100.0, 'reconciled': False},
+        ])
+
+    def test_auto_reconcile_same_ref_no_st_line_partner_candidates(self):
+        """ The statement line has no partner and several candidates share the reference, one with a partner and one
+        without: the reference is ambiguous, nothing should be matched.
+
+        Amounts differ from the statement line so that the amount matching doesn't apply, and a wrong match on the
+        reference would be visible as a partial reconciliation.
+        """
+        self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, payment_reference="REFABC123", invoice_line_ids=[{'price_unit': 60.0}])
+        self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, payment_reference="REFABC123", invoice_line_ids=[{'price_unit': 60.0}])
+        st_line = self._create_st_line(100.0, payment_ref="REFABC123", update_create_date=False)
+
+        st_line._try_auto_reconcile_statement_lines()
+
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'balance': 100.0, 'reconciled': False},
+            {'account_id': st_line.journal_id.suspense_account_id.id, 'balance': -100.0, 'reconciled': False},
+        ])
+
+    def test_rounding_difference_multiple_lines_early_payment_discount(self):
+        """Ensure multiple invoices paid with an early payment discount don't
+        leave a company currency rounding difference on the suspense account.
+        """
+        foreign_curr = self.setup_other_currency('CHF', rates=[('2017-01-01', 3.0)])
+        journal = self.env['account.journal'].create({
+            'name': 'test',
+            'code': 'TBNK',
+            'type': 'bank',
+            'currency_id': foreign_curr.id,
+        })
+        self.early_payment_term.discount_percentage = 50
+
+        inv_line_1, inv_line_2, inv_line_3 = (
+            self._create_invoice_line(
+                'out_invoice',
+                currency_id=foreign_curr.id,
+                invoice_date='2017-01-01',
+                invoice_payment_term_id=self.early_payment_term.id,
+                invoice_line_ids=[{'price_unit': price_unit}],
+            )
+            for price_unit in (20.0, 20.0, 26.0)
+        )
+        st_line = self._create_st_line(33.0, date='2017-01-01', journal_id=journal.id, update_create_date=False)
+
+        st_line.set_line_bank_statement_line((inv_line_1 + inv_line_2 + inv_line_3).ids)
+
+        self.assertFalse(st_line.line_ids.filtered(lambda line: line.account_id == journal.suspense_account_id))
+        self.assertRecordValues(inv_line_3.matched_credit_ids.exchange_move_id.line_ids, [
+            {'account_id': inv_line_3.account_id.id, 'balance': -0.02, 'currency_id': foreign_curr.id},
+            {'account_id': self.env.company.expense_currency_exchange_account_id.id, 'balance': 0.02, 'currency_id': foreign_curr.id},
+        ])
+
+    def test_recompute_partner_once_fully_reconciled(self):
+        """ The partner is only set once the statement line is fully reconciled, from all its counterpart lines. """
+        st_line = self._create_st_line(100, partner_id=False, update_create_date=False)
+        inv_line_1 = self._create_invoice_line('out_invoice', invoice_line_ids=[{'price_unit': 40.0}])
+        inv_line_2 = self._create_invoice_line('out_invoice', invoice_line_ids=[{'price_unit': 60.0}])
+
+        st_line.set_line_bank_statement_line(inv_line_1.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'partner_id': False, 'balance': 100.0},
+            {'account_id': inv_line_1.account_id.id, 'partner_id': self.partner_a.id, 'balance': -40.0},
+            {'account_id': st_line.journal_id.suspense_account_id.id, 'partner_id': False, 'balance': -60.0},
+        ])
+        self.assertFalse(st_line.partner_id)
+
+        st_line.set_line_bank_statement_line(inv_line_2.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'partner_id': self.partner_a.id, 'balance': 100.0},
+            {'account_id': inv_line_1.account_id.id, 'partner_id': self.partner_a.id, 'balance': -40.0},
+            {'account_id': inv_line_2.account_id.id, 'partner_id': self.partner_a.id, 'balance': -60.0},
+        ])
+
+    def test_recompute_partner_multiple_partners(self):
+        """ No partner is set when the counterpart lines have several partners. """
+        st_line = self._create_st_line(100, partner_id=False, update_create_date=False)
+        inv_line_1 = self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, invoice_line_ids=[{'price_unit': 40.0}])
+        inv_line_2 = self._create_invoice_line('out_invoice', partner_id=self.partner_c.id, invoice_line_ids=[{'price_unit': 60.0}])
+
+        st_line.set_line_bank_statement_line((inv_line_1 + inv_line_2).ids)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'partner_id': False, 'balance': 100.0},
+            {'account_id': inv_line_1.account_id.id, 'partner_id': self.partner_a.id, 'balance': -40.0},
+            {'account_id': inv_line_2.account_id.id, 'partner_id': self.partner_c.id, 'balance': -60.0},
+        ])
+
+    def test_recompute_partner_reconcile_one_by_one_other_partner(self):
+        """ Reconciling a line of another partner after a partial one sets no partner. """
+        st_line = self._create_st_line(100, partner_id=False, update_create_date=False)
+        inv_line_1 = self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, invoice_line_ids=[{'price_unit': 40.0}])
+        inv_line_2 = self._create_invoice_line('out_invoice', partner_id=self.partner_c.id, invoice_line_ids=[{'price_unit': 60.0}])
+
+        st_line.set_line_bank_statement_line(inv_line_1.id)
+        st_line.set_line_bank_statement_line(inv_line_2.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'partner_id': False, 'balance': 100.0},
+            {'account_id': inv_line_1.account_id.id, 'partner_id': self.partner_a.id, 'balance': -40.0},
+            {'account_id': inv_line_2.account_id.id, 'partner_id': self.partner_c.id, 'balance': -60.0},
+        ])
+
+    def test_recompute_partner_reconcile_then_set_account(self):
+        """ Setting an account on the remaining suspense of a partial reconciliation sets the partner of the
+        reconciled line on the liquidity line only, not on the line of the account.
+        """
+        st_line = self._create_st_line(100, partner_id=False, update_create_date=False)
+        inv_line = self._create_invoice_line('out_invoice', invoice_line_ids=[{'price_unit': 40.0}])
+
+        st_line.set_line_bank_statement_line(inv_line.id)
+        self.assertFalse(st_line.partner_id)
+
+        st_line.set_account_bank_statement_line(st_line.line_ids[-1].id, self.account_revenue_1.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'partner_id': self.partner_a.id, 'balance': 100.0},
+            {'account_id': inv_line.account_id.id, 'partner_id': self.partner_a.id, 'balance': -40.0},
+            {'account_id': self.account_revenue_1.id, 'partner_id': False, 'balance': -60.0},
+        ])
+
+    def test_recompute_partner_set_account_then_reconcile(self):
+        """ Reconciling the remaining suspense after setting an account on part of the amount sets the partner
+        on the liquidity line only, not on the line of the account.
+        """
+        st_line = self._create_st_line(100, partner_id=False, update_create_date=False)
+        inv_line = self._create_invoice_line('out_invoice', invoice_line_ids=[{'price_unit': 60.0}])
+
+        st_line.set_account_bank_statement_line(st_line.line_ids[-1].id, self.account_revenue_1.id)
+        st_line.edit_reconcile_line(st_line.line_ids[-1].id, {'balance': -40, 'amount_currency': -40})
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'partner_id': False, 'balance': 100.0},
+            {'account_id': self.account_revenue_1.id, 'partner_id': False, 'balance': -40.0},
+            {'account_id': st_line.journal_id.suspense_account_id.id, 'partner_id': False, 'balance': -60.0},
+        ])
+
+        st_line.set_line_bank_statement_line(inv_line.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'partner_id': self.partner_a.id, 'balance': 100.0},
+            {'account_id': self.account_revenue_1.id, 'partner_id': False, 'balance': -40.0},
+            {'account_id': inv_line.account_id.id, 'partner_id': self.partner_a.id, 'balance': -60.0},
+        ])
+        self.assertEqual(st_line.partner_id, self.partner_a)
+
+    def test_recompute_partner_set_account_only(self):
+        """ Setting an account on the whole amount, with no partner on any line, sets no partner. """
+        st_line = self._create_st_line(100, partner_id=False, update_create_date=False)
+
+        st_line.set_account_bank_statement_line(st_line.line_ids[-1].id, self.account_revenue_1.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'partner_id': False, 'balance': 100.0},
+            {'account_id': self.account_revenue_1.id, 'partner_id': False, 'balance': -100.0},
+        ])
+        self.assertFalse(st_line.partner_id)
+
+    def test_recompute_partner_with_reconciled_lines(self):
+        st_line = self._create_st_line(
+            100,
+            partner_id=False,
+            date='2020-06-10',
+            update_create_date=False,
+        )
+        inv_line_1 = self._create_invoice_line('out_invoice', invoice_line_ids=[{'price_unit': 10.0}])
+        # We cannot do it directly in the function because it's a mandatory field
+        inv_line_1.partner_id = False
+        inv_line_2 = self._create_invoice_line('out_invoice', invoice_line_ids=[{'price_unit': 90.0}])
+        st_line.set_line_bank_statement_line(inv_line_1.id)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'partner_id': False, 'balance': 100.0, 'reconciled': False},
+            {'account_id': inv_line_1.account_id.id, 'partner_id': False, 'balance': -10.0, 'reconciled': True},
+            {'account_id': st_line.journal_id.suspense_account_id.id, 'partner_id': False, 'balance': -90.0, 'reconciled': False},
+        ])
+        st_line.set_line_bank_statement_line(inv_line_2.id)
+        # The line reconciled with the inv_line shouldn't have a partner set.
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'partner_id': self.partner_a.id, 'balance': 100.0, 'reconciled': False},
+            {'account_id': inv_line_1.account_id.id, 'partner_id': False, 'balance': -10.0, 'reconciled': True},
+            {'account_id': inv_line_2.account_id.id, 'partner_id': self.partner_a.id, 'balance': -90.0, 'reconciled': True},
+        ])
+
+    def test_recompute_partner_reconcile_then_reco_model(self):
+        """ Applying a reco model on the remaining suspense of a partial reconciliation sets the partner of the
+        reconciled line on the liquidity line only, not on the line of the reco model.
+        """
+        reco_model = self.env['account.reconcile.model'].create({
+            'name': 'Bank fees',
+            'line_ids': [Command.create({'account_id': self.account_revenue_1.id})],
+        })
+        st_line = self._create_st_line(100, partner_id=False, update_create_date=False)
+        inv_line = self._create_invoice_line('out_invoice', invoice_line_ids=[{'price_unit': 99.0}])
+
+        st_line.set_line_bank_statement_line(inv_line.id)
+        reco_model.trigger_reconciliation_model(st_line.ids)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'partner_id': self.partner_a.id, 'balance': 100.0},
+            {'account_id': inv_line.account_id.id, 'partner_id': self.partner_a.id, 'balance': -99.0},
+            {'account_id': self.account_revenue_1.id, 'partner_id': False, 'balance': -1.0},
+        ])
+
+    def test_recompute_partner_reco_model_with_partner(self):
+        """ Applying a reco model with a partner on its line sets that partner, as when reconciling a line. """
+        reco_model = self.env['account.reconcile.model'].create({
+            'name': 'Bank fees',
+            'line_ids': [Command.create({'account_id': self.account_revenue_1.id, 'partner_id': self.partner_c.id})],
+        })
+        st_line = self._create_st_line(100, partner_id=False, update_create_date=False)
+        reco_model.trigger_reconciliation_model(st_line.ids)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'partner_id': self.partner_c.id, 'balance': 100.0},
+            {'account_id': self.account_revenue_1.id, 'partner_id': self.partner_c.id, 'balance': -100.0},
+        ])
+
+    def test_recompute_partner_reconcile_then_reco_model_other_partner(self):
+        """ Applying a reco model with another partner than the reconciled line sets no partner. """
+        reco_model = self.env['account.reconcile.model'].create({
+            'name': 'Bank fees',
+            'line_ids': [Command.create({'account_id': self.account_revenue_1.id, 'partner_id': self.partner_c.id})],
+        })
+        st_line = self._create_st_line(100, partner_id=False, update_create_date=False)
+        inv_line = self._create_invoice_line('out_invoice', partner_id=self.partner_a.id, invoice_line_ids=[{'price_unit': 99.0}])
+
+        st_line.set_line_bank_statement_line(inv_line.id)
+        reco_model.trigger_reconciliation_model(st_line.ids)
+        self.assertRecordValues(st_line.line_ids, [
+            {'account_id': st_line.journal_id.default_account_id.id, 'partner_id': False, 'balance': 100.0},
+            {'account_id': inv_line.account_id.id, 'partner_id': self.partner_a.id, 'balance': -99.0},
+            {'account_id': self.account_revenue_1.id, 'partner_id': self.partner_c.id, 'balance': -1.0},
+        ])

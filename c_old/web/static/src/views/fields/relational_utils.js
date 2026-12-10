@@ -220,6 +220,7 @@ export class Many2XAutocomplete extends Component {
         searchMoreLimit: { type: Number, optional: true },
         searchThreshold: { type: Number, optional: true },
         setInputFloats: { type: Function, optional: true },
+        preventMemoization: { type: Boolean, optional: true },
         slots: { optional: true },
         specification: { type: Object, optional: true },
         update: Function,
@@ -296,6 +297,7 @@ export class Many2XAutocomplete extends Component {
             autofocus: this.props.autofocus,
             dropdown: this.props.dropdown,
             id: this.props.id,
+            onBlur: this.onBlur.bind(this),
             onCancel: this.onCancel.bind(this),
             onChange: this.onChange.bind(this),
             onInput: this.onInput.bind(this),
@@ -357,6 +359,7 @@ export class Many2XAutocomplete extends Component {
         const domain = this.props.getDomain();
         const context = this.props.context;
         if (
+            !this.props.preventMemoization &&
             this.lastEmptySearch &&
             deepEqual(this.lastEmptySearch.domain, domain) &&
             deepEqual(this.lastEmptySearch.context, context) &&
@@ -575,8 +578,10 @@ export class Many2XAutocomplete extends Component {
                 },
             ];
         }
-
-        const title = _t("Search: %s", fieldString);
+        let title = _t("Search");
+        if (fieldString && fieldString.trim()) {
+            title = _t("Search: %s", fieldString);
+        }
         this.selectCreate({
             domain,
             context,
@@ -587,7 +592,25 @@ export class Many2XAutocomplete extends Component {
 
     onChange({ inputValue }) {
         if (!inputValue.length) {
-            this.props.update(false);
+            this.clearValue();
+        }
+    }
+
+    onBlur({ inputValue }) {
+        // The browser doesn't trigger "change" when the input is emptied back to the
+        // value it had when the user started typing, even if a record has been selected
+        // in the meantime (e.g. with the keyboard), so also clear the value on blur.
+        if (!inputValue.length && this.props.value) {
+            this.clearValue();
+        }
+    }
+
+    clearValue() {
+        // "change" and "blur" can both occur when leaving the input: only clear once
+        if (!this.clearPromise) {
+            this.clearPromise = Promise.resolve(this.props.update(false)).finally(() => {
+                this.clearPromise = null;
+            });
         }
     }
 }

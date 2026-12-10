@@ -13,6 +13,7 @@ Accounting Reports
         'security/account_reports_security.xml',
         'security/ir.model.access.csv',
         'data/pdf_export_templates.xml',
+        'data/customer_reports_pdf_export_templates.xml',
         'data/balance_sheet.xml',
         'data/cash_flow_report.xml',
         'data/executive_summary.xml',
@@ -29,6 +30,7 @@ Accounting Reports
         'data/deferred_reports.xml',
         'data/journal_report.xml',
         'data/generic_tax_report.xml',
+        'data/interco_comparison_report.xml',
         'views/account_report_view.xml',
         'data/account_report_actions.xml',
         'data/report_send_cron.xml',
@@ -41,6 +43,7 @@ Accounting Reports
         'views/account_return_views.xml',
         'views/account_return_check_views.xml',
         'views/account_journal_dashboard_view.xml',
+        'views/account_journal_views.xml',
         'views/res_config_settings_views.xml',
         'views/res_partner_views.xml',
         'views/report_template.xml',
@@ -65,6 +68,9 @@ Accounting Reports
     'installable': True,
     'author': 'Odoo S.A.',
     'license': 'OEEL-1',
+    'kpi_providers': [
+        'models.kpi_provider:get_kpi_summary',
+    ],
     'assets': {
         'account_reports.assets_pdf_export': [
             ('include', 'web._assets_helpers'),
@@ -83,6 +89,7 @@ Accounting Reports
         'web.assets_backend': [
             'account_reports/static/src/components/**/*',
             'account_reports/static/src/js/**/*',
+            'account_reports/static/src/views/**/*',
             'account_reports/static/src/widgets/**/*',
             'account_reports/static/src/scss/account_return.scss',
         ],

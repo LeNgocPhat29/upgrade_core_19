@@ -27,7 +27,12 @@ ALLOWED_DEBUG_MODES = ['', '1', 'assets', 'tests']
 class IrHttp(models.AbstractModel):
     _inherit = 'ir.http'
 
-    bots = ["bot", "crawl", "slurp", "spider", "curl", "wget", "facebookexternalhit", "whatsapp", "trendsmapresolver", "pinterest", "instagram", "google-pagerenderer", "preview"]
+    bots = [
+        "bot", "crawl", "slurp", "spider", "curl", "wget", "facebookexternalhit",
+        "whatsapp", "trendsmapresolver", "pinterest", "instagram",
+        "google-pagerenderer", "preview", "google-inspectiontool", "googleother",
+        "meta-external", "meta-webindexer", "chatgpt-user", "claude-user", "perplexity-user",
+    ]
 
     @classmethod
     def is_a_bot(cls):
@@ -94,6 +99,11 @@ class IrHttp(models.AbstractModel):
             default=DEFAULT_MAX_CONTENT_LENGTH,
         ))
         is_internal_user = user._is_internal()
+        lang = user.lang
+        numbering_system = (
+            (IrConfigSudo.get_param(f'web.numbering_system_{lang}') or '').strip() or False
+            if lang else False
+        )
         session_info = {
             "uid": session_uid,
             "is_system": user._is_system() if session_uid else False,
@@ -115,6 +125,7 @@ class IrHttp(models.AbstractModel):
             "partner_id": user.partner_id.id if session_uid and user.partner_id else None,
             "web.base.url": IrConfigSudo.get_param('web.base.url', default=''),
             "active_ids_limit": int(IrConfigSudo.get_param('web.active_ids_limit', default='20000')),
+            "numbering_system": numbering_system,
             'profile_session': request.session.get('profile_session'),
             'profile_collectors': request.session.get('profile_collectors'),
             'profile_params': request.session.get('profile_params'),
@@ -124,6 +135,10 @@ class IrHttp(models.AbstractModel):
             'bundle_params': {
                 'lang': request.session.context['lang'],
             },
+            'translation_hash': self._get_cached_web_translations_hash(
+                self._get_web_translations_modules(),
+                self._get_web_translations_lang(user_context.get('lang')),
+            ),
             'test_mode': config['test_enable'],
             'view_info': self.env['ir.ui.view'].get_view_info(),
             'groups': {

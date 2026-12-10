@@ -361,13 +361,25 @@ class WhatsappTemplate(models.Model):
         for tmpl in self:
             tmpl.messages_count = messages_by_template.get(tmpl, 0)
 
-    @api.depends('name', 'wa_account_id')
+    @api.depends('active', 'name', 'status', 'wa_account_id')
     def _compute_display_name(self):
         for template in self:
-            template.display_name = _('%(template_name)s [%(account_name)s]',
-                                        template_name=template.name,
-                                        account_name=template.wa_account_id.name
-                                    ) if template.wa_account_id.name else template.name
+            if not template.name:
+                template.display_name = ''
+                continue
+
+            display_name = template.name
+            if template.wa_account_id.name:
+                display_name = _(
+                    '%(template_name)s [%(account_name)s]',
+                    template_name=display_name,
+                    account_name=template.wa_account_id.name,
+                )
+            if not template.active:
+                display_name = _('%s (Archived)', display_name)
+            elif template.status != 'approved':
+                display_name = _('%s (Draft)', display_name)
+            template.display_name = display_name
 
     @api.onchange('header_type')
     def _onchange_header_type(self):
@@ -425,7 +437,7 @@ class WhatsappTemplate(models.Model):
 
         for values, template in zip(values_list, self):
             if not values.get("name"):
-                values["name"] = _('%(original_name)s (copy)', original_name=template.name)
+                values["name"] = _('%(original_name)s (copy)', original_name=template.name or _('Unnamed'))
             if not values.get("template_name"):
                 values["template_name"] = f'{template.template_name}_copy'
             if not values.get('header_attachment_ids') and template.header_attachment_ids:
@@ -759,7 +771,10 @@ class WhatsappTemplate(models.Model):
             return None
         parameters = []
         free_text_count = 1
-        for body_val in self.variable_ids.filtered(lambda line: line.line_type == 'body'):
+        body_variables = self.variable_ids.filtered(
+            lambda line: line.line_type == 'body'
+        ).sorted(key=lambda variable: variable._extract_variable_index())
+        for body_val in body_variables:
             free_text_value = body_val.field_type == 'free_text' and free_text_json.get(f'free_text_{free_text_count}') or False
             parameters.append({
                 'type': 'text',

@@ -44,7 +44,7 @@ class TestSaleCommissionManager(TestSaleCommissionCommon):
             })],
             'team_id': self.commission_user_1.sale_team_id.id,
         })
-
+        self.env['sale.commission.achievement.report']._pre_achievement_operation()
         achievements = self.env['sale.commission.achievement.report'].search([('plan_id', '=', self.commission_plan_manager.id)])
         commissions = self.env['sale.commission.report'].search([('plan_id', '=', self.commission_plan_manager.id)])
 
@@ -53,8 +53,7 @@ class TestSaleCommissionManager(TestSaleCommissionCommon):
         self.assertFalse(sum(commissions.mapped('target_amount')), 'SO has not been confirmed yet, there should be no commission.')
 
         SO.action_confirm()
-        self.env.invalidate_all()
-
+        self.env['sale.commission.achievement.report']._pre_achievement_operation()
         achievements = self.env['sale.commission.achievement.report'].search([('plan_id', '=', self.commission_plan_manager.id)])
         commissions = self.env['sale.commission.report'].search([('plan_id', '=', self.commission_plan_manager.id)])
 
@@ -66,8 +65,7 @@ class TestSaleCommissionManager(TestSaleCommissionCommon):
 
         AM = SO._create_invoices()
         AM._post()
-        self.env.invalidate_all()
-
+        self.env['sale.commission.achievement.report']._pre_achievement_operation()
         achievements = self.env['sale.commission.achievement.report'].search([('plan_id', '=', self.commission_plan_manager.id)]).\
             filtered(lambda x: x.related_res_id == AM.id and x.related_res_model == 'account.move')
         commissions = self.env['sale.commission.report'].search([('plan_id', '=', self.commission_plan_manager.id)])
@@ -89,8 +87,7 @@ class TestSaleCommissionManager(TestSaleCommissionCommon):
             'team_id': self.commission_user_1.sale_team_id.id,
         })
         SO2.action_confirm()
-        self.env.invalidate_all()
-
+        self.env['sale.commission.achievement.report']._pre_achievement_operation()
         achievements = self.env['sale.commission.achievement.report'].search([('plan_id', '=', self.commission_plan_manager.id)]).\
             filtered(lambda x: x.related_res_id == SO2.id and x.related_res_model == 'sale.order')
         commissions = self.env['sale.commission.report'].search([('plan_id', '=', self.commission_plan_manager.id)])
@@ -103,8 +100,7 @@ class TestSaleCommissionManager(TestSaleCommissionCommon):
 
         AM2 = SO2._create_invoices()
         AM2._post()
-        self.env.invalidate_all()
-
+        self.env['sale.commission.achievement.report']._pre_achievement_operation()
         achievements = self.env['sale.commission.achievement.report'].search([('plan_id', '=', self.commission_plan_manager.id)]).\
             filtered(lambda x: x.related_res_id == AM2.id and x.related_res_model == 'account.move')
         commissions = self.env['sale.commission.report'].search([('plan_id', '=', self.commission_plan_manager.id)])
@@ -164,7 +160,7 @@ class TestSaleCommissionManager(TestSaleCommissionCommon):
             })],
             'team_id': self.commission_user_1.sale_team_id.id,
         })
-
+        self.env['sale.commission.achievement.report']._pre_achievement_operation()
         achievements = self.env['sale.commission.achievement.report'].search([('plan_id', '=', self.commission_plan_manager.id)])
         commissions = self.env['sale.commission.report'].search([('plan_id', '=', self.commission_plan_manager.id)])
 
@@ -172,8 +168,7 @@ class TestSaleCommissionManager(TestSaleCommissionCommon):
         self.assertEqual(len(commissions), 12, 'SO has not been confirmed yet, there should be no commission but we have forecast.')
 
         SO.action_confirm()
-        self.env.invalidate_all()
-
+        self.env['sale.commission.achievement.report']._pre_achievement_operation()
         achievements = self.env['sale.commission.achievement.report'].search([('plan_id', '=', self.commission_plan_manager.id)])
         commissions = self.env['sale.commission.report'].search([('plan_id', '=', self.commission_plan_manager.id)])
 
@@ -185,8 +180,7 @@ class TestSaleCommissionManager(TestSaleCommissionCommon):
 
         AM = SO._create_invoices()
         AM._post()
-        self.env.invalidate_all()
-
+        self.env['sale.commission.achievement.report']._pre_achievement_operation()
         achievements = self.env['sale.commission.achievement.report'].search([('plan_id', '=', self.commission_plan_manager.id)]).\
             filtered(lambda x: x.related_res_id == AM.id and x.related_res_model == 'account.move')
         commissions = self.env['sale.commission.report'].search([('plan_id', '=', self.commission_plan_manager.id)])
@@ -208,8 +202,7 @@ class TestSaleCommissionManager(TestSaleCommissionCommon):
             'team_id': self.commission_user_1.sale_team_id.id,
         })
         SO2.action_confirm()
-        self.env.invalidate_all()
-
+        self.env['sale.commission.achievement.report']._pre_achievement_operation()
         achievements = self.env['sale.commission.achievement.report'].search([('plan_id', '=', self.commission_plan_manager.id)]).\
             filtered(lambda x: x.related_res_id == SO2.id and x.related_res_model == 'sale.order')
         commissions = self.env['sale.commission.report'].search([('plan_id', '=', self.commission_plan_manager.id)])
@@ -223,8 +216,7 @@ class TestSaleCommissionManager(TestSaleCommissionCommon):
                                                        'Amount = 3500 (AR = 2) + 200 (AR-2 * 500)')
         AM2 = SO2._create_invoices()
         AM2._post()
-        self.env.invalidate_all()
-
+        self.env['sale.commission.achievement.report']._pre_achievement_operation()
         achievements = self.env['sale.commission.achievement.report'].search([('plan_id', '=', self.commission_plan_manager.id)]).\
             filtered(lambda x: x.related_res_id == AM2.id and x.related_res_model == 'account.move')
         commissions = self.env['sale.commission.report'].search([('plan_id', '=', self.commission_plan_manager.id)])
@@ -263,3 +255,51 @@ class TestSaleCommissionManager(TestSaleCommissionCommon):
             new_plan.target_commission_ids.mapped('amount'),
             self.commission_plan_user.target_commission_ids.mapped('amount'),
         )
+
+    def test_team_plan_achievement_details_multi_teams(self):
+        """Test that achievement details are displayed for a team-based commission
+        plan when the user's primary sale_team_id differs from the plan's team.
+        """
+        self.env['ir.config_parameter'].set_param('sales_team.membership_multi', True)
+
+        team_commission_2 = self.env['crm.team'].create({
+            'name': 'Team B',
+            'member_ids': [Command.link(self.commission_user_1.id)],
+        })
+        self.team_commission.member_ids = [Command.link(self.commission_user_1.id)]
+        self.commission_user_1.sale_team_id = team_commission_2
+        self.commission_plan_manager.user_ids = [Command.create({'user_id': self.commission_user_1.id})]
+        self.commission_plan_manager.action_approve()
+        self.commission_plan_manager.achievement_ids = [Command.create({
+            'type': 'amount_sold',
+            'rate': 0.1,
+        })]
+
+        order = self.env['sale.order'].create({
+            'partner_id': self.partner.id,
+            'user_id': self.commission_user_1.id,
+            'team_id': self.team_commission.id,
+            'order_line': [Command.create({
+                'product_id': self.commission_product_1.id,
+                'price_unit': 100,
+            })],
+        })
+        order.action_confirm()
+        order.date_order = self.commission_plan_manager.date_from
+        self.env.invalidate_all()
+
+        report_line = self.env['sale.commission.report'].search([
+            ('plan_id', '=', self.commission_plan_manager.id),
+            ('user_id', '=', self.commission_user_1.id),
+        ], limit=1)
+        self.assertTrue(report_line)
+        action = report_line.action_achievement_detail()
+
+        # Context must include the plan's team
+        self.assertIn(self.team_commission.id, action['context']['commission_team_ids'])
+
+        # Achievement Details view must contain the achievement
+        achievements = self.env['sale.commission.achievement.report'].with_context(
+            action['context']
+        ).search(action['domain'])
+        self.assertEqual(len(achievements), 1)

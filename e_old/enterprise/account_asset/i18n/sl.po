@@ -12,13 +12,17 @@
 # Matjaz Mozetic <m.mozetic@matmoz.si>, 2022
 # Martin Trigaux, 2022
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# NEDŽAD BEUS <nedzad.beus@implex.si>, 2026.
+# Nedžad Beus <nedzad.beus@implex.si>, 2026.
+# Jan Zorko <jan.zorko@implex.si>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:44+0000\n"
-"PO-Revision-Date: 2025-09-16 21:32+0000\n"
-"Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
+"POT-Creation-Date: 2026-08-21 17:44+0000\n"
+"PO-Revision-Date: 2026-10-15 19:33+0000\n"
+"Last-Translator: Jan Zorko <jan.zorko@implex.si>\n"
 "Language-Team: Slovenian <https://translate.odoo.com/projects/odoo-19/"
 "account_asset/sl/>\n"
 "Language: sl\n"
@@ -27,7 +31,7 @@ msgstr ""
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=4; plural=n%100==1 ? 0 : n%100==2 ? 1 : n%100==3 || "
 "n%100==4 ? 2 : 3;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__total_depreciation_entries_count
@@ -48,37 +52,37 @@ msgstr "# Objavljeni Vpisi Amortizacije"
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "%(asset)s: Disposal"
-msgstr ""
+msgstr "%(asset)s: Odstranjevanje"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "%(asset)s: Sale"
-msgstr ""
+msgstr "%(asset)s: Prodaja"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_assets_report.py:0
 msgid "%(months)s m"
-msgstr ""
+msgstr "%(months)s m"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "%(move_line)s (%(current)s of %(total)s)"
-msgstr ""
+msgstr "%(move_line)s (%(current)s od %(total)s)"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_assets_report.py:0
 msgid "%(years)s y"
-msgstr ""
+msgstr "%(years)s y"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "%s (copy)"
-msgstr ""
+msgstr "%s (kopija)"
 
 #. module: account_asset
 #. odoo-python
@@ -100,7 +104,7 @@ msgstr "%s: Amortizacija"
 #. odoo-python
 #: code:addons/account_asset/models/account_assets_report.py:0
 msgid "(No %s)"
-msgstr ""
+msgstr "(No %s)"
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
@@ -110,7 +114,7 @@ msgstr "(vključno z."
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
 msgid "<span> per year</span>"
-msgstr ""
+msgstr "<span> na leto</span>"
 
 #. module: account_asset
 #. odoo-python
@@ -120,6 +124,9 @@ msgid ""
 "> %(extra_text)s Future entries will be recomputed to depreciate the asset "
 "following the changes."
 msgstr ""
+"Vpis amortizacije bo objavljen na dan in vključno z datumom %(date)s. <br/> %"
+"(extra_text)s Prihodnji vnosi bodo ponovno izračunani za amortizacijo "
+"sredstva po spremembah."
 
 #. module: account_asset
 #. odoo-python
@@ -129,6 +136,9 @@ msgid ""
 "A disposal entry will be posted on the %(account_type)s account <b>%"
 "(account)s</b>."
 msgstr ""
+"Vpis amortizacije bo objavljen na dan in vključno z datumom %(date)s.<br/> "
+"Vnos o razpolaganju bo objavljen na %(account_type)s račun <b>%(account)s</"
+"b>."
 
 #. module: account_asset
 #. odoo-python
@@ -138,6 +148,9 @@ msgid ""
 "A second entry will neutralize the original income and post the  outcome of "
 "this sale on account <b>%(account)s</b>."
 msgstr ""
+"Vpis amortizacije bo objavljen na dan in vključno z datumom %(date)s.<br/> "
+"Drugi vnos bo nevtraliziral prvotni prihodek in knjižil izid te prodaje na "
+"račun <b>%(account)s</b>."
 
 #. module: account_asset
 #. odoo-python
@@ -151,7 +164,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "A document linked to %(move_line_name)s has been deleted: %(link)s"
-msgstr ""
+msgstr "Dokument, povezan z %(move_line_name)s je bil izbrisan: %(link)s"
 
 #. module: account_asset
 #. odoo-python
@@ -163,7 +176,7 @@ msgstr "Dokument, povezan s tem premikom, je bil izbrisan: %s"
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "A gross increase has been created: %(link)s"
-msgstr ""
+msgstr "Ustvarjeno je bilo bruto povečanje: %(link)s"
 
 #. module: account_asset
 #. odoo-python
@@ -172,6 +185,8 @@ msgid ""
 "A non deductible tax value of %(tax_value)s was added to %(name)s's initial "
 "value of %(purchase_value)s"
 msgstr ""
+"Neodbitna davčna vrednost %(tax_value)s je bila dodana k %(name)szačetni "
+"vrednosti %(purchase_value)s"
 
 #. module: account_asset
 #: model:ir.model,name:account_asset.model_account_account
@@ -181,7 +196,7 @@ msgstr "Konto"
 #. module: account_asset
 #: model:ir.model,name:account_asset.model_account_chart_template
 msgid "Account Chart Template"
-msgstr ""
+msgstr "Predloga kontnega načrta"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__account_type
@@ -256,7 +271,7 @@ msgstr "Računovodsko poročilo"
 #. module: account_asset
 #: model:ir.model,name:account_asset.model_account_return
 msgid "Accounting Return"
-msgstr ""
+msgstr "Računovodska napoved"
 
 #. module: account_asset
 #. odoo-python
@@ -318,7 +333,7 @@ msgstr "Vse vrstice morajo biti z istega računa"
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "All the lines should be from the same company"
-msgstr ""
+msgstr "Vse linije morajo biti od istega podjetja"
 
 #. module: account_asset
 #. odoo-python
@@ -349,6 +364,8 @@ msgid ""
 "An asset wil be created for each asset model when this account is used on a "
 "vendor bill or a refund"
 msgstr ""
+"Za vsak model sredstva bo ustvarjeno sredstvo, ko se ta račun uporabi za "
+"račun dobavitelja ali vračilo kupnine."
 
 #. module: account_asset
 #. odoo-python
@@ -409,7 +426,7 @@ msgstr "Račun protipostavke sredstev"
 #: model_terms:ir.ui.view,arch_db:account_asset.asset_group_form_view
 #: model_terms:ir.ui.view,arch_db:account_asset.asset_group_list_view
 msgid "Asset Group"
-msgstr ""
+msgstr "Skupina sredstev"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_bank_statement_line__asset_id_display_name
@@ -447,7 +464,7 @@ msgstr "Vrste sredstev"
 #: model:ir.model.fields,field_description:account_asset.field_account_bank_statement_line__asset_move_type
 #: model:ir.model.fields,field_description:account_asset.field_account_move__asset_move_type
 msgid "Asset Move Type"
-msgstr ""
+msgstr "Vrsta premika sredstva"
 
 #. module: account_asset
 #. odoo-python
@@ -482,18 +499,18 @@ msgstr "Sredstvo ustvarjeno"
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "Asset created from invoice: %s"
-msgstr ""
+msgstr "Sredstvo, ustvarjeno iz računa: %s"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
-msgid "Asset disposed. %s"
-msgstr "Sredstvo odtujeno. %s"
+msgid "Asset disposed. %(message)s"
+msgstr "Sredstvo je odpisano. %(message)s"
 
 #. module: account_asset
 #: model:account.return.check.template,name:account_asset.account_return_check_template_asset_movement_and_accounting_treatment
 msgid "Asset movement and accounting treatment"
-msgstr ""
+msgstr "Premikanje sredstev in računovodska obravnava"
 
 #. module: account_asset
 #. odoo-python
@@ -504,8 +521,14 @@ msgstr "Sredstvo je začasno ustavljeno. %s"
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
-msgid "Asset sold. %s"
-msgstr "Sredstvo prodano. %s"
+msgid "Asset sold. %(message)s See %(invoice_links)s"
+msgstr "Sredstvo je prodano. %(message)s Oglejte si %(invoice_links)s"
+
+#. module: account_asset
+#. odoo-python
+#: code:addons/account_asset/models/account_asset.py:0
+msgid "Asset sold: %s"
+msgstr "Osnovno sredstvo prodano: %s"
 
 #. module: account_asset
 #. odoo-python
@@ -630,6 +653,9 @@ msgid ""
 "Check depreciation periods for new acquisitions and ensure consistency with "
 "similar assets. Document any changes in accounting methods."
 msgstr ""
+"Preverite amortizacijska obdobja za nova osnovna sredstva in zagotovite "
+"skladnost s podobnimi sredstvi. Zabeležite morebitne spremembe v "
+"računovodskih metodah."
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__children_ids
@@ -705,17 +731,17 @@ msgstr "Štetje sredstev"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__count_linked_asset
 msgid "Count Linked Asset"
-msgstr ""
+msgstr "Štetje povezanih sredstev"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset_group__count_linked_assets
 msgid "Count Linked Assets"
-msgstr ""
+msgstr "Štetje povezanih sredstev"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__country_code
 msgid "Country Code"
-msgstr ""
+msgstr "Koda države"
 
 #. module: account_asset
 #: model:ir.actions.server,name:account_asset.action_account_aml_to_asset
@@ -893,13 +919,13 @@ msgstr "Spremenjena amortizacijski odbor %s"
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "Depreciation entry %(name)s posted (%(value)s)"
-msgstr ""
+msgstr "Vnos amortizacije %(name)s objavljeno(%(value)s)"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "Depreciation entry %(name)s reversed (%(value)s)"
-msgstr ""
+msgstr "Vnos amortizacije %(name)s obrnjeno (%(value)s)"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__display_account_asset_id
@@ -953,12 +979,12 @@ msgstr "Odpis"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__distribution_analytic_account_ids
 msgid "Distribution Analytic Account"
-msgstr ""
+msgstr "Analitični račun distribucije"
 
 #. module: account_asset
 #: model:ir.actions.server,name:account_asset.action_server_download_asset_template
 msgid "Download Asset Import Template"
-msgstr ""
+msgstr "Prenesi predlogo za uvoz sredstev"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__state__draft
@@ -993,6 +1019,21 @@ msgid ""
 "Either \"Months\" or \"Years\" (case-insensitive). Specifies the unit of "
 "duration."
 msgstr ""
+"Bodisi \"Meseci\" ali \"Leta\" (ne glede na velikost črk). Določa enoto "
+"trajanja."
+
+#. module: account_asset
+#: model:account.return.check.template,description:account_asset.account_return_check_template_monitoring_of_depreciation
+msgid ""
+"Ensure compliance with local tax rules on depreciation.\n"
+"Verify that the depreciation methods, depreciation period, and start dates "
+"align with tax requirements (e.g. linear depreciation, pro rata temporis "
+"application, no double declining for tax purposes)."
+msgstr ""
+"Zagotovite skladnost z lokalnimi davčnimi pravili glede amortizacije.\n"
+" Preverite, ali so metode amortizacije, amortizacijsko obdobje in začetni "
+"datumi usklajeni z davčnimi zahtevami (npr. linearna amortizacija, uporaba "
+"pro rata temporis, brez metode dvojnega padajočega salda za davčne namene)."
 
 #. module: account_asset
 #. odoo-python
@@ -1015,7 +1056,7 @@ msgstr "Konto osnovnega sredstva"
 #. odoo-python
 #: code:addons/account_asset/models/account_return.py:0
 msgid "Fixed Assets"
-msgstr ""
+msgstr "Nepremičnine"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__message_follower_ids
@@ -1090,19 +1131,19 @@ msgstr "Združi po računu"
 #. odoo-javascript
 #: code:addons/account_asset/static/src/components/depreciation_schedule/groupby.xml:0
 msgid "Group By Asset Group"
-msgstr ""
+msgstr "Združi po skupini sredstev"
 
 #. module: account_asset
 #. odoo-javascript
 #: code:addons/account_asset/static/src/components/depreciation_schedule/groupby.xml:0
 msgid "Group by Account"
-msgstr ""
+msgstr "Združi po računu"
 
 #. module: account_asset
 #. odoo-javascript
 #: code:addons/account_asset/static/src/components/depreciation_schedule/groupby.xml:0
 msgid "Group by Asset Group"
-msgstr ""
+msgstr "Združi po skupini sredstev"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__has_message
@@ -1140,6 +1181,8 @@ msgid ""
 "Identify acquisitions, disposals, write-offs, etc. Ensure correct accounting "
 "treatment, depreciation, and capital gains processing."
 msgstr ""
+"Identificirajte pridobitve, odtujitve, odpise itd. Zagotovite pravilno "
+"računovodsko obravnavo, amortizacijo in obdelavo kapitalskih dobičkov."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__message_needaction
@@ -1158,6 +1201,8 @@ msgid ""
 "Import your fixed assets' original data and their already accumulated "
 "depreciation."
 msgstr ""
+"Uvozite izvorne podatke svojih osnovnih sredstev in njihovo že obračunano "
+"amortizacijo."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__already_depreciated_amount_import
@@ -1230,6 +1275,7 @@ msgid ""
 "Journal Items of %(account)s should have a label in order to generate an "
 "asset"
 msgstr ""
+"Dnevniške postavke %(account)s mora imeti oznako, da se ustvari sredstvo"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__write_uid
@@ -1259,7 +1305,7 @@ msgstr "Linearno"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__linked_assets_ids
 msgid "Linked Assets"
-msgstr ""
+msgstr "Povezana sredstva"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__asset_modify__gain_or_loss__loss
@@ -1281,7 +1327,7 @@ msgstr "Upravljanje elementov"
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "Mandatory column. This is the name of the asset."
-msgstr ""
+msgstr "Obvezen stolpec. To je ime sredstva."
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__message_has_error
@@ -1311,7 +1357,7 @@ msgstr "Model"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__asset_properties_definition
 msgid "Model Properties"
-msgstr ""
+msgstr "Lastnosti modela"
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.asset_modify_form
@@ -1332,6 +1378,11 @@ msgid "Modify Depreciation"
 msgstr "Spremeni amortizacijo"
 
 #. module: account_asset
+#: model:account.return.check.template,name:account_asset.account_return_check_template_monitoring_of_depreciation
+msgid "Monitoring of Depreciation "
+msgstr "Nadzor amortizacije "
+
+#. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__method_period__1
 #: model:ir.model.fields.selection,name:account_asset.selection__asset_modify__method_period__1
 msgid "Months"
@@ -1341,7 +1392,7 @@ msgstr "Meseci"
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "Months/Years"
-msgstr ""
+msgstr "Meseci/Leta"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_account__multiple_assets_per_line
@@ -1364,11 +1415,13 @@ msgid ""
 "Must match the selected company during import. Use the company's display "
 "name."
 msgstr ""
+"Mora se ujemati z izbranim podjetjem med uvozom. Uporabite prikazno ime "
+"podjetja."
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_search
 msgid "My Activities"
-msgstr ""
+msgstr "Moje aktivnosti"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__my_activity_date_deadline
@@ -1378,22 +1431,22 @@ msgstr "Moj rok dejavnosti"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset_group__name
 msgid "Name"
-msgstr ""
+msgstr "Naziv"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_move__asset_move_type__negative_revaluation
 msgid "Negative revaluation"
-msgstr ""
+msgstr "Negativno prevrednotenje"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__net_gain_on_sale
 msgid "Net gain on sale"
-msgstr ""
+msgstr "Čisti dobiček od prodaje"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__net_gain_on_sale
 msgid "Net value of gain or loss on sale of an asset"
-msgstr ""
+msgstr "Neto vrednost dobička ali izgube pri prodaji sredstva"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_asset_modify__value_residual
@@ -1435,7 +1488,7 @@ msgstr "Ne"
 #. odoo-javascript
 #: code:addons/account_asset/static/src/components/depreciation_schedule/groupby.xml:0
 msgid "No Grouping"
-msgstr ""
+msgstr "Brez združevanja"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__prorata_computation_type__none
@@ -1463,7 +1516,7 @@ msgstr "Vrednost, ki se ne amortizira"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__salvage_value_pct
 msgid "Not Depreciable Value Percent"
-msgstr ""
+msgstr "Odstotek vrednosti, ki se ne amortizira"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_asset_modify__name
@@ -1510,7 +1563,7 @@ msgstr "Število napak"
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__message_needaction_counter
 msgid "Number of messages requiring action"
-msgstr ""
+msgstr "Število sporočil, ki zahtevajo ukrepanje"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__message_has_error_counter
@@ -1525,6 +1578,9 @@ msgid ""
 "recorded for this period. Ensure assets are properly registered for "
 "automatic depreciation calculation."
 msgstr ""
+"Odoo upravlja amortizacijo vaših osnovnih sredstev. V tem obdobju ni bila "
+"zabeležena nobena amortizacija. Poskrbite, da so sredstva pravilno "
+"registrirana za samodejni izračun amortizacije."
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__state__paused
@@ -1538,6 +1594,8 @@ msgid ""
 "Only applicable for Declining Balance method (e.g., 2 for double declining). "
 "Ignored for Straight Line."
 msgstr ""
+"Samo velja za metodo padajočega salda (npr. 2 za dvojni upadni saldo). "
+"Prezrto za metodo ravne črte."
 
 #. module: account_asset
 #. odoo-python
@@ -1552,6 +1610,8 @@ msgid ""
 "Optional. The name or external ID of the asset group. Must exist in Odoo "
 "(e.g., Office Equipment, Vehicles, Machinery)."
 msgstr ""
+"Neobvezno. Ime ali zunanji ID skupine sredstev. Mora obstajati v Odoo (npr. "
+"Office Equipment, Vehicles, Machinery)."
 
 #. module: account_asset
 #. odoo-python
@@ -1571,7 +1631,7 @@ msgstr "Nadrejeni"
 #: code:addons/account_asset/models/account_asset.py:0
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
 msgid "Parent Asset"
-msgstr ""
+msgstr "Nadrejeno sredstvo"
 
 #. module: account_asset
 #. odoo-python
@@ -1593,7 +1653,7 @@ msgstr "Obdobja"
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_move__asset_move_type__positive_revaluation
 msgid "Positive revaluation"
-msgstr ""
+msgstr "Pozitivno prevrednotenje"
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
@@ -1604,7 +1664,7 @@ msgstr "Knjižene postavke"
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__asset_properties
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_search
 msgid "Properties"
-msgstr ""
+msgstr "Lastnosti"
 
 #. module: account_asset
 #. odoo-python
@@ -1616,7 +1676,7 @@ msgstr "Datum sorazmernega razmerja"
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_move__asset_move_type__purchase
 msgid "Purchase"
-msgstr ""
+msgstr "Nabava"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__rating_ids
@@ -1675,7 +1735,7 @@ msgstr "Stornirajte prihodnje vnose amortizacije, da spremenite amortizacijo"
 #. module: account_asset
 #: model:account.return.check.template,name:account_asset.account_return_check_template_review_depreciation_periods_new_acquisitions
 msgid "Review depreciation periods for new acquisitions"
-msgstr ""
+msgstr "Pregled amortizacijskih obdobij za nove pridobitve"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__state__open
@@ -1729,12 +1789,14 @@ msgstr "Nastavljeno na tek"
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_search
 msgid "Show all records whose next activity date is past"
 msgstr ""
+"Prikaži vse zapise, pri katerih je datum naslednje aktivnosti že v "
+"preteklosti"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "Some fields are missing %s"
-msgstr ""
+msgstr "Nekatera polja manjkajo %s"
 
 #. module: account_asset
 #. odoo-python
@@ -1749,6 +1811,8 @@ msgid ""
 "Start date of the depreciation period. Should be in MM-DD-YYYY format. If "
 "left blank, it defaults to the acquisition date."
 msgstr ""
+"Začetni datum obdobja amortizacije. Naj bo v obliki MM-DD-YYYY. Če pustite "
+"prazno, bo privzeto nastavljen datum nabave."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__prorata_date
@@ -1756,6 +1820,8 @@ msgid ""
 "Starting date of the period used in the prorata calculation of the first "
 "depreciation"
 msgstr ""
+"Začetni datum obdobja, uporabljenega pri sorazmernem izračunu prve "
+"amortizacije"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__state
@@ -1795,6 +1861,8 @@ msgid ""
 "The ISO country code in two chars. \n"
 "You can use this field for quick search."
 msgstr ""
+"ISO koda države v dveh znakih. \n"
+"To polje lahko uporabiš za hitro iskanje."
 
 #. module: account_asset
 #. odoo-python
@@ -1804,6 +1872,9 @@ msgid ""
 "account %(dep_acc)s has been debited by %(dep_delta)s. This corresponds to %"
 "(move_count)s cancelled %(word)s:"
 msgstr ""
+"Račun %(exp_acc)s je bil kreditiran s strani %(exp_delta)s, medtem ko je bil "
+"račun %(dep_acc)s bremenjen s strani %(dep_delta)s. To ustreza %(move_count)"
+"s preklicanim %(word)s:"
 
 #. module: account_asset
 #. odoo-python
@@ -1812,6 +1883,8 @@ msgid ""
 "The accumulated depreciation account (contra-asset account). Must exist in "
 "Odoo and be of \"Fixed Asset\" or \"Non-current Assets\" type."
 msgstr ""
+"Račun akumulirane amortizacije (kontra-sredstveni račun). Mora obstajati v "
+"Odoo in biti tipa \"Osnovna sredstva\" ali \"Dolgoročna sredstva\"."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__method_period
@@ -1823,7 +1896,7 @@ msgstr "Čas med dvema amortizacijama"
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "The amount will be considered in company currency."
-msgstr ""
+msgstr "Znesek bo upoštevan v valuti podjetja."
 
 #. module: account_asset
 #. odoo-python
@@ -1833,6 +1906,9 @@ msgid ""
 "Purchase's value (%(purchase_value)s). Please make sure this is what you "
 "want."
 msgstr ""
+"Znesek, ki ste ga vnesli (%(entered_amount)s) ne ustreza vrednosti "
+"povezanega nakupa (%(purchase_value)s). Prosim, prepričajte se, da je to "
+"tisto, kar želite."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_asset_modify__asset_id
@@ -1847,6 +1923,8 @@ msgid ""
 "Asset\"). Must exist in Odoo and be of \"Fixed Asset\" or \"Non-current "
 "Assets\" type."
 msgstr ""
+"Konto bilance stanja za samo sredstvo (npr. \"151000 Fixed Asset\"). Mora "
+"obstajati v Odoo in biti tipa \"Fixed Asset\" ali \"Non-current Assets\"."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__children_ids
@@ -1861,6 +1939,9 @@ msgid ""
 "(e.g., MISC - Miscellaneous Operations, INV - Customer Invoices, BILL - "
 "Vendor Bills)."
 msgstr ""
+"Koda ali ime povezanega dnevnika v Odoo za knjižbe amortizacije (npr. MISC - "
+"Raznolike operacije, INV - Izdani računi kupcev, BILL - Dobaviteljski računi)"
+"."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_asset_modify__invoice_ids
@@ -1876,6 +1957,8 @@ msgid ""
 "The estimated residual value of the asset at the end of its useful life. "
 "This amount will not be depreciated. Considered in company currency."
 msgstr ""
+"Ocenjena ostankovna vrednost sredstva ob koncu njegove uporabne dobe. Ta "
+"znesek se ne bo amortiziral. Upošteva se v valuti družbe."
 
 #. module: account_asset
 #. odoo-python
@@ -1885,6 +1968,15 @@ msgid ""
 "\"630000 Depreciation Expenses\"). Must exist in Odoo and be of "
 "\"Depreciation\" or \"Expense\" type."
 msgstr ""
+"Konto odhodkov za knjiženje periodičnih vnosov amortizacije (npr. \"630000 "
+"Odhodki amortizacije\"). Mora obstajati v Odoo in biti tipa \"Amortizacija\" "
+"ali \"Odhodki\"."
+
+#. module: account_asset
+#. odoo-javascript
+#: code:addons/account_asset/static/src/components/depreciation_schedule/warnings.xml:0
+msgid "The fixed asset account differs from the account on the bill. Click"
+msgstr "Konto osnovnega sredstva se razlikuje od konta na računu. Kliknite"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__method_number
@@ -1904,6 +1996,8 @@ msgid ""
 "The total amount of depreciation already recorded for the asset before "
 "import. This amount will be considered in company currency."
 msgstr ""
+"Skupni znesek že knjiženih odpisov za sredstvo pred uvozom. Ta znesek bo "
+"upoštevan v valuti družbe."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_asset_modify__invoice_line_ids
@@ -1978,12 +2072,12 @@ msgstr "Povečanje vrednosti za: %(asset)s"
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.asset_group_form_view
 msgid "Visible to all"
-msgstr ""
+msgstr "Vidno vsem"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__warning_count_assets
 msgid "Warning Count Assets"
-msgstr ""
+msgstr "Število opozoril Sredstva"
 
 #. module: account_asset
 #. odoo-python
@@ -2023,7 +2117,7 @@ msgstr ""
 #. module: account_asset
 #: model_terms:ir.actions.act_window,help:account_asset.action_account_asset_form
 msgid "With our template"
-msgstr ""
+msgstr "Z našo predlogo"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__method_period__12
@@ -2036,6 +2130,7 @@ msgstr "Leta"
 #: code:addons/account_asset/static/src/views/fields/properties/properties_field.js:0
 msgid "You can add Property fields only on Assets with an Asset Model set."
 msgstr ""
+"Polja Lastnosti lahko dodate samo sredstvom z nastavljenim modelom sredstva."
 
 #. module: account_asset
 #. odoo-python
@@ -2051,7 +2146,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "You can't re-evaluate the asset before the lock date."
-msgstr ""
+msgstr "Sredstva ne morete ponovno oceniti pred datumom zaklepanja."
 
 #. module: account_asset
 #. odoo-python
@@ -2059,6 +2154,8 @@ msgstr ""
 msgid ""
 "You cannot add or remove bills when the asset is already running or closed."
 msgstr ""
+"Računov ni mogoče dodajati ali odstranjevati, ko je sredstvo že v uporabi "
+"ali zaprto."
 
 #. module: account_asset
 #. odoo-python
@@ -2109,7 +2206,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "You cannot dispose of an asset before the lock date."
-msgstr ""
+msgstr "Sredstva ne morete odtujiti pred datumom zaklepanja."
 
 #. module: account_asset
 #. odoo-python
@@ -2129,43 +2226,43 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "You cannot select the same account as the Depreciation Account"
-msgstr ""
+msgstr "Ne morete izbrati istega računa kot amortizacijskega računa."
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "account_asset_id"
-msgstr ""
+msgstr "account_asset_id"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "account_depreciation_expense_id"
-msgstr ""
+msgstr "account_depreciation_expense_id"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "account_depreciation_id"
-msgstr ""
+msgstr "account_depreciation_id"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "acquisition_date"
-msgstr ""
+msgstr "Datum nakupa"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "already_depreciated_amount_import"
-msgstr ""
+msgstr "Uvoz že amortiziranega zneska"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "asset_group_id"
-msgstr ""
+msgstr "asset_group_id"
 
 #. module: account_asset
 #: model:account.report.column,name:account_asset.assets_report_balance
@@ -2176,7 +2273,7 @@ msgstr "knjigovodska_vrednost"
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "company_id"
-msgstr ""
+msgstr "company_id"
 
 #. module: account_asset
 #: model:account.report.column,name:account_asset.assets_report_date_from
@@ -2199,7 +2296,7 @@ msgstr "amortizirajoč)"
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "e.g. 01-27-2025 (format: MM-DD-YYYY)"
-msgstr ""
+msgstr "npr. 01-27-2025 (oblika: MM-DD-YYYY)"
 
 #. module: account_asset
 #. odoo-python
@@ -2208,6 +2305,8 @@ msgid ""
 "e.g. 3 for 3 years, or 12 for 12 months. It must be an integer representing "
 "the total number of periods."
 msgstr ""
+"npr. 3 za 3 leta, ali 12 za 12 mesecev. Mora biti celo število, ki "
+"predstavlja skupno število obdobij."
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
@@ -2221,6 +2320,8 @@ msgid ""
 "e.g. No Prorata, Constant Periods, Based on days per period. This determines "
 "how the first depreciation entry is calculated."
 msgstr ""
+"npr. brez prorata, stalna obdobja, glede na dneve v obdobju. To določa, kako "
+"se izračuna prvi vnos amortizacije."
 
 #. module: account_asset
 #. odoo-python
@@ -2228,7 +2329,7 @@ msgstr ""
 msgid ""
 "e.g. Straight Line, Declining Balance. Determines how depreciation is "
 "calculated."
-msgstr ""
+msgstr "Npr. ravna črta, padajoči saldo. Določa, kako se izračuna amortizacija."
 
 #. module: account_asset
 #. odoo-python
@@ -2246,91 +2347,103 @@ msgstr "vnos"
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "gain"
-msgstr ""
+msgstr "pridobi"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "gain/loss"
-msgstr ""
+msgstr "dobiček/izguba"
+
+#. module: account_asset
+#. odoo-javascript
+#: code:addons/account_asset/static/src/components/depreciation_schedule/warnings.xml:0
+msgid "here"
+msgstr "tukaj"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "journal_id"
-msgstr ""
+msgstr "journal_id"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "loss"
-msgstr ""
+msgstr "izguba"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "method"
-msgstr ""
+msgstr "Metoda"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "method_number"
-msgstr ""
+msgstr "method_number"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "method_period"
-msgstr ""
+msgstr "Meseci/Leta"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "method_progress_factor"
-msgstr ""
+msgstr "method_progress_factor"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "modify"
-msgstr ""
+msgstr "spremeni"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "original_value"
-msgstr ""
+msgstr "original_value"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "pause"
-msgstr ""
+msgstr "premor"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "prorata_computation_type"
-msgstr ""
+msgstr "prorata_computation_type"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "prorata_date"
-msgstr ""
+msgstr "prorata_date"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "salvage_value"
-msgstr ""
+msgstr "salvage_value"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "sell"
-msgstr ""
+msgstr "prodaj"
+
+#~ msgid "Asset disposed. %s"
+#~ msgstr "Sredstvo odtujeno. %s"
+
+#~ msgid "Asset sold. %s"
+#~ msgstr "Sredstvo prodano. %s"
 
 #~ msgid " (copy)"
 #~ msgstr " (kopija)"

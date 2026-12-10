@@ -1,8 +1,12 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
+import json
 import re
 from contextlib import contextmanager
 from copy import deepcopy
+from datetime import timedelta
 from unittest.mock import patch, DEFAULT
+
+from freezegun import freeze_time
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.addons.account.tests.test_account_move_send import TestAccountMoveSendCommon
@@ -16,8 +20,10 @@ from odoo.addons.l10n_br_edi.tests.data_invoice_1 import (
     invoice_1_correct_fail_response, invoice_1_cancel_fail_response,
 )
 from .mocked_successful_status_response import RESPONSE as SUCCESSFUL_STATUS_RESPONSE
+from odoo import fields
 from odoo.exceptions import UserError, ValidationError, AccessError
 from odoo.tests import tagged
+from odoo.tools import mute_logger
 
 
 @tagged("post_install_l10n", "post_install", "-at_install")
@@ -234,11 +240,64 @@ class TestL10nBREDI(TestL10nBREDICommon):
     def test_prepare_tax_data(self):
         to_include, header = self.invoice._l10n_br_edi_get_tax_data()
 
+        self.assertNotIn("totalLineNetFigure", to_include["summary"], "Net values shouldn't be sent.")
         for line in to_include["lines"]:
+            self.assertNotIn("lineNetFigure", line, "Net values shouldn't be sent.")
+            self.assertNotIn("lineUnitNetFigure", line, "Net values shouldn't be sent.")
             for detail in line["taxDetails"]:
                 self.assertFalse("ruleId" in detail and detail["ruleId"] is None, "ruleId shouldn't be sent when null.")
 
         self.assertEqual(header["goods"]["class"], "TEST CLASS VALUE", "Test class value should be included in header.")
+
+    def _prepare_return(self, lines, origin=None):
+        origin = origin or self.invoice
+        origin.l10n_br_access_key = "12345678901234567890123456789012345678901234"
+        refund = origin._reverse_moves()
+        refund.l10n_br_edi_avatax_data = json.dumps(
+            {"header": invoice_1_request["header"], "lines": lines, "summary": invoice_1_request["summary"]}
+        )
+        return refund
+
+    def test_prepare_tax_data_return_access_key(self):
+        for origin in self.invoice + self.bill:
+            with self.subTest(move_type=origin.move_type):
+                referenced_item = {"documentCode": "account.move_1", "lineCode": origin.invoice_line_ids[1].id}
+                lines = [{"lineCode": 1, "referencedItem": referenced_item}, {"lineCode": 3}]
+                refund = self._prepare_return(lines, origin)
+
+                lines = refund._l10n_br_edi_get_tax_data()[0]["lines"]
+
+                self.assertEqual(
+                    lines[0]["referencedItem"],
+                    {"invoiceAccessKey": origin.l10n_br_access_key, "lineCode": 2},
+                    "Returns should reference the original NF-e by access key alone on each referenced line.",
+                )
+                self.assertNotIn("referencedItem", lines[1], "Lines without a reference should be left alone.")
+
+    def test_submit_payload_has_no_header_ref_for_return(self):
+        """The header reference built from the service params must not reach the submitted payload."""
+        refund = self._prepare_return([{"lineCode": 1}])
+        refund.l10n_br_edi_payment_method = "01"
+        refund.is_tax_computed_externally = False  # same hack as setUpClass: posting would call Avatax
+        refund.action_post()
+        refund.is_tax_computed_externally = True
+
+        payload = refund._l10n_br_prepare_invoice_payload()
+
+        self.assertNotIn("invoicesRefs", payload["header"], "Returns should carry no reference in the header.")
+
+    def test_invoice_refs_kept_when_not_a_return(self):
+        referenced_item = {"documentCode": "account.move_1", "lineCode": 2}
+        refund = self._prepare_return([{"lineCode": 1, "referencedItem": referenced_item}])
+        refund.move_type = "out_invoice"
+
+        refs = refund._get_l10n_br_avatax_service_params()["invoice_refs_edi"]
+        lines = refund._l10n_br_edi_get_tax_data()[0]["lines"]
+
+        self.assertEqual(lines[0]["referencedItem"], referenced_item, "Only returns should be rewritten.")
+        self.assertEqual(
+            refs["invoicesRefs"][0]["refNFe"], self.invoice.l10n_br_access_key, "Others keep the header ref."
+        )
 
     def test_update_cancel(self):
         self.invoice.button_draft()  # FIXME this test only works with a draft invoice, is it intended ?
@@ -344,9 +403,62 @@ class TestL10nBREDI(TestL10nBREDICommon):
         self.assertEqual(payload["lines"][0]["cfop"], 6107, "Should be the standard CFOP set on the invoice.")
         self.assertEqual(payload["lines"][1]["cfop"], 6108, "Should be the overridden CFOP set on the operation type on the line.")
 
+    def test_batch_post_stores_own_avatax_value(self):
+        """ Test that avatax taxes response is saved only on record it belongs to when confirming
+        batch of invoices. """
+        moves = self.env["account.move"].create([
+            {
+                "move_type": "out_invoice",
+                "partner_id": self.partner_customer.id,
+                "invoice_date": "2023-10-05",
+                "currency_id": self.env.ref("base.BRL").id,
+                "fiscal_position_id": self.avatax_fp.id,
+                "invoice_line_ids": [
+                    (0, 0, {"product_id": self.product_screens.product_variant_id.id, "quantity": quantity}),
+                    (0, 0, {"product_id": self.product_cabinet.product_variant_id.id, "quantity": quantity}),
+                ],
+            }
+            for quantity in (1, 2)
+        ])
+
+        def mocked_request(records, route, company, json=None):
+            response = deepcopy(invoice_1_request)
+            for line, sent_line in zip(response["lines"], json["lines"]):
+                line["lineCode"] = sent_line["lineCode"]
+            return response
+
+        with patch(
+            "odoo.addons.l10n_br_avatax.models.account_external_tax_mixin.AccountExternalTaxMixin._l10n_br_iap_request",
+            autospec=True,
+            side_effect=mocked_request,
+        ):
+            moves.action_post()
+
+        for move in moves:
+            self.assertEqual(
+                [line["lineCode"] for line in move._l10n_br_prepare_invoice_payload()["lines"]],
+                move.invoice_line_ids.ids,
+            )
+
 
 @tagged("post_install_l10n", "post_install", "-at_install")
 class TestL10nBREDIServices(TestL10nBREDICommon):
+
+    def _run_status_cron(self, moves, iap_side_effect):
+        """Run the status cron 13 then 14 hours from now, one invoice per batch, and return the ids checked per run."""
+        moves.l10n_br_last_edi_status = "pending"
+        cron = self.env.ref("l10n_br_edi.ir_cron_l10n_br_edi_check_status")
+        cron.code = "model._cron_l10n_br_get_invoice_statuses(batch_size=1)"
+        start = fields.Datetime.now()
+        checked = []
+        with self.with_patched_account_move("_l10n_br_iap_request") as iap, self.enter_registry_test_mode():
+            iap.side_effect = iap_side_effect
+            for hours in (13, 14):
+                iap.reset_mock()
+                with freeze_time(start + timedelta(hours=hours)):
+                    cron.method_direct_trigger()
+                checked.append([call.args[0].id for call in iap.call_args_list])
+        return checked
 
     def test_l10n_br_edi_informative_taxes(self):
         rio_city = self.env.ref("l10n_br.city_br_002")
@@ -386,3 +498,67 @@ subtotalTaxable: 435, tax: 0, taxType: ipi"""
         self.assertEqual(self.invoice.l10n_br_last_edi_status, "accepted", "Invoice should be accepted.")
         self.assertTrue(self.invoice.invoice_pdf_report_id, "PDF should have been saved.")
         self.assertTrue(self.invoice.l10n_br_edi_xml_attachment_id, "XML should have been saved.")
+
+    def test_l10n_br_edi_service_status_cancelled(self):
+        self.invoice.l10n_br_last_edi_status = "pending"
+        cancelled_response = {"status": {"code": "101", "message": "Cancelado"}}
+        with self.with_patched_account_move("_l10n_br_iap_request", cancelled_response):
+            self.invoice.button_l10n_br_edi_get_service_invoice()
+
+        self.assertEqual(self.invoice.l10n_br_last_edi_status, "cancelled", "Invoice cancelled in the city portal should be cancelled.")
+        self.assertEqual(self.invoice.state, "cancel", "Invoice should also be cancelled in Odoo.")
+
+    def test_cron_status_cutoff(self):
+        invoices = self.invoice + self.bill
+        for move in invoices:
+            self.env["ir.attachment"].create({
+                "res_model": "account.move",
+                "res_id": move.id,
+                "res_field": "l10n_br_edi_xml_attachment_file",
+                "name": "nfse.xml",
+                "raw": b"<nfse/>",
+            })
+
+        def iap(move, *_args):
+            return {"status": {"code": "101" if move == self.bill else "105", "desc": "Cancelado ou em processamento"}}
+
+        with freeze_time(self.invoice.l10n_br_edi_xml_attachment_id.create_date + timedelta(days=11, hours=1)):
+            self.assertEqual(self._run_status_cron(invoices, iap), [invoices.ids, []], "Old NFS-e are checked once more.")
+        self.assertEqual(self.invoice.l10n_br_last_edi_status, "error")
+        self.assertTrue(self.invoice.message_ids.filtered(lambda m: "pending status for more than 10 days" in m.body))
+        self.assertEqual(self.bill.l10n_br_last_edi_status, "cancelled", "An NFS-e resolved on its last check is not marked as error.")
+
+    @mute_logger("odoo.addons.l10n_br_edi.models.account_move")
+    def test_cron_status_failing_invoice(self):
+        def iap(move, *_args):
+            if move.id == self.invoice.id:
+                return {"error": {"code": "BR_AVATAX_RATE_LIMIT", "message": "Too Many Requests"}}
+            return {"status": {"code": "105", "desc": "Em processamento"}}
+
+        self.assertEqual(self._run_status_cron(self.invoice + self.bill, iap), [[self.invoice.id, self.bill.id], []])
+        self.assertEqual(self.invoice.l10n_br_last_edi_status, "pending")
+        self.assertIn("Could not check the NFS-e status: Code BR_AVATAX_RATE_LIMIT: Too Many Requests", self.invoice.message_ids[0].body)
+        self.assertIn("E-invoice is pending", self.bill.message_ids[0].body)
+
+    def test_update_cancel_accepted_invoice(self):
+        """
+        Test that cancelling an accepted posted invoice correctly sets EDI status to 'cancelled'.
+        """
+        # Simulate the real-world flow: invoice is posted and accepted
+        self.invoice.l10n_br_last_edi_status = "accepted"
+        self.invoice.l10n_br_access_key = "12345678901234567890123456789012345678901234"
+        self.assertEqual(self.invoice.state, "posted", "Invoice should be posted.")
+        self.assertEqual(self.invoice.l10n_br_last_edi_status, "accepted", "Invoice should be accepted.")
+
+        # Create cancellation wizard
+        wizard = self.env["l10n_br_edi.invoice.update"].create(
+            {"move_id": self.invoice.id, "mode": "cancel", "reason": "test reason with at least 15 characters"}
+        )
+
+        # Submit cancellation
+        with self.with_patched_account_move("_l10n_br_iap_cancel_invoice_goods", invoice_1_cancel_success_response):
+            wizard.action_submit()
+
+        # Verify the invoice is cancelled and EDI status is correctly set
+        self.assertEqual(self.invoice.state, "cancel", "Invoice should be cancelled.")
+        self.assertEqual(self.invoice.l10n_br_last_edi_status, "cancelled", "Invoice EDI status should be 'cancelled'")

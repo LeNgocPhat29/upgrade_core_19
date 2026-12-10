@@ -13,7 +13,7 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
     def _customize_warnings(self, report, options, all_column_groups_expression_totals, warnings):
         company = self.env.company
         args = []
-        if not company.company_registry:
+        if not self._saft_get_company_registry(company):
             args.append(_('the Company ID'))
         if not (company.phone):
             args.append(_('the phone number'))
@@ -25,6 +25,10 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                 'alert_type': 'warning',
                 'args': _(', ').join(args),
             }
+
+    @api.model
+    def _saft_get_company_registry(self, company):
+        return company.company_registry
 
     ####################################################
     # ACTIONS
@@ -46,9 +50,10 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
         :return: False if no account type needed, otherwise a string with the account type"""
         return False
 
-    def _get_report_values(self, report, options):
+    def _get_report_values(self, report, options, values=None):
         """
-        Get the report values based on lines
+        Get the report values based on lines. While parsing the lines, check for the existence of the
+        undistributed earnings line, which should be added to values['errors'].
         :return dict:    Keys are account_ids pointing to a dict of values
             - account_id:
                 - sum                               {'debit': float, 'credit': float, 'balance': float}
@@ -70,31 +75,40 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                     'credit': line['columns'][colname_to_idx['credit']]['no_format'],
                     'balance': line['columns'][colname_to_idx['balance']]['no_format'],
                 }
-            if (isinstance(res_id, str) and 'balance_line' in res_id) or (model == 'account.account' and not line['unfoldable']):  # balance_line or unaffected earnings account line
+            elif values and report._get_markup(line['id']) == 'undistributed_profits_losses':
+                balance_index = [c['expression_label'] for c in options['columns']].index('balance')
+                currency_id = self.env.company.currency_id
+                if not currency_id.is_zero(line['columns'][balance_index]['no_format']):
+                    values['errors']['undistributed_earnings'] = {
+                        'message': _('Undistributed profits or losses may cause export rejection.'),
+                        'level': 'info',
+                    }
+            if (isinstance(res_id, str) and 'balance_line' in res_id):
                 report_values[current_account_id]['initial_balance'] = line['columns'][colname_to_idx['balance']]['no_format']
-
         return report_values
 
     @api.model
-    def _saft_fill_report_general_ledger_accounts(self, report, options, values):
-        res = {
-            'account_vals_list': [],
-        }
-        report = self.env['account.report'].browse(options['report_id'])
-        report_values = self._get_report_values(report, options)
-        accounts = self.env['account.account'].browse(report_values.keys())
-
+    def _get_formatted_account_vals_list(self, accounts, report_values):
+        account_vals_list = []
         for account in accounts:
             account_group_value = report_values[account.id]
-            res['account_vals_list'].append({
-                'account': account,
-                'account_type': dict(self.env['account.account']._fields['account_type']._description_selection(self.env))[account.account_type],
-                'saft_account_type': self._saft_get_account_type(account.account_type),
-                'opening_balance': account_group_value.get('initial_balance', 0.0),
-                'closing_balance': account_group_value.get('sum', {}).get('balance', 0.0),
-            })
+            account_vals_list.append(
+                {
+                    'account': account,
+                    'account_type': dict(self.env['account.account']._fields['account_type']._description_selection(self.env))[account.account_type],
+                    'saft_account_type': self._saft_get_account_type(account.account_type),
+                    'opening_balance': account_group_value.get('initial_balance', 0.0),
+                    'closing_balance': account_group_value.get('sum', {}).get('balance', 0.0),
+                }
+            )
 
-        values.update(res)
+        return account_vals_list
+
+    @api.model
+    def _saft_fill_report_general_ledger_accounts(self, report, options, values):
+        report_values = self._get_report_values(report, options, values)
+        accounts = self.env['account.account'].browse(report_values.keys())
+        values['account_vals_list'] = self._get_formatted_account_vals_list(accounts, report_values)
 
     def _saft_fill_report_general_ledger_entries(self, report, options, values):
         res = {
@@ -130,6 +144,7 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                 account_move_line.price_unit,
                 account_move_line.product_id,
                 account_move_line.product_uom_id,
+                account_move_line.tax_base_amount,
                 account_move.id                             AS move_id,
                 account_move.name                           AS move_name,
                 account_move.move_type                      AS move_type,
@@ -137,6 +152,7 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                 account_move.invoice_date                   AS move_invoice_date,
                 account_move.invoice_origin                 AS move_invoice_origin,
                 account_move.statement_line_id              AS move_statement_line_id,
+                account_move.origin_payment_id              AS move_payment_id,
                 tax.id                                      AS tax_id,
                 %(tax_name)s                                AS tax_name,
                 tax.amount                                  AS tax_amount,
@@ -145,6 +161,7 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                 journal.code                                AS journal_code,
                 %(journal_name)s                            AS journal_name,
                 journal.type                                AS journal_type,
+                journal.default_account_id                  AS journal_default_account_id,
                 account.account_type                        AS account_type,
                 %(account_code)s                            AS account_code,
                 currency.name                               AS currency_code,
@@ -205,6 +222,8 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                     'partner_id': line_vals['partner_id'],
                     'journal_type': line_vals['journal_type'],
                     'statement_line_id': line_vals['move_statement_line_id'],
+                    'payment_id': line_vals['move_payment_id'],
+                    'journal_default_account_id': line_vals['journal_default_account_id'],
                     'line_vals_list': [],
                 }
                 move_vals_map.setdefault(line_vals['move_id'], move_vals)
@@ -230,6 +249,11 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
         values.update(res)
 
     @api.model
+    def _saft_report_zero_amount_taxes(self, options):
+        # TO OVERRIDE
+        return False
+
+    @api.model
     def _saft_fill_report_tax_details_values(self, report, options, values):
         tax_vals_map = {}
 
@@ -247,10 +271,12 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                 tax.amount AS tax_amount,
                 tax.create_date AS tax_create_date,
                 SUM(tax_detail.tax_amount) AS amount,
-                SUM(tax_detail.tax_amount) AS amount_currency
+                SUM(tax_detail.tax_amount_currency) AS amount_currency,
+                SUM(tax_detail.base_amount) AS tax_base_amount
             FROM (%(tax_details_query)s) AS tax_detail
             JOIN account_move_line tax_line ON tax_line.id = tax_detail.tax_line_id
             JOIN account_tax tax ON tax.id = tax_detail.tax_id
+            WHERE SIGN(tax_detail.tax_amount) = SIGN(tax_detail.base_amount)
             GROUP BY tax_detail.base_line_id, tax_line.currency_id, tax.id
         ''', tax_name=tax_name, tax_details_query=tax_details_query))
         for tax_vals in self.env.cr.dictfetchall():
@@ -259,6 +285,7 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                 **tax_vals,
                 'rate': line_vals['rate'],
                 'currency_code': line_vals['currency_code'],
+                'tax_base_amount': tax_vals['tax_base_amount'],
             })
             tax_vals_map.setdefault(tax_vals['tax_id'], {
                 'id': tax_vals['tax_id'],
@@ -269,8 +296,52 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                 'create_date': tax_vals['tax_create_date']
             })
 
+        if self._saft_report_zero_amount_taxes(options):
+            # Zero-amount taxes (e.g. exempt or intra-community operations) produce no tax line, so they are not part
+            # of the tax details above. Report them on their base lines with a zero tax amount.
+            self.env.cr.execute(SQL('''
+                SELECT
+                    account_move_line.id AS base_line_id,
+                    account_move_line.currency_id,
+                    tax.id AS tax_id,
+                    tax.type_tax_use AS tax_type,
+                    tax.amount_type AS tax_amount_type,
+                    %(tax_name)s AS tax_name,
+                    tax.amount AS tax_amount,
+                    tax.create_date AS tax_create_date,
+                    0.0 AS amount,
+                    0.0 AS amount_currency,
+                    account_move_line.balance AS tax_base_amount
+                FROM %(table_references)s
+                JOIN account_move_line_account_tax_rel tax_rel ON tax_rel.account_move_line_id = account_move_line.id
+                JOIN account_tax tax ON tax.id = tax_rel.account_tax_id
+                WHERE %(search_condition)s
+                    AND tax.amount = 0
+                    AND tax.amount_type != 'group'
+            ''', tax_name=tax_name, table_references=query.from_clause, search_condition=query.where_clause))
+            for tax_vals in self.env.cr.dictfetchall():
+                line_vals = values['tax_detail_per_line_map'].get(tax_vals['base_line_id'])
+                if not line_vals or any(vals['tax_id'] == tax_vals['tax_id'] for vals in line_vals['tax_detail_vals_list']):
+                    continue
+                line_vals['tax_detail_vals_list'].append({
+                    **tax_vals,
+                    'rate': line_vals['rate'],
+                    'currency_code': line_vals['currency_code'],
+                })
+                tax_vals_map.setdefault(tax_vals['tax_id'], {
+                    'id': tax_vals['tax_id'],
+                    'name': tax_vals['tax_name'],
+                    'amount': tax_vals['tax_amount'],
+                    'amount_type': tax_vals['tax_amount_type'],
+                    'type': tax_vals['tax_type'],
+                    'create_date': tax_vals['tax_create_date']
+                })
+
         # Fill 'tax_vals_list'.
         values['tax_vals_list'] = list(tax_vals_map.values())
+
+    def _get_all_partners(self, values, balance_result):
+        return self.env['res.partner'].browse([partner_id for partner_id, *__ in balance_result])
 
     @api.model
     def _saft_fill_report_partner_ledger_values(self, report, options, values):
@@ -278,16 +349,33 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
             'customer_vals_list': [],
             'supplier_vals_list': [],
             'partner_detail_map': defaultdict(lambda: {
-                'type': False,
+                'type': False,  # TODO: remove in master
+                'types': [],
                 'addresses': [],
                 'contacts': [],
             }),
         }
 
         # Fill 'customer_vals_list' and 'supplier_vals_list'
-        query = report._get_report_query(options, 'from_beginning', domain=[
+        all_entries = options.get('all_entries')
+        domain = [
+            '&', '|', '&',
             ('account_id.account_type', 'in', ('asset_receivable', 'liability_payable')),
-        ])
+            ('parent_state', '!=', 'cancel') if all_entries else ('parent_state', '=', 'posted'),
+            ('account_id.account_type', 'in', ('asset_fixed', 'asset_non_current')),
+            ('partner_id', '!=', False),
+        ]
+        # If "all_entries" option is not True, "_get_report_query" adds a condition to include
+        # posted entries only.
+        # However depreciation lines could still be in draft for the desired period and need
+        # to be retrieved to populate the customers/suppliers list.
+        # "all_entries" should be forced to True in the options when calling "_get_report_query"
+        # in order to retrieve entries that are not posted.
+        # Use a copy of the options to do so to not impact subsequent use of the options.
+        options_copy = options.copy()
+        options_copy['all_entries'] = True
+        query = report._get_report_query(options_copy, 'from_beginning', domain=domain)
+        alias = query.join(lhs_alias=query.table, lhs_column='account_id', rhs_table='account_account', rhs_column='id', link='account')
         query.groupby = SQL.identifier(query.table, "partner_id")
         query.having = SQL(
             "MIN(date) FILTER (WHERE date >= %(date_from)s AND date <= %(date_to)s) IS NOT NULL",
@@ -296,20 +384,36 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
         )
         balance_result = self.env.execute_query(query.select(
             SQL.identifier(query.table, "partner_id"),
-            SQL("COALESCE(SUM(balance) FILTER (WHERE date < %s), 0) AS opening_balance", options['date']['date_from']),
-            SQL("COALESCE(SUM(balance), 0) AS closing_balance"),
+            SQL("BOOL_OR(%s = 'asset_receivable') AS any_receivable", SQL.identifier(alias, "account_type")),
+            SQL("BOOL_OR(%s = 'liability_payable') AS any_liability", SQL.identifier(alias, "account_type")),
+            SQL("COALESCE(SUM(balance) FILTER (WHERE date < %s AND %s = 'asset_receivable'), 0) AS opening_receivable", options['date']['date_from'], SQL.identifier(alias, "account_type")),
+            SQL("COALESCE(SUM(balance) FILTER (WHERE %s = 'asset_receivable'), 0) AS closing_receivable", SQL.identifier(alias, "account_type")),
+            SQL("COALESCE(SUM(balance) FILTER (WHERE date < %s AND %s = 'liability_payable'), 0) AS opening_payable", options['date']['date_from'], SQL.identifier(alias, "account_type")),
+            SQL("COALESCE(SUM(balance) FILTER (WHERE %s = 'liability_payable'), 0) AS closing_payable", SQL.identifier(alias, "account_type")),
         ))
-        all_partners = self.env['res.partner'].browse([partner_id for partner_id, *__ in balance_result])
-        for partner_id, opening_balance, closing_balance in balance_result:
+        all_partners = self._get_all_partners(values, balance_result)
+        for partner_id, any_receivable, any_liability, opening_receivable, closing_receivable, opening_payable, closing_payable in balance_result:
             partner = self.env['res.partner'].browse(partner_id).with_prefetch(all_partners._prefetch_ids)
-            balance = closing_balance - opening_balance
-            partner_type = 'customer' if balance >= 0.0 else 'supplier'
+
+            # TODO: remove in master: keeping a valid value in type in case the users does not have the updated xml
+            partner_type = 'customer' if partner.customer_rank >= partner.supplier_rank else 'supplier'
             res['partner_detail_map'][partner_id]['type'] = partner_type
-            res[partner_type + '_vals_list'].append({
-                'partner': partner,
-                'opening_balance': opening_balance,
-                'closing_balance': closing_balance,
-            })
+
+            if any_liability or partner_type == 'supplier':
+                res['partner_detail_map'][partner_id]['types'].append('supplier')
+                res['supplier_vals_list'].append({
+                    'partner': partner,
+                    'opening_balance': opening_payable,
+                    'closing_balance': closing_payable,
+                })
+
+            if any_receivable or partner_type == 'customer':
+                res['partner_detail_map'][partner_id]['types'].append('customer')
+                res['customer_vals_list'].append({
+                    'partner': partner,
+                    'opening_balance': opening_receivable,
+                    'closing_balance': closing_receivable,
+                })
 
         # Fill 'partner_detail_map'.
         all_partners |= values['company'].partner_id
@@ -368,7 +472,7 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
         values.update(res)
 
     @api.model
-    def _saft_prepare_report_values(self, report, options):
+    def _saft_prepare_report_initial_values(self, options, values):
         def format_float(amount, digits=2):
             return float_repr(amount or 0.0, precision_digits=digits)
 
@@ -376,27 +480,31 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
             date_obj = fields.Date.to_date(date_str)
             return date_obj.strftime(formatter)
 
-        if len(options["column_groups"]) > 1:
-            raise UserError(_("SAF-T is only compatible with one column group."))
-
-        report._init_currency_table(options)
-
-        company = self.env.company
-        options["single_column_group"] = tuple(options["column_groups"].keys())[0]
-
-        template_values = {
-            'company': company,
+        values.update({
+            'company': self.env.company,
             'xmlns': '',
             'file_version': 'undefined',
             'accounting_basis': 'undefined',
             'today_str': fields.Date.to_string(fields.Date.context_today(self)),
-            'software_version': release.version,
+            'software_version': release.version[:18],
             'date_from': options['date']['date_from'],
             'date_to': options['date']['date_to'],
             'format_float': format_float,
             'format_date': format_date,
             'errors': {},
-        }
+        })
+
+    @api.model
+    def _saft_prepare_report_values(self, report, options):
+
+        if len(options["column_groups"]) > 1:
+            raise UserError(_("SAF-T is only compatible with one column group."))
+
+        report._init_currency_table(options)
+        options["single_column_group"] = next(iter(options["column_groups"].keys()))
+
+        template_values = {}
+        self._saft_prepare_report_initial_values(options, template_values)
         self._saft_fill_report_general_ledger_accounts(report, options, template_values)
         self._saft_fill_report_general_ledger_entries(report, options, template_values)
         self._saft_fill_report_tax_details_values(report, options, template_values)

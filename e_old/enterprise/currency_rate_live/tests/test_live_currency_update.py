@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from odoo.tests.common import TransactionCase, tagged
 
 
@@ -133,14 +135,19 @@ class CurrencyTestCase(TransactionCase):
     def test_live_currency_update_tcmb(self):
         ytl = self.env.ref('base.TRY')
         ytl.active = True
+        jpy = self.env.ref('base.JPY')
+        jpy.active = True
         self.test_company.write({
             'currency_provider': 'tcmb',
             'currency_id': ytl.id
         })
         rates_count = len(ytl.rate_ids)
+        jpy_rates_count = len(jpy.rate_ids)
         res = self.test_company.update_currency_rates()
         self.assertTrue(res)
         self.assertEqual(len(ytl.rate_ids), rates_count + 1)
+        self.assertEqual(len(jpy.rate_ids), jpy_rates_count + 1)
+        self.assertGreater(jpy.rate_ids[-1].rate, 0.5)
 
     def test_live_currency_update_nbp(self):
         pln = self.env.ref('base.PLN')
@@ -225,3 +232,98 @@ class CurrencyTestCase(TransactionCase):
         self.assertEqual(len(eur.rate_ids), eur_rates_count + 1)
         self.assertEqual(eur.rate_ids[-1].rate, 1.0)
         self.assertEqual(len(usd.rate_ids), usd_rates_count + 1)
+
+    def test_live_currency_update_nbkz(self):
+        self.test_company.currency_provider = 'nbkz'
+        rates_count = len(self.currency_usd.rate_ids)
+        res = self.test_company.update_currency_rates()
+        self.assertTrue(res)
+        self.assertEqual(len(self.currency_usd.rate_ids), rates_count + 1)
+
+    def test_live_currency_update_cbu(self):
+        eur = self.env.ref('base.EUR')
+        eur.active = True
+        usd = self.env.ref('base.USD')
+        usd.active = True
+        self.test_company.write({
+            'currency_provider': 'cbu',
+            'currency_id': eur.id,
+        })
+        eur_rates_count = len(eur.rate_ids)
+        usd_rates_count = len(self.currency_usd.rate_ids)
+        res = self.test_company.update_currency_rates()
+        self.assertTrue(res)
+        self.assertEqual(len(eur.rate_ids), eur_rates_count + 1)
+        self.assertEqual(eur.rate_ids[-1].rate, 1.0)
+        self.assertEqual(len(usd.rate_ids), usd_rates_count + 1)
+
+    def test_live_currency_update_nbg(self):
+        gel = self.env.ref('base.GEL')
+        gel.active = True
+        usd = self.env.ref('base.USD')
+        usd.active = True
+        self.test_company.write({
+            'currency_provider': 'nbg',
+            'currency_id': gel.id,
+        })
+        gel_rates_count = len(gel.rate_ids)
+        usd_rates_count = len(usd.rate_ids)
+        res = self.test_company.update_currency_rates()
+        self.assertTrue(res)
+        self.assertEqual(len(gel.rate_ids), gel_rates_count + 1)
+        self.assertEqual(gel.rate_ids[-1].rate, 1.0)
+        self.assertEqual(len(usd.rate_ids), usd_rates_count + 1)
+
+    def test_live_currency_update_cbb(self):
+        bhd = self.env.ref('base.BHD')
+        bhd.active = True
+        usd = self.env.ref('base.USD')
+        usd.active = True
+        self.test_company.write({
+            'currency_provider': 'cbb',
+            'currency_id': bhd.id,
+        })
+        bhd_rates_count = len(bhd.rate_ids)
+        usd_rates_count = len(usd.rate_ids)
+        res = self.test_company.update_currency_rates()
+        self.assertTrue(res)
+        self.assertEqual(len(bhd.rate_ids), bhd_rates_count + 1)
+        self.assertEqual(bhd.rate_ids[-1].rate, 1.0)
+        self.assertEqual(len(usd.rate_ids), usd_rates_count + 1)
+
+    def test_live_currency_update_cbar(self):
+        azn = self.env.ref('base.AZN')
+        azn.active = True
+        usd = self.env.ref('base.USD')
+        usd.active = True
+        self.test_company.write({
+            'currency_provider': 'cbar',
+            'currency_id': azn.id,
+        })
+        azn_rates_count = len(azn.rate_ids)
+        usd_rates_count = len(usd.rate_ids)
+        res = self.test_company.update_currency_rates()
+        self.assertTrue(res)
+        self.assertEqual(len(azn.rate_ids), azn_rates_count + 1)
+        self.assertEqual(azn.rate_ids[-1].rate, 1.0)
+        self.assertEqual(len(usd.rate_ids), usd_rates_count + 1)
+
+
+@tagged('post_install', '-at_install')
+class TestCurrencyRateParsers(TransactionCase):
+
+    def test_central_bank_chile_rates_from_proxy(self):
+        self.env.ref('base.CLP').active = True
+        self.env.ref('base.EUR').active = True
+        company = self.env['res.company'].create({
+            'name': 'BCCH Test Company',
+            'currency_id': self.env.ref('base.CLP').id,
+            'currency_provider': 'mindicador',
+        })
+        proxy_data = {'2026-11-20': {'USD': '1008.79'}, '2026-11-19': {'EUR': '1107.59'}}
+        with patch('odoo.addons.currency_rate_live.models.res_config_settings.iap_jsonrpc', return_value=proxy_data):
+            self.assertTrue(company.update_currency_rates())
+        for currency, date, value in (('base.USD', '2026-11-20', 1008.79), ('base.EUR', '2026-11-19', 1107.59)):
+            rate = self.env.ref(currency).rate_ids.filtered(lambda r: r.company_id == company)
+            self.assertEqual(str(rate.name), date)
+            self.assertAlmostEqual(rate.inverse_company_rate, value)

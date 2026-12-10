@@ -37,6 +37,7 @@ export class MrpDisplayRecord extends Component {
         updateEmployees: Function,
         workcenters: Array,
         demoRecord: { type: Boolean, optional: true },
+        actionPending: { type: Boolean, optional: true },
     };
     static template = "mrp_workorder.MrpDisplayRecord";
 
@@ -51,7 +52,10 @@ export class MrpDisplayRecord extends Component {
         this.record = this.props.record.data;
         this.props.record.component = this;
 
-        this.quantityToProduce = this.record.product_qty || this.props.production.data.product_qty;
+        this.quantityToProduce =
+            this.record.qty_remaining ||
+            this.record.product_qty ||
+            this.props.production.data.product_qty;
         this.displayUOM = this.props.groups.uom;
 
         onWillUpdateProps((nextProps) => {
@@ -170,7 +174,7 @@ export class MrpDisplayRecord extends Component {
 
     get moves() {
         const moMoves = this.props.production.data.move_raw_ids.records.filter(
-            (move) => !move.data.scrapped && !move.data.bom_line_id && !move.data.operation_id
+            (move) => !move.data.scrapped && !move.data.bom_line_id && !move.data.workorder_id
         );
         if (this.resModel === "mrp.production") {
             return moMoves;
@@ -178,7 +182,7 @@ export class MrpDisplayRecord extends Component {
         const woMovesNoCheck = this.props.record.data.move_raw_ids.records.filter(
             (move) =>
                 !move.data.scrapped &&
-                move.data.operation_id.id === this.props.record.data.operation_id.id &&
+                move.data.workorder_id.id === this.props.record.data.id &&
                 !move.data.check_id.count
         );
         return [...woMovesNoCheck, ...moMoves];
@@ -227,6 +231,7 @@ export class MrpDisplayRecord extends Component {
                     : this.props.production.data.move_byproduct_ids;
             subRecord = moves.records.find((m) => m.data.check_id.resIds.includes(subRecord.resId));
             props.displayUOM = this.displayUOM;
+            props.production = this.props.production;
             props.startWorking = this.startWorking.bind(this);
             props.production = this.props.production;
         } else if (subRecord.resModel === "stock.move") {
@@ -283,12 +288,11 @@ export class MrpDisplayRecord extends Component {
     }
 
     onClickHeader() {
-        this.env.searchModel.removeMOFilter();
         return this.startWorking(true);
     }
 
     onClickOpenMenu() {
-        if (this.props.demoRecord) {
+        if (this.props.demoRecord || this.props.actionPending) {
             return;
         }
         const params = {
@@ -303,6 +307,9 @@ export class MrpDisplayRecord extends Component {
             reload: this.env.reload.bind(this),
             removeFromCache: this.props.removeFromCache,
             registerProduction: this.registerProduction.bind(this),
+            onNavigateToMO: () => {
+                this.env.setActionPending();
+            },
         });
     }
 
@@ -378,7 +385,9 @@ export class MrpDisplayRecord extends Component {
             }
             this.state.underValidation = false;
         }
-        this.env.searchModel.removeMOFilter();
+        if (!this.props.record.context.shouldKeepMoFilter) {
+            this.env.searchModel.removeMOFilter();
+        }
     }
 
     _doAction(action) {

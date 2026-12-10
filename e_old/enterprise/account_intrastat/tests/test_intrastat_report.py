@@ -391,6 +391,59 @@ class TestIntrastatReport(TestAccountReportsCommon):
             options,
         )
 
+    def test_partner_vat_of_company_country(self):
+        """ Test that a dispatch under a VAT issued by our own fiscal country is reported as unknown,
+            its holder not being identified in the country the goods are shipped to, while
+            arrivals and the numbers issued by any other country are reported as they are.
+        """
+        netherlands, belgium = self.env.ref('base.nl'), self.env.ref('base.be')
+        fictional_country = self.env['res.country'].search([('code', '=', 'SQ')])
+        self.env.company.account_fiscal_country_id = belgium
+        self.assertEqual(self.env.company.country_id, fictional_country)
+        partner_be, partner_nl = self.env['res.partner'].create([
+            {'name': 'BE Partner', 'country_id': belgium.id, 'vat': 'BE0477472701'},
+            {'name': 'NL Partner', 'country_id': netherlands.id, 'vat': 'NL000099998B57'},
+        ])
+
+        def move_vals(**kwargs):
+            return {
+                'invoice_date': '2022-01-01',
+                'date': '2022-01-01',
+                'invoice_line_ids': [Command.create({
+                    'product_id': self.product_1.id,
+                    'product_uom_id': self.env.ref('uom.product_uom_unit').id,
+                    'account_id': self.company_data['default_account_revenue'].id,
+                    'quantity': 1.0,
+                    'price_unit': 100.0,
+                    'tax_ids': [],
+                })],
+                **kwargs,
+            }
+
+        self.env['account.move'].create([
+            move_vals(move_type='out_invoice', partner_id=partner_be.id, partner_shipping_id=partner_nl.id),
+            move_vals(move_type='out_invoice', partner_id=partner_nl.id, partner_shipping_id=partner_nl.id),
+            move_vals(move_type='in_invoice', partner_id=partner_be.id, intrastat_country_id=netherlands.id),
+        ]).action_post()
+
+        options = self._generate_options(self.report, '2022-01-01', '2022-01-31', default_options={'unfold_all': True})
+
+        self.assertLinesValues(
+            self.report._get_lines(options),
+            # 0/name,                                 12/value
+            [0,                                            12],
+            [
+                ('Intrastat',                               300.0),
+                ('Arrival - BE0477472701 - 100 - NL',       100.0),
+                ('BILL/2022/01/0001',                       100.0),
+                ('Dispatch - NL000099998B57 - 100 - NL',    100.0),
+                ('INV/2022/00002',                          100.0),
+                ('Dispatch - QV999999999999 - 100 - NL',    100.0),
+                ('INV/2022/00001',                          100.0),
+            ],
+            options,
+        )
+
     def test_intrastat_report_lines_with_unique_id(self):
         """ This test checks that even if we have similar lines,
             each discriminant line value is used to generate
@@ -820,6 +873,41 @@ class TestIntrastatReport(TestAccountReportsCommon):
             [
                 ('Intrastat',                                                '',          '',             '',                ''),
                 ('Dispatch - QV999999999999 - 37061020 - BE',   '19 (Dispatch)',   'Belgium',     '37061020',         '1230.0'),
+            ],
+            options,
+        )
+
+    def test_rounding_supplementary_units(self):
+        """ Test rounding of supplementary unit amounts in report """
+        self.product_unit_supplementary_unit.intrastat_supplementary_unit_amount = 1.23456
+        invoice = self.env['account.move'].create({
+            'move_type': 'out_invoice',
+            'partner_id': self.partner_a.id,
+            'invoice_date': '2022-05-15',
+            'date': '2022-05-15',
+            'company_id': self.company_data['company'].id,
+            'intrastat_country_id': self.env.ref('base.be').id,
+            'invoice_line_ids': [
+                Command.create({
+                    'product_id': self.product_unit_supplementary_unit.id,
+                    'quantity': 10,
+                    'product_uom_id': self.env.ref('uom.product_uom_unit').id,
+                    'price_unit': 10,
+                    'tax_ids': [],
+                }),
+            ]
+        })
+        invoice.action_post()
+        options = self._generate_options(self.report, date_from=fields.Date.from_string('2022-05-01'), date_to=fields.Date.from_string('2022-05-31'))
+        lines = self.report._get_lines(options)
+        self.assertLinesValues(
+            lines,
+            #    Name                                      CommodityFlow    Country      CommodityCode  SupplementaryUnits
+            #
+            [0,                                                               1,           2,              5,                11],
+            [
+                ('Intrastat',                                                '',          '',             '',                ''),
+                ('Dispatch - QV999999999999 - 93012000 - BE',   '19 (Dispatch)',   'Belgium',     '93012000',         '12.35'),
             ],
             options,
         )
@@ -1329,6 +1417,67 @@ class TestIntrastatReport(TestAccountReportsCommon):
         action = credit_note_wizard.reverse_moves()
         credit_note = self.env['account.move'].browse(action['res_id'])
         self.assertEqual(credit_note.line_ids.intrastat_transaction_id, self.intrastat_codes['transaction'])
+
+    def test_empty_string_vat_is_not_a_vat(self):
+        """ A partner with vat = '' (created from the website) has no vat: it must be
+            excluded by the "only with VAT numbers" filter and reported as unknown otherwise
+        """
+        partner_empty_vat, partner_vat_be = self.env['res.partner'].create([
+            {'name': 'Empty VAT', 'country_id': self.env.ref('base.be').id},
+            {'name': 'BE Partner', 'country_id': self.env.ref('base.be').id, 'vat': 'BE0477472701'},
+        ])
+        # like the website does: bypass the ORM so '' is really stored instead of NULL
+        self.env.cr.execute("UPDATE res_partner SET vat = '' WHERE id = %s", [partner_empty_vat.id])
+        partner_empty_vat.invalidate_recordset(['vat'])
+        self.assertEqual(partner_empty_vat.vat, '')
+
+        moves = self.env['account.move'].create([{
+            'move_type': 'out_invoice',
+            'partner_id': partner.id,
+            'invoice_date': '2022-01-01',
+            'date': '2022-01-01',
+            'intrastat_country_id': self.env.ref('base.nl').id,
+            'invoice_line_ids': [Command.create({
+                'product_id': self.product_1.id,
+                'product_uom_id': self.env.ref('uom.product_uom_unit').id,
+                'account_id': self.company_data['default_account_revenue'].id,
+                'quantity': 1.0,
+                'price_unit': price,
+                'tax_ids': [],
+            })],
+        } for partner, price in ((partner_empty_vat, 10.0), (partner_vat_be, 20.0))])
+        moves.action_post()
+
+        def get_partner_vats(default_options):
+            options = self._generate_options(self.report, '2022-01-01', '2022-01-31', default_options=default_options)
+            lines = self.report._get_lines(options)
+            return [line['name'].split(' - ')[1] for line in lines if line['name'].startswith('Dispatch')]
+
+        self.assertEqual(
+            sorted(get_partner_vats({'unfold_all': True})),
+            ['BE0477472701', 'QV999999999999'],
+        )
+        self.assertEqual(
+            get_partner_vats({'unfold_all': True, 'intrastat_with_vat': True}),
+            ['BE0477472701'],
+        )
+
+    def test_intrastat_preserved_on_autocomplete(self):
+        """Ensure intrastat_transaction_id is set correctly when using autocomplete (invoice_vendor_bill_id)"""
+        bill = self._create_invoice(
+            move_type='in_invoice',
+            invoice_line_ids=[self._prepare_invoice_line(
+                product_id=self.product_1,
+                intrastat_transaction_id=self.intrastat_codes['transaction'].id,
+            )]
+        )
+        new_bill = self.env['account.move'].create({'move_type': 'in_invoice', 'partner_id': bill.partner_id.id})
+        new_bill.invoice_vendor_bill_id = bill
+        new_bill._onchange_invoice_vendor_bill()
+        self.assertEqual(
+            bill.invoice_line_ids[0].intrastat_transaction_id,
+            new_bill.invoice_line_ids[0].intrastat_transaction_id,
+        )
 
     @freeze_time('2022-02-01')
     def test_weight_decimal_separator_depending_on_language(self):

@@ -34,7 +34,7 @@ class SignLog(models.Model):
     longitude = fields.Float(digits=(10, 7), groups="sign.group_sign_manager")
     ip = fields.Char("IP address of the visitor", required=True, groups="sign.group_sign_manager")
     log_hash = fields.Char(string="Inalterability Hash", readonly=True, copy=False)
-    token = fields.Char(string="User token")
+    token = fields.Char(string="User token", groups="base.group_system")
 
     # Accessed for ?
     action = fields.Selection(
@@ -84,7 +84,11 @@ class SignLog(models.Model):
             vals.update(self._prepare_vals_from_item(sign_request_item))
         for vals, sign_request in zip(vals_list_request, sign_requests):
             vals.update(self._prepare_vals_from_request(sign_request))
-        user_id = self.env.user.id if not self.env.user._is_public() else None
+        if self.env.context.get('logged_user_id'):
+            user_id = self.env.context['logged_user_id']
+        else:
+            user_id = self.env.user.id if not self.env.user._is_public() else None
+
         ip = request.httprequest.remote_addr if request else '0.0.0.0'
         now = datetime.now()
         for vals in vals_list:
@@ -131,7 +135,7 @@ class SignLog(models.Model):
         """
         Check the integrity of a sign request by comparing the logs hash to the computed values.
         """
-        logs = self.filtered(lambda item: item.action in ['sign', 'create'])
+        logs = self.filtered(lambda item: item.action in ['sign', 'create']).sudo()
         for log in logs:
             vals = {key: value[0] if isinstance(value, tuple) else value for key, value in log.read()[0].items()}
             hash = self._get_or_check_hash(vals)

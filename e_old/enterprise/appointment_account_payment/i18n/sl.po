@@ -3,13 +3,16 @@
 # * appointment_account_payment
 #
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# NEDŽAD BEUS <nedzad.beus@implex.si>, 2026.
+# Nedžad Beus <nedzad.beus@implex.si>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:45+0000\n"
-"PO-Revision-Date: 2025-09-16 21:20+0000\n"
-"Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
+"POT-Creation-Date: 2026-01-22 18:42+0000\n"
+"PO-Revision-Date: 2026-09-14 13:33+0000\n"
+"Last-Translator: Nedžad Beus <nedzad.beus@implex.si>\n"
 "Language-Team: Slovenian <https://translate.odoo.com/projects/odoo-19/"
 "appointment_account_payment/sl/>\n"
 "Language: sl\n"
@@ -18,31 +21,31 @@ msgstr ""
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=4; plural=n%100==1 ? 0 : n%100==2 ? 1 : n%100==3 || "
 "n%100==4 ? 2 : 3;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: appointment_account_payment
 #. odoo-python
 #: code:addons/appointment_account_payment/models/calendar_booking.py:0
 msgid ""
 "%(name)s\n"
-"%(date_start)s at %(time_start)s to\n"
-"%(date_end)s at %(time_end)s (%(timezone)s)"
+"%(date_start)s at %(time_start)s to %(date_end)s at %(time_end)s (%"
+"(timezone)s)"
 msgstr ""
 "%(name)s\n"
-"%(date_start)s pri %(time_start)s k%(date_end)s pri %(time_end)s (%"
-"(timezone)s)"
+"%(date_start)s ob %(time_start)s do %(date_end)s ob %(time_end)s (%(timezone)"
+"s)"
 
 #. module: appointment_account_payment
 #. odoo-python
 #: code:addons/appointment_account_payment/models/calendar_booking.py:0
 msgid ""
 "%(name)s with %(staff_user)s\n"
-"%(date_start)s at %(time_start)s to\n"
-"%(date_end)s at %(time_end)s (%(timezone)s)"
-msgstr ""
-"%(name)s z%(staff_user)s\n"
-"%(date_start)s pri %(time_start)s k%(date_end)s pri %(time_end)s (%"
+"%(date_start)s at %(time_start)s to %(date_end)s at %(time_end)s (%"
 "(timezone)s)"
+msgstr ""
+"%(name)s z %(staff_user)s\n"
+"%(date_start)s ob %(time_start)s do %(date_end)s ob %(time_end)s (%(timezone)"
+"s)"
 
 #. module: appointment_account_payment
 #: model_terms:ir.ui.view,arch_db:appointment_account_payment.appointment_validated
@@ -87,6 +90,9 @@ msgid ""
 "                            <span invisible=\"not manage_capacity\" "
 "class=\"ms-1\">per seat</span>"
 msgstr ""
+"<span invisible=\"manage_capacity\" class=\"ms-1\">na rezervacijo</span>\n"
+"                            <span invisible=\"not manage_capacity\" "
+"class=\"ms-1\">na sedež</span>"
 
 #. module: appointment_account_payment
 #: model_terms:ir.ui.view,arch_db:appointment_account_payment.calendar_booking_view
@@ -139,7 +145,7 @@ msgstr "Za aktivacijo koraka plačila je potreben izdelek"
 #. module: appointment_account_payment
 #: model:ir.model.fields,field_description:appointment_account_payment.field_calendar_booking__allday
 msgid "Allday"
-msgstr ""
+msgstr "Cel dan"
 
 #. module: appointment_account_payment
 #: model_terms:ir.ui.view,arch_db:appointment_account_payment.appointment_payment
@@ -257,12 +263,12 @@ msgstr "Naziv stranke"
 #. module: appointment_account_payment
 #: model:ir.model.fields,field_description:appointment_account_payment.field_calendar_booking__description
 msgid "Description"
-msgstr ""
+msgstr "Opis"
 
 #. module: appointment_account_payment
 #: model_terms:ir.ui.view,arch_db:appointment_account_payment.calendar_booking_view
 msgid "Details"
-msgstr ""
+msgstr "Podrobnosti"
 
 #. module: appointment_account_payment
 #: model_terms:appointment.type,message_intro:appointment_account_payment.appointment_type_online_cooking_lesson
@@ -339,12 +345,15 @@ msgstr "Zadnjič posodobljeno"
 msgid ""
 "Let customers book a fee per person for activities such as a theater, etc."
 msgstr ""
+"Omogočite strankam rezervacijo plačila na osebo za aktivnosti, kot so "
+"gledališke predstave itd."
 
 #. module: appointment_account_payment
 #. odoo-python
 #: code:addons/appointment_account_payment/models/templates/appointment_type.py:0
 msgid "Let customers book a paid slot in your calendar with you"
 msgstr ""
+"Strankam omogočite rezervacijo plačanega termina v vašem koledarju z vami"
 
 #. module: appointment_account_payment
 #: model:ir.model.fields,field_description:appointment_account_payment.field_calendar_booking__calendar_event_id
@@ -363,7 +372,7 @@ msgstr "Rezervacija sestanka"
 #. module: appointment_account_payment
 #: model:ir.model,name:appointment_account_payment.model_calendar_booking_line
 msgid "Meeting User/Resource Booking"
-msgstr ""
+msgstr "Rezervacija uporabnika/sredstva za sestanek"
 
 #. module: appointment_account_payment
 #: model:appointment.type,name:appointment_account_payment.appointment_type_online_cooking_lesson
@@ -578,3 +587,21 @@ msgstr "ljudje"
 #: model_terms:ir.ui.view,arch_db:appointment_account_payment.appointment_info
 msgid "per seat"
 msgstr "na sedež"
+
+#~ msgid ""
+#~ "%(name)s\n"
+#~ "%(date_start)s at %(time_start)s to\n"
+#~ "%(date_end)s at %(time_end)s (%(timezone)s)"
+#~ msgstr ""
+#~ "%(name)s\n"
+#~ "%(date_start)s pri %(time_start)s k%(date_end)s pri %(time_end)s (%"
+#~ "(timezone)s)"
+
+#~ msgid ""
+#~ "%(name)s with %(staff_user)s\n"
+#~ "%(date_start)s at %(time_start)s to\n"
+#~ "%(date_end)s at %(time_end)s (%(timezone)s)"
+#~ msgstr ""
+#~ "%(name)s z%(staff_user)s\n"
+#~ "%(date_start)s pri %(time_start)s k%(date_end)s pri %(time_end)s (%"
+#~ "(timezone)s)"

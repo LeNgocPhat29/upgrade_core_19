@@ -23,6 +23,15 @@ Enhancements for the Point of Sale UrbanPiper module. Includes features such as 
             'pos_urban_piper_enhancements/static/src/pos_preparation_display_override/**/*',
             'pos_urban_piper/static/src/utils.js',
         ],
+        'web.assets_unit_tests': [
+            'pos_urban_piper_enhancements/static/tests/unit/**/*',
+        ],
+         'web.assets_tests': [
+            'pos_urban_piper_enhancements/static/tests/tours/point_of_sale/**/*',
+        ],
+        'pos_preparation_display.assets_tour_tests': [
+            'pos_urban_piper_enhancements/static/tests/tours/preparation_display/**/*',
+        ],
     },
     'auto_install': True,
     'author': 'Odoo S.A.',

@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import odoo
 
 from odoo.addons.point_of_sale.tests.common import TestPoSCommon
@@ -122,4 +124,173 @@ class TestPOSCustomerAccountReconciliation(TestPoSCommon):
         self._create_settle_order(orders, False)
         session1.close_session_from_ui()
         self.assertFalse(self._get_unreconciled_moves(self.partner_a))
+        self.assertFalse(self._get_unreconciled_moves(self.partner_b))
+
+    def test_different_customer_invoices_settlement_same_session_reconciled_separately(self):
+        self.partner_a.property_account_receivable_id = self.partner_b.property_account_receivable_id
+        invoice_a = self._create_invoice_one_line(partner_id=self.partner_a, price_unit=1000)
+        invoice_b = self._create_invoice_one_line(partner_id=self.partner_b, price_unit=2000)
+        (invoice_a + invoice_b).action_post()
+        session1 = self.open_new_session()
+        order_data = [
+            {
+                "pos_order_lines_ui_args": [{
+                    'product': self.config.settle_invoice_product_id,
+                    'quantity': 1,
+                    'settled_order_id': False,
+                    'settled_invoice_id': invoice_a.id,
+                    "qty": 0.0,
+                    "price_unit": 1000,
+                    "price_subtotal": 0.0,
+                    "price_subtotal_incl": 0.0,
+                    "price_type": "manual",
+                    "discount": 0.0,
+                    "refunded_qty": 0.0,
+                    "price_extra": 0.0,
+                }],
+                "payments": [(self.bank_pm1, 500)],
+                "customer": self.partner_a,
+                "is_invoiced": True,
+            },
+            {
+                "pos_order_lines_ui_args": [{
+                    'product': self.config.settle_invoice_product_id,
+                    'quantity': 1,
+                    'settled_order_id': False,
+                    'settled_invoice_id': invoice_b.id,
+                    "qty": 0.0,
+                    "price_unit": 2000,
+                    "price_subtotal": 0.0,
+                    "price_subtotal_incl": 0.0,
+                    "price_type": "manual",
+                    "discount": 0.0,
+                    "refunded_qty": 0.0,
+                    "price_extra": 0.0
+                }],
+                "payments": [(self.bank_pm1, 1000)],
+                "customer": self.partner_b,
+                "is_invoiced": True,
+            },
+        ]
+        order_data = [self.create_ui_order_data(**params) for params in order_data]
+        order_data[0].update({
+            'state': 'paid',
+            'amount_total': '500',
+        })
+        order_data[1].update({
+            'state': 'paid',
+            'amount_total': '1000',
+        })
+        self.env['pos.order'].sync_from_ui(order_data)
+        session1.close_session_from_ui()
+        invoice_lines_matching = self.env['account.move.line'].search([('matching_number', '=', invoice_a.line_ids[-1].matching_number)])
+        self.assertEqual(len(invoice_lines_matching.partner_id), 1, "Only aml from same partner should be reconciled together")
+
+    def test_pos_amount_unsettled_after_session_close(self):
+        """ Partially settling an invoice in the POS must leave a correct
+        pos_amount_unsettled once the session is closed.
+
+        While the session is being closed, the settle payment is reconciled
+        with the invoice (lowering amount_residual_signed and marking
+        pos_amount_unsettled for recomputation) before the session state is
+        set to 'closed'. If any flush executes the pending recomputation in
+        that window, the settle line is deducted a second time
+        (residual - settled instead of residual) and, as the session state
+        was not a dependency, closing the session did not correct the value.
+        The flush after the reconciliation simulates that recomputation.
+        """
+        invoice = self._create_invoice_one_line(partner_id=self.partner_a, price_unit=1000)
+        invoice.action_post()
+        self.assertEqual(invoice.pos_amount_unsettled, 1000)
+
+        session = self.open_new_session()
+        order_data = self.create_ui_order_data(
+            pos_order_lines_ui_args=[{
+                'product': self.config.settle_invoice_product_id,
+                'quantity': 1,
+                'settled_order_id': False,
+                'settled_invoice_id': invoice.id,
+                "qty": 0.0,
+                "price_unit": 700,
+                "price_subtotal": 0.0,
+                "price_subtotal_incl": 0.0,
+                "price_type": "manual",
+                "discount": 0.0,
+                "refunded_qty": 0.0,
+                "price_extra": 0.0,
+            }],
+            payments=[(self.bank_pm1, 700), (self.pay_later_pm, -700)],
+            customer=self.partner_a,
+        )
+        order_data['state'] = 'paid'
+        order_data['amount_paid'] = 0
+        self.env['pos.order'].sync_from_ui([order_data])
+        self.assertEqual(invoice.pos_amount_unsettled, 300)
+
+        PosSession = self.env.registry['pos.session']
+        original_reconcile = PosSession._reconcile_account_move_lines
+
+        def reconcile_and_flush(session_self, data):
+            result = original_reconcile(session_self, data)
+            session_self.env['account.move'].flush_model()
+            return result
+
+        with patch.object(PosSession, '_reconcile_account_move_lines', reconcile_and_flush):
+            session.close_session_from_ui()
+
+        self.assertEqual(invoice.amount_residual_signed, 300)
+        self.assertEqual(invoice.pos_amount_unsettled, 300)
+        self.assertEqual(self.partner_a.invoices_amount_due, 300)
+
+    def test_settlement_invoiced_later(self):
+        session = self.open_new_session()
+        order_dict = self._create_orders([{
+            "pos_order_lines_ui_args": [(self.product_a, 1)],
+            "payments": [(self.pay_later_pm, 1150)],
+            "customer": self.partner_a,
+            "is_invoiced": False,
+        }])
+        order = next(iter(order_dict.values()))
+        order.action_pos_order_paid()
+        self._create_settle_order(order, False)
+        session.close_session_from_ui()
+        order._generate_pos_order_invoice()
+        self.assertEqual(order.state, 'done')
+        self.assertEqual(order.account_move.payment_state, 'paid')
+
+    def test_settlement_does_not_reconcile_other_partner_session_lines(self):
+        session1 = self.open_new_session()
+        orders1 = self._create_orders([{
+            "pos_order_lines_ui_args": [(self.product_a, 1)],
+            "payments": [(self.pay_later_pm, 1150)],
+            "customer": self.partner_a,
+            "is_invoiced": False,
+        }, {
+            "pos_order_lines_ui_args": [(self.product_a, 1)],
+            "payments": [(self.pay_later_pm, 1150)],
+            "customer": self.partner_b,
+            "is_invoiced": False,
+        }])
+        orders1 = self.env['pos.order'].union(*orders1.values())
+        for order in orders1:
+            order.action_pos_order_paid()
+        order_b1 = orders1.filtered(lambda o: o.partner_id == self.partner_b)
+        session1.close_session_from_ui()
+        line_a1 = self._get_unreconciled_moves(self.partner_a)
+        self.assertEqual(line_a1.move_id, session1.move_id)
+
+        session2 = self.open_new_session()
+        order_a2 = next(iter(self._create_orders([{
+            "pos_order_lines_ui_args": [(self.product_a, 2)],
+            "payments": [(self.pay_later_pm, 2300)],
+            "customer": self.partner_a,
+            "is_invoiced": False,
+        }]).values()))
+        order_a2.action_pos_order_paid()
+        # partner_b settles an order of session1, partner_a only the one of session2
+        self._create_settle_order(order_a2 | order_b1)
+        session2.close_session_from_ui()
+
+        self.assertEqual(self._get_unreconciled_moves(self.partner_a), line_a1)
+        self.assertEqual(line_a1.amount_residual, 1150)
         self.assertFalse(self._get_unreconciled_moves(self.partner_b))

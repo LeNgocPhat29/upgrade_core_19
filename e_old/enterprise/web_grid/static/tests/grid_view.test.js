@@ -8,7 +8,7 @@ import {
     queryOne,
     scroll,
 } from "@odoo/hoot-dom";
-import { animationFrame, mockDate, runAllTimers } from "@odoo/hoot-mock";
+import { animationFrame, Deferred, mockDate, runAllTimers } from "@odoo/hoot-mock";
 import {
     contains,
     defineModels,
@@ -979,6 +979,45 @@ describe("grid_view_desktop", () => {
         expect.verifySteps(["grid_update_cell"]);
     });
 
+    test("edited value is displayed before the update of the grid cell is done", async () => {
+        const def = new Deferred();
+        onRpc("grid_update_cell", async () => {
+            expect.step("grid_update_cell");
+            await def;
+            return false;
+        });
+        await mountView({
+            type: "grid",
+            resModel: "analytic.line",
+            arch: `<grid editable="1">
+                <field name="project_id" type="row"/>
+                <field name="task_id" type="row"/>
+                <field name="date" type="col">
+                    <range name="week" string="Week" span="week" step="day"/>
+                    <range name="month" string="Month" span="month" step="day"/>
+                </field>
+                <field name="unit_amount" type="measure" widget="float_time"/>
+            </grid>`,
+        });
+
+        const cell = queryFirst(".o_grid_row .o_grid_cell_readonly");
+        expect(cell).toHaveText("0:00");
+        await hover(cell);
+        await runAllTimers();
+        await contains(".o_grid_cell").click();
+        await animationFrame();
+        await contains(".o_grid_cell input").edit("2");
+        await animationFrame();
+        expect.verifySteps(["grid_update_cell"]);
+        expect(cell).toHaveText("2:00", {
+            message: "The new value should be displayed without waiting for the server",
+        });
+
+        def.resolve();
+        await animationFrame();
+        expect(cell).toHaveText("2:00");
+    });
+
     test("hide row total", async () => {
         await mountView({
             type: "grid",
@@ -1169,7 +1208,7 @@ describe("grid_view_desktop", () => {
         ar_SY: "الأحد،\n٢٩ كانون الثاني",
         he_IL: "יום א׳,\n29 בינו׳",
         fa_IR: "یکشنبه\n۱۰ بهمن",
-        th_TH: "อา.\n29 ม.ค.",
+        th_TH: /(อา\.|อาทิตย์)\n29 ม\.ค\./, // matches diff. between Chrome < 148 and the other browsers
         tr_TR: "29 Oca Paz",
         pl_PL: "niedz.,\n29 sty",
         // for CJK locales: keep everything on one line
@@ -1196,7 +1235,11 @@ describe("grid_view_desktop", () => {
             await makeMockEnv();
             await mountView(view);
             const text = queryAllTexts(".o_grid_column_title")[1];
-            expect(text).toEqual(expected);
+            if (expected instanceof RegExp) {
+                expect(text).toMatch(expected);
+            } else {
+                expect(text).toEqual(expected);
+            }
         });
     }
 
@@ -1758,6 +1801,33 @@ describe("grid_view_desktop", () => {
         expect("button[name='action_test_invisible']").toHaveCount(0);
     });
 
+    test("custom buttons in grid view are called with the user context", async () => {
+        onRpc("/web/dataset/call_button/*", async (request) => {
+            const { params } = await request.json();
+            expect.step(params.method);
+            expect(params.kwargs.context).toMatchObject({
+                lang: serverState.lang,
+                uid: serverState.userId,
+            });
+            return false;
+        });
+        await mountView({
+            type: "grid",
+            resModel: "analytic.line",
+            arch: `<grid>
+                <button name="action_test" string="Test" type="object"/>
+                <field name="project_id" type="row"/>
+                <field name="date" type="col">
+                    <range name="week" string="Week" span="week" step="day"/>
+                </field>
+                <field name="unit_amount" type="measure" widget="float_time"/>
+            </grid>`,
+        });
+
+        await contains("button[name='action_test']").click();
+        expect.verifySteps(["action_test"]);
+    });
+
     test("date should be grouped by month in year range", async () => {
         expect.assertions(1);
 
@@ -1778,6 +1848,46 @@ describe("grid_view_desktop", () => {
                 </grid>
             `,
         });
+    });
+
+    test("columns getter: weekends hidden in 'month' range", async () => {
+        await mountView({
+            type: "grid",
+            resModel: "analytic.line",
+            arch: `<grid editable="1">
+                <field name="project_id" type="row"/>
+                <field name="task_id" type="row"/>
+                <field name="date" type="col">
+                    <range name="month" string="Month" span="month" step="day"/>
+                    <range name="year" string="Year" span="Year" step="month"/>
+                </field>
+                <field name="unit_amount" type="measure" widget="float_time"/>
+            </grid>`,
+        });
+        await contains(".scale_button_selection").click();
+        await contains(".o_show_weekends").click();
+        await animationFrame();
+
+        function getColumnHeaders() {
+            return Array.from(document.querySelectorAll(".o_grid_column_title")).map((el) =>
+                el.textContent.trim()
+            );
+        }
+
+        function hasWeekend(dateLabels) {
+            return dateLabels.some((text) => text.includes("Sat") || text.includes("Sun"));
+        }
+
+        // By default, it's "month"
+        let headers = getColumnHeaders();
+        expect(hasWeekend(headers)).toBe(false);
+
+        // Switch to "year"
+        await contains(".scale_button_selection").click();
+        await contains(".o_scale_button_year").click();
+        await animationFrame();
+        headers = getColumnHeaders();
+        expect(headers.length).toBe(14);
     });
 
     test("range step should correctly be taken into account to load data", async () => {
@@ -1886,13 +1996,18 @@ describe("grid_view_desktop", () => {
             </grid>`,
         });
 
-        await hover(".o_grid_row .o_grid_cell_readonly");
+        const cell = queryFirst(".o_grid_row .o_grid_cell_readonly");
+        await hover(cell);
         await runAllTimers();
         await contains(".o_grid_cell").click();
         await animationFrame();
         expect(".o_grid_cell input").toHaveCount(1);
         await contains(".o_grid_cell input").edit("2");
         expect.verifySteps(["grid_update_cell", "notification_danger"]);
+        await animationFrame();
+        expect(cell).toHaveText("0:00", {
+            message: "The edited value should be rolled back as the update was not done",
+        });
     });
 
     test("today should be focused", async () => {
@@ -2129,7 +2244,79 @@ describe("grid_view_desktop", () => {
         expect(".scale_button_selection").toHaveText("Year");
         expect.verifySteps(["scale_year"]);
     });
+
+    test("Selection field label is displayed instead of its key when clicking on cell magnifier", async () => {
+        Line._views["grid"] = `<grid>
+            <field name="selection_field" type="row"/>
+            <field name="task_id" type="col"/>
+            <field name="unit_amount" type="measure" widget="float_time"/>
+        </grid>`;
+        await mountWithCleanup(WebClient);
+        await getService("action").doAction({
+            res_model: "analytic.line",
+            type: "ir.actions.act_window",
+            views: [[false, "grid"]],
+        });
+
+        await hover(".o_grid_row .o_grid_cell_readonly:eq(3)");
+        await contains(".o_grid_cell button.o_grid_search_btn").click();
+        expect(queryAllTexts(".o_control_panel_breadcrumbs .o_last_breadcrumb_item")).toEqual([
+            "GHI (BS task)",
+        ]);
+    });
+
+    test("groupBy with a secondary date field is not supported in grid views", async () => {
+        Line._fields.other_date = fields.Date({ string: "Other Date" });
+
+        mockDate("2017-01-25 00:00:00");
+
+        mockService("notification", {
+            add: (message, options) => {
+                expect.step("notification");
+                expect(message).toBe("Grouping by date is not supported.");
+                expect(options.type).toBe("warning");
+            },
+        });
+
+        onRpc((args) => {
+            if (args.method === "formatted_read_group") {
+                expect.step("formatted_read_group");
+                expect(args.kwargs.groupby).toEqual(["date:day", "task_id", "project_id"]);
+            }
+        });
+
+        await mountView({
+            type: "grid",
+            resModel: "analytic.line",
+            arch: `<grid>
+                    <field name="project_id" type="row" section="1"/>
+                    <field name="task_id" type="row"/>
+                    <field name="date" type="col">
+                        <range name="week" string="Week" span="week" step="day"/>
+                        <range name="month" string="Month" span="month" step="day"/>
+                    </field>
+                    <field name="unit_amount" type="measure" widget="float_time"/>
+                </grid>`,
+            searchViewArch: `
+                    <search>
+                        <filter string="Other Date" name="other_date" domain="[]" context="{'group_by': 'other_date'}"/>
+                    </search>
+                `,
+        });
+
+        expect.verifySteps(["formatted_read_group"]); // initial load
+
+        await toggleSearchBarMenu();
+        await toggleMenuItem("Other Date");
+
+        const dateOptionNodes = queryAll(".o_item_option");
+        await contains(dateOptionNodes[0]).click();
+
+        // warning shown, then a reload that must not include other_date
+        expect.verifySteps(["notification", "formatted_read_group"]);
+    });
 });
+
 describe.tags("mobile");
 describe("grid_view_mobile", () => {
     test("basic empty grid view in mobile", async () => {

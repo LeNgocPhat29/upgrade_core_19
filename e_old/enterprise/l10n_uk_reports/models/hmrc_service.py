@@ -11,6 +11,7 @@ import hmac
 import uuid
 from hashlib import sha256
 from werkzeug import urls
+from urllib.parse import urlencode
 
 from odoo import api, models, _
 from odoo.http import request
@@ -155,7 +156,12 @@ class HmrcService(models.AbstractModel):
             gov_dict['Gov-Client-Timezone'] = utc_offset
             gov_dict['Gov-Client-Browser-JS-User-Agent'] = (environ.get('HTTP_USER_AGENT'))
             gov_dict['Gov-Vendor-Version'] = f'{urls.url_quote("Odoo-hmrc")}={urls.url_quote(module_version)}'
-            gov_dict['Gov-Client-User-IDs'] = urls.url_quote("Odoo") + "=" + urls.url_quote(self.env.user.name)  # We can not percent encode the separator, same as Gov-Vendor-Version
+
+            gov_client_user_ids = urlencode({
+                "Odoo": self.env.user.login,
+                "DbUuid": ICP.get_param('database.uuid'),
+            })
+            gov_dict['Gov-Client-User-IDs'] = gov_client_user_ids
             gov_dict['Gov-Client-Browser-Do-Not-Track'] = 'true' if headers.get('DNT') == '1' else 'false'
             gov_dict['Gov-Client-Screens'] = f"width={client_data['screen_width']}&height={client_data['screen_height']}&scaling-factor={client_data['screen_scaling_factor']}&colour-depth={client_data['screen_color_depth']}" if client_data else ''
             gov_dict['Gov-Client-Window-Size'] = f"width={client_data['window_width']}&height={client_data['window_height']}" if client_data else ''

@@ -17,7 +17,7 @@ class QualityPoint(models.Model):
         # to remove in Master
         pass
 
-    @api.constrains('measure_on', 'picking_type_ids', 'operation_id')
+    @api.constrains('measure_on', 'picking_type_ids')
     def _check_measure_on(self):
         for point in self:
             if point.measure_on == 'move_line' and any(pt.code == 'mrp_operation' for pt in point.picking_type_ids):
@@ -86,7 +86,6 @@ class QualityCheck(models.Model):
         self.ensure_one()
         if self.production_id and failure_location_id:
             self.production_id.move_finished_ids.location_dest_id = failure_location_id
-            self.failure_location_id = failure_location_id
         return super()._move_to_failure_location_operation(failure_location_id)
 
     def _move_to_failure_location_product(self, failure_location_id):
@@ -95,7 +94,6 @@ class QualityCheck(models.Model):
             self.production_id.move_finished_ids.filtered(
                 lambda m: m.product_id == self.product_id
             ).location_dest_id = failure_location_id
-        self.failure_location_id = failure_location_id
         return super()._move_to_failure_location_product(failure_location_id)
 
     def _should_hide_production_id(self):

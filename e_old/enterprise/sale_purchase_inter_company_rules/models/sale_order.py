@@ -94,7 +94,10 @@ class SaleOrder(models.Model):
         price = so_line.price_unit or 0.0
         quantity = so_line.product_id and so_line.product_uom_id._compute_quantity(so_line.product_uom_qty, so_line.product_id.uom_id) or so_line.product_uom_qty
         price = so_line.product_id and so_line.product_uom_id._compute_price(price, so_line.product_id.uom_id) or price
-        return {
+        display_type = so_line.display_type
+        if display_type and display_type not in self.env['purchase.order.line']._fields['display_type'].get_values(self.env):
+            display_type = 'line_note'
+        vals = {
             'name': so_line.name,
             'product_qty': quantity,
             'product_id': so_line.product_id and so_line.product_id.id or False,
@@ -103,5 +106,17 @@ class SaleOrder(models.Model):
             'discount': so_line.discount or 0.0,
             'company_id': company.id,
             'date_planned': so_line.order_id.commitment_date or so_line.order_id.expected_date or date_order,
-            'display_type': so_line.display_type,
+            'display_type': display_type,
+            'product_no_variant_attribute_value_ids': so_line.product_no_variant_attribute_value_ids.ids,
         }
+        analytic = self.env['account.move.line']._inter_company_get_analytic_distribution(
+            so_line.analytic_distribution,
+            so_line.distribution_analytic_account_ids,
+            so_line.product_id.id,
+            so_line.product_id.categ_id.id,
+            so_line.order_id.company_id.partner_id,
+            company,
+        )
+        if analytic:
+            vals['analytic_distribution'] = analytic
+        return vals

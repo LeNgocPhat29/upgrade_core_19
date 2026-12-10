@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:44+0000\n"
+"POT-Creation-Date: 2026-02-27 18:44+0000\n"
 "PO-Revision-Date: 2025-09-16 21:28+0000\n"
 "Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
 "Language-Team: Portuguese <https://translate.odoo.com/projects/odoo-19/"
@@ -105,13 +105,13 @@ msgstr "Nome exibido"
 
 #. module: pos_settle_due
 #. odoo-javascript
-#: code:addons/pos_settle_due/static/src/app/screens/payment_screen/payment_screen.js:0
+#: code:addons/pos_settle_due/static/src/app/utils/order_payment_validation.js:0
 msgid "Do you want to deposit %s to %s?"
 msgstr "Deseja depositar %s em %s?"
 
 #. module: pos_settle_due
 #. odoo-javascript
-#: code:addons/pos_settle_due/static/src/app/screens/payment_screen/payment_screen.js:0
+#: code:addons/pos_settle_due/static/src/app/utils/order_payment_validation.js:0
 msgid ""
 "Do you want to deposit money to a specific customer? If so, first select him/"
 "her."
@@ -139,8 +139,7 @@ msgstr "Pedidos vazios não podem ser faturados."
 
 #. module: pos_settle_due
 #. odoo-javascript
-#: code:addons/pos_settle_due/static/src/app/screens/partner_list/partner_line/partner_line.js:0
-#: code:addons/pos_settle_due/static/src/app/screens/payment_screen/payment_screen.js:0
+#: code:addons/pos_settle_due/static/src/app/utils/order_payment_validation.js:0
 msgid "Error"
 msgstr "Erro"
 
@@ -180,12 +179,6 @@ msgstr "Lançamento de diário"
 #: model:ir.model.fields,field_description:pos_settle_due.field_pos_order__settled_orders_count
 msgid "Number of settled orders"
 msgstr "Número de pedidos liquidados"
-
-#. module: pos_settle_due
-#. odoo-javascript
-#: code:addons/pos_settle_due/static/src/app/screens/partner_list/partner_line/partner_line.js:0
-msgid "One of the selected orders is already being settled."
-msgstr "Um dos pedidos selecionados já está sendo liquidado."
 
 #. module: pos_settle_due
 #: model:ir.model.fields,field_description:pos_settle_due.field_account_bank_statement_line__pos_order_line_ids
@@ -252,7 +245,7 @@ msgstr "Liquidar o valor devido"
 
 #. module: pos_settle_due
 #. odoo-javascript
-#: code:addons/pos_settle_due/static/src/app/screens/payment_screen/payment_screen.js:0
+#: code:addons/pos_settle_due/static/src/app/utils/order_payment_validation.js:0
 msgid "Settle due orderlines"
 msgstr "Liquidar linhas de pedidos vencidos"
 
@@ -304,13 +297,13 @@ msgstr "Soma do valor devido da fatura do cliente"
 
 #. module: pos_settle_due
 #. odoo-javascript
-#: code:addons/pos_settle_due/static/src/app/screens/payment_screen/payment_screen.js:0
+#: code:addons/pos_settle_due/static/src/app/utils/order_payment_validation.js:0
 msgid "The order is empty"
 msgstr "O pedido está vazio"
 
 #. module: pos_settle_due
 #. odoo-javascript
-#: code:addons/pos_settle_due/static/src/app/screens/payment_screen/payment_screen.js:0
+#: code:addons/pos_settle_due/static/src/app/utils/order_payment_validation.js:0
 msgid ""
 "The selected customer is not in the list of partners of the ongoing settling "
 "orderlines."
@@ -352,19 +345,19 @@ msgstr "Visualização"
 
 #. module: pos_settle_due
 #. odoo-javascript
-#: code:addons/pos_settle_due/static/src/app/screens/payment_screen/payment_screen.js:0
+#: code:addons/pos_settle_due/static/src/app/utils/order_payment_validation.js:0
 msgid "Yes"
 msgstr "Sim"
 
 #. module: pos_settle_due
 #. odoo-javascript
-#: code:addons/pos_settle_due/static/src/app/screens/payment_screen/payment_screen.js:0
+#: code:addons/pos_settle_due/static/src/app/utils/order_payment_validation.js:0
 msgid "You can not deposit zero amount."
 msgstr "Não é possível depositar o valor zero."
 
 #. module: pos_settle_due
 #. odoo-javascript
-#: code:addons/pos_settle_due/static/src/app/screens/payment_screen/payment_screen.js:0
+#: code:addons/pos_settle_due/static/src/app/utils/order_payment_validation.js:0
 msgid "You cannot refund a deposit/settling order."
 msgstr "Não é possível reembolsar um depósito/ordem de produção."
 
@@ -373,3 +366,6 @@ msgstr "Não é possível reembolsar um depósito/ordem de produção."
 #: code:addons/pos_settle_due/models/pos_order.py:0
 msgid "id"
 msgstr "id"
+
+#~ msgid "One of the selected orders is already being settled."
+#~ msgstr "Um dos pedidos selecionados já está sendo liquidado."

@@ -30,6 +30,16 @@
         </a>.
     </t>
 
+    <t t-name="account_intrastat.intrastat_warning_missing_transport_mode">
+        Some moves have undefined
+        <a
+            type="action"
+            t-on-click="(ev) => controller.reportAction(ev, 'action_invalid_transport_mode', warningParams)"
+        >
+            transport mode
+        </a>.
+    </t>
+
     <t t-name="account_intrastat.intrastat_warning_expired_goods">
         Check the expired
         <a
@@ -90,6 +100,16 @@
         </a>.
     </t>
 
+    <t t-name="account_intrastat.intrastat_warning_missing_country">
+        Some products have missing
+        <a
+            type="action"
+            t-on-click="(ev) => controller.reportAction(ev, 'action_missing_origin_country', warningParams)"
+        >
+            countries of origin
+        </a>.
+    </t>
+
     <t t-name="account_intrastat.intrastat_warning_missing_weight">
         Some products have undefined
         <a
@@ -121,5 +141,16 @@
             journals items with no product
         </a>
         , which cannot be reported.
+    </t>
+
+    <t t-name="account_intrastat.intrastat_warning_missing_partner_vat">
+        There are some
+        <a
+            type="action"
+            t-on-click="(ev) => controller.reportAction(ev, 'action_missing_partner', warningParams)"
+        >
+            partners without VAT
+        </a>
+        .
     </t>
 </templates>

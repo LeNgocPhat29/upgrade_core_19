@@ -6,7 +6,7 @@ from odoo import fields, models, _
 class HrJob(models.Model):
     _inherit = "hr.job"
 
-    job_open_date = fields.Date('Job Start Recruitment Date', default=fields.Date.today(),
+    job_open_date = fields.Date('Job Start Recruitment Date', default=fields.Date.today,
         groups="hr.group_hr_user,hr_recruitment.group_hr_recruitment_user")  # never use ?
     utm_campaign_id = fields.Many2one('utm.campaign', 'Campaign', ondelete='restrict')
     max_points = fields.Integer(compute='_compute_max_points')
@@ -102,7 +102,12 @@ class HrJob(models.Model):
                     'medium_id': medium.id,
                     'source_id': user.utm_source_id.id,
                 })
-        new_trackers = self.env['link.tracker'].create(trackers_to_create)
+        LinkTrackers = self.env['link.tracker']
+        if not LinkTrackers.has_access('create') and\
+            self.env.user.has_group('hr_recruitment.group_hr_recruitment_manager'):
+            LinkTrackers = LinkTrackers.sudo()
+
+        new_trackers = LinkTrackers.create(trackers_to_create)
         for tracker, user in zip(new_trackers, user_without_tracker):
             referral_links_by_user[user] = tracker.short_url
 
@@ -116,6 +121,16 @@ class HrJob(models.Model):
         self.ensure_one()
         wizard = self.env['hr.referral.link.to.share'].create({'job_id': self.id, 'channel': channel})
         return wizard.url
+
+    def _get_attachments_domain(self):
+        accessible_applicants = self.env['hr.applicant'].with_context(active_test=False).search([
+            ('id', 'in', self.application_ids.ids),
+            ('is_accessible_to_current_user', '=', True),
+        ])
+        return ['|',
+            '&', ('res_model', '=', 'hr.job'), ('res_id', 'in', self.ids),
+            '&', ('res_model', '=', 'hr.applicant'), ('res_id', 'in', accessible_applicants.ids),
+        ]
 
     def action_share_external(self):
         self.ensure_one()

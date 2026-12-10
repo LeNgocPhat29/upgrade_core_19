@@ -33,6 +33,11 @@ super_status = {
 
 class TestL10nAUPayrollAPICommon(TransactionCase):
 
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env.user.group_ids |= cls.env.ref('hr_payroll.group_hr_payroll_manager')
+
     def _register_company(self):
         self.env.company.l10n_au_payroll_mode = "test"
 
@@ -253,9 +258,9 @@ class TestL10nAUPayrollAPICommon(TransactionCase):
             yield
 
     @contextmanager
-    def mock_update_active_funds(self):
+    def mock_update_active_funds(self, extra_funds=None):
         def patched_make_public_request(endpoint, params=None, timeout=60):
-            return {
+            response = {
                     "funds": [
                         {
                             "usi": "55387948703001",
@@ -305,6 +310,8 @@ class TestL10nAUPayrollAPICommon(TransactionCase):
                         },
                     ]
                 }
+            response["funds"] += extra_funds or []
+            return response
 
         with patch.object(ResCompany, "_l10n_au_make_public_request", side_effect=patched_make_public_request):
             yield

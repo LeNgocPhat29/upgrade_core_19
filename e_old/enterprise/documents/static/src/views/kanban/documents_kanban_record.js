@@ -64,6 +64,12 @@ export class DocumentsKanbanRecord extends KanbanRecord {
         if (this.props.record.data.type == "folder") {
             result += " o_folder_record";
         }
+        if (
+            this.env.isSmall &&
+            this.props.groupByField?.name == "last_access_date_group"
+        ) {
+            result += " flex-grow-1";
+        }
         return result;
     }
 
@@ -132,7 +138,9 @@ export class DocumentsKanbanRecord extends KanbanRecord {
         this.touchStartMs = Date.now();
         if (this.longTouchTimer === null) {
             this.longTouchTimer = browser.setTimeout(() => {
-                this.props.record.toggleSelection(true);
+                if (!this.props.record.selected) {
+                    this.props.toggleSelection(this.props.record);
+                }
                 this.resetLongTouchTimer();
             }, this.LONG_TOUCH_THRESHOLD);
         }

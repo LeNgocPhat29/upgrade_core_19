@@ -37,6 +37,32 @@ class AppointmentInviteTest(AppointmentCommon):
             self.env['appointment.invite']._gc_appointment_invite()
         self.assertFalse(appt_invite.exists())
 
+    def test_short_code_generation_collision(self):
+        """ A taken short code gets the start of the access token, or a random 8-long hexadecimal as a string, as suffix. """
+        AppointmentType = self.env['appointment.type']
+        AppointmentInvite = self.env['appointment.invite'].with_user(self.apt_manager)
+        apt_types = AppointmentType.with_user(self.apt_manager).create([{
+            'name': 'My Availabilities',
+        } for _ in range(2)])
+
+        invite = AppointmentInvite.with_context(default_appointment_type_ids=apt_types[0].ids).create({})
+        self.assertEqual(invite.short_code, 'my-availabilities')
+
+        invite_other = AppointmentInvite.with_context(default_appointment_type_ids=apt_types[1].ids).create({})
+        self.assertRegex(
+            invite_other.short_code,
+            r'^my-availabilities-[0-9a-f]{8}$',
+            'If short code is already used, suffix it by a 8-char hexadecimal',
+        )
+        self.assertNotEqual(invite_other.short_code, f'my-availabilities-{invite_other.access_token[:8]}')
+
+        # A user with limited access to the existing links cannot see the taken code, it gets a suffix as well
+        apt_type_user = AppointmentType.with_user(self.apt_user).create({'name': 'My Availabilities'})
+        AppointmentInviteUser = self.env['appointment.invite'].with_user(self.apt_user)
+        self.assertFalse(AppointmentInviteUser.search_count([]), 'The links of the manager are out of reach')
+        invite_user = AppointmentInviteUser.with_context(default_appointment_type_ids=apt_type_user.ids).create({})
+        self.assertRegex(invite_user.short_code, r'^my-availabilities-[0-9a-f]{8}$')
+
     @users('apt_manager')
     def test_short_code_genertation(self):
         """

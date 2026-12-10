@@ -2,6 +2,7 @@
 
 import logging
 import mimetypes
+import re
 import requests
 import werkzeug.utils
 from werkzeug.urls import url_encode
@@ -79,6 +80,8 @@ class Web_Unsplash(http.Controller):
             res_id = None
 
         for key, value in unsplashurls.items():
+            if not re.fullmatch(r'[A-Za-z0-9_-]+', key):
+                continue
             url = value.get('url')
             try:
                 if not url.startswith(('https://images.unsplash.com/', 'https://plus.unsplash.com/')) and not modules.module.current_test:
@@ -108,12 +111,15 @@ class Web_Unsplash(http.Controller):
 
             attachment_data = {
                 'name': '_'.join(url_frags),
-                'url': '/' + '/'.join(url_frags),
                 'data': image,
                 'res_id': res_id,
                 'res_model': res_model,
             }
             attachment = HTML_Editor._attachment_create(self, **attachment_data)
+            # Creating an attachment with binary type and URL is normally forbidden
+            # See `_check_serving_attachments`
+            # However, we want to bypass this protection for unsplash images
+            attachment.sudo().url = '/' + '/'.join(url_frags)
             if value.get('description'):
                 attachment.description = value.get('description')
             attachment.generate_access_token()
@@ -152,3 +158,16 @@ class Web_Unsplash(http.Controller):
             request.env['ir.config_parameter'].sudo().set_param('unsplash.access_key', post.get('key'))
             return True
         raise werkzeug.exceptions.NotFound()
+
+
+class Unsplash_HTML_Editor(HTML_Editor):
+
+    def _handle_modified_attachment(self, original_attachment, new_attachment):
+        super()._handle_modified_attachment(original_attachment, new_attachment)
+        if original_attachment.type == 'binary' and original_attachment.url and original_attachment.url.startswith('/unsplash/'):
+            # Uniquify url by adding a path segment with the id before the name.
+            # This allows us to keep the unsplash url format so it still reacts
+            # to the unsplash beacon.
+            url_fragments = original_attachment.url.split('/')
+            url_fragments.insert(-1, str(new_attachment.id))
+            new_attachment.sudo().url = '/'.join(url_fragments)

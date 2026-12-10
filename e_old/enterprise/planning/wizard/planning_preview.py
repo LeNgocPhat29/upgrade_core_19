@@ -36,7 +36,7 @@ class PlanningPreview(models.TransientModel):
             start_str, end_str = record._get_datetimes()
             # Search all relevant slots within timeframe
             employee = record.employee_id
-            planning_roles = employee.planning_role_ids
+            planning_roles = employee.resource_id.role_ids
 
             open_shift_domain = Domain([
                 ('resource_id', '=', False),
@@ -66,7 +66,7 @@ class PlanningPreview(models.TransientModel):
             slots = self.env['planning.slot'].search(domain)
 
             # Apply attendance filtering if employee is not flexible
-            if not employee.is_flexible:
+            if not employee.resource_id._is_flexible():
                 start = pytz.utc.localize(fields.Datetime.from_string(start_str))
                 end = pytz.utc.localize(fields.Datetime.from_string(end_str))
                 resource_work_intervals, _ = employee.resource_id._get_valid_work_intervals(start, end)
@@ -90,7 +90,9 @@ class PlanningPreview(models.TransientModel):
         default_end = fields.Datetime.to_datetime(default_end_str)
         planning = self.env['planning.planning']._get_preview_planning(default_start, default_end, True)
         planning.is_planning_preview = True
-        planning_url = '/planning/%s/%s' % (planning.access_token, self.employee_id.employee_token)
+        # sudo: hr.employee - can read employee_token of the previewed employee to build its URL
+        employee_sudo = self.employee_id.sudo()
+        planning_url = '/planning/%s/%s' % (planning.access_token, employee_sudo.employee_token)
 
         return {
             'type': 'ir.actions.act_url',

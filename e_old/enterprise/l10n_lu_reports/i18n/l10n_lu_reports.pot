@@ -4,10 +4,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 18.5a1+e\n"
+"Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-09-03 14:14+0000\n"
-"PO-Revision-Date: 2025-09-03 14:14+0000\n"
+"POT-Creation-Date: 2026-05-15 18:03+0000\n"
+"PO-Revision-Date: 2026-05-15 18:03+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -21,20 +21,13 @@ msgid "\"Operational Expenditures\" Appendix for LU"
 msgstr ""
 
 #. module: l10n_lu_reports
-#: model_terms:ir.ui.view,arch_db:l10n_lu_reports.LTCodeNode
-#: model_terms:ir.ui.view,arch_db:l10n_lu_reports.SCodeNode
-msgid "0,00"
+#: model_terms:ir.ui.view,arch_db:l10n_lu_reports.ec_sales_list_submission_wizard_form
+msgid "<span>Download your EC Sales List to submit.</span><br/>"
 msgstr ""
 
 #. module: l10n_lu_reports
-#: model_terms:ir.ui.view,arch_db:l10n_lu_reports.l10n_lu_electronic_report_template_1_1
-msgid "1.1"
-msgstr ""
-
-#. module: l10n_lu_reports
-#: model_terms:ir.ui.view,arch_db:l10n_lu_reports.EcSalesLuXMLReport
-#: model_terms:ir.ui.view,arch_db:l10n_lu_reports.l10n_lu_electronic_report_template_2_0
-msgid "2.0"
+#: model_terms:ir.ui.view,arch_db:l10n_lu_reports.tax_return_submission_wizard_form
+msgid "<span>Download your tax return to submit it.</span><br/>"
 msgstr ""
 
 #. module: l10n_lu_reports
@@ -88,6 +81,11 @@ msgstr ""
 #. module: l10n_lu_reports
 #: model_terms:ir.ui.view,arch_db:l10n_lu_reports.l10n_lu_stored_intra_report_view_tree
 msgid "Attachment"
+msgstr ""
+
+#. module: l10n_lu_reports
+#: model:ir.model.fields,field_description:l10n_lu_reports.field_l10n_lu_stored_intra_report__attachment_bin
+msgid "Attachment Bin"
 msgstr ""
 
 #. module: l10n_lu_reports
@@ -174,6 +172,11 @@ msgstr ""
 #. module: l10n_lu_reports
 #: model:ir.model,name:l10n_lu_reports.model_res_partner
 msgid "Contact"
+msgstr ""
+
+#. module: l10n_lu_reports
+#: model:ir.model,website_form_label:l10n_lu_reports.model_res_partner
+msgid "Create a Customer"
 msgstr ""
 
 #. module: l10n_lu_reports
@@ -287,7 +290,7 @@ msgstr ""
 #. module: l10n_lu_reports
 #. odoo-python
 #: code:addons/l10n_lu_reports/models/account_sales_report.py:0
-msgid "Error in file "
+msgid "Error in file %(file_name)s: %(error)s"
 msgstr ""
 
 #. module: l10n_lu_reports
@@ -325,11 +328,6 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_lu_reports.selection__l10n_lu_generate_accounts_report__bs__full
 #: model:ir.model.fields.selection,name:l10n_lu_reports.selection__l10n_lu_generate_accounts_report__pl__full
 msgid "Full"
-msgstr ""
-
-#. module: l10n_lu_reports
-#: model:ir.model,name:l10n_lu_reports.model_account_general_ledger_report_handler
-msgid "General Ledger Custom Handler"
 msgstr ""
 
 #. module: l10n_lu_reports
@@ -411,6 +409,12 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:l10n_lu_reports.ec_sales_list_submission_wizard_form
 #: model_terms:ir.ui.view,arch_db:l10n_lu_reports.tax_return_submission_wizard_form
 msgid "Instructions"
+msgstr ""
+
+#. module: l10n_lu_reports
+#. odoo-python
+#: code:addons/l10n_lu_reports/models/account_general_ledger.py:0
+msgid "Invalid Products"
 msgstr ""
 
 #. module: l10n_lu_reports
@@ -520,6 +524,11 @@ msgid "MyGuichet"
 msgstr ""
 
 #. module: l10n_lu_reports
+#: model:ir.model.fields,field_description:l10n_lu_reports.field_l10n_lu_stored_intra_report__name
+msgid "Name"
+msgstr ""
+
+#. module: l10n_lu_reports
 #: model:ir.model.fields,help:l10n_lu_reports.field_res_partner__l10n_lu_agent_matr_number
 #: model:ir.model.fields,help:l10n_lu_reports.field_res_users__l10n_lu_agent_matr_number
 msgid ""
@@ -570,6 +579,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_lu_reports/models/account_financial_report.py:0
 msgid "Please set valid eCDF Prefix for your company."
+msgstr ""
+
+#. module: l10n_lu_reports
+#: model:ir.model,name:l10n_lu_reports.model_account_general_ledger_report_handler
+msgid "Polish JPK KR PD Custom Handler"
 msgstr ""
 
 #. module: l10n_lu_reports
@@ -686,7 +700,10 @@ msgstr ""
 #. module: l10n_lu_reports
 #. odoo-python
 #: code:addons/l10n_lu_reports/models/account_financial_report.py:0
-msgid "Some references are not in the requested format (max. 10 characters):"
+msgid ""
+"Some references are not in the requested format (max. 10 characters):\n"
+"    %(references)s\n"
+"Cannot export them."
 msgstr ""
 
 #. module: l10n_lu_reports
@@ -726,7 +743,7 @@ msgstr ""
 #. module: l10n_lu_reports
 #: model_terms:ir.ui.view,arch_db:l10n_lu_reports.saft_template_inherit_l10n_lu_saft
 #: model_terms:ir.ui.view,arch_db:l10n_lu_reports.tax_information_inherit_l10n_lu_saft
-msgid "TVA-"
+msgid "TVA"
 msgstr ""
 
 #. module: l10n_lu_reports
@@ -795,8 +812,8 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_lu_reports/models/l10n_lu_annual_tax_report.py:0
 msgid ""
-"The field %s must be filled in because one of the dependent fields (%s) is "
-"filled in."
+"The field %(field)s must be filled in because one of the dependent fields "
+"(%(dependent_fields)s) is filled in."
 msgstr ""
 
 #. module: l10n_lu_reports

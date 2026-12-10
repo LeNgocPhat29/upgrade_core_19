@@ -1,5 +1,3 @@
-# Part of Odoo. See LICENSE file for full copyright and licensing details.
-
 from odoo import models
 
 
@@ -11,6 +9,10 @@ class HrPayslip(models.Model):
         return super()._get_data_files_to_update() + [(
             'l10n_jo_hr_payroll', [
                 'data/hr_rule_parameter_data.xml',
+                'data/hr_payroll_structure_type_data.xml',
+                'data/hr_payroll_structure_data.xml',
+                'data/hr_salary_rule_category_data.xml',
+                'data/hr_salary_rule_data.xml',
             ])]
 
     def _l10n_jo_get_tax(self, taxable_amount):

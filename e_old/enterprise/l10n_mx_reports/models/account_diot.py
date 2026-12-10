@@ -2,16 +2,26 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 from __future__ import division
 
+import math
 import re
 import logging
 from datetime import datetime
 from unicodedata import normalize
 
-from odoo import _, models
+from odoo import _, api, models
 from odoo.exceptions import RedirectWarning, UserError
-from odoo.tools import DEFAULT_SERVER_DATE_FORMAT, get_lang, SQL
+from odoo.tools import DEFAULT_SERVER_DATE_FORMAT, float_round, SQL
 
 _logger = logging.getLogger(__name__)
+
+# DIOT txt indexes: (base, rate, creditable VAT, non-creditable VAT)
+DIOT_VAT_COLUMNS = (
+    (7, 0.08, 17, 27),  # 8% Northern
+    (9, 0.08, 19, 31),  # 8% Southern
+    (11, 0.16, 21, 35),  # 16%
+    (13, 0.16, 23, 39),  # 16% imports
+    (15, 0.16, 25, 43),  # 16% intangible imports
+)
 
 
 def diot_country_adapt(values):
@@ -27,7 +37,7 @@ def diot_country_adapt(values):
         'QA': 'QAT', 'TD': 'TCD', 'CL': 'CHL', 'CN': 'CHN', 'CY': 'CYP', 'CO': 'COL', 'KM': 'COM', 'KP': 'PRK', 'KR': 'KOR', 'CI': 'CIV',
         'CR': 'CRI', 'HR': 'HRV', 'CU': 'CUB', 'CW': 'CUW', 'DK': 'DNK', 'DM': 'DMA', 'EC': 'ECU', 'EG': 'EGY', 'SV': 'SLV', 'AE': 'ARE',
         'ER': 'ERI', 'SK': 'SVK', 'SI': 'SVN', 'ES': 'ESP', 'US': 'USA', 'EE': 'EST', 'ET': 'ETH', 'PH': 'PHL', 'FI': 'FIN', 'FJ': 'FJI',
-        'FR': 'FRA', 'GA': 'GAB', 'GM': 'GMB', 'GE': 'GEO', 'GH': 'GHA', 'GI': 'GIB', 'GD': 'GRD', 'GR': 'GRC', 'GL': 'GRL', 'GP': 'GLP',
+        'FR': 'FRA', 'GA': 'GAB', 'GB': 'GBR', 'GM': 'GMB', 'GE': 'GEO', 'GH': 'GHA', 'GI': 'GIB', 'GD': 'GRD', 'GR': 'GRC', 'GL': 'GRL', 'GP': 'GLP',
         'GU': 'GUM', 'GT': 'GTM', 'GF': 'GUF', 'GG': 'GGY', 'GN': 'GIN', 'GW': 'GNB', 'GQ': 'GNY', 'HT': 'HTI', 'HN': 'HND', 'HK': 'HKG',
         'HU': 'HUN', 'IN': 'IND', 'IQ': 'IRQ', 'IR': 'IRN', 'IE': 'IRL', 'BV': 'BVT', 'IM': 'IMN', 'CX': 'CXR', 'NF': 'NFK', 'IS': 'ISL',
         'KY': 'CYM', 'CC': 'CCK', 'CK': 'COK', 'FO': 'FRO', 'GS': 'SGS', 'HM': 'HMD', 'FK': 'FLK', 'MP': 'MNP', 'MH': 'MHL', 'PN': 'PCN',
@@ -168,23 +178,15 @@ class L10n_MxReportHandler(models.AbstractModel):
                 continue
 
             data = [0] * 54
-            if values['operation_type_code'] != '87':
+            if values.get('operation_type_code') != '87':
                 self.l10n_mx_diot_get_values(values, data, partner)
-                for i in range(7, 53):
-                    if not data[i]:
-                        data[i] = ''
-                    if not isinstance(data[i], str):
-                        data[i] = str(round(data[i]))
+                self._l10n_mx_diot_round_amounts(data)
                 lines.append('|'.join(str(d) for d in data))
             else:
                 self.l10n_mx_diot_get_values(values, data_87, partner)
         # Global Operations
         if any(data_87):
-            for i in range(7, 53):
-                if not data_87[i]:
-                    data_87[i] = ''
-                if not isinstance(data_87[i], str):
-                    data_87[i] = str(round(data_87[i]))
+            self._l10n_mx_diot_round_amounts(data_87)
             lines.append('|'.join(str(d) for d in data_87))
 
         diot_txt_result = '\n'.join(lines)
@@ -237,6 +239,40 @@ class L10n_MxReportHandler(models.AbstractModel):
         # Declaration
         data[53] = '02' if is_global else '01'  # "Hereby I declare that I rightfully credited VAT"
 
+    @api.model
+    def _l10n_mx_round(self, amount):
+        """ Round an amount to an integer as required by the SAT (Art. 20 CFF):
+        from 1 to 50 cents round down, from 51 to 99 cents round up.
+
+        :param float amount: amount to round
+        :return: rounded amount
+        :rtype: int
+        """
+        return int(float_round(amount, precision_digits=0, rounding_method='HALF-DOWN'))
+
+    def _l10n_mx_diot_round_amounts(self, data):
+        """ Round in place the amounts of a DIOT line to integers, leaving empty the ones equal to 0,
+        then raise the base of each VAT block when needed (SAT maximum VAT rule).
+
+        :param list data: the DIOT txt line values, where only the indexes 7 to 52 are amounts:
+            0 to 6 hold the partner information and 53 the declaration.
+        """
+        for i in range(7, 53):
+            if not data[i]:
+                data[i] = ''
+            if not isinstance(data[i], str):
+                data[i] = self._l10n_mx_round(data[i])
+        # SAT rejects a VAT above round(rounded base * rate): keep the VAT and raise the base instead.
+        # Rounding alone needs at most 0.5 / rate + 1.5 units, a bigger gap is an accounting error to keep visible.
+        for base_idx, rate, creditable_idx, non_creditable_idx in DIOT_VAT_COLUMNS:
+            base = data[base_idx] or 0
+            vat = (data[creditable_idx] or 0) + (data[non_creditable_idx] or 0)
+            if base <= 0 or vat <= 0:
+                continue
+            min_base = math.floor((vat - 0.5) / rate) + 1
+            if base < min_base <= base + math.floor(0.5 / rate + 1.5):
+                data[base_idx] = min_base
+
     def action_get_dpiva_txt(self, options):
         report = self.env['account.report'].browse(options['report_id'])
         partner_and_values_to_report = self._get_diot_values_per_partner(report, options)
@@ -286,13 +322,13 @@ class L10n_MxReportHandler(models.AbstractModel):
             data[30] = ''.join(self.str_format(partner.name)).encode('utf-8').strip().decode('utf-8') if is_foreign_partner else ''  # Name
             data[31] = values['country_code'] if is_foreign_partner else ''  # Country
             data[32] = ''.join(self.str_format(values['partner_nationality'])).encode('utf-8').strip().decode('utf-8') if is_foreign_partner else ''  # Nationality
-            data[33] = round(float(values.get('paid_16_tax', 0))) or ''  # 16%
-            data[36] = round(float(values.get('paid_8_tax', 0))) or ''  # 8%
-            data[39] = round(float(values.get('importation_16_tax', 0))) or ''  # 16% - Importation
-            data[44] = round(float(values.get('paid_0', 0))) or ''  # 0%
-            data[45] = round(float(values.get('exempt', 0))) or ''  # Exempt
-            data[46] = round(float(values.get('withheld', 0))) or ''  # Withheld
-            data[47] = round(float(values.get('refunds_8_n', 0)) + float(values.get('refunds_16', 0)) + float(values.get('refunds_16_imp', 0))) or ''  # Refunds
+            data[33] = self._l10n_mx_round(values.get('paid_16_tax', 0)) or ''  # 16%
+            data[36] = self._l10n_mx_round(values.get('paid_8_tax', 0)) or ''  # 8%
+            data[39] = self._l10n_mx_round(values.get('importation_16_tax', 0)) or ''  # 16% - Importation
+            data[44] = self._l10n_mx_round(values.get('paid_0', 0)) or ''  # 0%
+            data[45] = self._l10n_mx_round(values.get('exempt', 0)) or ''  # Exempt
+            data[46] = self._l10n_mx_round(values.get('withheld', 0)) or ''  # Withheld
+            data[47] = self._l10n_mx_round(values.get('refunds_8_n', 0) + values.get('refunds_16', 0) + values.get('refunds_16_imp', 0)) or ''  # Refunds
 
             lines.append('|{}|'.format('|'.join(str(d) for d in data)))
 
@@ -313,6 +349,8 @@ class L10n_MxReportHandler(models.AbstractModel):
         partner_to_label_val = {}
         for label, partner_to_value_list in label_dict.items():
             for partner_id, value in partner_to_value_list:
+                if not partner_id:
+                    raise UserError(_("The report cannot be generated because there are entries with tax amounts but no partner assigned."))
                 partner_to_label_val.setdefault(self.env['res.partner'].browse(partner_id), {})[label] = value
         return dict(sorted(partner_to_label_val.items(), key=lambda item: item[0].name))
 

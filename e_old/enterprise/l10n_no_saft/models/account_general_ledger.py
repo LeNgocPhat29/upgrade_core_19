@@ -41,9 +41,12 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
             if partner_id in accounts_by_partners:
                 partner_vals['accounts'] = list(accounts_by_partners[partner_id].values())
 
+        template_vals["customer_vals_list"] = [vals for vals in template_vals["customer_vals_list"] if "accounts" in vals]
+        template_vals["supplier_vals_list"] = [vals for vals in template_vals["supplier_vals_list"] if "accounts" in vals]
+
         template_vals.update({
             'xmlns': 'urn:StandardAuditFile-Taxation-Financial:NO',
-            'file_version': '1.30',
+            'file_version': '1.40',
             'accounting_basis': 'A',
         })
         return template_vals
@@ -59,6 +62,13 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
             template_vals['errors'],
         )
         return file_data
+
+    @api.model
+    def _saft_get_company_registry(self, company):
+        # OVERRIDE
+        if company.account_fiscal_country_id.code == 'NO':
+            return company.company_registry or company.l10n_no_bronnoysund_number
+        return super()._saft_get_company_registry(company)
 
     def _saft_get_account_type(self, account):
         # OVERRIDE account_saft/models/account_general_ledger

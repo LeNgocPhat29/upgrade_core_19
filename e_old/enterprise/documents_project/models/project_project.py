@@ -25,10 +25,14 @@ class ProjectProject(models.Model):
     @api.ondelete(at_uninstall=False)
     def _archive_folder_on_projects_unlinked(self):
         """ Archives the project folder if all its related projects are unlinked. """
-        self.env['documents.document'].sudo().search([
-            ('project_ids', '!=', False),
-            ('project_ids', 'not any', [('id', 'not in', self.ids)]
-        )]).sudo(False)._filtered_access('unlink').action_archive()
+        folders_sudo = self.sudo().documents_folder_id
+        # include archived projects: they still reference their folder
+        remaining_projects_sudo = self.env['project.project'].sudo().with_context(active_test=False).search([
+            ('documents_folder_id', 'in', folders_sudo.ids),
+            ('id', 'not in', self.ids),
+        ])
+        orphan_folders_sudo = folders_sudo - remaining_projects_sudo.documents_folder_id
+        orphan_folders_sudo.sudo(False)._filtered_access('unlink').action_archive()
 
     @api.constrains('documents_folder_id')
     def _check_company_is_folders_company(self):
@@ -47,6 +51,10 @@ class ProjectProject(models.Model):
             ('id', 'child_of', self.documents_folder_id.ids)
         ])
         for project in self:
+            if not project.documents_folder_id:
+                project.document_ids = self.env['documents.document']
+                project.document_count = 0
+                continue
             document_ids = documents.filtered(lambda doc: doc.parent_path.startswith(project.documents_folder_id.parent_path))
             project.document_ids = document_ids
             project.document_count = len(document_ids)
@@ -92,8 +100,15 @@ class ProjectProject(models.Model):
                             'Please update the company of all projects so that they remain in the same company as their folder, or leave the company of the "%(folder)s" folder blank.',
                             other_company=other_projects.company_id.name, other_folders='\n'.join(lines), folder=project.documents_folder_id.name))
 
-        if 'name' in vals and len(self.documents_folder_id.sudo().project_ids) == 1 and self.name == self.documents_folder_id.sudo().name:
-            self.documents_folder_id.sudo().name = vals['name']
+        if 'name' in vals:
+            projects = self.filtered(
+                lambda p: (
+                    (folder := p.documents_folder_id.sudo())
+                    and len(folder.project_ids) == 1
+                    and p.name == folder.name
+                )
+            )
+            projects.documents_folder_id.sudo().name = vals['name']
 
         if new_visibility := vals.get('privacy_visibility'):
             (self.documents_folder_id | self.document_ids).action_update_access_rights(
@@ -105,10 +120,16 @@ class ProjectProject(models.Model):
         res = super().write(vals)
         if 'company_id' in vals:
             for project in self:
-                if project.documents_folder_id and project.documents_folder_id.company_id:
-                    project.documents_folder_id.company_id = project.company_id
-        if not self.env.context.get('no_create_folder'):
-            self._create_missing_folders()
+                if not (folder := project.documents_folder_id):
+                    continue
+
+                linked_projects = folder.sudo().with_context(active_test=False).project_ids
+                linked_companies = linked_projects.company_id
+
+                if not linked_companies:
+                    folder.company_id = False
+                elif len(linked_companies) == 1 and all(p.company_id for p in linked_projects):
+                    folder._update_company(linked_companies.id)
         if project_root_documents:
             project_root_documents.folder_id = self.documents_folder_id
 
@@ -128,7 +149,7 @@ class ProjectProject(models.Model):
 
     def _get_stat_buttons(self):
         buttons = super()._get_stat_buttons()
-        if self.documents_folder_id.user_permission != 'none':
+        if self.documents_folder_id and self.documents_folder_id.user_permission != 'none':
             buttons.append({
                 'icon': 'file-text-o',
                 'text': self.env._('Documents'),
@@ -139,19 +160,27 @@ class ProjectProject(models.Model):
                     'active_id': self.id,
                 }),
                 'sequence': 20,
+                'show': self.document_count > 0,
             })
         return buttons
 
     def action_view_documents_project(self):
         self.ensure_one()
-        action = self.env["ir.actions.actions"]._for_xml_id("documents.document_action_preference")
-        default_user_folder_id = str(self.documents_folder_id.id) if self.documents_folder_id else False
-        return action | {
-            'view_mode': 'kanban,list',
-            'context': {
+        action = self.documents_folder_id.get_formview_action()
+        if action['tag'] != 'display_notification':
+            action['context'] |= {
                 'active_id': self.id,
                 'active_model':  'project.project',
-                'searchpanel_default_user_folder_id': default_user_folder_id,
-                'no_documents_unique_folder_id': True,
             }
-        }
+        return action
+
+    def create_template_from_project_undo_callback(self, callbacks):
+        super().create_template_from_project_undo_callback(callbacks)
+        if self.documents_folder_id and callbacks.get("unarchive_project"):
+            self.documents_folder_id.action_unarchive()
+
+    def _get_template_from_project_undo_callbacks(self):
+        callbacks = super()._get_template_from_project_undo_callbacks()
+        if self.documents_folder_id and callbacks.get("unarchive_project"):
+            self.documents_folder_id.action_archive()
+        return callbacks

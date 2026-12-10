@@ -3,13 +3,15 @@
 # * planning
 #
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# Saara Hakanen <sahak@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:43+0000\n"
-"PO-Revision-Date: 2025-09-16 17:06+0000\n"
-"Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
+"POT-Creation-Date: 2026-10-30 17:45+0000\n"
+"PO-Revision-Date: 2026-11-25 15:11+0000\n"
+"Last-Translator: Saara Hakanen <sahak@odoo.com>\n"
 "Language-Team: Finnish <https://translate.odoo.com/projects/odoo-19/planning/"
 "fi/>\n"
 "Language: fi\n"
@@ -17,7 +19,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: planning
 #. odoo-python
@@ -738,10 +740,10 @@ msgstr ""
 "                    <br/>\n"
 "                    <p t-if=\"ctx.get('start_datetime') and "
 "ctx.get('end_datetime')\">\n"
-"                        Tulevat työvuorosi, joka alkaa <t t-"
-"out=\"format_date(ctx['start_datetime'])\">05-05-2021</t>\n"
-"                        ja päättyy <t t-"
-"out=\"format_date(ctx['end_datetime'])\">05-11-2021</t>, on julkaistu.\n"
+"                        Tulevat työvuorosi <t t-"
+"out=\"format_date(ctx['start_datetime'])\">05.05.2021</t>\n"
+"                        ja <t t-out=\"format_date(ctx['end_datetime'])"
+"\">11.05.2021</t> välillä on julkaistu.\n"
 "                    </p>\n"
 "                    <div style=\"display: flex; margin: 15px;\">\n"
 "                        <div t-if=\"ctx.get('planning_url')\" style=\"margin-"
@@ -764,13 +766,13 @@ msgstr ""
 "(object.allow_self_unassign and object.self_unassign_days_before)\">\n"
 "                        <t t-if=\"ctx.get('slot_unassigned')\">\n"
 "                            Haluamme myös muistuttaa, että joitakin vapaita "
-"työvuoroja on vielä täyttämättä, joten jos olet kiinnostunut ja "
-"käytettävissä, harkitsethan näiden vuoroijen tekemistä.\n"
+"työvuoroja on vielä täyttämättä. Jos olet kiinnostunut ja käytettävissä, "
+"harkitsethan näiden vuoroijen tekemistä.\n"
 "                        </t>\n"
 "                        <t t-if=\"object.allow_self_unassign and "
 "object.self_unassign_days_before\">\n"
 "                            Jos et pysty tekemään sinulle osoitettua vuoroa, "
-"poista vuoron kohdistus itseltäsi <t t-"
+"poista vuoro itseltäsi viimeistään <t t-"
 "out=\"object.self_unassign_days_before or ''\">5</t> päivää ennen vuoron "
 "alkua.\n"
 "                        </t>\n"
@@ -801,7 +803,7 @@ msgstr "Vuoron on oltava samassa yrityksessä kuin sen toistuminen."
 #. odoo-javascript
 #: code:addons/planning/static/src/views/planning_gantt/planning_gantt_controller.xml:0
 msgid "Actions"
-msgstr ""
+msgstr "Toiminnot"
 
 #. module: planning
 #: model:ir.model.fields,field_description:planning.field_planning_role__active
@@ -940,7 +942,7 @@ msgstr "Nuoli"
 #. odoo-javascript
 #: code:addons/planning/static/src/components/conflicting_slot_ids_field/conflicting_slot_ids_field.xml:0
 msgid "Arrow icon"
-msgstr "Nuolen kuvake"
+msgstr "Nuolikuvake"
 
 #. module: planning
 #: model_terms:ir.ui.view,arch_db:planning.planning_view_form
@@ -1195,6 +1197,9 @@ msgid ""
 "Create open shifts based on the roles needed for a mission, then assign "
 "those shifts to available resources."
 msgstr ""
+"Määritä suoritettavat roolit resursseillesi (esim. kokki, baarimikko, "
+"tarjoilija). Luo avoimia vuoroja tehtävän vaatimien roolien perusteella ja "
+"jaa ne sitten käytettävissä oleville resursseille."
 
 #. module: planning
 #. odoo-javascript
@@ -1240,6 +1245,7 @@ msgstr "Hylkää"
 #: model:ir.model.fields,field_description:planning.field_hr_departure_wizard__display_name
 #: model:ir.model.fields,field_description:planning.field_hr_employee__display_name
 #: model:ir.model.fields,field_description:planning.field_hr_employee_public__display_name
+#: model:ir.model.fields,field_description:planning.field_ir_actions_report__display_name
 #: model:ir.model.fields,field_description:planning.field_planning_analysis_report__display_name
 #: model:ir.model.fields,field_description:planning.field_planning_calendar_resource__display_name
 #: model:ir.model.fields,field_description:planning.field_planning_planning__display_name
@@ -1492,7 +1498,7 @@ msgstr "Otan sen"
 #. module: planning
 #: model_terms:ir.ui.view,arch_db:planning.period_report_template
 msgid "I Take it"
-msgstr ""
+msgstr "Otan sen"
 
 #. module: planning
 #: model_terms:ir.ui.view,arch_db:planning.period_report_template
@@ -1503,6 +1509,7 @@ msgstr "En ole käytettävissä"
 #: model:ir.model.fields,field_description:planning.field_hr_departure_wizard__id
 #: model:ir.model.fields,field_description:planning.field_hr_employee__id
 #: model:ir.model.fields,field_description:planning.field_hr_employee_public__id
+#: model:ir.model.fields,field_description:planning.field_ir_actions_report__id
 #: model:ir.model.fields,field_description:planning.field_planning_analysis_report__id
 #: model:ir.model.fields,field_description:planning.field_planning_calendar_resource__id
 #: model:ir.model.fields,field_description:planning.field_planning_planning__id
@@ -1551,7 +1558,7 @@ msgstr "Sisältää avoimet vuorot"
 #. module: planning
 #: model:ir.model.fields,field_description:planning.field_planning_planning__is_planning_preview
 msgid "Is Planning Preview"
-msgstr ""
+msgstr "On suunnittelun esikatselu"
 
 #. module: planning
 #: model_terms:ir.ui.view,arch_db:planning.hr_employee_view_form_simplified
@@ -1689,7 +1696,7 @@ msgstr "Materiaalit"
 #. odoo-python
 #: code:addons/planning/wizard/planning_preview.py:0
 msgid "Missing start or end datetime in context."
-msgstr ""
+msgstr "Alku- tai loppupäivämäärä puuttuu kontekstista."
 
 #. module: planning
 #: model:ir.model.fields,field_description:planning.field_planning_analysis_report__publication_warning
@@ -1814,7 +1821,7 @@ msgstr "Vuoroja ei löytynyt. Luodaan sellainen!"
 #. odoo-javascript
 #: code:addons/planning/static/src/views/planning_hooks.js:0
 msgid "No shifts to print"
-msgstr ""
+msgstr "Ei tulostettavia vuoroja"
 
 #. module: planning
 #: model:ir.model.fields,field_description:planning.field_planning_analysis_report__name
@@ -1870,7 +1877,7 @@ msgstr "Avoimet vuorot"
 #. module: planning
 #: model_terms:ir.ui.view,arch_db:planning.open_slots_list_template
 msgid "Open Shifts Available"
-msgstr "Avoimet vuorot saatavilla"
+msgstr "Saatavilla olevat vuorot"
 
 #. module: planning
 #. odoo-javascript
@@ -1978,7 +1985,7 @@ msgstr "Suunnitteluanalyysiraportti"
 #. module: planning
 #: model:ir.model,name:planning.model_planning_preview
 msgid "Planning Preview"
-msgstr ""
+msgstr "Suunnittelun esikatselu"
 
 #. module: planning
 #: model:ir.model,name:planning.model_planning_recurrency
@@ -2081,26 +2088,38 @@ msgstr "Paina Ctrl kopioidaksesi vuoron"
 #: code:addons/planning/static/src/views/planning_gantt/planning_gantt_controller.xml:0
 #: model_terms:ir.ui.view,arch_db:planning.planning_preview_view_form
 msgid "Preview"
-msgstr ""
+msgstr "Esikatselu"
 
 #. module: planning
 #: model:ir.actions.act_window,name:planning.resource_preview_action
 msgid "Preview Planning"
-msgstr ""
+msgstr "Suunnittelun esikatselu"
+
+#. module: planning
+#. odoo-javascript
+#: code:addons/planning/static/src/views/planning_hooks.js:0
+msgid "Previous week's copied shifts removed"
+msgstr "Edellisen viikon kopioidut vuorot poistettu"
+
+#. module: planning
+#. odoo-javascript
+#: code:addons/planning/static/src/views/planning_hooks.js:0
+msgid "Previous week's shifts copied"
+msgstr "Edellisen viikon vuorot kopioitu"
 
 #. module: planning
 #. odoo-javascript
 #: code:addons/planning/static/src/views/planning_calendar/planning_calendar_controller.xml:0
 #: code:addons/planning/static/src/views/planning_gantt/planning_gantt_controller.xml:0
 msgid "Print"
-msgstr ""
+msgstr "Tulosta"
 
 #. module: planning
 #. odoo-javascript
 #: code:addons/planning/static/src/views/planning_calendar/planning_calendar_controller.xml:0
 #: code:addons/planning/static/src/views/planning_gantt/planning_gantt_controller.xml:0
 msgid "Print resource calendar"
-msgstr ""
+msgstr "Tulosta resurssikalenteri"
 
 #. module: planning
 #: model:ir.model.fields,field_description:planning.field_res_config_settings__module_project_forecast
@@ -2240,6 +2259,11 @@ msgid "Repetitions"
 msgstr "Toistot"
 
 #. module: planning
+#: model:ir.model,name:planning.model_ir_actions_report
+msgid "Report Action"
+msgstr "Raporttitoiminto"
+
+#. module: planning
 #: model:ir.ui.menu,name:planning.planning_menu_reporting
 msgid "Reporting"
 msgstr "Raportointi"
@@ -2247,7 +2271,7 @@ msgstr "Raportointi"
 #. module: planning
 #: model_terms:ir.ui.view,arch_db:planning.period_report_template
 msgid "Request to Switch"
-msgstr ""
+msgstr "Vaihtopyyntö"
 
 #. module: planning
 #: model_terms:ir.ui.view,arch_db:planning.planning_view_search_base
@@ -2372,7 +2396,7 @@ msgstr "Tallenna mallipohja"
 #. module: planning
 #: model:ir.model.fields,field_description:planning.field_planning_slot__template_creation
 msgid "Save as Template"
-msgstr "Tallenna mallina"
+msgstr "Tallenna mallipohjana"
 
 #. module: planning
 #. odoo-javascript
@@ -2478,7 +2502,7 @@ msgstr "Vuoroluettelo"
 #. module: planning
 #: model:ir.model,name:planning.model_planning_slot_template
 msgid "Shift Template"
-msgstr "Vuoron malli"
+msgstr "Vuoropohja"
 
 #. module: planning
 #: model_terms:ir.ui.view,arch_db:planning.planning_slot_template_view_form
@@ -2495,13 +2519,19 @@ msgstr "Työvuoron malliluettelo"
 #: model:ir.model.fields,field_description:planning.field_planning_slot__template_id
 #: model:ir.ui.menu,name:planning.planning_menu_settings_shift_template
 msgid "Shift Templates"
-msgstr "Vuoron mallit"
+msgstr "Vuoropohjat"
 
 #. module: planning
 #. odoo-javascript
 #: code:addons/planning/static/src/views/planning_gantt/planning_gantt_renderer.js:0
 msgid "Shift could not be removed"
 msgstr "Työvuoroa ei voitu poistaa"
+
+#. module: planning
+#. odoo-javascript
+#: code:addons/planning/static/src/views/planning_gantt/planning_gantt_renderer.js:0
+msgid "Shift divided into two"
+msgstr "Vuoro jaettu kahteen osaan"
 
 #. module: planning
 #. odoo-javascript
@@ -2545,6 +2575,12 @@ msgid "Shifts Planned"
 msgstr "Suunnitellut vuorot"
 
 #. module: planning
+#. odoo-javascript
+#: code:addons/planning/static/src/views/planning_gantt/planning_gantt_renderer.js:0
+msgid "Shifts could not be merged back"
+msgstr "Vuoroja ei voitu yhdistää takaisin"
+
+#. module: planning
 #: model_terms:ir.ui.view,arch_db:planning.period_report_template
 msgid "Shifts from"
 msgstr "Vuorot alkaen"
@@ -2557,6 +2593,12 @@ msgid "Shifts in Conflict"
 msgstr "Vuoroissa on ristiriitaisuuksia"
 
 #. module: planning
+#. odoo-javascript
+#: code:addons/planning/static/src/views/planning_gantt/planning_gantt_renderer.js:0
+msgid "Shifts merged back"
+msgstr "Vuorot yhdistetty takaisin"
+
+#. module: planning
 #: model_terms:ir.ui.view,arch_db:planning.planning_view_search_base
 msgid "Shifts of Your Department Member"
 msgstr "Osastosi jäsenen työvuorot"
@@ -2565,6 +2607,12 @@ msgstr "Osastosi jäsenen työvuorot"
 #: model_terms:ir.ui.view,arch_db:planning.planning_view_search_base
 msgid "Shifts of Your Team Member"
 msgstr "Tiimin jäsenen työvuorot"
+
+#. module: planning
+#. odoo-python
+#: code:addons/planning/wizard/planning_send.py:0
+msgid "Shifts published — employees without a work email were skipped"
+msgstr "Vuorot julkaistu — työntekijät ilman työsähköpostia ohitettiin"
 
 #. module: planning
 #. odoo-python
@@ -2580,7 +2628,7 @@ msgstr "Lähettikumppani"
 #. module: planning
 #: model:ir.model.fields,field_description:planning.field_planning_preview__slot_count
 msgid "Slot Count"
-msgstr ""
+msgstr "Aikojen lukumäärä"
 
 #. module: planning
 #: model_terms:ir.ui.view,arch_db:planning.planning_view_kanban_inherit
@@ -2603,7 +2651,7 @@ msgstr "Aloitus- ja lopetustunnit"
 #: model:ir.model.fields,field_description:planning.field_planning_slot__start_datetime
 #: model_terms:ir.ui.view,arch_db:planning.planning_view_search_base
 msgid "Start Date"
-msgstr "Alkupäivä"
+msgstr "Aloituspäivä"
 
 #. module: planning
 #: model:ir.model.fields,field_description:planning.field_planning_analysis_report__state
@@ -2621,6 +2669,26 @@ msgstr "Lopetuspäivä"
 #: model:ir.model.fields.selection,name:planning.selection__res_company__planning_employee_unavailabilities__switch
 msgid "Switch shifts with other employees"
 msgstr "Vaihda vuoroja muiden työntekijöiden kanssa"
+
+#. module: planning
+#. odoo-python
+#: code:addons/planning/models/ir_actions_report.py:0
+msgid ""
+"The Planning report cannot be added to the print menu. Please use the Print "
+"action available in the Planning calendar and Gantt views."
+msgstr ""
+"Suunnitteluraporttia ei voi lisätä tulostusvalikkoon. Käytä "
+"suunnittelukalenterin ja Gantt-näkymien Tulosta-toimintoa."
+
+#. module: planning
+#. odoo-python
+#: code:addons/planning/models/ir_actions_report.py:0
+msgid ""
+"The Planning report cannot be printed from here. Please use the Print action "
+"available in the Planning calendar and Gantt views."
+msgstr ""
+"Suunnitteluraporttia ei voi tulostaa täältä. Käytä tulostustoimintoa, joka "
+"on käytettävissä suunnittelukalenterissa ja Gantt-näkymissä."
 
 #. module: planning
 #: model:ir.model.constraint,message:planning.constraint_res_company_planning_self_unassign_days_before_positive
@@ -2704,15 +2772,9 @@ msgstr "Aloitustunti ei voi olla negatiivinen."
 #. odoo-python
 #: code:addons/planning/models/planning_template.py:0
 msgid ""
-"The start hour cannot be before the end hour for a one-day shift template."
+"The start hour cannot be after the end hour for a one-day shift template."
 msgstr ""
-"Aloitustunti ei voi olla ennen lopputuntia yhden päivän työvuoromallissa."
-
-#. module: planning
-#. odoo-python
-#: code:addons/planning/wizard/planning_send.py:0
-msgid "The work email is missing for the following employees:"
-msgstr "Työsähköposti puuttuu seuraavilta työntekijöiltä:"
+"Yhden päivän vuoropohjassa aloitusaika ei voi olla päättymisajan jälkeen."
 
 #. module: planning
 #. odoo-python
@@ -2767,7 +2829,7 @@ msgstr "Tämä ja seuraavat vuorot"
 #. module: planning
 #: model_terms:ir.ui.view,arch_db:planning.planning_preview_view_form
 msgid "This employee has no published shifts scheduled for this period."
-msgstr ""
+msgstr "Tällä työntekijällä ei ole julkaistuja työvuoroja tälle ajanjaksolle."
 
 #. module: planning
 #. odoo-python
@@ -2821,9 +2883,10 @@ msgid ""
 "modified from the settings of Planning, in debug mode."
 msgstr ""
 "Tietokannan täyttymisen estämiseksi ja suorituskykyongelmien välttämiseksi "
-"vuorot luodaan vain seuraavaksi kuudeksi kuukaudeksi. Niitä luodaan sitten "
-"vähitellen ajan kuluessa, jotta vuorot saadaan aina kuusi kuukautta "
-"eteenpäin. Tätä arvoa voidaan muuttaa suunnittelun asetuksista debug-tilassa."
+"vuorot luodaan vain seuraavaksi kuudeksi kuukaudeksi. Sen jälkeen niitä "
+"luodaan vähitellen ajan kuluessa, jotta vuorot on olemassa aina kuusi "
+"kuukautta eteenpäin. Tätä arvoa voi muuttaa kehittäjätilassa Suunnittelu-"
+"sovelluksen asetuksissa."
 
 #. module: planning
 #. odoo-javascript
@@ -2846,6 +2909,9 @@ msgid ""
 "always come after the shift start date. It's like trying to eat your "
 "breakfast before waking up - not possible!"
 msgstr ""
+"O-ou! Pidetäänpä asiat oikeassa järjestyksessä: toiston päättymispäivän "
+"tulee olla aina vuoron alkamispäivän jälkeen. Muuten se olisi kuin aamiaisen "
+"syöminen ennen heräämistä – mahdotonta!"
 
 #. module: planning
 #: model:ir.model.fields.selection,name:planning.selection__res_company__planning_employee_unavailabilities__unassign
@@ -2856,7 +2922,7 @@ msgstr "Vapauttaa itsensä työvuoroista"
 #. odoo-python
 #: code:addons/planning/models/planning_slot.py:0
 msgid "Undefined %(group)s"
-msgstr ""
+msgstr "Määrittelemätön %(group)s"
 
 #. module: planning
 #: model:ir.model.fields.selection,name:planning.selection__planning_recurrency__repeat_type__until
@@ -2897,7 +2963,7 @@ msgstr "Viikko"
 #. odoo-python
 #: code:addons/planning/models/planning_slot.py:0
 msgid "Week from %(start_date)s to %(end_date)s"
-msgstr ""
+msgstr "Viikko %(start_date)s - %(end_date)s"
 
 #. module: planning
 #: model:ir.model.fields,field_description:planning.field_planning_recurrency__repeat_type
@@ -2930,8 +2996,8 @@ msgid ""
 "needing to complete a mission. Then, assign those open shifts to the "
 "resources that are available.</i>"
 msgstr ""
-"Kirjoita, <b>mitä</b> tehtäviä työntekijäsi hoitaa<i>(esim. kokki, "
-"baarimikko, tarjoilija jne</i>.). <i>Vinkki: Luo avoimia vuoroja rooleille, "
+"Kirjoita, <b>mitä</b> tehtäviä työntekijäsi suorittaa<i>(esim. kokki, "
+"baarimikko, tarjoilija, jne</i>.). <i>Vinkki: Luo avoimia vuoroja rooleille, "
 "joita tarvitset tehtävän suorittamiseen. Määritä sitten nämä avoimet vuorot "
 "käytettävissä oleville resursseille.</i>"
 
@@ -2958,6 +3024,12 @@ msgstr "Et voi määrätä itseäsi jo määrättyyn työvuoroon."
 #: code:addons/planning/models/planning_slot.py:0
 msgid "You can not unassign another employee than yourself."
 msgstr "Et voi vapauttaa toista työntekijää kuin itseäsi."
+
+#. module: planning
+#. odoo-python
+#: code:addons/planning/models/planning_slot.py:0
+msgid "You cannot assign yourself to a shift belonging to another company."
+msgstr "Et voi määrittää itseäsi toisen yrityksen työvuoroon."
 
 #. module: planning
 #. odoo-python
@@ -3099,6 +3171,11 @@ msgid "e.g. John Doe"
 msgstr "esim. Matti Meikäläinen"
 
 #. module: planning
+#: model_terms:ir.ui.view,arch_db:planning.planning_view_kanban
+msgid "h"
+msgstr "h"
+
+#. module: planning
 #: model_terms:ir.ui.view,arch_db:planning.planning_view_kanban_inherit
 msgid "other shift(s) in conflict."
 msgstr "muut ristiriidassa olevat vuorot."
@@ -3135,3 +3212,11 @@ msgstr "->"
 #: model:mail.template,subject:planning.email_template_slot_single
 msgid "{{ ctx.get('mail_subject', '') }} {{ ctx.get('start_datetime' , '') }}"
 msgstr "{{ ctx.get('mail_subject', '') }} {{ ctx.get('start_datetime' , '') }}"
+
+#~ msgid ""
+#~ "The start hour cannot be before the end hour for a one-day shift template."
+#~ msgstr ""
+#~ "Aloitustunti ei voi olla ennen lopputuntia yhden päivän työvuoromallissa."
+
+#~ msgid "The work email is missing for the following employees:"
+#~ msgstr "Työsähköposti puuttuu seuraavilta työntekijöiltä:"

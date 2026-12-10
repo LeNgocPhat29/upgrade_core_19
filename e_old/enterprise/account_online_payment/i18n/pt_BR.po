@@ -4,13 +4,15 @@
 #
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
 # "Maitê Dietze (madi)" <madi@odoo.com>, 2025.
+# Odoo Translation Bot <c3p@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:45+0000\n"
-"PO-Revision-Date: 2025-10-07 02:41+0000\n"
-"Last-Translator: \"Maitê Dietze (madi)\" <madi@odoo.com>\n"
+"POT-Creation-Date: 2026-08-07 17:43+0000\n"
+"PO-Revision-Date: 2026-06-13 10:10+0000\n"
+"Last-Translator: Weblate <noreply-mt-weblate@weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://translate.odoo.com/projects/"
 "odoo-19/account_online_payment/pt_BR/>\n"
 "Language: pt_BR\n"
@@ -18,7 +20,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: account_online_payment
 #. odoo-python
@@ -388,6 +390,7 @@ msgstr "Conclua o seu KYC"
 
 #. module: account_online_payment
 #: model:ir.model.fields,field_description:account_online_payment.field_account_batch_payment__display_name
+#: model:ir.model.fields,field_description:account_online_payment.field_account_online_account__display_name
 #: model:ir.model.fields,field_description:account_online_payment.field_account_online_link__display_name
 #: model:ir.model.fields,field_description:account_online_payment.field_account_payment__display_name
 msgid "Display Name"
@@ -395,6 +398,7 @@ msgstr "Nome exibido"
 
 #. module: account_online_payment
 #: model:ir.model.fields,field_description:account_online_payment.field_account_batch_payment__id
+#: model:ir.model.fields,field_description:account_online_payment.field_account_online_account__id
 #: model:ir.model.fields,field_description:account_online_payment.field_account_online_link__id
 #: model:ir.model.fields,field_description:account_online_payment.field_account_payment__id
 msgid "ID"
@@ -441,7 +445,7 @@ msgstr "Pagamentos"
 #. odoo-python
 #: code:addons/account_online_payment/models/account_online_link.py:0
 msgid "Payments are already activated."
-msgstr ""
+msgstr "Os pagamentos já estão ativados."
 
 #. module: account_online_payment
 #: model:mail.template,name:account_online_payment.mail_template_account_payment_activation_success
@@ -476,6 +480,23 @@ msgstr "Assinar pagamento"
 
 #. module: account_online_payment
 #. odoo-python
+#: code:addons/account_online_payment/models/account_online_account.py:0
+msgid ""
+"The maximum amount for payments with your bank is %(amount)s.\n"
+"If you want to send your payment(s) through Odoo, please split your batch or "
+"create separate smaller payments."
+msgstr ""
+
+#. module: account_online_payment
+#. odoo-python
+#: code:addons/account_online_payment/models/account_batch_payment.py:0
+#, fuzzy
+msgid "This journal needs to be connected to a bank to check its status."
+msgstr ""
+"Este diário precisa ser conectado a um banco para verificar seu status."
+
+#. module: account_online_payment
+#. odoo-python
 #: code:addons/account_online_payment/models/account_batch_payment.py:0
 msgid ""
 "This payment might have already been signed. Refreshing the payment status..."
@@ -486,7 +507,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_online_payment/models/account_online_link.py:0
 msgid "Time to complete your KYC"
-msgstr ""
+msgstr "Tempo para concluir seu KYC"
 
 #. module: account_online_payment
 #. odoo-python
@@ -495,6 +516,8 @@ msgid ""
 "To activate payments, you must first enable them when connecting a bank "
 "account."
 msgstr ""
+"Para ativar os pagamentos, você deve primeiro ativá-los ao conectar uma "
+"conta bancária."
 
 #. module: account_online_payment
 #. odoo-python
@@ -503,6 +526,8 @@ msgid ""
 "To process payments directly from Odoo, please complete your KYC now: %s. "
 "You can also do it later in the bank journal settings."
 msgstr ""
+"Para processar pagamentos diretamente do Odoo, preencha seu KYC agora: %s. "
+"Você também pode fazer isso mais tarde nas configurações do diário do banco."
 
 #. module: account_online_payment
 #: model:ir.model.fields.selection,name:account_online_payment.selection__account_batch_payment__payment_online_status__uninitiated
@@ -532,4 +557,19 @@ msgstr ""
 msgid ""
 "You haven't completed your KYC yet, so you can't process payment directly "
 "from Odoo."
+msgstr ""
+"Você ainda não concluiu seu KYC, portanto não pode processar o pagamento "
+"diretamente do Odoo."
+
+#. module: account_online_payment
+#. odoo-python
+#: code:addons/account_online_payment/models/account_online_account.py:0
+msgid ""
+"Your bank allows a maximum of %(limit)s payments per batch.\n"
+"If you want to send your payments through Odoo, please split your batch."
+msgstr ""
+
+#. module: account_online_payment
+#: model:ir.model,name:account_online_payment.model_account_online_account
+msgid "representation of an online bank account"
 msgstr ""

@@ -12,13 +12,14 @@
 # Larissa Manderfeld, 2023
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
-# "Larissa Manderfeld (lman)" <lman@odoo.com>, 2025.
+# "Larissa Manderfeld (lman)" <lman@odoo.com>, 2025, 2026.
+# "Andreas Brandl (1st Group SE)" <a.brandl@1st.group>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:43+0000\n"
-"PO-Revision-Date: 2025-10-10 08:36+0000\n"
+"POT-Creation-Date: 2026-09-11 17:44+0000\n"
+"PO-Revision-Date: 2026-09-14 09:32+0000\n"
 "Last-Translator: \"Larissa Manderfeld (lman)\" <lman@odoo.com>\n"
 "Language-Team: German <https://translate.odoo.com/projects/odoo-19/helpdesk/"
 "de/>\n"
@@ -27,38 +28,38 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__answered_customer_message_count
 msgid "# Exchanges"
-msgstr "# Korrespondenzen"
+msgstr "Anzahl Korrespondenzen"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__open_ticket_count
 msgid "# Open Tickets"
-msgstr "# Offene Tickets"
+msgstr "Anzahl offener Tickets"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__rating_count
 msgid "# Ratings"
-msgstr "# Bewertungen"
+msgstr "Anzahl Bewertungen"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__sla_policy_count
 msgid "# SLA Policy"
-msgstr "# SLA-Richtlinien"
+msgstr "Anzahl SLA-Richtlinien"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__urgent_ticket
 msgid "# Urgent Ticket"
-msgstr "# Dringendes Ticket"
+msgstr "Anzahl dringender Ticket"
 
 #. module: helpdesk
 #. odoo-python
 #: code:addons/helpdesk/models/res_partner.py:0
 msgid "%(partner_name)s's Tickets"
-msgstr ""
+msgstr "Tickets von %(partner_name)s"
 
 #. module: helpdesk
 #. odoo-python
@@ -79,21 +80,23 @@ msgid ""
 ",\n"
 "    <br/><br/>"
 msgstr ""
+",\n"
+"    <br/><br/>"
 
 #. module: helpdesk
 #: model:helpdesk.sla,name:helpdesk.helpdesk_sla_1
 msgid "2 days to start"
-msgstr "2 Tage bis Start"
+msgstr "2 Tage bis Beginn"
 
 #. module: helpdesk
 #: model:helpdesk.sla,name:helpdesk.helpdesk_sla_2
 msgid "7 days to finish"
-msgstr "7 Tage bis Fertigstellung"
+msgstr "7 Tage bis Abschluss"
 
 #. module: helpdesk
 #: model:helpdesk.sla,name:helpdesk.helpdesk_sla_3
 msgid "8 hours to finish"
-msgstr "8 Stunden bis Fertigstellung"
+msgstr "8 Stunden bis Abschluss"
 
 #. module: helpdesk
 #: model_terms:digest.tip,tip_description:helpdesk.digest_tip_helpdesk_0
@@ -107,7 +110,7 @@ msgstr ""
 #: code:addons/helpdesk/static/src/js/tours/helpdesk.js:0
 msgid "<b>Drag &amp; drop</b> the card to change the stage of your ticket."
 msgstr ""
-"Verschieben Sie die Karte per <b>Drag-and-Drop</b>, um die Phase des Tickets "
+"Verschieben Sie die Karte per <b>Drag and Drop</b>, um die Phase des Tickets "
 "zu ändern."
 
 #. module: helpdesk
@@ -116,6 +119,8 @@ msgstr ""
 msgid ""
 "<b>Log internal notes</b> and use @<b>mentions</b> to notify your colleagues."
 msgstr ""
+"<b>Hinterlassen Sie Notizen</b> und verwenden Sie @<b>Erwähnungen</b>, um "
+"Kollegen zu benachrichtigen."
 
 #. module: helpdesk
 #: model:mail.template,body_html:helpdesk.solved_ticket_request_email_template
@@ -124,7 +129,7 @@ msgid ""
 "        Dear <t t-out=\"object.sudo().partner_id.name or 'Madam/Sir'\">Madam/"
 "Sir</t>,<br/><br/>\n"
 "        We would like to inform you that we have closed your ticket "
-"(reference <t t-out=\"object.id or ''\">15</t>). \n"
+"(reference <t t-out=\"object.ticket_ref or ''\">15</t>).\n"
 "        We trust that the services provided have met your expectations and "
 "that you have found a satisfactory resolution to your issue.<br/><br/>\n"
 "        However, if you have any further questions or comments, please do "
@@ -140,25 +145,24 @@ msgid ""
 "        "
 msgstr ""
 "<div>\n"
-"        Hallo <t t-out=\"object.sudo().partner_id.name or ''\"></t>,<br/><br/"
-">\n"
-"        wir möchten Ihnen mitteilen, dass wir Ihr Ticket (Referenz <t t-out="
-"\"object.id or ''\">15</t>) geschlossen haben.\n"
+"        Guten Tag <t t-out=\"object.sudo().partner_id.name or ''\"></t>,<br/"
+"><br/>\n"
+"        wir möchten Ihnen mitteilen, dass wir Ihr Ticket (Referenz: <t t-"
+"out=\"object.ticket_ref or ''\">15</t>) geschlossen haben.\n"
 "        Wir gehen davon aus, dass die erbrachten Leistungen Ihren "
 "Erwartungen entsprochen haben und dass Sie eine zufriedenstellende Lösung "
 "für Ihr Problem gefunden haben.<br/><br/>\n"
 "        Sollten Sie jedoch weitere Fragen oder Anmerkungen haben, zögern Sie "
-"bitte nicht, auf diese E-Mail zu antworten, um Ihr Ticket erneut zu öffnen. "
-"\n"
+"bitte nicht, auf diese E-Mail zu antworten, um Ihr Ticket erneut zu "
+"öffnen. \n"
 "        Unser Team ist immer für Sie da und wir helfen Ihnen gerne bei allen "
 "weiteren Anliegen.<br/><br/>\n"
-"        Vielen Dank, dass Sie sich für unsere Dienste entschieden haben und "
-"für Ihre Zusammenarbeit während dieses Verfahrens. Wir wissen Ihren Betrieb "
-"wirklich zu schätzen und freuen uns über die Gelegenheit, Ihnen zu helfen.<"
-"br/><br/>\n"
-"        Freundliche Grüße<br/><br/>\n"
-"        Das <t t-out=\"object.team_id.name or 'Helpdesk'\""
-">Kundendienstteam</t>\n"
+"        Vielen Dank, dass Sie sich für uns entschieden haben und mit uns "
+"zusammengearbeitet haben. Wir schätzen Sie als Kunden und freuen uns über "
+"die Gelegenheit, Ihnen zu helfen.<br/><br/>\n"
+"        Mit freundlichen Grüßen<br/><br/>\n"
+"        Das <t t-out=\"object.team_id.name or 'Helpdesk'\">Kundendienstteam</"
+"t>\n"
 "    </div>\n"
 "        "
 
@@ -243,35 +247,34 @@ msgid ""
 "        "
 msgstr ""
 "<div>\n"
-"    <t t-set=\"access_token\" t-value=\"object._rating_get_access_token()\"/>"
-"\n"
+"    <t t-set=\"access_token\" t-value=\"object._rating_get_access_token()\"/"
+">\n"
 "    <t t-set=\"partner\" t-value=\"object._rating_get_partner()\"/>\n"
-"    <table border=\"0\" cellpadding=\"0\" cellspacing=\"0\" style="
-"\"width:100%; margin:0;\">\n"
+"    <table border=\"0\" cellpadding=\"0\" cellspacing=\"0\" "
+"style=\"width:100%; margin:0;\">\n"
 "    <tbody>\n"
 "        <tr><td valign=\"top\" style=\"font-size: 14px;\">\n"
 "            <t t-if=\"partner.name\">\n"
-"                Hallo <t t-out=\"partner.name or ''\">Brandon Freeman</t>,<"
-"br/><br/>\n"
+"                Guten Tag <t t-out=\"partner.name or ''\">Brandon Freeman</"
+"t>,<br/><br/>\n"
 "            </t>\n"
 "            <t t-else=\"\">\n"
-"                Hallo,<br/>\n"
+"                Guten Tag,<br/>\n"
 "            </t>\n"
 "            bitte nehmen Sie sich einen Moment Zeit und bewerten Sie unsere "
-"Dienstleistungen im Zusammenhang mit dem Ticket „<strong t-out="
-"\"object.name or ''\">Tischbeine sind unausgeglichen</strong>“,\n"
+"Dienstleistungen im Zusammenhang mit dem Ticket „<strong t-out=\"object.name "
+"or ''\">Tischbeine sind unausgeglichen</strong>“,\n"
 "            <t t-if=\"object._rating_get_operator().name\">\n"
-"                das <strong t-out="
-"\"object._rating_get_operator().name or ''\">Mitchell Admin</strong> "
-"zugewiesen wurde.<br/>\n"
+"                das <strong t-out=\"object._rating_get_operator().name or "
+"''\">Mitchell Admin</strong> zugewiesen wurde.<br/>\n"
 "            </t>\n"
 "            <t t-else=\"\">\n"
 "                .<br/><br/>\n"
 "            </t>\n"
 "        </td></tr>\n"
 "        <tr><td style=\"text-align: center;\">\n"
-"            <table border=\"0\" cellpadding=\"0\" cellspacing=\"0\" style="
-"\"width:100%; margin: 32px 0px 32px 0px; display: inline-table;\">\n"
+"            <table border=\"0\" cellpadding=\"0\" cellspacing=\"0\" "
+"style=\"width:100%; margin: 32px 0px 32px 0px; display: inline-table;\">\n"
 "                <tr><td style=\"font-size: 14px; text-align:center;\">\n"
 "                    <strong>Ihre Meinung zu unseren Dienstleistungen ist uns "
 "wichtig!</strong><br/>\n"
@@ -279,28 +282,28 @@ msgstr ""
 "einen dieser Smileys)</span>\n"
 "                </td></tr>\n"
 "                <tr><td style=\"font-size: 14px;\">\n"
-"                    <table style="
-"\"width:100%;text-align:center;margin-top:2rem;\">\n"
+"                    <table style=\"width:100%;text-align:center;margin-"
+"top:2rem;\">\n"
 "                        <tr>\n"
 "                            <td>\n"
-"                                <a t-attf-href=\"/rate/{{ access_token }}/5\""
-" t-att-class=\"'pe-none' if object._rating_get_operator() else ''\">\n"
-"                                    <img alt=\"Happy\" src="
-"\"/rating/static/src/img/rating_5.png\" title=\"Zufrieden\"/>\n"
+"                                <a t-attf-href=\"/rate/{{ access_token }}/"
+"5\" t-att-class=\"'pe-none' if object._rating_get_operator() else ''\">\n"
+"                                    <img alt=\"Happy\" src=\"/rating/static/"
+"src/img/rating_5.png\" title=\"Zufrieden\"/>\n"
 "                                </a>\n"
 "                            </td>\n"
 "                            <td>\n"
-"                                <a t-attf-href=\"/rate/{{ access_token }}/3\""
-" t-att-class=\"'pe-none' if object._rating_get_operator() else ''\">\n"
-"                                    <img alt=\"Neutral\" src="
-"\"/rating/static/src/img/rating_3.png\" title=\"Neutral\"/>\n"
+"                                <a t-attf-href=\"/rate/{{ access_token }}/"
+"3\" t-att-class=\"'pe-none' if object._rating_get_operator() else ''\">\n"
+"                                    <img alt=\"Neutral\" src=\"/rating/"
+"static/src/img/rating_3.png\" title=\"Neutral\"/>\n"
 "                                </a>\n"
 "                            </td>\n"
 "                            <td>\n"
-"                                <a t-attf-href=\"/rate/{{ access_token }}/1\""
-" t-att-class=\"'pe-none' if object._rating_get_operator() else ''\">\n"
-"                                    <img alt=\"Unhappy\" src="
-"\"/rating/static/src/img/rating_1.png\" title=\"Unzufrieden\"/>\n"
+"                                <a t-attf-href=\"/rate/{{ access_token }}/"
+"1\" t-att-class=\"'pe-none' if object._rating_get_operator() else ''\">\n"
+"                                    <img alt=\"Unhappy\" src=\"/rating/"
+"static/src/img/rating_1.png\" title=\"Unzufrieden\"/>\n"
 "                                </a>\n"
 "                            </td>\n"
 "                        </tr>\n"
@@ -311,10 +314,10 @@ msgstr ""
 "        <tr><td valign=\"top\" style=\"font-size: 14px;\">\n"
 "            Wir schätzen Ihr Feedback. Es hilft uns, uns kontinuierlich zu "
 "verbessern.\n"
-"            <br/><br/><span style="
-"\"margin: 0px 0px 0px 0px; font-size: 12px; opacity: 0.5; color: #454748;\""
-">Diese Kundenumfrage wurde versendet, weil Ihre Ticket in die Phase <b t-out="
-"\"object.stage_id.name or ''\">In Bearbeitung</b> verschoben wurde.</span>\n"
+"            <br/><br/><span style=\"margin: 0px 0px 0px 0px; font-size: "
+"12px; opacity: 0.5; color: #454748;\">Diese Kundenumfrage wurde versendet, "
+"weil Ihr Ticket in die Phase <b t-out=\"object.stage_id.name or ''\">In "
+"Bearbeitung</b> verschoben wurde.</span>\n"
 "        </td></tr>\n"
 "    </tbody>\n"
 "    </table>\n"
@@ -355,47 +358,47 @@ msgid ""
 "    <div style=\"text-align: center; padding: 16px 0px 16px 0px;\">\n"
 "        <t t-if=\"hasattr(object.team_id, 'website_id') and "
 "object.team_id.use_website_helpdesk_form\">\n"
-"            <a t-attf-style=\"background-color: "
-"{{object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px 16px "
-"8px 16px; text-decoration: none; color: "
-"{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 5px; "
-"font-size: 13px;\" t-att-href=\"'%s%s' % (object.team_id.website_id.domain "
+"            <a class=\"btn btn-fill-primary\" t-attf-style=\"background-"
+"color: {{object.company_id.email_secondary_color or 'rgb(113, 75, 103)'}}; "
+"padding: 5px 10px; text-decoration: none; color: "
+"{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 4px; "
+"font-size: 14px;\" t-att-href=\"'%s%s' % (object.team_id.website_id.domain "
 "or '', object.get_portal_url())\" target=\"_blank\">View Ticket</a>\n"
 "        </t>\n"
 "        <t t-else=\"\">\n"
-"            <a t-attf-style=\"background-color: "
-"{{object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px 16px "
-"8px 16px; text-decoration: none; color: "
-"{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 5px; "
-"font-size:13px;\" t-att-href=\"object.get_portal_url()\" "
+"            <a class=\"btn btn-fill-primary\" t-attf-style=\"background-"
+"color: {{object.company_id.email_secondary_color or 'rgb(113, 75, 103)'}}; "
+"padding: 5px 10px; text-decoration: none; color: "
+"{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 4px; "
+"font-size: 14px;\" t-att-href=\"object.get_portal_url()\" "
 "target=\"_blank\">View Ticket</a>\n"
 "        </t>\n"
 "        <t t-if=\"hasattr(object.team_id, 'website_id') and "
 "object.team_id.allow_portal_ticket_closing\">\n"
-"            <a t-attf-style=\"background-color: "
-"{{object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px 16px "
-"8px 16px; text-decoration: none; color: "
-"{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 5px; "
-"font-size:13px;\" t-att-href=\"'%s/my/ticket/close/%s/%s' % "
+"            <a class=\"btn btn-fill-primary\" t-attf-style=\"background-"
+"color: {{object.company_id.email_secondary_color or 'rgb(113, 75, 103)'}}; "
+"padding: 5px 10px; text-decoration: none; color: "
+"{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 4px; "
+"font-size: 14px;\" t-att-href=\"'%s/my/ticket/close/%s/%s' % "
 "(object.team_id.website_id.domain or '', object.id, object.access_token)\" "
 "target=\"_blank\">Close Ticket</a>\n"
 "        </t>\n"
 "        <t t-elif=\"object.team_id.allow_portal_ticket_closing\">\n"
-"            <a t-attf-style=\"background-color: "
-"{{object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px 16px "
-"8px 16px; text-decoration: none; color: "
-"{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 5px; "
-"font-size:13px;\" t-att-href=\"'/my/ticket/close/%s/%s' % (object.id, "
+"            <a class=\"btn btn-fill-primary\" t-attf-style=\"background-"
+"color: {{object.company_id.email_secondary_color or 'rgb(113, 75, 103)'}}; "
+"padding: 5px 10px; text-decoration: none; color: "
+"{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 4px; "
+"font-size: 14px;\" t-att-href=\"'/my/ticket/close/%s/%s' % (object.id, "
 "object.access_token)\" target=\"_blank\">Close Ticket</a>\n"
 "        </t>\n"
 "        <t t-if=\"object.team_id.use_website_helpdesk_forum or "
 "object.team_id.use_website_helpdesk_knowledge or "
 "object.team_id.use_website_helpdesk_slides\">\n"
-"            <a t-attf-style=\"background-color: "
-"{{object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px 16px "
-"8px 16px; text-decoration: none; color: "
-"{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 5px; "
-"font-size:13px;\" t-att-href=\"object.team_id.feature_form_url\" "
+"            <a class=\"btn btn-fill-primary\" t-attf-style=\"background-"
+"color: {{object.company_id.email_secondary_color or 'rgb(113, 75, 103)'}}; "
+"padding: 5px 10px; text-decoration: none; color: "
+"{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 4px; "
+"font-size: 14px;\" t-att-href=\"object.team_id.feature_form_url\" "
 "target=\"_blank\">Visit Help Center</a>\n"
 "        </t><br/><br/>\n"
 "    </div>\n"
@@ -406,25 +409,25 @@ msgid ""
 "        "
 msgstr ""
 "<div>\n"
-"    Hallo <t t-out=\"object.sudo().partner_id.name or object.sudo()"
-".partner_name or 'Madam/Sir'\"></t>,<br/><br/>\n"
+"    Guten Tag <t t-out=\"object.sudo().partner_id.name or "
+"object.sudo().partner_name or ''\"></t>,<br/><br/>\n"
 "    Ihre Anfrage\n"
-"    <t t-if="
-"\"hasattr(object.team_id, 'website_id') and object.get_portal_url()\">\n"
-"        <a t-attf-href=\"{{ object.team_id.website_id.domain }}/my/ticket/{{ "
-"object.id }}/{{ object.access_token }}\" t-out=\"object.name or ''\""
-">Tischbeine sind unausgeglichen</a>\n"
+"    <t t-if=\"hasattr(object.team_id, 'website_id') and "
+"object.get_portal_url()\">\n"
+"        <a t-attf-href=\"{{ object.team_id.website_id.domain }}/my/ticket/"
+"{{ object.id }}/{{ object.access_token }}\" t-out=\"object.name or "
+"''\">Tischbeine sind unausgeglichen</a>\n"
 "    </t>\n"
-"    ist bei uns eingegangen und wird von unserem <t t-out="
-"\"object.team_id.name or ''\">VIP-Supportteam</t> geprüft.<br/><br/>\n"
-"    Die Referenz Ihres Tickets lautet <strong><t t-out="
-"\"object.ticket_ref or ''\">15</t></strong>.<br/><br/>\n"
+"    ist bei uns eingegangen und wird von unserem <t t-"
+"out=\"object.team_id.name or ''\">VIP-Supportteam</t> geprüft.<br/><br/>\n"
+"    Die Referenz Ihres Tickets lautet <strong><t t-out=\"object.ticket_ref "
+"or ''\">15</t></strong>.<br/><br/>\n"
 "\n"
 "    Für zusätzliche Informationen antworten Sie einfach auf diese E-Mail.<br/"
 "><br/>\n"
 "    <t t-if=\"object.team_id.show_knowledge_base\">\n"
-"        Zögern Sie nicht unser <a t-attf-href="
-"\"{{ object.team_id.get_knowledge_base_url() }}\">Hilfezentrum</a> zu "
+"        Zögern Sie nicht unser <a t-attf-"
+"href=\"{{ object.team_id.get_knowledge_base_url() }}\">Hilfezentrum</a> zu "
 "besuchen. Dort finden Sie vielleicht bereits die Antwort auf Ihre Frage.\n"
 "        <br/><br/>\n"
 "    </t>\n"
@@ -434,56 +437,55 @@ msgstr ""
 "    </t>\n"
 "\n"
 "    <div style=\"text-align: center; padding: 16px 0px 16px 0px;\">\n"
-"        <t t-if=\"hasattr(object.team_id, 'website_id') and object.team_id."
-"use_website_helpdesk_form\">\n"
-"            <a t-attf-style=\"background-color: {{"
-"object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px 16px "
-"8px 16px; text-decoration: none; color: {{"
-"object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 5px; "
-"font-size: 13px;\" t-att-href=\"'%s%s' % (object.team_id.website_id.domain "
+"        <t t-if=\"hasattr(object.team_id, 'website_id') and "
+"object.team_id.use_website_helpdesk_form\">\n"
+"            <a class=\"btn btn-fill-primary\" t-attf-style=\"background-"
+"color: {{object.company_id.email_secondary_color or 'rgb(113, 75, 103)'}}; "
+"padding: 5px 10px; text-decoration: none; color: "
+"{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 4px; "
+"font-size: 14px;\" t-att-href=\"'%s%s' % (object.team_id.website_id.domain "
 "or '', object.get_portal_url())\" target=\"_blank\">Ticket ansehen</a>\n"
 "        </t>\n"
 "        <t t-else=\"\">\n"
-"            <a t-attf-style=\"background-color: {{"
-"object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px 16px "
-"8px 16px; text-decoration: none; color: {{"
-"object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 5px; "
-"font-size:13px;\" t-att-href=\"object.get_portal_url()\" target=\"_blank\""
-">Ticket ansehen</a>\n"
+"            <a class=\"btn btn-fill-primary\" t-attf-style=\"background-"
+"color: {{object.company_id.email_secondary_color or 'rgb(113, 75, 103)'}}; "
+"padding: 5px 10px; text-decoration: none; color: "
+"{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 4px; "
+"font-size: 14px;\" t-att-href=\"object.get_portal_url()\" "
+"target=\"_blank\">Ticket ansehen</a>\n"
 "        </t>\n"
-"        <t t-if=\"hasattr(object.team_id, 'website_id') and object.team_id."
-"allow_portal_ticket_closing\">\n"
-"            <a t-attf-style=\"background-color: {{"
-"object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px 16px "
-"8px 16px; text-decoration: none; color: {{"
-"object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 5px; "
-"font-size:13px;\" t-att-href=\"'%s/my/ticket/close/%s/%s' % ("
-"object.team_id.website_id.domain or '', object.id, object.access_token)"
-"\" target=\"_blank\">Ticket schließen</a>\n"
+"        <t t-if=\"hasattr(object.team_id, 'website_id') and "
+"object.team_id.allow_portal_ticket_closing\">\n"
+"            <a class=\"btn btn-fill-primary\" t-attf-style=\"background-"
+"color: {{object.company_id.email_secondary_color or 'rgb(113, 75, 103)'}}; "
+"padding: 5px 10px; text-decoration: none; color: "
+"{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 4px; "
+"font-size: 14px;\" t-att-href=\"'%s/my/ticket/close/%s/%s' % "
+"(object.team_id.website_id.domain or '', object.id, object.access_token)\" "
+"target=\"_blank\">Ticket schließen</a>\n"
 "        </t>\n"
 "        <t t-elif=\"object.team_id.allow_portal_ticket_closing\">\n"
-"            <a t-attf-style=\"background-color: {{"
-"object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px 16px "
-"8px 16px; text-decoration: none; color: {{"
-"object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 5px; "
-"font-size:13px;\" t-att-href=\"'/my/ticket/close/%s/%s' % (object.id, "
+"            <a class=\"btn btn-fill-primary\" t-attf-style=\"background-"
+"color: {{object.company_id.email_secondary_color or 'rgb(113, 75, 103)'}}; "
+"padding: 5px 10px; text-decoration: none; color: "
+"{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 4px; "
+"font-size: 14px;\" t-att-href=\"'/my/ticket/close/%s/%s' % (object.id, "
 "object.access_token)\" target=\"_blank\">Ticket schließen</a>\n"
 "        </t>\n"
 "        <t t-if=\"object.team_id.use_website_helpdesk_forum or "
-"object.team_id.use_website_helpdesk_knowledge or object.team_id."
-"use_website_helpdesk_slides\">\n"
-"            <a t-attf-style=\"background-color: {{"
-"object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px 16px "
-"8px 16px; text-decoration: none; color: {{"
-"object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 5px; "
-"font-size:13px;\" t-att-href=\"object.team_id.feature_form_url\" target="
-"\"_blank\">Hilfezentrum besuchen</a>\n"
+"object.team_id.use_website_helpdesk_knowledge or "
+"object.team_id.use_website_helpdesk_slides\">\n"
+"            <a class=\"btn btn-fill-primary\" t-attf-style=\"background-"
+"color: {{object.company_id.email_secondary_color or 'rgb(113, 75, 103)'}}; "
+"padding: 5px 10px; text-decoration: none; color: "
+"{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: 4px; "
+"font-size: 14px;\" t-att-href=\"object.team_id.feature_form_url\" "
+"target=\"_blank\">Hilfezentrum besuchen</a>\n"
 "        </t><br/><br/>\n"
 "    </div>\n"
 "\n"
 "    Mit freundlichen Grüßen<br/><br/>\n"
-"    Das <t t-out=\"object.team_id.name or 'Helpdesk'\">Kundendienstteam</t> "
-"\n"
+"    <t t-out=\"object.team_id.name or 'Helpdesk'\">Kundendienstteam</t> \n"
 "</div>\n"
 "        "
 
@@ -493,8 +495,8 @@ msgid ""
 "<i class=\"fa fa-envelope-o\" title=\"Domain alias\" role=\"img\" aria-"
 "label=\"Domain alias\"/>&amp;nbsp;"
 msgstr ""
-"<i class=\"fa fa-envelope-o\" title=\"Domain alias\" role=\"img\" aria-"
-"label=\"Domain alias\"/>&amp;nbsp;"
+"<i class=\"fa fa-envelope-o\" title=\"Domainalias\" role=\"img\" aria-"
+"label=\"Domainalias\"/>&amp;nbsp;"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
@@ -508,6 +510,13 @@ msgid ""
 "                            <i class=\"fa fa-fw o_button_icon fa-frown-o "
 "text-danger\" invisible=\"rating_avg &gt;= 2.33\" title=\"Unhappy\"/>"
 msgstr ""
+"<i class=\"fa fa-fw o_button_icon fa-smile-o text-success\" "
+"invisible=\"rating_avg < 3.66\" title=\"Zufrieden\"/>\n"
+"                            <i class=\"fa fa-fw o_button_icon fa-meh-o text-"
+"warning\" invisible=\"rating_avg &lt; 2.33 or rating_avg &gt;= 3.66\" "
+"title=\"Neutral\"/>\n"
+"                            <i class=\"fa fa-fw o_button_icon fa-frown-o "
+"text-danger\" invisible=\"rating_avg >= 2.33\" title=\"Unzufrieden\"/>"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_ticket_view_form
@@ -515,7 +524,7 @@ msgid ""
 "<i class=\"fa fa-lg fa-clock-o me-2 mt-1\" aria-label=\"Sla Deadline\" "
 "title=\"Sla Deadline\"/>"
 msgstr ""
-"<i class=\"fa fa-lg fa-clock-o me-2 mt-1\" aria-label=\"Sla Deadline\" "
+"<i class=\"fa fa-lg fa-clock-o me-2 mt-1\" aria-label=\"SLA-Frist\" "
 "title=\"SLA-Frist\"/>"
 
 #. module: helpdesk
@@ -526,6 +535,10 @@ msgid ""
 "this by navigating to the General Settings and configuring the corresponding "
 "field.</span>"
 msgstr ""
+"<i class=\"fa fa-lightbulb-o\" role=\"img\"/><span class=\"ms-2\">Um einen E-"
+"Mail-Alias zu verwenden, müssen Sie zuerst eine Alias-Domain konfigurieren. "
+"Gehen Sie dazu zu den Allgemeinen Einstellungen und konfigurieren Sie das "
+"entsprechende Feld.</span>"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
@@ -535,6 +548,11 @@ msgid ""
 "will automatically be sent by email to the customer when their ticket "
 "reaches the corresponding stage with the email template set.</span>"
 msgstr ""
+"<i class=\"fa fa-lightbulb-o\"/>\n"
+"                                    <span class=\"ms-2\">Eine "
+"Bewertungsanfrage wird automatisch per E-Mail an den Kunden gesendet, sobald "
+"sein Ticket die entsprechende Phase mit der eingestellten E-Mail-Vorlage "
+"erreicht.</span>"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
@@ -547,6 +565,13 @@ msgid ""
 "tickets<br/>\n"
 "                                </span>"
 msgstr ""
+"<i class=\"fa fa-lightbulb-o\"/>\n"
+"                                <span class=\"ms-2\">\n"
+"                                    Schreiben Sie <b>/ticket</b>, um Tickets "
+"zu erstellen<br/>\n"
+"                                    Schreiben Sie <b>/search_tickets</b>, um "
+"Tickets zu finden<br/>\n"
+"                                </span>"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
@@ -561,27 +586,27 @@ msgstr "<i class=\"fa fa-warning\"/>&amp;nbsp;"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
 msgid "<i class=\"oi oi-arrow-right\"/> Set an Alias Domain"
-msgstr ""
+msgstr "<i class=\"oi oi-arrow-right\"/> Als Alias-Domain festlegen"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.tickets_followup
 msgid "<small class=\"text-muted\">Assigned to</small>"
-msgstr ""
+msgstr "<small class=\"text-muted\">Zugewiesen an</small>"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.tickets_followup
 msgid "<small class=\"text-muted\">Customer</small>"
-msgstr ""
+msgstr "<small class=\"text-muted\">Kunde</small>"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.portal_helpdesk_ticket
 msgid "<small>#</small>"
-msgstr "<small>#</small>"
+msgstr "<small>Nr.</small>"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.tickets_followup
 msgid "<small>Stage:</small>"
-msgstr ""
+msgstr "<small>Phase:</small>"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_ticket_view_form
@@ -590,11 +615,14 @@ msgid ""
 "title=\"By saving this change, the customer phone number will also be "
 "updated.\" invisible=\"not is_partner_phone_update\"/>"
 msgstr ""
+"<span class=\"fa fa-exclamation-triangle text-warning oe_edit_only\" "
+"title=\"Wenn Sie diese Änderung übernehmen, wird auch die Telefonnummer des "
+"Kunden aktualisiert.\" invisible=\"not is_partner_phone_update\"/>"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_ticket_view_activity
 msgid "<span class=\"m-1\"/>#"
-msgstr ""
+msgstr "<span class=\"m-1\"/>Nr."
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_sla_view_form
@@ -636,22 +664,22 @@ msgstr "<span class=\"o_stat_text\">Bewertung</span>"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_kanban
 msgid "<span class=\"text-muted text-nowrap\">Failed</span>"
-msgstr ""
+msgstr "<span class=\"text-muted text-nowrap\">Fehlgeschlagen</span>"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_kanban
 msgid "<span class=\"text-muted text-nowrap\">Open</span>"
-msgstr ""
+msgstr "<span class=\"text-muted text-nowrap\">Offen</span>"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_kanban
 msgid "<span class=\"text-muted text-nowrap\">Unassigned</span>"
-msgstr ""
+msgstr "<span class=\"text-muted text-nowrap\">Nicht zugewiesen</span>"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_kanban
 msgid "<span class=\"text-muted text-nowrap\">Urgent</span>"
-msgstr ""
+msgstr "<span class=\"text-muted text-nowrap\">Dringend</span>"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
@@ -676,7 +704,7 @@ msgstr "<span>SLA-Erfolgsquote</span>"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_kanban
 msgid "<span>Tickets Closed</span>"
-msgstr "<span>Tickets geschlossen</span>"
+msgstr "<span>Geschlossene Tickets</span>"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_kanban
@@ -700,13 +728,15 @@ msgstr "<span>inaktiven Tagen</span>"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.tickets_followup
 msgid "<strong class=\"col-lg-3\">Reported on</strong>"
-msgstr ""
+msgstr "<strong class=\"col-lg-3\">Gemeldet am</strong>"
 
 #. module: helpdesk
 #: model_terms:web_tour.tour,rainbow_man_message:helpdesk.helpdesk_tour
 msgid ""
 "<strong><b>Good job!</b> You walked through all steps of this tour.</strong>"
 msgstr ""
+"<strong><b>Gut gemacht!</b> Sie haben alle Schritte dieser Tour absolviert.</"
+"strong>"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
@@ -730,7 +760,7 @@ msgstr ""
 #. module: helpdesk
 #: model:ir.model.constraint,message:helpdesk.constraint_helpdesk_tag_assignment_tag_team_unique
 msgid "A tag can only be used once per team."
-msgstr ""
+msgstr "Ein Stichwort kann nur einmal pro Team verwendet werden."
 
 #. module: helpdesk
 #: model:ir.model.constraint,message:helpdesk.constraint_helpdesk_tag_name_uniq
@@ -756,7 +786,7 @@ msgstr "Zugriffswarnung"
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__message_needaction
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__message_needaction
 msgid "Action Needed"
-msgstr "Aktion notwendig"
+msgstr "Aktion erforderlich"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_sla__active
@@ -776,7 +806,7 @@ msgstr "Aktivitäten"
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__activity_exception_decoration
 msgid "Activity Exception Decoration"
-msgstr "Aktivitätsausnahme-Dekoration"
+msgstr "Kennzeichnung von Aktivitätsausnahmen"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__activity_state
@@ -810,13 +840,13 @@ msgstr ""
 msgid ""
 "Adapt your pipeline to your workflow and track the progress of your tickets."
 msgstr ""
-"Passen Sie Ihre Pipeline Ihrem Arbeitsablauf an und verfolgen Sie den "
+"Passen Sie Ihre Pipeline an Ihren Arbeitsablauf an und verfolgen Sie den "
 "Fortschritt Ihrer Ticketbearbeitung."
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_ticket_view_form
 msgid "Add details about this ticket..."
-msgstr ""
+msgstr "Fügen Sie Einzelheiten zu diesem Ticket hinzu …"
 
 #. module: helpdesk
 #. odoo-javascript
@@ -825,13 +855,13 @@ msgid ""
 "Add your stage and place it at the right step of your workflow by dragging & "
 "dropping it."
 msgstr ""
-"Fügen Sie Ihre Phase hinzu und platzieren Sie sie per Drag-and-Drop an der "
+"Fügen Sie Ihre Phase hinzu und platzieren Sie sie per Drag and Drop an der "
 "richtigen Stelle Ihres Arbeitsablaufs."
 
 #. module: helpdesk
 #: model:ir.actions.act_window,name:helpdesk.action_edit_followers_helpdesk_ticket
 msgid "Add/remove followers"
-msgstr ""
+msgstr "Follower hinzufügen/entfernen"
 
 #. module: helpdesk
 #: model:res.groups,name:helpdesk.group_helpdesk_manager
@@ -856,17 +886,17 @@ msgstr "Aliaskontakt-Sicherheit"
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__alias_domain_id
 msgid "Alias Domain"
-msgstr ""
+msgstr "Alias-Domain"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__alias_domain
 msgid "Alias Domain Name"
-msgstr ""
+msgstr "Alias-Domainname"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__alias_full_name
 msgid "Alias Email"
-msgstr ""
+msgstr "Alias-E-Mail"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__alias_name
@@ -912,11 +942,13 @@ msgid ""
 "Allow customers to help each other on a forum. Share answers from your "
 "tickets directly."
 msgstr ""
+"Ermöglichen Sie es Kunden, sich gegenseitig in einem Forum zu helfen. Teilen "
+"Sie Antworten aus Ihren Tickets direkt im Forum."
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
 msgid "Allow your customers to close their own tickets"
-msgstr "Erlauben Sie Ihren Kunden, ihre eignen Tickets zu schließen."
+msgstr "Erlauben Sie Ihren Kunden, ihre eigenen Tickets zu schließen."
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.view_helpdesk_stage_delete_wizard
@@ -953,6 +985,8 @@ msgid ""
 "Assign tickets to the appropriate team members by defining who can work on "
 "tickets with certain tags."
 msgstr ""
+"Weisen Sie Tickets den richtigen Teammitgliedern zu, indem Sie angeben, wer "
+"an Tickets mit bestimmten Stichwörtern arbeiten kann."
 
 #. module: helpdesk
 #. odoo-python
@@ -983,7 +1017,7 @@ msgstr "Zugewiesen an"
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_ticket_view_search_analysis
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_ticket_view_search_analysis_closed
 msgid "Assignee"
-msgstr "Zugewiesen an"
+msgstr "Zugewiesene Person"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__assign_method
@@ -998,6 +1032,10 @@ msgid ""
 "cannot be accessed by the customer, as it belongs to a helpdesk team that is "
 "not publicly available, or there is no customer associated with the ticket."
 msgstr ""
+"Zu diesem Zeitpunkt ist keine Vorschau verfügbar. Auf das aktuelle Ticket "
+"kann der Kunde nicht zugreifen, da es zu einem Kundendienstteam gehört, das "
+"nicht öffentlich zugänglich ist, oder es ist kein Kunde mit dem Ticket "
+"verbunden."
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__message_attachment_count
@@ -1007,7 +1045,7 @@ msgstr "Anzahl Anhänge"
 
 #. module: helpdesk
 #: model:res.groups,name:helpdesk.group_auto_assignment
-msgid "Auto Assigment"
+msgid "Auto Assignment"
 msgstr "Automatische Zuweisung"
 
 #. module: helpdesk
@@ -1056,31 +1094,31 @@ msgstr "Durchschnittliche Bewertung (%)"
 #. odoo-javascript
 #: code:addons/helpdesk/static/src/components/helpdesk_team_dashboard/helpdesk_team_dashboard.xml:0
 msgid "Average Rating for the Past 7 Days"
-msgstr ""
+msgstr "Durchschnittliche Bewertung der letzten 7 Tage"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_kanban
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_ticket_view_kanban
 msgid "Average Rating: Happy"
-msgstr ""
+msgstr "Durchschnittliche Bewertung: Zufrieden"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_kanban
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_ticket_view_kanban
 msgid "Average Rating: Neutral"
-msgstr ""
+msgstr "Durchschnittliche Bewertung: Neutral"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_kanban
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_ticket_view_kanban
 msgid "Average Rating: Unhappy"
-msgstr ""
+msgstr "Durchschnittliche Bewertung: Unzufrieden"
 
 #. module: helpdesk
 #. odoo-javascript
 #: code:addons/helpdesk/static/src/components/helpdesk_team_target/helpdesk_team_target.js:0
 msgid "Average rating daily target"
-msgstr ""
+msgstr "Tagesziel der durchschnittlichen Bewertung"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_kanban
@@ -1103,7 +1141,7 @@ msgstr "Durchschn. Stunden offen"
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
 msgid "Bill the time spent on your tickets to your customers"
 msgstr ""
-"Berechnen Sie die Zeit, die Sie auf die Ticketbearbeitung verwendet haben, "
+"Berechnen Sie die Zeit, die Sie für die Ticketbearbeitung verwendet haben, "
 "an Ihre Kunden weiter."
 
 #. module: helpdesk
@@ -1132,12 +1170,12 @@ msgstr "Kampagne"
 #. module: helpdesk
 #: model:helpdesk.stage,name:helpdesk.stage_cancelled
 msgid "Cancelled"
-msgstr ""
+msgstr "Abgebrochen"
 
 #. module: helpdesk
 #: model:ir.ui.menu,name:helpdesk.helpdesk_team_canned_response_menu
 msgid "Canned Responses"
-msgstr ""
+msgstr "Vorformulierte Antworten"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
@@ -1145,6 +1183,9 @@ msgid ""
 "Centralize, manage, share and grow your knowledge library. Allow customers "
 "to search your articles in the help center for answers to their questions."
 msgstr ""
+"Zentralisieren, verwalten, teilen und erweitern Sie Ihre Wissensbibliothek. "
+"Ermöglichen Sie Ihren Kunden, Ihre Artikel im Hilfezentrum nach Antworten "
+"auf ihre Fragen zu durchsuchen."
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
@@ -1155,7 +1196,7 @@ msgstr "Kanäle"
 #. odoo-javascript
 #: code:addons/helpdesk/static/src/components/helpdesk_team_target/helpdesk_team_target.js:0
 msgid "Click to Set Your Daily Rating Target"
-msgstr ""
+msgstr "Klicken Sie hier, um ein tägliches Bewertungsziel festzulegen"
 
 #. module: helpdesk
 #. odoo-javascript
@@ -1199,7 +1240,7 @@ msgstr "Geschlossen"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_tickets_view_search_base
 msgid "Closed On"
-msgstr ""
+msgstr "Geschlossen am"
 
 #. module: helpdesk
 #. odoo-javascript
@@ -1223,7 +1264,7 @@ msgstr "Geschlossen durch Partner"
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_sla_report_analysis__close_date
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket_report_analysis__close_date
 msgid "Closing Date"
-msgstr "Kassenabschluss"
+msgstr "Abschlussdatum"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__allow_portal_ticket_closing
@@ -1255,7 +1296,7 @@ msgstr "Handelsgesellschaft"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.tickets_followup
 msgid "Communication history"
-msgstr ""
+msgstr "Kommunikationsverlauf"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__use_website_helpdesk_forum
@@ -1287,12 +1328,14 @@ msgstr "Konfiguration"
 #. module: helpdesk
 #: model:ir.actions.act_window,name:helpdesk.action_helpdesk_tag_assignment
 msgid "Configure Tags Handled by Team Members"
-msgstr ""
+msgstr "Stichwörter, die von Teammitgliedern bearbeitet werden, konfigurieren"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
 msgid "Configure tags handled by team members"
 msgstr ""
+"Stichwörter für Tickets konfigurieren, die von Teammitgliedern bearbeitet "
+"werden"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.view_helpdesk_stage_delete_confirmation_wizard
@@ -1325,22 +1368,22 @@ msgstr "Gutscheine"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_tickets_view_search_base
 msgid "Create Date"
-msgstr "Erstellt am"
+msgstr "Erstellungsdatum"
 
 #. module: helpdesk
 #: model:ir.model,website_form_label:helpdesk.model_res_partner
 msgid "Create a Customer"
-msgstr ""
+msgstr "Kunde erstellen"
 
 #. module: helpdesk
 #: model:ir.model,website_form_label:helpdesk.model_helpdesk_ticket
 msgid "Create a Ticket"
-msgstr ""
+msgstr "Ticket erstellen"
 
 #. module: helpdesk
 #: model_terms:ir.actions.act_window,help:helpdesk.email_template_action_helpdesk
 msgid "Create a new template"
-msgstr "Eine neue Vorlage erstellen"
+msgstr "Neue Vorlage erstellen"
 
 #. module: helpdesk
 #: model_terms:ir.actions.act_window,help:helpdesk.helpdesk_team_action
@@ -1350,13 +1393,13 @@ msgid ""
 "and define a different workflow for each team."
 msgstr ""
 "Erstellen Sie Teams, um Ihre Tickets nach Fachgebiet oder geografischer "
-"Region zu organisieren, und definieren Sie für jedes Team einen anderen "
+"Region zu organisieren, und definieren Sie für jedes Team einen eigenen "
 "Arbeitsablauf."
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
 msgid "Create tickets by sending an email to an alias"
-msgstr "Erstellen Sie Tickets durch Senden einer E-Mail an einen Alias."
+msgstr "Erstellen Sie Tickets, indem Sie eine E-Mail an einen Alias senden."
 
 #. module: helpdesk
 #: model_terms:ir.actions.act_window,help:helpdesk.helpdesk_ticket_action_7days_success
@@ -1481,12 +1524,12 @@ msgstr "Tagesziel"
 #. module: helpdesk
 #: model:ir.model.fields,help:helpdesk.field_helpdesk_sla_status__reached_datetime
 msgid "Datetime at which the SLA stage was reached for the first time"
-msgstr "Zeitpunkt, zu dem die SLA-Phase zum ersten Mal erreicht wurde."
+msgstr "Zeitpunkt, zu dem die SLA-Phase zum ersten Mal erreicht wurde"
 
 #. module: helpdesk
 #: model:ir.model.fields,help:helpdesk.field_helpdesk_ticket__rotting_days
 msgid "Day count since this resource was last updated"
-msgstr ""
+msgstr "Anzahl der Tage seit der letzten Aktualisierung dieser Ressource"
 
 #. module: helpdesk
 #: model:ir.model.fields,help:helpdesk.field_helpdesk_sla_report_analysis__sla_exceeded_hours
@@ -1494,18 +1537,18 @@ msgid ""
 "Day to reach the stage of the SLA, without taking the working calendar into "
 "account"
 msgstr ""
-"Tag, bis zum Erreichen der Phase des SLA, ohne Berücksichtigung des "
+"Tag, bis zum Erreichen der SLA-Phase, ohne Berücksichtigung des "
 "Arbeitskalenders"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__rotting_days
 msgid "Days Rotting"
-msgstr ""
+msgstr "Tage seit Verfall"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_stage__rotting_threshold_days
 msgid "Days to rot"
-msgstr ""
+msgstr "Tage bis Verfall"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_sla_status__deadline
@@ -1516,7 +1559,7 @@ msgstr "Frist"
 #. odoo-python
 #: code:addons/helpdesk/models/helpdesk_ticket.py:0
 msgid "Deadline reached"
-msgstr ""
+msgstr "Frist erreicht"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__alias_defaults
@@ -1541,12 +1584,12 @@ msgstr "Phase löschen"
 #. module: helpdesk
 #: model:mail.message.subtype,name:helpdesk.mt_ticket_delivery_status
 msgid "Delivery Status"
-msgstr ""
+msgstr "Lieferstatus"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
 msgid "Describe your team to your colleagues and customers..."
-msgstr "Beschreiben Sie Ihren Kollegen und Kunden Ihr Team ..."
+msgstr "Beschreiben Sie Ihren Kollegen und Kunden Ihr Team …"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_sla_report_analysis__description
@@ -1560,7 +1603,7 @@ msgstr "Beschreibung"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_sla_view_form
 msgid "Description of the policy..."
-msgstr "Beschreibung der Richtlinie ..."
+msgstr "Beschreibung der Richtlinie …"
 
 #. module: helpdesk
 #: model:ir.model,name:helpdesk.model_digest_digest
@@ -1578,7 +1621,7 @@ msgstr "Verwerfen"
 #. module: helpdesk
 #: model:ir.model.fields.selection,name:helpdesk.selection__helpdesk_team__assign_method__tags
 msgid "Dispatch tickets based on tags"
-msgstr ""
+msgstr "Tickets basierend auf Stichwörtern verteilen"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_digest_digest__display_name
@@ -1609,7 +1652,7 @@ msgstr "Anzeigename"
 msgid "Do not have access, skip this data for user's digest email"
 msgstr ""
 "Keine Zugriffsberechtigung, überspringen dieser Daten für die E-Mail-"
-"Übersicht des Benutzers."
+"Übersicht des Benutzers"
 
 #. module: helpdesk
 #: model:ir.model.fields.selection,name:helpdesk.selection__helpdesk_team__assign_method__balanced
@@ -1658,7 +1701,7 @@ msgstr "E-Mail-CC"
 #. module: helpdesk
 #: model:ir.model.fields,help:helpdesk.field_helpdesk_team__alias_domain
 msgid "Email domain e.g. 'example.com' in 'odoo@example.com'"
-msgstr ""
+msgstr "E-Mail-Domain z. B. „beispiel.com“ in „odoo@beispiel.com“"
 
 #. module: helpdesk
 #: model_terms:digest.tip,tip_description:helpdesk.digest_tip_helpdesk_0
@@ -1700,7 +1743,7 @@ msgstr "Ausgeschlossene Phasen"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_ticket_view_form
 msgid "Extra Info"
-msgstr ""
+msgstr "Weitere Informationen"
 
 #. module: helpdesk
 #: model:ir.model.fields.selection,name:helpdesk.selection__helpdesk_sla_status__status__failed
@@ -1743,17 +1786,17 @@ msgstr "Datum der ersten Zuweisung"
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_stage__fold
 msgid "Folded"
-msgstr ""
+msgstr "Eingeklappt"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
 msgid "Follow All Team's Tickets"
-msgstr "Tickets aller Teams folgen"
+msgstr "Tickets aller Teams verfolgen"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.portal_my_home_helpdesk_ticket
 msgid "Follow all your helpdesk tickets"
-msgstr ""
+msgstr "Alle Kundendiensttickets verfolgen"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_tickets_view_search_base
@@ -1789,6 +1832,9 @@ msgid ""
 "Get in touch with your website visitors, and engage them with scripted "
 "chatbot conversations. Create and search tickets from your conversations."
 msgstr ""
+"Treten Sie mit Ihren Website-Besuchern in Kontakt und binden Sie sie durch "
+"vorgefertigte Chatbot-Unterhaltungen ein. Erstellen Sie Tickets aus Ihren "
+"Unterhaltungen und durchsuchen Sie sie."
 
 #. module: helpdesk
 #: model_terms:ir.actions.act_window,help:helpdesk.helpdesk_ticket_analysis_action
@@ -1797,23 +1843,23 @@ msgid ""
 "Get statistics on your tickets and how long it takes to assign and resolve "
 "them."
 msgstr ""
-"Erhalten Sie Statistiken über Ihre Tickets und darüber, wie lange es dauert, "
-"sie zuzuweisen und zu lösen."
+"Erhalten Sie Statistiken zu Ihren Tickets und dazu, wie lange es dauert, sie "
+"zuzuweisen und zu lösen."
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
 msgid "Get tickets through an online form"
-msgstr "Erhalten Sie Tickets mittels eines Online-Formulars."
+msgstr "Erhalten Sie Tickets über ein Online-Formular."
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__use_giftcards
 msgid "Gift Cards"
-msgstr ""
+msgstr "Geschenkkarten"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
 msgid "Grant discounts, free products or free shipping"
-msgstr ""
+msgstr "Gewähren Sie Rabatte, kostenlose Produkte oder kostenlosen Versand."
 
 #. module: helpdesk
 #. odoo-python
@@ -1892,7 +1938,7 @@ msgstr "Hat SLA zu spät erreicht"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.ticket_invitation_follower
 msgid "Hello"
-msgstr ""
+msgstr "Guten Tag"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
@@ -1914,7 +1960,7 @@ msgstr "Kundendienst - Übersicht"
 #. module: helpdesk
 #: model:ir.model,name:helpdesk.model_helpdesk_sla
 msgid "Helpdesk SLA Policies"
-msgstr "Kundendienst SLA-Richtlinien"
+msgstr "SLA-Richtlinien des Kundendienstes"
 
 #. module: helpdesk
 #: model:ir.model,name:helpdesk.model_helpdesk_stage
@@ -1929,7 +1975,7 @@ msgstr "Assistent zum Löschen von Kundendienstphasen"
 #. module: helpdesk
 #: model:ir.model,name:helpdesk.model_helpdesk_tag_assignment
 msgid "Helpdesk Tag Assignment"
-msgstr ""
+msgstr "Zuweisung von Kundendienst-Stichwörtern"
 
 #. module: helpdesk
 #: model:ir.model,name:helpdesk.model_helpdesk_tag
@@ -1958,7 +2004,7 @@ msgstr "Kundendienstteam"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_search
 msgid "Helpdesk Team Search"
-msgstr ""
+msgstr "Suche nach Kundendienstteam"
 
 #. module: helpdesk
 #: model:ir.actions.act_window,name:helpdesk.helpdesk_team_action
@@ -1966,7 +2012,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_stage_delete_wizard__team_ids
 #: model:ir.ui.menu,name:helpdesk.helpdesk_team_menu
 msgid "Helpdesk Teams"
-msgstr ""
+msgstr "Kundendienstteams"
 
 #. module: helpdesk
 #: model:ir.model,name:helpdesk.model_helpdesk_ticket
@@ -1998,7 +2044,7 @@ msgstr "Kundendienst: Ticketbewertungsanfrage"
 #. module: helpdesk
 #: model:mail.template,name:helpdesk.new_ticket_request_email_template
 msgid "Helpdesk: Ticket Received"
-msgstr ""
+msgstr "Kundendienst: Ticket eingegangen"
 
 #. module: helpdesk
 #. odoo-javascript
@@ -2019,6 +2065,8 @@ msgstr "Hohe Priorität"
 #: model:ir.model.fields,help:helpdesk.field_helpdesk_stage__rotting_threshold_days
 msgid "Highlight tickets that haven't been updated for this many days."
 msgstr ""
+"Heben Sie Tickets hervor, die seit dieser Anzahl von Tagen nicht "
+"aktualisiert wurden."
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.tickets_followup
@@ -2068,13 +2116,13 @@ msgid ""
 "ID of the parent record holding the alias (example: project holding the task "
 "creation alias)"
 msgstr ""
-"ID des übergeordneten Alias-Datensatz (Beispiel: Projekt welches den Alias "
-"für die Erstellung von Aufgaben beinhaltet)."
+"ID des übergeordneten Alias-Datensatz (Beispiel: Projekt mit dem Alias für "
+"die Aufgabenerstellung)"
 
 #. module: helpdesk
 #: model:helpdesk.team,name:helpdesk.helpdesk_team2
 msgid "IT Support (Auto Assignment by Tags)"
-msgstr ""
+msgstr "IT-Support (automatische Zuweisung durch Stichwörter)"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__activity_exception_icon
@@ -2106,8 +2154,8 @@ msgid ""
 "If set, this content will automatically be sent out to unauthorized users "
 "instead of the default message."
 msgstr ""
-"Wenn diese Option gesetzt ist, wird dieser Inhalt automatisch anstelle der "
-"Standardnachricht an nichtautorisierte Benutzer gesendet."
+"Wenn diese Option aktiviert ist, wird dieser Inhalt automatisch anstelle der "
+"Standardnachricht an nicht autorisierte Benutzer gesendet."
 
 #. module: helpdesk
 #. odoo-python
@@ -2130,7 +2178,7 @@ msgstr "In Phasen"
 #. module: helpdesk
 #: model:ir.model.fields.selection,name:helpdesk.selection__helpdesk_ticket__kanban_state__normal
 msgid "In progress"
-msgstr ""
+msgstr "In Bearbeitung"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__auto_close_day
@@ -2162,6 +2210,7 @@ msgstr "Stellen Sie Gutschriften aus."
 #: model:ir.model.fields,help:helpdesk.field_helpdesk_ticket__duration_tracking
 msgid "JSON that maps ids from a many2one field to seconds spent"
 msgstr ""
+"JSON, das IDs aus einem many2one-Feld den aufgewendeten Sekunden zuordnet"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__legend_blocked
@@ -2198,32 +2247,32 @@ msgstr "Wissensdatenbank"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.team_rating_data
 msgid "Last 3 months"
-msgstr "Letzten 3 Monate"
+msgstr "Letzte 3 Monate"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_tickets_view_search_base
 msgid "Last 30 Days"
-msgstr "Letzten 30 Tage"
+msgstr "Letzte 30 Tage"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.team_rating_data
 msgid "Last 30 days"
-msgstr "Letzten 30 Tage"
+msgstr "Letzte 30 Tage"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_tickets_view_search_base
 msgid "Last 365 Days"
-msgstr ""
+msgstr "Letzte 365 Tage"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_tickets_view_search_base
 msgid "Last 7 Days"
-msgstr "Letzten 7 Tage"
+msgstr "Letzte 7 Tage"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.team_rating_data
 msgid "Last 7 days"
-msgstr "Letzten 7 Tage"
+msgstr "Letzte 7 Tage"
 
 #. module: helpdesk
 #. odoo-python
@@ -2297,7 +2346,7 @@ msgstr "Livechat"
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__alias_incoming_local
 msgid "Local-part based incoming detection"
-msgstr ""
+msgstr "Erkennung des Eingangs eines lokalen Elements"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_tickets_view_search_base
@@ -2417,7 +2466,7 @@ msgstr "In Phase verschieben"
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_ticket_view_search_analysis_closed
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_tickets_view_search
 msgid "My Activities"
-msgstr ""
+msgstr "Meine Aktivitäten"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__my_activity_date_deadline
@@ -2427,7 +2476,7 @@ msgstr "Frist für meine Aktivitäten"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_tickets_view_tree
 msgid "My Deadline"
-msgstr "Meine Deadline"
+msgstr "Meine Frist"
 
 #. module: helpdesk
 #. odoo-javascript
@@ -2461,7 +2510,7 @@ msgstr "Name"
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_tickets_view_search_base
 #: model_terms:ir.ui.view,arch_db:helpdesk.team_rating_progress_data
 msgid "Neutral"
-msgstr ""
+msgstr "Neutral"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_kanban
@@ -2514,7 +2563,7 @@ msgstr "Nächster Aktivitätstyp"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.portal_helpdesk_ticket
 msgid "No Customer"
-msgstr ""
+msgstr "Kein Kunde"
 
 #. module: helpdesk
 #: model_terms:ir.actions.act_window,help:helpdesk.helpdesk_sla_action
@@ -2557,7 +2606,7 @@ msgstr "Keine Stichwörter gefunden. Erstellen Sie eins!"
 #. module: helpdesk
 #: model_terms:ir.actions.act_window,help:helpdesk.action_helpdesk_tag_assignment
 msgid "No tags or team members found. Let's create them!"
-msgstr ""
+msgstr "Keine Stichwörter oder Teammitglieder gefunden. Erstellen Sie neue!"
 
 #. module: helpdesk
 #: model_terms:ir.actions.act_window,help:helpdesk.helpdesk_team_dashboard_action_main
@@ -2567,7 +2616,7 @@ msgstr "Keine Teams gefunden"
 #. module: helpdesk
 #: model_terms:ir.actions.act_window,help:helpdesk.helpdesk_team_action
 msgid "No teams found. Let's create one!"
-msgstr "Keine Teams gefunden. Legen Sie eins an!"
+msgstr "Keine Teams gefunden. Erstellen Sie eins!"
 
 #. module: helpdesk
 #: model_terms:ir.actions.act_window,help:helpdesk.helpdesk_my_ticket_action_no_create
@@ -2580,7 +2629,7 @@ msgstr "Keine Tickets gefunden"
 #: model_terms:ir.actions.act_window,help:helpdesk.helpdesk_ticket_action_team
 #: model_terms:ir.actions.act_window,help:helpdesk.helpdesk_ticket_action_unassigned
 msgid "No tickets found. Let's create one!"
-msgstr "Keine Tickets gefunden. Erstellen Sie eines!"
+msgstr "Keine Tickets gefunden. Erstellen Sie eins!"
 
 #. module: helpdesk
 #. odoo-python
@@ -2592,12 +2641,12 @@ msgstr "Keine"
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__message_needaction_counter
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__message_needaction_counter
 msgid "Number of Actions"
-msgstr "Anzahl der Aktionen"
+msgstr "Anzahl Aktionen"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_sla_report_analysis__sla_status_failed
 msgid "Number of SLAs Failed"
-msgstr ""
+msgstr "Anzahl fehlgeschlagener SLAs"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_stage_delete_wizard__ticket_count
@@ -2608,19 +2657,19 @@ msgstr "Anzahl Tickets"
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__message_has_error_counter
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__message_has_error_counter
 msgid "Number of errors"
-msgstr "Anzahl der Fehler"
+msgstr "Anzahl Fehler"
 
 #. module: helpdesk
 #: model:ir.model.fields,help:helpdesk.field_helpdesk_team__message_needaction_counter
 #: model:ir.model.fields,help:helpdesk.field_helpdesk_ticket__message_needaction_counter
 msgid "Number of messages requiring action"
-msgstr ""
+msgstr "Anzahl der Nachrichten, die eine Aktion erfordern"
 
 #. module: helpdesk
 #: model:ir.model.fields,help:helpdesk.field_helpdesk_team__message_has_error_counter
 #: model:ir.model.fields,help:helpdesk.field_helpdesk_ticket__message_has_error_counter
 msgid "Number of messages with delivery error"
-msgstr "Anzahl der Nachrichten mit Zustellungsfehler."
+msgstr "Anzahl Nachrichten mit Zustellungsfehler"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_kanban
@@ -2676,7 +2725,7 @@ msgstr "Geöffnet (Stunden)"
 #. odoo-javascript
 #: code:addons/helpdesk/static/src/js/tours/helpdesk.js:0
 msgid "Open the ticket."
-msgstr ""
+msgstr "Öffnen Sie das Ticket."
 
 #. module: helpdesk
 #: model:ir.model.fields,help:helpdesk.field_helpdesk_team__alias_force_thread_id
@@ -2783,8 +2832,7 @@ msgstr "Prozentsatz der zufriedenen Bewertungen"
 #: code:addons/helpdesk/static/src/components/helpdesk_team_dashboard/helpdesk_team_dashboard.xml:0
 msgid "Percentage of tickets that were closed without failing any SLAs."
 msgstr ""
-"Prozentsatz der Tickets, die geschlossen wurden, ohne dass SLAs verletzt "
-"wurden."
+"Prozentsatz der Tickets, die ohne Verstoß gegen die SLA abgeschlossen wurden."
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_kanban
@@ -2828,25 +2876,25 @@ msgstr "Planen Sie Einsätze vor Ort."
 #. odoo-javascript
 #: code:addons/helpdesk/static/src/components/helpdesk_team_target/helpdesk_team_target.js:0
 msgid "Please enter a number."
-msgstr "Bitte geben Sie eine Nummer ein."
+msgstr "Geben Sie eine Nummer ein."
 
 #. module: helpdesk
 #. odoo-javascript
 #: code:addons/helpdesk/static/src/components/helpdesk_team_target/helpdesk_team_target.js:0
 msgid "Please enter a percentage below 100."
-msgstr "Bitte geben Sie einen Prozentsatz unter 100 ein."
+msgstr "Geben Sie einen Prozentsatz unter 100 ein."
 
 #. module: helpdesk
 #. odoo-javascript
 #: code:addons/helpdesk/static/src/components/helpdesk_team_target/helpdesk_team_target.js:0
 msgid "Please enter a positive value."
-msgstr "Bitte geben Sie einen positiven Wert ein."
+msgstr "Geben Sie einen positiven Wert ein."
 
 #. module: helpdesk
 #. odoo-javascript
 #: code:addons/helpdesk/static/src/components/helpdesk_team_target/helpdesk_team_target.js:0
 msgid "Please enter a value less than or equal to 5."
-msgstr ""
+msgstr "Geben Sie einen Wert ein, der kleiner oder gleich 5 ist."
 
 #. module: helpdesk
 #: model:ir.model.fields,help:helpdesk.field_helpdesk_team__alias_contact
@@ -2872,7 +2920,7 @@ msgstr "Portalzugriffs-URL"
 #. module: helpdesk
 #: model:ir.model,name:helpdesk.model_portal_share
 msgid "Portal Sharing"
-msgstr ""
+msgstr "Portalfreigabe"
 
 #. module: helpdesk
 #. odoo-python
@@ -2885,7 +2933,7 @@ msgstr ""
 #. module: helpdesk
 #: model:ir.actions.server,name:helpdesk.action_open_customer_preview
 msgid "Preview"
-msgstr ""
+msgstr "Vorschau"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_sla__priority
@@ -2914,27 +2962,27 @@ msgstr "Bewertung"
 #: model_terms:ir.ui.view,arch_db:helpdesk.rating_rating_pivot_inherit_helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.rating_rating_view_graph_inherit_helpdesk
 msgid "Rating (1-5)"
-msgstr ""
+msgstr "Bewertung (1-5)"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__rating_avg_text
 msgid "Rating Avg Text"
-msgstr "Bewertung durchschn. Text"
+msgstr "Bewertung: durchschn. Text"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__rating_last_feedback
 msgid "Rating Last Feedback"
-msgstr "Bewertung letztes Feedback"
+msgstr "Bewertung: letztes Feedback"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__rating_last_image
 msgid "Rating Last Image"
-msgstr "Bewertung letztes Bild"
+msgstr "Bewertung: letztes Bild"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__rating_last_value
 msgid "Rating Last Value"
-msgstr "Bewertung letzter Wert"
+msgstr "Bewertung: letzter Wert"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__rating_percentage_satisfaction
@@ -2994,7 +3042,7 @@ msgid ""
 "this team"
 msgstr ""
 "Erhalten Sie Benachrichtigungen, wenn Tickets für dieses Team erstellt, "
-"bewertet oder diskutiert werden."
+"bewertet oder besprochen werden."
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__alias_force_thread_id
@@ -3015,7 +3063,7 @@ msgstr "Rote Kanban-Kennzeichnung"
 #. module: helpdesk
 #: model:mail.message.subtype,name:helpdesk.mt_ticket_refund_status
 msgid "Refund Status"
-msgstr ""
+msgstr "Rückerstattungsstatus"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__use_credit_notes
@@ -3025,7 +3073,7 @@ msgstr "Rückerstattungen"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
 msgid "Reimburse customers with a voucher code for future purchases"
-msgstr ""
+msgstr "Erstatten Sie Kunden mit einem Gutscheincode für zukünftige Einkäufe."
 
 #. module: helpdesk
 #: model:helpdesk.tag,name:helpdesk.tag_repair
@@ -3035,7 +3083,7 @@ msgstr "Reparatur"
 #. module: helpdesk
 #: model:mail.message.subtype,name:helpdesk.mt_ticket_repair_status
 msgid "Repair Status"
-msgstr ""
+msgstr "Reparaturstatus"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__use_product_repairs
@@ -3045,7 +3093,7 @@ msgstr "Reparaturen"
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__use_product_replacements
 msgid "Replacements"
-msgstr ""
+msgstr "Ersatz"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.portal_helpdesk_ticket
@@ -3070,7 +3118,7 @@ msgstr "Wiederherstellen"
 #. module: helpdesk
 #: model:mail.message.subtype,name:helpdesk.mt_ticket_return_status
 msgid "Return Status"
-msgstr ""
+msgstr "Retourenstatus"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
@@ -3086,7 +3134,7 @@ msgstr "Retouren"
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__is_rotting
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_tickets_view_search
 msgid "Rotting"
-msgstr ""
+msgstr "Verfall"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_sla_report_analysis__sla_id
@@ -3151,6 +3199,7 @@ msgstr "SLA-Phase"
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_sla_report_analysis__sla_status_ids
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__sla_status_ids
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket_report_analysis__sla_status_ids
+#: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_sla_report_analysis_view_search
 msgid "SLA Status"
 msgstr "SLA-Status"
 
@@ -3175,20 +3224,20 @@ msgstr "SLA-Status fehlgeschlagen"
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_sla_report_analysis__sla_success
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket_report_analysis__sla_success
 msgid "SLA Status Success"
-msgstr ""
+msgstr "SLA-Status erfolgreich"
 
 #. module: helpdesk
 #: model:ir.model.fields.selection,name:helpdesk.selection__helpdesk_sla_report_analysis__sla_status__reached
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_ticket_view_search_analysis
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_tickets_view_search_base
 msgid "SLA Success"
-msgstr "SLA Erfolgreich"
+msgstr "SLA erfolgreich"
 
 #. module: helpdesk
 #. odoo-javascript
 #: code:addons/helpdesk/static/src/components/helpdesk_team_dashboard/helpdesk_team_dashboard.xml:0
 msgid "SLA Success Rate"
-msgstr "SLA-Erfolgsrate"
+msgstr "SLA-Erfolgsquote"
 
 #. module: helpdesk
 #: model:ir.model.fields.selection,name:helpdesk.selection__helpdesk_sla_report_analysis__sla_status__ongoing
@@ -3222,7 +3271,7 @@ msgstr "Beispiel"
 #: code:addons/helpdesk/static/src/js/tours/helpdesk.js:0
 msgid "Save this ticket and the modifications you've made to it."
 msgstr ""
-"Dieses Ticket und die Änderungen, die Sie vorgenommen haben, speichern."
+"Speichern Sie dieses Ticket und die Änderungen, die Sie vorgenommen haben."
 
 #. module: helpdesk
 #. odoo-javascript
@@ -3239,36 +3288,36 @@ msgstr "SLA-Richtlinien suchen"
 #. odoo-python
 #: code:addons/helpdesk/controllers/portal.py:0
 msgid "Search in Assigned to"
-msgstr "Suchen in Zugewiesen an"
+msgstr "In „Zugewiesen an“ suchen"
 
 #. module: helpdesk
 #. odoo-python
 #: code:addons/helpdesk/controllers/portal.py:0
 msgid "Search in Customer"
-msgstr ""
+msgstr "In „Kunde“ suchen"
 
 #. module: helpdesk
 #. odoo-python
 #: code:addons/helpdesk/controllers/portal.py:0
 msgid "Search in Helpdesk Team"
-msgstr ""
+msgstr "In „Kundendienstteam“ suchen"
 
 #. module: helpdesk
 #. odoo-python
 #: code:addons/helpdesk/controllers/portal.py:0
 msgid "Search in Stage"
-msgstr "In Phase suchen"
+msgstr "In „Phase“ suchen"
 
 #. module: helpdesk
 #. odoo-python
 #: code:addons/helpdesk/controllers/portal.py:0
 msgid "Search%(left)s Tickets%(right)s"
-msgstr ""
+msgstr "%(left)s Tickets%(right)s suchen"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__access_token
 msgid "Security Token"
-msgstr "Security-Token"
+msgstr "Sicherheitstoken"
 
 #. module: helpdesk
 #. odoo-javascript
@@ -3289,7 +3338,7 @@ msgstr "E-Mail versenden"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
 msgid "Send broken products for repair"
-msgstr "Senden Sie beschädigte Produkte in die Reparatur."
+msgstr "Senden Sie beschädigte Produkte zur Reparatur."
 
 #. module: helpdesk
 #: model:mail.template,description:helpdesk.new_ticket_request_email_template
@@ -3299,11 +3348,18 @@ msgid ""
 "team. Automatically send an email to customers when a ticket reaches a "
 "specific stage in a helpdesk team by setting this template on that stage."
 msgstr ""
+"Senden Sie Kunden eine Bestätigungs-E-Mail, um sie darüber zu informieren, "
+"dass ihr Kundendienstticket eingegangen ist und derzeit vom Kundendienstteam "
+"geprüft wird. Senden Sie automatisch eine E-Mail an Kunden, wenn ein Ticket "
+"eine bestimmte Phase in einem Kundendienstteam erreicht, indem Sie diese "
+"Vorlage auf diese Phase einstellen."
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
 msgid "Send customers a replacement for a lost, damaged, or returned item"
 msgstr ""
+"Senden Sie Ihren Kunden einen Ersatzartikel für einen verlorenen, "
+"beschädigten oder retournierten Artikel."
 
 #. module: helpdesk
 #: model:helpdesk.tag,name:helpdesk.tag_service
@@ -3313,7 +3369,7 @@ msgstr "Dienstleistung"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
 msgid "Set an Email Template on Stages"
-msgstr "Eine E-Mail-Vorlage für Phasen einrichten"
+msgstr "E-Mail-Vorlage für Phasen einrichten"
 
 #. module: helpdesk
 #: model:mail.template,description:helpdesk.solved_ticket_request_email_template
@@ -3332,7 +3388,7 @@ msgstr "Einstellungen"
 #. module: helpdesk
 #: model:ir.actions.act_window,name:helpdesk.portal_share_action
 msgid "Share Ticket"
-msgstr ""
+msgstr "Ticket teilen"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
@@ -3341,11 +3397,14 @@ msgid ""
 "customers to search your eLearning courses in the help center for answers to "
 "their questions."
 msgstr ""
+"Teilen Sie Präsentationen und Videos und organisieren Sie diese in Kursen. "
+"Ermöglichen Sie es den Kunden, Ihre E-Learning-Kurse im Hilfezentrum nach "
+"Antworten auf ihre Fragen zu durchsuchen."
 
 #. module: helpdesk
 #: model:res.groups,name:helpdesk.group_use_rating
 msgid "Show Customer Ratings"
-msgstr "Kundenbewertung anzeigen"
+msgstr "Kundenbewertungen anzeigen"
 
 #. module: helpdesk
 #: model:res.groups,name:helpdesk.group_use_sla
@@ -3357,11 +3416,13 @@ msgstr "SLA-Richtlinien zeigen"
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_tickets_view_search
 msgid "Show all records whose next activity date is past"
 msgstr ""
+"Zeigen Sie alle Datensätze aus, deren nächstes Aktivitätsdatum in der "
+"Vergangenheit liegt"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_sla_status__sla_id
 msgid "Sla"
-msgstr "Sla"
+msgstr "SLA"
 
 #. module: helpdesk
 #: model:helpdesk.stage,name:helpdesk.stage_solved
@@ -3406,7 +3467,7 @@ msgstr "Phasen"
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_stage_delete_wizard__stage_ids
 msgid "Stages To Delete"
-msgstr "Löschbare Phasen"
+msgstr "Zu löschende Phasen"
 
 #. module: helpdesk
 #: model:ir.model.fields,help:helpdesk.field_helpdesk_team__stage_ids
@@ -3442,7 +3503,7 @@ msgstr ""
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__duration_tracking
 msgid "Status time"
-msgstr ""
+msgstr "Statuszeit"
 
 #. module: helpdesk
 #. odoo-python
@@ -3457,13 +3518,13 @@ msgstr "Betreff"
 #: model:ir.actions.act_window,name:helpdesk.helpdesk_ticket_action_7days_success
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__success_rate
 msgid "Success Rate"
-msgstr "Erfolgsrate"
+msgstr "Erfolgsquote"
 
 #. module: helpdesk
 #: model:ir.actions.act_window,name:helpdesk.helpdesk_ticket_action_7dayssuccess
 #: model:ir.actions.act_window,name:helpdesk.helpdesk_ticket_action_success
 msgid "Success Rate Analysis"
-msgstr "Erfolgsratenanalyse"
+msgstr "Erfolgsquotenanalyse"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__sla_success
@@ -3510,7 +3571,7 @@ msgstr "Team"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.view_helpdesk_tag_assignment_search
 msgid "Team Member"
-msgstr ""
+msgstr "Teammitglied"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_tag_assignment__user_ids
@@ -3521,7 +3582,7 @@ msgstr "Teammitglieder"
 #. module: helpdesk
 #: model:ir.actions.act_window,name:helpdesk.helpdesk_stage_team_action
 msgid "Team Stages"
-msgstr ""
+msgstr "Teamphasen"
 
 #. module: helpdesk
 #: model:ir.actions.act_window,name:helpdesk.email_template_action_helpdesk
@@ -3533,6 +3594,8 @@ msgstr "Vorlagen"
 #: code:addons/helpdesk/models/helpdesk_ticket.py:0
 msgid "The customer cannot belong to a different company than the ticket."
 msgstr ""
+"Der Kunde darf nicht zu einem anderen Unternehmen als dem auf dem Ticket "
+"angegebenen gehören."
 
 #. module: helpdesk
 #: model:ir.model.fields,help:helpdesk.field_helpdesk_team__alias_model_id
@@ -3617,13 +3680,14 @@ msgstr ""
 #. odoo-python
 #: code:addons/helpdesk/models/helpdesk_ticket.py:0
 msgid "This ticket was closed %s hours after its SLA deadline."
-msgstr ""
+msgstr "Dieses Ticket wurde %s Stunden nach der SLA-Frist geschlossen."
 
 #. module: helpdesk
 #. odoo-python
 #: code:addons/helpdesk/models/helpdesk_ticket.py:0
 msgid "This ticket was successfully closed %s hours before its SLA deadline."
 msgstr ""
+"Dieses Ticket wurde erfolgreich %s Stunden vor der SLA-Frist geschlossen."
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.view_helpdesk_stage_delete_confirmation_wizard
@@ -3680,13 +3744,17 @@ msgstr "Ticket geschlossen"
 
 #. module: helpdesk
 #: model:mail.template,subject:helpdesk.solved_ticket_request_email_template
-msgid "Ticket Closed - Reference {{ object.id if object.id else 15 }}"
+msgid ""
+"Ticket Closed - Reference {{ object.ticket_ref if object.ticket_ref else "
+"15 }}"
 msgstr ""
+"Ticket geschlossen – Referenz {{ object.ticket_ref if object.ticket_ref else "
+"15 }}"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_sla__ticket_count
 msgid "Ticket Count"
-msgstr "Ticketanzahl"
+msgstr "Anzahl Tickets"
 
 #. module: helpdesk
 #: model:mail.message.subtype,name:helpdesk.mt_team_ticket_new
@@ -3698,12 +3766,12 @@ msgstr "Ticket erstellt"
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_sla_report_analysis__create_date
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket_report_analysis__create_date
 msgid "Ticket Creation Date"
-msgstr ""
+msgstr "Datum der Ticketerstellung"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket_report_analysis__sla_deadline
 msgid "Ticket Deadline"
-msgstr "Ticket-Frist"
+msgstr "Ticketfrist"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_sla_report_analysis__ticket_ref
@@ -3731,7 +3799,7 @@ msgstr "SLA-Status von Tickets"
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_tag_assignment__tag_id
 msgid "Ticket Tag"
-msgstr ""
+msgstr "Ticket-Stichwort"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.quick_create_ticket_form
@@ -3804,7 +3872,7 @@ msgstr "Ticketsuche"
 #: model:ir.model.fields,help:helpdesk.field_helpdesk_ticket__fold
 msgid "Tickets in a folded stage are considered as closed."
 msgstr ""
-"Tickets in einer eingeklappten Phase werde als abgeschlossen betrachtet."
+"Tickets in einer eingeklappten Phase werden als abgeschlossen betrachtet."
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__use_helpdesk_sale_timesheet
@@ -3845,7 +3913,7 @@ msgstr ""
 "Um Dinge zu erledigen, planen Sie Aktivitäten und nutzen Sie den "
 "Ticketstatus.<br>\n"
 "                Arbeiten Sie effizient zusammen, indem Sie in Echtzeit oder "
-"via E-Mail chatten."
+"per E-Mail chatten."
 
 #. module: helpdesk
 #. odoo-javascript
@@ -3865,7 +3933,7 @@ msgstr "Heutige Aktivitäten"
 #. odoo-javascript
 #: code:addons/helpdesk/static/src/components/helpdesk_team_dashboard/helpdesk_team_dashboard.xml:0
 msgid "Today's Average Rating"
-msgstr ""
+msgstr "Heutige durchschnittliche Bewertung"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__total_response_hours
@@ -3890,7 +3958,7 @@ msgid ""
 "how quickly you reach your service level agreements (SLAs)."
 msgstr ""
 "Verfolgen Sie die Leistung Ihrer Teams, die Erfolgsquote Ihrer Tickets und "
-"wie schnell Sie Ihre Service-Level-Agreements (SLAs) erreichen."
+"die Zeit, bis Sie Ihre Service-Level-Agreements (SLA) erreichen."
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
@@ -3933,13 +4001,13 @@ msgstr "Nicht zugewiesene Tickets"
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_tickets_view_search_base
 #: model_terms:ir.ui.view,arch_db:helpdesk.team_rating_progress_data
 msgid "Unhappy"
-msgstr ""
+msgstr "Unzufrieden"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_kanban
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_ticket_view_kanban
 msgid "Unhappy face"
-msgstr ""
+msgstr "Unzufriedenes Gesicht"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_tickets_view_search
@@ -3967,7 +4035,7 @@ msgstr ""
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__use_alias
 msgid "Use Alias"
-msgstr ""
+msgstr "Alias verwenden"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__use_coupons
@@ -3977,7 +4045,7 @@ msgstr "Gutscheine verwenden"
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__use_giftcards
 msgid "Use Gift Cards"
-msgstr ""
+msgstr "Geschenkkarten verwenden"
 
 #. module: helpdesk
 #. odoo-javascript
@@ -3987,6 +4055,9 @@ msgid ""
 "customers. Add new people to the followers' list to make them aware of the "
 "progress of this ticket."
 msgstr ""
+"Nutzen Sie den Chatter für den <b>E-Mail-Versand</b> und kommunizieren Sie "
+"effizient mit Ihren Kunden. Fügen Sie Personen als Follower hinzu, um Sie "
+"über den Fortschritt des Tickets zu informieren."
 
 #. module: helpdesk
 #: model:ir.model,name:helpdesk.model_res_users
@@ -4017,7 +4088,7 @@ msgid ""
 "start.</i>"
 msgstr ""
 "Möchten Sie die <b>Zufriedenheit Ihrer Kunden steigern</b>?<br/><i>Klicken "
-"Sie auf Kundendienst, um zu beginnen.</i>"
+"Sie auf „Kundendienst“, um zu beginnen.</i>"
 
 #. module: helpdesk
 #. odoo-python
@@ -4026,6 +4097,9 @@ msgid ""
 "Want to use the website form? Just adjust your team's visibility to "
 "\"Invited portal users and all internal users\" and watch the magic happen!"
 msgstr ""
+"Möchten Sie das Website-Formular verwenden? Stellen Sie einfach die "
+"Sichtbarkeit Ihres Teams auf „Eingeladene Portalbenutzer und alle internen "
+"Benutzer“ ein und alles funktioniert reibungslos."
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.tickets_followup
@@ -4048,7 +4122,7 @@ msgid ""
 "Spanish, French, and Dutch."
 msgstr ""
 "Wir bieten 24/7-Support, von Montag bis Freitag. Tickets werden in der Regel "
-"innerhalb von 2 Arbeitstagen beantwortet..<br>\n"
+"innerhalb von 2 Arbeitstagen beantwortet.<br>\n"
 "            Der Support wird hauptsächlich auf Englisch angeboten. Wir "
 "können auch auf Spanisch, Französisch und Niederländisch helfen."
 
@@ -4076,7 +4150,7 @@ msgstr "Website-Kommunikationsverlauf"
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_sla__time
 msgid "Within"
-msgstr ""
+msgstr "Innerhalb von"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__resource_calendar_id
@@ -4104,7 +4178,7 @@ msgstr "Arbeitsstunden bis Abschluss"
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket__sla_deadline_hours
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_ticket_report_analysis__ticket_deadline_hours
 msgid "Working Hours until SLA Deadline"
-msgstr ""
+msgstr "Arbeitsstunden bis zur SLA-Frist"
 
 #. module: helpdesk
 #: model:ir.model.fields,help:helpdesk.field_helpdesk_sla_status__exceeded_hours
@@ -4130,6 +4204,11 @@ msgid ""
 msgstr ""
 "Möchten Sie die Archivierung aller Tickets, die sich in diesen Phasen "
 "befinden, ebenfalls aufheben?"
+
+#. module: helpdesk
+#: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__use_twitter
+msgid "X"
+msgstr "X"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.view_helpdesk_stage_delete_wizard
@@ -4163,6 +4242,8 @@ msgid ""
 "You cannot update the company of this partner because it would lead to "
 "inconsistency with some of its tickets."
 msgstr ""
+"Sie können das Unternehmen dieses Partners nicht aktualisieren, da dies zu "
+"Inkonsistenzen mit einigen seiner Tickets führen würde."
 
 #. module: helpdesk
 #: model_terms:ir.actions.act_window,help:helpdesk.helpdesk_ticket_action_sla
@@ -4173,23 +4254,23 @@ msgstr "Sie haben alle Ihre Tickets rechtzeitig bearbeitet."
 #. odoo-python
 #: code:addons/helpdesk/models/helpdesk_ticket.py:0
 msgid "You have been invited to follow %s"
-msgstr ""
+msgstr "Sie wurden eingeladen, %s zu folgen"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.ticket_invitation_follower
 msgid "You have been invited to follow Ticket Document :"
-msgstr ""
+msgstr "Sie wurden eingeladen, folgendem Ticket zu folgen:"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
 msgid "alias"
-msgstr ""
+msgstr "Alias"
 
 #. module: helpdesk
 #. odoo-python
 #: code:addons/helpdesk/controllers/portal.py:0
 msgid "close_date"
-msgstr ""
+msgstr "close_date"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_sla_view_form
@@ -4204,7 +4285,7 @@ msgstr "z. B. Kundenbetreuung"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
 msgid "e.g. My Company"
-msgstr ""
+msgstr "z. B. Mein Unternehmen"
 
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_ticket_view_form
@@ -4215,12 +4296,12 @@ msgstr "z. B. Produkt wurde beschädigt geliefert"
 #. module: helpdesk
 #: model_terms:ir.ui.view,arch_db:helpdesk.helpdesk_team_view_form
 msgid "e.g. mycompany.com"
-msgstr ""
+msgstr "z. B. meinunternehmen.de"
 
 #. module: helpdesk
 #: model:ir.model.fields,field_description:helpdesk.field_helpdesk_team__use_website_helpdesk_slides
 msgid "eLearning"
-msgstr ""
+msgstr "E-Learning"
 
 #. module: helpdesk
 #: model_terms:digest.tip,tip_description:helpdesk.digest_tip_helpdesk_0
@@ -4241,7 +4322,7 @@ msgstr "Teamsuche"
 #. odoo-python
 #: code:addons/helpdesk/models/helpdesk_team.py:0
 msgid "team_id"
-msgstr ""
+msgstr "team_id"
 
 #. module: helpdesk
 #. odoo-python
@@ -4253,7 +4334,7 @@ msgstr "Tickets"
 #. odoo-python
 #: code:addons/helpdesk/controllers/portal.py:0
 msgid "user_id"
-msgstr ""
+msgstr "user_id"
 
 #. module: helpdesk
 #: model:mail.template,subject:helpdesk.rating_ticket_request_email_template
@@ -4267,13 +4348,233 @@ msgstr ""
 #. module: helpdesk
 #: model:mail.template,subject:helpdesk.new_ticket_request_email_template
 msgid "{{ object.name }}"
-msgstr ""
+msgstr "{{ object.name }}"
 
 #. module: helpdesk
 #. odoo-python
 #: code:addons/helpdesk/models/helpdesk_ticket.py:0
 msgid "👤 Unassigned"
-msgstr ""
+msgstr "👤 Nicht zugewiesen"
+
+#~ msgid "Auto Assigment"
+#~ msgstr "Automatische Zuweisung"
+
+#~ msgid ""
+#~ "<div>\n"
+#~ "        Dear <t t-out=\"object.sudo().partner_id.name or 'Madam/"
+#~ "Sir'\">Madam/Sir</t>,<br/><br/>\n"
+#~ "        We would like to inform you that we have closed your ticket "
+#~ "(reference <t t-out=\"object.id or ''\">15</t>). \n"
+#~ "        We trust that the services provided have met your expectations "
+#~ "and that you have found a satisfactory resolution to your issue.<br/><br/"
+#~ ">\n"
+#~ "        However, if you have any further questions or comments, please do "
+#~ "not hesitate to reply to this email to re-open your ticket. \n"
+#~ "        Our team is always here to help you and we will be happy to "
+#~ "assist you with any further concerns you may have.<br/><br/>\n"
+#~ "        Thank you for choosing our services and for your cooperation "
+#~ "throughout this process. We truly value your business and appreciate the "
+#~ "opportunity to serve you.<br/><br/>\n"
+#~ "        Kind regards,<br/><br/>\n"
+#~ "        <t t-out=\"object.team_id.name or 'Helpdesk'\">Helpdesk</t> "
+#~ "Team.\n"
+#~ "    </div>\n"
+#~ "        "
+#~ msgstr ""
+#~ "<div>\n"
+#~ "        Guten Tag <t t-out=\"object.sudo().partner_id.name or ''\"></"
+#~ "t><br/><br/>\n"
+#~ "        wir möchten Ihnen mitteilen, dass wir Ihr Ticket (Referenz <t t-"
+#~ "out=\"object.id or ''\">15</t>) geschlossen haben.\n"
+#~ "        Wir gehen davon aus, dass die erbrachten Leistungen Ihren "
+#~ "Erwartungen entsprochen haben und dass Sie eine zufriedenstellende Lösung "
+#~ "für Ihr Problem gefunden haben.<br/><br/>\n"
+#~ "        Sollten Sie jedoch weitere Fragen oder Anmerkungen haben, zögern "
+#~ "Sie bitte nicht, auf diese E-Mail zu antworten, um Ihr Ticket erneut zu "
+#~ "öffnen. \n"
+#~ "        Unser Team ist immer für Sie da und wir helfen Ihnen gerne bei "
+#~ "allen weiteren Anliegen.<br/><br/>\n"
+#~ "        Vielen Dank, dass Sie sich für unsere Dienste entschieden haben "
+#~ "und für Ihre Zusammenarbeit während dieses Verfahrens. Wir schätzen Sie "
+#~ "als Kunden und freuen uns über die Gelegenheit, Ihnen zu helfen.<br/><br/"
+#~ ">\n"
+#~ "        Freundliche Grüße<br/><br/>\n"
+#~ "        Das <t t-out=\"object.team_id.name or "
+#~ "'Helpdesk'\">Kundendienstteam</t>\n"
+#~ "    </div>\n"
+#~ "        "
+
+#~ msgid "Ticket Closed - Reference {{ object.id if object.id else 15 }}"
+#~ msgstr "Ticket geschlossen - Referenz {{ object.id if object.id else 15 }}"
+
+#~ msgid ""
+#~ "<div>\n"
+#~ "    Dear <t t-out=\"object.sudo().partner_id.name or "
+#~ "object.sudo().partner_name or 'Madam/Sir'\">Madam/Sir</t>,<br/><br/>\n"
+#~ "    Your request\n"
+#~ "    <t t-if=\"hasattr(object.team_id, 'website_id') and "
+#~ "object.get_portal_url()\">\n"
+#~ "        <a t-attf-href=\"{{ object.team_id.website_id.domain }}/my/ticket/"
+#~ "{{ object.id }}/{{ object.access_token }}\" t-out=\"object.name or "
+#~ "''\">Table legs are unbalanced</a>\n"
+#~ "    </t>\n"
+#~ "    has been received and is being reviewed by our <t t-"
+#~ "out=\"object.team_id.name or ''\">VIP Support</t> team.<br/><br/>\n"
+#~ "    The reference for your ticket is <strong><t t-out=\"object.ticket_ref "
+#~ "or ''\">15</t></strong>.<br/><br/>\n"
+#~ "\n"
+#~ "    To provide any additional information, simply reply to this email.<br/"
+#~ "><br/>\n"
+#~ "    <t t-if=\"object.team_id.show_knowledge_base\">\n"
+#~ "        Don't hesitate to visit our <a t-attf-"
+#~ "href=\"{{ object.team_id.get_knowledge_base_url() }}\">Help Center</a>. "
+#~ "You might find the answer to your question.\n"
+#~ "        <br/><br/>\n"
+#~ "    </t>\n"
+#~ "    <t t-if=\"object.team_id.allow_portal_ticket_closing\">\n"
+#~ "        Feel free to close your ticket if our help is no longer needed. "
+#~ "Thank you for your collaboration.<br/><br/>\n"
+#~ "    </t>\n"
+#~ "\n"
+#~ "    <div style=\"text-align: center; padding: 16px 0px 16px 0px;\">\n"
+#~ "        <t t-if=\"hasattr(object.team_id, 'website_id') and "
+#~ "object.team_id.use_website_helpdesk_form\">\n"
+#~ "            <a t-attf-style=\"background-color: "
+#~ "{{object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px "
+#~ "16px 8px 16px; text-decoration: none; color: "
+#~ "{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: "
+#~ "5px; font-size: 13px;\" t-att-href=\"'%s%s' % "
+#~ "(object.team_id.website_id.domain or '', object.get_portal_url())\" "
+#~ "target=\"_blank\">View Ticket</a>\n"
+#~ "        </t>\n"
+#~ "        <t t-else=\"\">\n"
+#~ "            <a t-attf-style=\"background-color: "
+#~ "{{object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px "
+#~ "16px 8px 16px; text-decoration: none; color: "
+#~ "{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: "
+#~ "5px; font-size:13px;\" t-att-href=\"object.get_portal_url()\" "
+#~ "target=\"_blank\">View Ticket</a>\n"
+#~ "        </t>\n"
+#~ "        <t t-if=\"hasattr(object.team_id, 'website_id') and "
+#~ "object.team_id.allow_portal_ticket_closing\">\n"
+#~ "            <a t-attf-style=\"background-color: "
+#~ "{{object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px "
+#~ "16px 8px 16px; text-decoration: none; color: "
+#~ "{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: "
+#~ "5px; font-size:13px;\" t-att-href=\"'%s/my/ticket/close/%s/%s' % "
+#~ "(object.team_id.website_id.domain or '', object.id, object.access_token)"
+#~ "\" target=\"_blank\">Close Ticket</a>\n"
+#~ "        </t>\n"
+#~ "        <t t-elif=\"object.team_id.allow_portal_ticket_closing\">\n"
+#~ "            <a t-attf-style=\"background-color: "
+#~ "{{object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px "
+#~ "16px 8px 16px; text-decoration: none; color: "
+#~ "{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: "
+#~ "5px; font-size:13px;\" t-att-href=\"'/my/ticket/close/%s/%s' % "
+#~ "(object.id, object.access_token)\" target=\"_blank\">Close Ticket</a>\n"
+#~ "        </t>\n"
+#~ "        <t t-if=\"object.team_id.use_website_helpdesk_forum or "
+#~ "object.team_id.use_website_helpdesk_knowledge or "
+#~ "object.team_id.use_website_helpdesk_slides\">\n"
+#~ "            <a t-attf-style=\"background-color: "
+#~ "{{object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px "
+#~ "16px 8px 16px; text-decoration: none; color: "
+#~ "{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: "
+#~ "5px; font-size:13px;\" t-att-href=\"object.team_id.feature_form_url\" "
+#~ "target=\"_blank\">Visit Help Center</a>\n"
+#~ "        </t><br/><br/>\n"
+#~ "    </div>\n"
+#~ "\n"
+#~ "    Best regards,<br/><br/>\n"
+#~ "    <t t-out=\"object.team_id.name or 'Helpdesk'\">Helpdesk</t> Team\n"
+#~ "</div>\n"
+#~ "        "
+#~ msgstr ""
+#~ "<div>\n"
+#~ "    <t t-out=\"'Guten Tag %s' % (object.sudo().partner_id.name or "
+#~ "object.sudo().partner_name) if (object.sudo().partner_id.name or "
+#~ "object.sudo().partner_name) else 'Guten Tag'\"/>,<br/><br/>\n"
+#~ "    Ihre Anfrage\n"
+#~ "    <t t-if=\"hasattr(object.team_id, 'website_id') and "
+#~ "object.get_portal_url()\">\n"
+#~ "        <a t-attf-href=\"{{ object.team_id.website_id.domain }}/my/ticket/"
+#~ "{{ object.id }}/{{ object.access_token }}\" t-out=\"object.name or "
+#~ "''\">Tischbeine sind unausgeglichen</a>\n"
+#~ "    </t>\n"
+#~ "    ist bei uns eingegangen und wird von unserem <t t-"
+#~ "out=\"object.team_id.name or ''\">VIP-Supportteam</t> geprüft.<br/><br/>\n"
+#~ "    Die Referenz Ihres Tickets lautet <strong><t t-"
+#~ "out=\"object.ticket_ref or ''\">15</t></strong>.<br/><br/>\n"
+#~ "\n"
+#~ "    Für zusätzliche Informationen antworten Sie einfach auf diese E-Mail."
+#~ "<br/><br/>\n"
+#~ "    <t t-if=\"object.team_id.show_knowledge_base\">\n"
+#~ "        Zögern Sie nicht unser <a t-attf-"
+#~ "href=\"{{ object.team_id.get_knowledge_base_url() }}\">Hilfezentrum</a> "
+#~ "zu besuchen. Dort finden Sie vielleicht bereits die Antwort auf Ihre "
+#~ "Frage.\n"
+#~ "        <br/><br/>\n"
+#~ "    </t>\n"
+#~ "    <t t-if=\"object.team_id.allow_portal_ticket_closing\">\n"
+#~ "        Sie können Ihr Ticket gerne schließen, wenn Sie unsere Hilfe "
+#~ "nicht mehr benötigen. Vielen Dank für Ihre Mitarbeit!<br/><br/>\n"
+#~ "    </t>\n"
+#~ "\n"
+#~ "    <div style=\"text-align: center; padding: 16px 0px 16px 0px;\">\n"
+#~ "        <t t-if=\"hasattr(object.team_id, 'website_id') and "
+#~ "object.team_id.use_website_helpdesk_form\">\n"
+#~ "            <a t-attf-style=\"background-color: "
+#~ "{{object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px "
+#~ "16px 8px 16px; text-decoration: none; color: "
+#~ "{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: "
+#~ "5px; font-size: 13px;\" t-att-href=\"'%s%s' % "
+#~ "(object.team_id.website_id.domain or '', object.get_portal_url())\" "
+#~ "target=\"_blank\">Ticket ansehen</a>\n"
+#~ "        </t>\n"
+#~ "        <t t-else=\"\">\n"
+#~ "            <a t-attf-style=\"background-color: "
+#~ "{{object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px "
+#~ "16px 8px 16px; text-decoration: none; color: "
+#~ "{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: "
+#~ "5px; font-size:13px;\" t-att-href=\"object.get_portal_url()\" "
+#~ "target=\"_blank\">Ticket ansehen</a>\n"
+#~ "        </t>\n"
+#~ "        <t t-if=\"hasattr(object.team_id, 'website_id') and "
+#~ "object.team_id.allow_portal_ticket_closing\">\n"
+#~ "            <a t-attf-style=\"background-color: "
+#~ "{{object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px "
+#~ "16px 8px 16px; text-decoration: none; color: "
+#~ "{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: "
+#~ "5px; font-size:13px;\" t-att-href=\"'%s/my/ticket/close/%s/%s' % "
+#~ "(object.team_id.website_id.domain or '', object.id, object.access_token)"
+#~ "\" target=\"_blank\">Ticket schließen</a>\n"
+#~ "        </t>\n"
+#~ "        <t t-elif=\"object.team_id.allow_portal_ticket_closing\">\n"
+#~ "            <a t-attf-style=\"background-color: "
+#~ "{{object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px "
+#~ "16px 8px 16px; text-decoration: none; color: "
+#~ "{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: "
+#~ "5px; font-size:13px;\" t-att-href=\"'/my/ticket/close/%s/%s' % "
+#~ "(object.id, object.access_token)\" target=\"_blank\">Ticket schließen</"
+#~ "a>\n"
+#~ "        </t>\n"
+#~ "        <t t-if=\"object.team_id.use_website_helpdesk_forum or "
+#~ "object.team_id.use_website_helpdesk_knowledge or "
+#~ "object.team_id.use_website_helpdesk_slides\">\n"
+#~ "            <a t-attf-style=\"background-color: "
+#~ "{{object.company_id.email_secondary_color or '#875A7B'}}; padding: 8px "
+#~ "16px 8px 16px; text-decoration: none; color: "
+#~ "{{object.company_id.email_primary_color or '#FFFFFF'}}; border-radius: "
+#~ "5px; font-size:13px;\" t-att-href=\"object.team_id.feature_form_url\" "
+#~ "target=\"_blank\">Hilfezentrum besuchen</a>\n"
+#~ "        </t><br/><br/>\n"
+#~ "    </div>\n"
+#~ "\n"
+#~ "    Mit freundlichen Grüßen<br/><br/>\n"
+#~ "    Das <t t-out=\"object.team_id.name or 'Helpdesk'\">Kundendienstteam</"
+#~ "t> \n"
+#~ "</div>\n"
+#~ "        "
 
 #~ msgid ""
 #~ "<b>Log notes</b> for internal communications (you will only notify the "

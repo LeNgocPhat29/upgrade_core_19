@@ -17,6 +17,7 @@ class L10n_PhSlspReportHandler(models.AbstractModel):
                 'sequence': 5,
                 'action': 'print_report_to_dat',
                 'file_export_type': _('DAT'),
+                'branch_allowed': True,
             }
         )
         # Initialise the custom options for this report.
@@ -92,10 +93,15 @@ class L10n_PhSlspReportHandler(models.AbstractModel):
                 """
                   SELECT %(column_group_key)s                                                                   AS column_group_key,
                          p.vat                                                                                  AS partner_vat,
-                         CASE WHEN p.last_name IS NOT NULL THEN p.name ELSE '' END                              AS register_name,
+                         COALESCE(
+                             NULLIF(TRIM(CONCAT_WS(' ', p.last_name, p.first_name, p.middle_name)), ''),
+                             p.name
+                         )                                                                                      AS register_name,
                          p.id                                                                                   AS partner_id,
-                         CASE WHEN p.last_name IS NULL THEN p.name ELSE '' END                                  AS partner_name,
-                         p.last_name || ' ' || p.first_name || ' ' || p.middle_name                             AS formatted_partner_name,
+                         COALESCE(
+                             NULLIF(TRIM(CONCAT_WS(' ', p.first_name, p.middle_name, p.last_name)), ''),
+                             p.name
+                         )                                                                                      AS partner_name,
                          p.last_name                                                                            AS last_name,
                          %(account_tag_name)s                                                                   AS tag_name,
                          SUM(%(balance_select)s
@@ -106,6 +112,7 @@ class L10n_PhSlspReportHandler(models.AbstractModel):
                     %(currency_table_join)s
                    WHERE %(search_condition)s
                 GROUP BY p.id, %(account_tag_name)s
+                ORDER BY p.complete_name, p.id DESC
                 %(tail_query)s
                 """,
                 balance_select=report._currency_table_apply_rate(SQL("account_move_line.balance")),
@@ -136,7 +143,7 @@ class L10n_PhSlspReportHandler(models.AbstractModel):
             # Initialise the move values
             if values['partner_id'] not in lines_values:
                 lines_values[values['partner_id']] = {
-                    'name': values['formatted_partner_name'] or values['partner_name'],
+                    'name': values['partner_name'],
                     'register_name': values['register_name'],
                     'is_company': values['last_name'],
                     values['column_group_key']: {
@@ -207,6 +214,7 @@ class L10n_PhSlspReportHandler(models.AbstractModel):
                     %(currency_table_join)s
                    WHERE %(search_condition)s
                 GROUP BY account_move_line__move_id.id, %(account_tag_name)s
+                ORDER BY account_move_line__move_id.date desc, account_move_line__move_id.name desc, account_move_line__move_id.invoice_date desc, account_move_line__move_id.id desc
                 %(tail_query)s
                 """,
                 balance_select=report._currency_table_apply_rate(SQL("account_move_line.balance")),

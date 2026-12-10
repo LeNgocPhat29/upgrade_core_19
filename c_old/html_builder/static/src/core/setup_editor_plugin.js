@@ -22,6 +22,7 @@ export class SetupEditorPlugin extends Plugin {
         clean_for_save_handlers: this.cleanForSave.bind(this),
         closest_savable_providers: withSequence(10, (el) => el.closest(".o_editable")),
         unremovable_node_predicates: (node) => node.classList?.contains("o_editable"),
+        on_removed_handlers: this.cleanupEmptyStructures.bind(this),
     };
 
     setup() {
@@ -46,6 +47,7 @@ export class SetupEditorPlugin extends Plugin {
             .filter((el) => !el.hasAttribute("data-oe-sanitize-prevent-edition"));
         editableEls.concat(Array.from(this.editable.querySelectorAll(".o_editable")));
         editableEls.forEach((el) => el.classList.add("o_editable"));
+        this.handleDraggableLink(editableEls);
         if (this.delegateTo("after_setup_editor_handlers")) {
             return;
         }
@@ -71,15 +73,25 @@ export class SetupEditorPlugin extends Plugin {
         return editableEls;
     }
 
+    handleDraggableLink(editableEls) {
+        // On Firefox, the caret cannot be placed inside the editable content
+        // of a non-editable link, as the browser waits for a possible drag of
+        // the link instead.
+        for (const editableEl of editableEls) {
+            const linkEl = editableEl.parentElement.closest("a[href]");
+            if (linkEl && !linkEl.hasAttribute("draggable")) {
+                linkEl.setAttribute("draggable", "false");
+            }
+        }
+    }
+
     cleanForSave({ root }) {
+        root.querySelectorAll("a[href][draggable='false']:has(.o_editable)").forEach((el) => {
+            el.removeAttribute("draggable");
+        });
         root.classList.remove("o_editable");
         root.querySelectorAll(".o_editable").forEach((el) => {
             el.classList.remove("o_editable");
-        });
-
-        [root, ...root.querySelectorAll("[data-editor-message]")].forEach((el) => {
-            el.removeAttribute("data-editor-message");
-            el.removeAttribute("data-editor-message-default");
         });
     }
 
@@ -97,5 +109,22 @@ export class SetupEditorPlugin extends Plugin {
             editablesAreaEls.unshift(editableEl);
         }
         return editablesAreaEls;
+    }
+
+    /**
+     * Cleans up whitespace-only text nodes in empty structures.
+     * Ensures `.oe_empty` elements are truly empty after snippet removal.
+     */
+    cleanupEmptyStructures() {
+        if (!this.editable) {
+            return;
+        }
+
+        const emptyStructureEls = this.editable.querySelectorAll(".oe_empty");
+        for (const emptyEl of emptyStructureEls) {
+            if (emptyEl.children.length === 0) {
+                emptyEl.replaceChildren();
+            }
+        }
     }
 }

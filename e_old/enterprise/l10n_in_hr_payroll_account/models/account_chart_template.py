@@ -4,10 +4,18 @@
 from collections import defaultdict
 
 from odoo import models
+from odoo.addons.account.models.chart_template import template
 
 
 class AccountChartTemplate(models.AbstractModel):
     _inherit = "account.chart.template"
+
+    @template('in', 'account.journal')
+    def _get_in_payroll_account_journal(self):
+        # Same as the default journals in l10n_in: keep it after the journals created on a branch.
+        return {
+            'hr_payroll_account_journal': {'sequence': 189},
+        }
 
     def _configure_payroll_account_in(self, companies):
         account_codes = [

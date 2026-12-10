@@ -84,6 +84,18 @@
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
 
+    <record id="ir_rule_hr_payslip_input_multi_company" model="ir.rule">
+        <field name="name">HR Payslip Input: Multi Company</field>
+        <field name="model_id" ref="model_hr_payslip_input"/>
+        <field name="domain_force">[('payslip_id.company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="ir_rule_hr_payslip_worked_days_multi_company" model="ir.rule">
+        <field name="name">HR Payslip Worked Days: Multi Company</field>
+        <field name="model_id" ref="model_hr_payslip_worked_days"/>
+        <field name="domain_force">[('payslip_id.company_id', 'in', company_ids)]</field>
+    </record>
+
     <record id="ir_rule_hr_payslip_run_multi_company" model="ir.rule">
         <field name="name">HR Payslip Batch: Multi Company</field>
         <field name="model_id" ref="model_hr_payslip_run"/>

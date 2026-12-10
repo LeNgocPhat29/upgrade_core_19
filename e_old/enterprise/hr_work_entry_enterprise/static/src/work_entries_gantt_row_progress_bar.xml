@@ -2,22 +2,22 @@
 <templates xml:space="preserve">
     <t t-name="hr_work_entry_enterprise.WorkEntriesGanttRowProgressBar">
         <span
-            class="o_gantt_progress_bar position-relative h-100 pe-none o_gantt_group_none">
+            class="o_gantt_progress_bar position-relative h-100 pe-none o_gantt_group_none o_work_entries_gantt_row_progress_bar">
             <t t-if="props.progressBar.max_value gt 0">
                 <span
                     class="bg-opacity-25 position-absolute top-0 end-0 h-100"
                 />
                 <span
                     t-if="show"
-                    class="position-absolute top-0 end-0 h-100 d-flex align-items-end justify-content-center flex-xl-column gap-1 flex-row px-1"
+                    class="position-absolute top-0 end-0 h-100 d-flex align-items-end justify-content-center flex-column px-1"
                 >
                     <span
-                        class="o_gantt_group_hours o-xsmaller lh-base fw-bold text-muted"
+                        class="o_gantt_group_hours o-xsmaller lh-1 fw-bold text-muted text-nowrap"
                         t-att-class="status ? `text-${status}` : ''"
                         t-esc="`${props.progressBar.value_formatted}`"
                     />
                     <span
-                        class="o_gantt_group_hours o-xsmaller lh-base text-muted"
+                        class="o_gantt_group_hours o-xsmaller lh-1 text-muted text-nowrap"
                         t-esc="'on ' + `${props.progressBar.max_value_formatted}`"
                     />
                 </span>

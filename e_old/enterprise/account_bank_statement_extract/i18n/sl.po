@@ -3,13 +3,16 @@
 # * account_bank_statement_extract
 #
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# NEDŽAD BEUS <nedzad.beus@implex.si>, 2026.
+# Nedžad Beus <nedzad.beus@implex.si>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:45+0000\n"
-"PO-Revision-Date: 2025-09-16 21:18+0000\n"
-"Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
+"POT-Creation-Date: 2025-12-30 18:43+0000\n"
+"PO-Revision-Date: 2026-09-14 13:34+0000\n"
+"Last-Translator: Nedžad Beus <nedzad.beus@implex.si>\n"
 "Language-Team: Slovenian <https://translate.odoo.com/projects/odoo-19/"
 "account_bank_statement_extract/sl/>\n"
 "Language: sl\n"
@@ -18,7 +21,7 @@ msgstr ""
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=4; plural=n%100==1 ? 0 : n%100==2 ? 1 : n%100==3 || "
 "n%100==4 ? 2 : 3;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: account_bank_statement_extract
 #: model:ir.model.fields,field_description:account_bank_statement_extract.field_account_bank_statement__message_needaction
@@ -34,6 +37,11 @@ msgstr "Število prilog"
 #: model:ir.model,name:account_bank_statement_extract.model_account_bank_statement
 msgid "Bank Statement"
 msgstr "Bančni izpisek"
+
+#. module: account_bank_statement_extract
+#: model:ir.model,name:account_bank_statement_extract.model_account_bank_statement_line
+msgid "Bank Statement Line"
+msgstr "Postavka bančnega izpiska"
 
 #. module: account_bank_statement_extract
 #: model:ir.model.fields,field_description:account_bank_statement_extract.field_res_config_settings__extract_bank_statement_digitalization_mode
@@ -56,6 +64,16 @@ msgid "Config Settings"
 msgstr "Uredi nastavitve"
 
 #. module: account_bank_statement_extract
+#: model:ir.model.fields,field_description:account_bank_statement_extract.field_account_bank_statement_line__credit
+msgid "Credit"
+msgstr "Kredit"
+
+#. module: account_bank_statement_extract
+#: model:ir.model.fields,field_description:account_bank_statement_extract.field_account_bank_statement_line__debit
+msgid "Debit"
+msgstr "Debet"
+
+#. module: account_bank_statement_extract
 #: model:ir.model.fields,field_description:account_bank_statement_extract.field_res_company__extract_bank_statement_digitalization_mode
 msgid "Digitization mode on bank statements"
 msgstr "Način digitalizacije bančnih izpiskov"
@@ -67,6 +85,7 @@ msgstr "Samodejna digitalizacija"
 
 #. module: account_bank_statement_extract
 #: model:ir.model.fields,field_description:account_bank_statement_extract.field_account_bank_statement__display_name
+#: model:ir.model.fields,field_description:account_bank_statement_extract.field_account_bank_statement_line__display_name
 #: model:ir.model.fields,field_description:account_bank_statement_extract.field_account_journal__display_name
 #: model:ir.model.fields,field_description:account_bank_statement_extract.field_res_company__display_name
 #: model:ir.model.fields,field_description:account_bank_statement_extract.field_res_config_settings__display_name
@@ -106,12 +125,12 @@ msgstr "Stanje izvlečka"
 #. module: account_bank_statement_extract
 #: model:ir.model.fields,field_description:account_bank_statement_extract.field_account_bank_statement__extracted_dates
 msgid "Extracted Dates"
-msgstr ""
+msgstr "Izvlečeni datumi"
 
 #. module: account_bank_statement_extract
 #: model:ir.model.fields,field_description:account_bank_statement_extract.field_account_bank_statement__extracted_numbers
 msgid "Extracted Numbers"
-msgstr ""
+msgstr "Izvlečene številke"
 
 #. module: account_bank_statement_extract
 #: model:ir.model.fields,field_description:account_bank_statement_extract.field_account_bank_statement__extracted_words
@@ -141,6 +160,7 @@ msgstr "Ima sporočilo"
 
 #. module: account_bank_statement_extract
 #: model:ir.model.fields,field_description:account_bank_statement_extract.field_account_bank_statement__id
+#: model:ir.model.fields,field_description:account_bank_statement_extract.field_account_bank_statement_line__id
 #: model:ir.model.fields,field_description:account_bank_statement_extract.field_account_journal__id
 #: model:ir.model.fields,field_description:account_bank_statement_extract.field_res_company__id
 #: model:ir.model.fields,field_description:account_bank_statement_extract.field_res_config_settings__id

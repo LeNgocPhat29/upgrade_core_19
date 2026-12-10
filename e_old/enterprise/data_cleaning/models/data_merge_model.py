@@ -199,7 +199,14 @@ class Data_MergeModel(models.Model):
                     related_model = self.env[rule.field_id.relation]
                     lhs_alias, lhs_column = re.findall(r'"([^"]+)"', sql_field.code)
                     rhs_alias = query.join(lhs_alias, lhs_column, related_model._table, 'id', lhs_column)
-                    sql_field = related_model._field_to_sql(rhs_alias, related_model._rec_name, query)
+                    sql_rec_name = None
+                    if related_model._rec_name:
+                        try:
+                            sql_rec_name = related_model._field_to_sql(rhs_alias, related_model._rec_name, query)
+                        except ValueError:
+                            pass
+                    # the comodel has no _rec_name or it can't be converted to SQL, match on the related record itself
+                    sql_field = sql_rec_name or SQL("%s::text", sql_field)
 
                 if rule.match_mode == 'accent':
                     # Since unaccent is case sensitive, we must add a lower to make sql_field insensitive

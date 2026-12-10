@@ -128,25 +128,17 @@ export class SelectMenu extends Component {
         this.inputRef = useRef("inputRef");
         this.menuRef = useChildRef();
         this.props.menuRef?.(this.menuRef);
-        this.debouncedOnInput = useDebounced((ev) => {
+        this.debouncedOnInput = useDebounced((searchString) => {
             if (!this.dropdownState.isOpen) {
                 this.dropdownState.open();
             }
-            const searchString = ev.target.value;
-            this.state.searchValue = searchString;
             this.onInput(searchString);
         }, DEBOUNCED_DELAY);
         this.dropdownState = useDropdownState();
 
         this.selectedChoice = this.getSelectedChoice(this.props);
         onWillUpdateProps((nextProps) => {
-            const choicesChanged = this.state.choices !== nextProps.choices;
-            if (choicesChanged) {
-                this.state.choices = nextProps.choices;
-            }
-            if (choicesChanged || this.props.value !== nextProps.value) {
-                this.selectedChoice = this.getSelectedChoice(nextProps);
-            }
+            this.selectedChoice = this.getSelectedChoice(nextProps);
         });
         useEffect(
             () => {
@@ -253,8 +245,12 @@ export class SelectMenu extends Component {
 
     onInputBlur(ev) {
         this.state.isFocused = false;
-        if (ev.target.value === "" && this.canDeselect && !this.props.multiSelect) {
-            this.onInputClear();
+        if (ev.target.value === "" && !this.props.multiSelect) {
+            if (this.canDeselect) {
+                this.onInputClear();
+            } else {
+                this.state.searchValue = null;
+            }
         }
     }
 
@@ -262,6 +258,11 @@ export class SelectMenu extends Component {
         if (!ev.target.classList.contains("o_select_menu_toggler")) {
             ev.stopPropagation();
         }
+    }
+
+    onSearchInput(ev) {
+        this.state.searchValue = ev.target.value;
+        this.debouncedOnInput(this.state.searchValue);
     }
 
     onInputClear() {
@@ -341,8 +342,9 @@ export class SelectMenu extends Component {
             }
         } else if (!this.selectedChoice || this.selectedChoice.value !== value) {
             this.props.onSelect(value);
-            if (this.inputRef.el) {
-                this.inputRef.el.value = this.state.choices.find((c) => c.value === value).label;
+            const choice = this.getSelectedChoice({ ...this.props, value });
+            if (this.inputRef.el && choice) {
+                this.inputRef.el.value = choice.label;
             }
         }
         this.state.searchValue = null;

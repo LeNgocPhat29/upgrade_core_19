@@ -122,7 +122,7 @@ class HrESICReport(models.Model):
             for payslip in payslip_ids:
                 esi_wage_base += payslip_line_values['GROSS'][payslip.id]['total']
                 employee_esi_contribution -= payslip_line_values['ESICS'][payslip.id]['total']
-                employer_esi_contribution += payslip_line_values['ESICF'][payslip.id]['total']
+                employer_esi_contribution -= payslip_line_values['ESICF'][payslip.id]['total']
 
             if not employee_esi_contribution and not employer_esi_contribution:
                 continue

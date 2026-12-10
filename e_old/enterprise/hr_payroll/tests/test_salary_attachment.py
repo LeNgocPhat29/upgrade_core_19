@@ -29,6 +29,17 @@ class TestSalaryAttachment(TestPayslipBase):
         payslip.compute_sheet()
         payslip.action_payslip_done()
         payslip.action_payslip_paid()
+        return payslip
+
+    def test_action_new_salary_attachment_forces_view(self):
+        # The action must explicitly pin the attachment form view, otherwise
+        # the client can fall back to a stale `form_view_ref` left in an
+        # unrelated context (e.g. after opening a contract template through
+        # an internal link) and try to render it against hr.salary.attachment.
+        version = self.toto.version_id
+        action = version.action_new_salary_attachment()
+        expected_view = self.env.ref('hr_payroll.hr_salary_attachment_view_form')
+        self.assertEqual(action['view_id'], expected_view.id)
 
     def test_attachment_fixed_amount(self):
         attachment = self.env['hr.salary.attachment'].create({
@@ -47,6 +58,115 @@ class TestSalaryAttachment(TestPayslipBase):
         self.assertEqual(attachment.paid_amount, 600)
         self.assertEqual(attachment.remaining_amount, 0)
         self.assertEqual(attachment.state, 'close')
+
+    def test_attachment_payment_cancelled_with_payslip_payment(self):
+        attachment = self.env['hr.salary.attachment'].create({
+            'employee_ids': [self.toto.id],
+            'description': 'Fixed amount',
+            'other_input_type_id': self.attachement_type.id,
+            'date_start': date(self.current_year, 1, 1),
+            'monthly_amount': 100,
+            'total_amount': 200,
+        })
+        first_payslip = self.action_pay_payslip(self.toto)
+        payslip = self.action_pay_payslip(self.toto)
+        self.assertEqual(attachment.paid_amount, 200)
+        self.assertEqual(attachment.state, 'close')
+        payslip.action_payslip_unpaid()
+        self.assertEqual(attachment.paid_amount, 100)
+        self.assertEqual(attachment.state, 'open')
+        payslip.action_payslip_paid()
+        self.assertEqual(attachment.paid_amount, 200)
+        self.assertEqual(attachment.state, 'close')
+        # Both payslips leave the paid state together: each one gives its own deduction back
+        (first_payslip | payslip).action_payslip_unpaid()
+        self.assertEqual(attachment.paid_amount, 0)
+        self.assertEqual(attachment.state, 'open')
+
+    def test_attachment_given_back_when_leaving_paid_state(self):
+        attachment = self.env['hr.salary.attachment'].create({
+            'employee_ids': [self.toto.id],
+            'description': 'One time',
+            'other_input_type_id': self.attachement_type.id,
+            'date_start': date(self.current_year, 1, 1),
+            'monthly_amount': 500,
+            'total_amount': 500,
+        })
+        payslip = self.action_pay_payslip(self.toto)
+        self.assertRecordValues(attachment, [{'paid_amount': 500, 'state': 'close'}])
+
+        payslip.action_payslip_unpaid()
+        self.assertRecordValues(attachment, [{'paid_amount': 0, 'state': 'open'}])
+        payslip.action_payslip_paid()
+        self.assertRecordValues(attachment, [{'paid_amount': 500, 'state': 'close'}])
+
+        payslip.action_payslip_cancel()
+        self.assertRecordValues(attachment, [{'paid_amount': 0, 'state': 'open'}])
+
+    def test_attachment_given_back_when_reset_to_draft(self):
+        attachment = self.env['hr.salary.attachment'].create({
+            'employee_ids': [self.toto.id],
+            'description': 'One time',
+            'other_input_type_id': self.attachement_type.id,
+            'date_start': date(self.current_year, 1, 1),
+            'monthly_amount': 500,
+            'total_amount': 500,
+        })
+        payslip = self.action_pay_payslip(self.toto)
+        payslip.action_payslip_unpaid()
+        payslip.action_payslip_draft()
+        self.assertRecordValues(attachment, [{'paid_amount': 0, 'state': 'open'}])
+
+    def test_attachment_given_back_by_refund(self):
+        attachment = self.env['hr.salary.attachment'].create({
+            'employee_ids': [self.toto.id],
+            'description': 'One time',
+            'other_input_type_id': self.attachement_type.id,
+            'date_start': date(self.current_year, 1, 1),
+            'monthly_amount': 500,
+            'total_amount': 500,
+        })
+        payslip = self.action_pay_payslip(self.toto)
+        refund = payslip._action_refund_payslips()
+        refund.action_payslip_done()
+        refund.action_payslip_paid()
+        self.assertRecordValues(attachment, [{'paid_amount': 0, 'state': 'open'}])
+
+    def test_attachments_given_back_in_payment_order(self):
+        monthly, fixed = self.env['hr.salary.attachment'].create([{
+            'employee_ids': [self.toto.id],
+            'description': 'Monthly',
+            'other_input_type_id': self.attachement_type.id,
+            'duration_type': 'unlimited',
+            'date_start': date(self.current_year, 1, 1),
+            'monthly_amount': 100,
+        }, {
+            'employee_ids': [self.toto.id],
+            'description': 'Fixed',
+            'other_input_type_id': self.attachement_type.id,
+            'date_start': date(self.current_year, 1, 1),
+            'monthly_amount': 200,
+            'total_amount': 1000,
+        }])
+        self.action_pay_payslip(self.toto)
+        payslip = self.action_pay_payslip(self.toto)
+        self.assertRecordValues(monthly | fixed, [{'paid_amount': 200}, {'paid_amount': 400}])
+        payslip.action_payslip_cancel()
+        self.assertRecordValues(monthly | fixed, [{'paid_amount': 100}, {'paid_amount': 200}])
+
+    def test_attachment_without_total_amount_paid_again(self):
+        attachment = self.env['hr.salary.attachment'].create({
+            'employee_ids': [self.toto.id],
+            'description': 'Monthly amount',
+            'other_input_type_id': self.child_support_type.id,
+            'duration_type': 'unlimited',
+            'date_start': date(self.current_year, 1, 1),
+            'monthly_amount': 300,
+        })
+        payslip = self.action_pay_payslip(self.toto)
+        payslip.action_payslip_unpaid()
+        payslip.action_payslip_paid()
+        self.assertRecordValues(attachment, [{'paid_amount': 300, 'state': 'open'}])
 
     def test_attachment_payslip_amount(self):
         attachment = self.env['hr.salary.attachment'].create({

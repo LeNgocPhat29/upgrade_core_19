@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:44+0000\n"
-"PO-Revision-Date: 2025-10-08 18:44+0000\n"
+"POT-Creation-Date: 2026-04-10 18:45+0000\n"
+"PO-Revision-Date: 2026-04-10 18:45+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -46,6 +46,7 @@ msgid "Appointment Status"
 msgstr ""
 
 #. module: pos_appointment
+#: model:ir.model,name:pos_appointment.model_appointment_type
 #: model:ir.model.fields,field_description:pos_appointment.field_pos_config__appointment_type_id
 #: model:ir.model.fields,field_description:pos_appointment.field_res_config_settings__pos_appointment_type_id
 msgid "Appointment Type"
@@ -128,7 +129,9 @@ msgid "Delete"
 msgstr ""
 
 #. module: pos_appointment
+#: model:ir.model.fields,field_description:pos_appointment.field_appointment_type__display_name
 #: model:ir.model.fields,field_description:pos_appointment.field_calendar_event__display_name
+#: model:ir.model.fields,field_description:pos_appointment.field_ir_ui_view__display_name
 #: model:ir.model.fields,field_description:pos_appointment.field_pos_config__display_name
 #: model:ir.model.fields,field_description:pos_appointment.field_pos_session__display_name
 #: model:ir.model.fields,field_description:pos_appointment.field_res_config_settings__display_name
@@ -176,7 +179,9 @@ msgid "Extra Comments..."
 msgstr ""
 
 #. module: pos_appointment
+#: model:ir.model.fields,field_description:pos_appointment.field_appointment_type__id
 #: model:ir.model.fields,field_description:pos_appointment.field_calendar_event__id
+#: model:ir.model.fields,field_description:pos_appointment.field_ir_ui_view__id
 #: model:ir.model.fields,field_description:pos_appointment.field_pos_config__id
 #: model:ir.model.fields,field_description:pos_appointment.field_pos_session__id
 #: model:ir.model.fields,field_description:pos_appointment.field_res_config_settings__id
@@ -281,6 +286,7 @@ msgstr ""
 #. module: pos_appointment
 #. odoo-javascript
 #: code:addons/pos_appointment/static/src/app/gantt_overrides/gantt_renderer.js:0
+#: model:ir.model,name:pos_appointment.model_ir_ui_view
 msgid "View"
 msgstr ""
 
@@ -309,4 +315,12 @@ msgstr ""
 #: code:addons/pos_appointment/static/src/app/kanban_extend/kanban_record.xml:0
 #: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_gantt_booking_resource
 msgid "hours"
+msgstr ""
+
+#. module: pos_appointment
+#. odoo-javascript
+#: code:addons/pos_appointment/static/src/app/kanban_extend/kanban_controller.xml:0
+#: code:addons/pos_appointment/static/src/app/kanban_extend/kanban_header.xml:0
+#: model_terms:ir.ui.view,arch_db:pos_appointment.calendar_event_view_kanban
+msgid "p"
 msgstr ""

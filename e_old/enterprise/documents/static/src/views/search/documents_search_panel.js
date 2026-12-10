@@ -67,6 +67,7 @@ export class DocumentsSearchPanel extends SearchPanel {
         this.dialog = useService("dialog");
 
         onWillStart(async () => {
+            await this.env.searchModel.sectionsPromise;
             if (this.env.model.config.context.active_model) {
                 // Ensure folders in search panel are folded when users come from another app
                 const categories = await this.env.searchModel.getSections(
@@ -270,11 +271,7 @@ export class DocumentsSearchPanel extends SearchPanel {
         const folders = this.env.searchModel.getFolderAndParents(
             this.env.searchModel.getFolderById(folderId)
         );
-        if (
-            folders[0].id === "COMPANY" ||
-            folders[0].rootId !== "COMPANY" ||
-            this.state.expanded[sectionId]["COMPANY"]
-        ) {
+        if (folders[0].id === "COMPANY" || this.state.expanded[sectionId][folders[0].rootId]) {
             for (const folder of folders) {
                 if (!this.state.expanded[sectionId][folder.id]) {
                     this.state.expanded[sectionId][folder.id] = true;

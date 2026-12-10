@@ -148,7 +148,7 @@ class ProjectProject(models.Model):
         fsm_projects.update({'sale_line_id': False})
         super(ProjectProject, self - fsm_projects)._compute_sale_line_id()
 
-    @api.depends('sale_line_employee_ids.sale_line_id', 'sale_line_id')
+    @api.depends('is_fsm')
     def _compute_partner_id(self):
         basic_projects = self.filtered(lambda project: not project.is_fsm)
         super(ProjectProject, basic_projects)._compute_partner_id()
@@ -211,7 +211,7 @@ class ProjectProject(models.Model):
 
     def _update_action_context(self, action):
         if self.is_fsm:
-            action['context'].update({'create': False, 'edit': False})
+            action['context'].update({'create': False})
         return action
 
     def action_view_sols(self):

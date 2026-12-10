@@ -6,6 +6,7 @@ from itertools import product
 from dateutil.relativedelta import relativedelta
 
 from odoo import fields
+from odoo.exceptions import ValidationError
 from odoo.fields import Command
 from odoo.tests import Form, HttpCase, TransactionCase, tagged
 
@@ -336,6 +337,32 @@ class TestRentalCommon(TransactionCase):
 
         self.assertEqual(sol.price_unit, 1, "No pricing should be taken into account if no pricing corresponds to a given pricelist.")
 
+    def test_no_pricing_for_pricelist_other_currency(self):
+        currency_eur = self.env.ref('base.EUR')
+        currency_eur.active = True
+        self.env['res.currency.rate'].create({
+            'name': fields.Date.today(),
+            'rate': 2.0,
+            'currency_id': currency_eur.id,
+            'company_id': self.env.company.id,
+        })
+        pricelist_eur = self.env['product.pricelist'].create({
+            'name': 'Pricelist EUR',
+            'currency_id': currency_eur.id,
+        })
+        self.product_template_id.product_pricing_ids.unlink()
+        self.product_id.list_price = 100.0
+
+        price = pricelist_eur._get_product_price(
+            self.product_id, 1.0,
+            start_date=fields.Datetime.now() + relativedelta(days=1),
+            end_date=fields.Datetime.now() + relativedelta(days=2),
+        )
+        self.assertEqual(
+            price, 200.0,
+            "Without pricing, the sales price should be converted to the pricelist currency.",
+        )
+
     def test_contextual_price_is_pickup_return_dependant(self):
         pricelist_A = self.env['product.pricelist'].create({
             'name': 'Pricelist A',
@@ -358,6 +385,56 @@ class TestRentalCommon(TransactionCase):
             pricelist=pricelist_A.id
         )._get_contextual_price()
         self.assertEqual(price, 7, "Contextual price should take pickup and return date into account")
+
+    def test_return_quantity_always_compliant(self):
+        """
+        Try to return more products than what has been picked up.
+        """
+        now = fields.Date.today()
+        one_day_later = now + relativedelta(days=1)
+
+        sale_order = self.env['sale.order'].create({
+            'partner_id': self.env['res.partner'].create({'name': 'A partner'}).id,
+            'rental_start_date': now,
+            'rental_return_date': one_day_later,
+        })
+
+        sol = self.env['sale.order.line'].create({
+            'product_id': self.product_id.id,
+            'product_uom_qty': 5,
+            'price_unit': 10,
+            'order_id': sale_order.id,
+            'reservation_begin': now,
+        })
+        sol.update({'is_rental': True})
+
+        # Pickup
+        sale_order.action_confirm()
+        action_dict = sale_order.action_open_pickup()
+        pickup_wizard = self.env['rental.order.wizard'].with_context(
+            action_dict['context']
+        ).create({})
+        pickup_wizard._get_wizard_lines()
+        pickup_wizard.apply()
+
+        # Return
+        action_dict = sale_order.action_open_return()
+        return_wizard = self.env['rental.order.wizard'].with_context(
+            action_dict['context']
+        ).create({})
+        return_wizard._get_wizard_lines()
+        return_wizard.rental_wizard_line_ids.qty_returned = 4
+        return_wizard.apply()
+
+        with self.assertRaises(ValidationError):
+            # Try to return more than picked-up (4 + 4 > 5)
+            action_dict = sale_order.action_open_return()
+            return_wizard = self.env['rental.order.wizard'].with_context(
+                action_dict['context']
+            ).create({})
+            return_wizard._get_wizard_lines()
+            return_wizard.rental_wizard_line_ids.qty_returned = 4
+            return_wizard.apply()
 
     def test_discount_on_sol_remains(self):
         now = fields.Date.today()
@@ -418,7 +495,7 @@ class TestRentalCommon(TransactionCase):
         self.assertEqual(sale_order.remaining_hours, 0, 'Default duration should be one day')
 
         self.assertEqual(
-            sol.price_total, sol.currency_id.round(sol.currency_id.round(60 / 1.1) * 1.1),
+            sol.price_total, sol.currency_id.round((60 / 1.1) * 1.1),
             "Price with 10% taxes should be almost equal to basic pricing (rounding difference)"
         )
 
@@ -510,9 +587,11 @@ class TestRentalCommon(TransactionCase):
     def test_renting_taxes_included_multicompany(self):
 
         company2 = self.env['res.company'].create({'name': 'Company 2'})
-        self.tax_included.company_id = company2
+        company2_tax = self.tax_included.copy(default={
+            'company_id': company2.id,
+        })
 
-        self.product_id.taxes_id = self.tax_included
+        self.product_id.taxes_id = company2_tax
 
         sale_order = self.env['sale.order'].create({
             'partner_id': self.env['res.partner'].create({'name': 'A partner'}).id,

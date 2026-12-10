@@ -288,3 +288,31 @@ class TestAttachmentSplit(TransactionCase):
         pdf_reader = OdooPdfFileReader(io.BytesIO(base64.b64decode(empty_file_attachment.datas)))
         attachments = list(pdf_reader.getAttachments())
         self.assertEqual(len(attachments), 0, "Empty file should not contain any attachments")
+
+    def test_split_pdf_document_of_other_owner(self):
+        """Test that a folder editor can split a pdf owned by another user."""
+        owner, editor = self.env['res.users'].create([{
+            'name': login,
+            'login': login,
+        } for login in ('owner', 'editor')])
+        folder = self.env['documents.document'].create({
+            'name': 'Invoices',
+            'type': 'folder',
+            'owner_id': owner.id,
+            'access_internal': 'none',
+        })
+        folder.action_update_access_rights(partners={editor.partner_id: ('edit', False)})
+        attachment = self._create_attachment(2)
+
+        new_documents = self.env['documents.document'].with_user(editor)._pdf_split(
+            new_files=[{
+                'name': f'Page {page}',
+                'new_pages': [{'old_file_index': 0, 'old_page_number': page}],
+            } for page in (1, 2)],
+            open_files=[io.BytesIO(base64.b64decode(attachment.datas))],
+            vals={'folder_id': folder.id, 'owner_id': owner.id},
+        )
+
+        self.assertEqual(len(new_documents), 2)
+        self.assertEqual(new_documents.owner_id, owner)
+        self.assertEqual(set(new_documents.with_user(editor).mapped('user_permission')), {'edit'})

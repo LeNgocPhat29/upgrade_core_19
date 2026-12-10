@@ -10,6 +10,7 @@ from odoo.tools import float_round
 from odoo.tools.urls import urljoin
 
 from odoo.addons.payment import utils as payment_utils
+from odoo.addons.payment.const import CURRENCY_MINOR_UNITS
 from odoo.addons.payment.logging import get_payment_logger
 from odoo.addons.payment_mercado_pago import const
 
@@ -112,7 +113,32 @@ class PaymentTransaction(models.Model):
                 'email': self.partner_email,
             },
         })
+        if self.tokenize:
+            payload['point_of_interaction'] = self._mercado_pago_prepare_cof_payload()
         return payload
+
+    def _mercado_pago_prepare_cof_payload(self):
+        """Return the Credential on File data, or None when the token's first payment is unknown.
+
+        :return: The `point_of_interaction` payload.
+        :rtype: dict | None
+        """
+        # See https://www.mercadopago.com.mx/developers/en/docs/automatic-payments/recurring-charges
+        transaction_data = {
+            'first_transaction': self.tokenize,
+            'storage': 'store' if self.tokenize else 'stored',
+            'transaction_initiator': 'merchant' if self.operation == 'offline' else 'customer',
+        }
+        if not self.tokenize:
+            first_tx = (self.token_id.transaction_ids - self).filtered('provider_reference')
+            if not first_tx:
+                return None
+            transaction_data['reference'] = {'id': first_tx.sorted('id')[0].provider_reference}
+        return {
+            'type': 'CREDENTIAL_ON_FILE',
+            'sub_type': 'unscheduled',
+            'transaction_data': transaction_data,
+        }
 
     def _mercado_pago_prepare_base_request_payload(self):
         """ Create the base payload for requests based on the transaction values.
@@ -127,6 +153,7 @@ class PaymentTransaction(models.Model):
         return {
             'external_reference': self.reference,
             'notification_url': webhook_url,
+            'statement_descriptor': self.company_id.name,
         }
 
     def _send_payment_request(self):
@@ -142,11 +169,18 @@ class PaymentTransaction(models.Model):
 
         # A new token has to be generated based on 'card_id' for every payment.
         response_content = self._send_api_request(
-            'POST', '/v1/card_tokens', data={'card_id': self.token_id.provider_ref}
+            'POST', '/v1/card_tokens', json={'card_id': self.token_id.provider_ref}
         )
-
+        data = self._mercado_pago_prepare_base_request_payload()
         # Send the payment request to Mercado Pago.
-        data = {
+        data.update({
+            'additional_info': {
+                'items': [{
+                    'title': self.reference,
+                    'quantity': 1,
+                    'unit_price': self._mercado_pago_convert_amount(),
+                }],
+            },
             'transaction_amount': self._mercado_pago_convert_amount(),
             'token': response_content['id'],
             'installments': 1,
@@ -154,7 +188,9 @@ class PaymentTransaction(models.Model):
                 'type': 'customer',
                 'id': self.token_id.mercado_pago_customer_id,
             },
-        }
+        })
+        if cof_payload := self._mercado_pago_prepare_cof_payload():
+            data['point_of_interaction'] = cof_payload
         response_content = self._send_api_request(
             'POST',
             endpoint='/v1/payments',
@@ -176,7 +212,9 @@ class PaymentTransaction(models.Model):
         :rtype: float
         """
         unit_price = self.amount
-        decimal_places = const.CURRENCY_DECIMALS.get(self.currency_id.name)
+        decimal_places = const.CURRENCY_DECIMALS.get(
+            self.currency_id.name, CURRENCY_MINOR_UNITS.get(self.currency_id.name)
+        )
         if decimal_places is not None:
             unit_price = float_round(unit_price, decimal_places, rounding_method='DOWN')
         return unit_price
@@ -266,6 +304,9 @@ class PaymentTransaction(models.Model):
         """Override of `payment` to return token data based on payment data."""
         if self.provider_code != 'mercado_pago':
             return super()._extract_token_values(payment_data)
+
+        if not payment_data.get('token'):
+            return {}
 
         # Fetch the customer id or create a new one.
         email_data = {'email': payment_data['payer']['email']}

@@ -2,9 +2,16 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 from itertools import groupby
 
-from odoo.tools import get_lang, SQL
+from odoo.tools import SQL, float_compare
 
 from odoo import api, models, _
+
+PCN_ACCOUNT_MAPPING = {
+    '513': ('5131', '5132'),
+    '517': ('5171', '5172'),
+    '484': ('484', '485'),
+    '485': ('484', '485'),
+}
 
 
 class AccountGeneralLedgerReportHandler(models.AbstractModel):
@@ -18,7 +25,8 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                 'sequence': 50,
                 'action': 'export_file',
                 'action_param': 'l10n_lu_export_saft_to_xml',
-                'file_export_type': _('XML')
+                'file_export_type': _('XML'),
+                'branch_allowed': True,
             })
 
     @api.model
@@ -70,7 +78,7 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
             for product_code, grouped_products in groupby(product_vals_list, key=lambda product: product['default_code']):
                 product_list = list(grouped_products)
                 if not product_code:
-                    empty_product_ids.add(product_list[0]['id'])
+                    empty_product_ids.update(product_list_item['id'] for product_list_item in product_list)
                 elif len(product_list) > 1:
                     for product in product_list:
                         duplicate_product_ids.add(product['id'])
@@ -91,16 +99,28 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
         res = {
             'total_invoices_debit': 0.0,
             'total_invoices_credit': 0.0,
+            'total_bills_debit': 0.0,
+            'total_bills_credit': 0.0,
             'invoice_vals_list': [],
             'uoms': [],
             'product_vals_list': [],
         }
 
-        # Fill 'total_invoices_debit', 'total_invoices_credit', 'invoice_vals_list'.
+        # Fill 'total_invoices_debit', 'total_invoices_credit', 'total_bills_debit', 'total_bills_credit', 'invoice_vals_list'.
         encountered_product_ids = set()
         encountered_product_uom_ids = set()
+
+        # TODO: to remove in master, do not include the in_invoice if the template was not updated
+        template_tree = self.env['ir.qweb']._get_template('l10n_lu_reports.saft_template_inherit_l10n_lu_saft')[0]
+        missing_tree_node = template_tree.findall('.//PurchaseInvoices')
+
         for move_vals in values['move_vals_list']:
-            if move_vals['type'] not in ('out_invoice', 'out_refund'):
+
+            if move_vals['type'] not in ('out_invoice', 'out_refund', 'in_invoice', 'in_refund'):
+                continue
+
+            # TODO: to remove in master, do not include the in_invoice if the template was not updated
+            if not missing_tree_node and move_vals['type'] not in ('out_invoice', 'out_refund'):
                 continue
 
             move_vals.update({
@@ -109,32 +129,44 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
                 'total_invoice_untaxed_balance': 0.0,
                 'total_invoice_tax_balance': 0.0,
             })
+            tax_factors = dict()
 
             for line_vals in move_vals['line_vals_list']:
-                if line_vals['tax_line_id']:
-                    move_vals['tax_detail_vals_list'].append({
-                        'currency_id': line_vals['currency_id'],
-                        'tax_id': line_vals['tax_line_id'],
-                        'tax_name': line_vals['tax_name'],
-                        'tax_amount': line_vals['tax_amount'],
-                        'tax_amount_type': line_vals['tax_amount_type'],
-                        'amount': line_vals['balance'],
-                        'amount_currency': line_vals['amount_currency'],
-                        'rate': line_vals['rate'],
-                    })
+                if (tax_id := line_vals['tax_line_id']):
+                    # Each tax should appear only once in the tax table
+                    if tax_id not in tax_factors:
+                        tax_factors[tax_id] = {
+                            'currency_id': line_vals['currency_id'],
+                            'currency_code': line_vals['currency_code'],
+                            'tax_id': line_vals['tax_line_id'],
+                            'tax_name': line_vals['tax_name'],
+                            'tax_amount': line_vals['tax_amount'],
+                            'tax_base_amount': line_vals['tax_base_amount'],
+                            'tax_amount_type': line_vals['tax_amount_type'],
+                            'amount': line_vals['balance'],
+                            'amount_currency': line_vals['amount_currency'],
+                            'rate': line_vals['rate'],
+                        }
+                    # only sum amounts if same sign as first repartition line
+                    elif line_vals['balance'] * tax_factors[tax_id]['amount'] > 0:
+                        tax_factors[tax_id]['amount'] += line_vals['balance']
+                        tax_factors[tax_id]['amount_currency'] += line_vals['amount_currency']
                     move_vals['total_invoice_tax_balance'] -= line_vals['balance']
                 elif not line_vals['account_type'] in ('asset_receivable', 'liability_payable') and line_vals['display_type'] == 'product':
                     move_vals['total_invoice_untaxed_balance'] -= line_vals['balance']
                     if line_vals['balance'] > 0.0:
-                        res['total_invoices_debit'] += line_vals['balance']
+                        total_debit_key = 'total_invoices_debit' if move_vals['type'] in ('out_invoice', 'out_refund') else 'total_bills_debit'
+                        res[total_debit_key] += line_vals['balance']
                     else:
-                        res['total_invoices_credit'] -= line_vals['balance']
+                        total_credit_key = 'total_invoices_credit' if move_vals['type'] in ('out_invoice', 'out_refund') else 'total_bills_credit'
+                        res[total_credit_key] -= line_vals['balance']
                     if line_vals['product_id']:
                         encountered_product_ids.add(line_vals['product_id'])
                     if line_vals['product_uom_id']:
                         encountered_product_uom_ids.add(line_vals['product_uom_id'])
                     move_vals['invoice_line_vals_list'].append(line_vals)
 
+            move_vals['tax_detail_vals_list'] = list(tax_factors.values())
             res['invoice_vals_list'].append(move_vals)
             move_vals['total_invoice_balance'] = move_vals['total_invoice_untaxed_balance'] + move_vals['total_invoice_tax_balance']
 
@@ -148,6 +180,24 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
         values.update(res)
 
     @api.model
+    def _fill_l10n_lu_saft_report_account_values(self, options, values):
+        currency_precision = values['company'].currency_id.decimal_places
+
+        # add standard account id
+        for account_vals in values['account_vals_list']:
+            group_code = account_vals['account'].group_id.code_prefix_start
+            if not group_code:
+                account_vals['standard_account'] = account_vals['account'].code
+            elif group_code[:3] in PCN_ACCOUNT_MAPPING:
+                account_vals['standard_account'] = (
+                    PCN_ACCOUNT_MAPPING[group_code[:3]][0]
+                    if float_compare(account_vals['closing_balance'], 0, precision_digits=currency_precision) > 0
+                    else PCN_ACCOUNT_MAPPING[group_code[:3]][1]
+                )
+            else:
+                account_vals['standard_account'] = group_code
+
+    @api.model
     def _l10n_lu_prepare_saft_report_values(self, report, options):
         template_vals = self._saft_prepare_report_values(report, options)
 
@@ -157,6 +207,7 @@ class AccountGeneralLedgerReportHandler(models.AbstractModel):
             'accounting_basis': 'Invoice Accounting',
         })
         self._fill_l10n_lu_saft_report_invoices_values(options, template_vals)
+        self._fill_l10n_lu_saft_report_account_values(options, template_vals)
         return template_vals
 
     @api.model

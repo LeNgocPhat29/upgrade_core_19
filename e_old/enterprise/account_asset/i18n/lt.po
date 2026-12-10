@@ -19,13 +19,15 @@
 # Ramunė ViaLaurea <ramune.vialaurea@gmail.com>, 2023
 # Arunas V. <arunas@devoro.com>, 2023
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# Ulevičienė <vilma.uleviciene@mededu.lt>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:44+0000\n"
-"PO-Revision-Date: 2025-09-16 18:28+0000\n"
-"Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
+"POT-Creation-Date: 2026-08-21 17:44+0000\n"
+"PO-Revision-Date: 2026-10-05 22:33+0000\n"
+"Last-Translator: Ulevičienė <vilma.uleviciene@mededu.lt>\n"
 "Language-Team: Lithuanian <https://translate.odoo.com/projects/odoo-19/"
 "account_asset/lt/>\n"
 "Language: lt\n"
@@ -33,9 +35,9 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=4; plural=(n % 10 == 1 && (n % 100 > 19 || n % 100 < "
-"11) ? 0 : (n % 10 >= 2 && n % 10 <=9) && (n % 100 > 19 || n % 100 < 11) ? "
-"1 : n % 1 != 0 ? 2: 3);\n"
-"X-Generator: Weblate 5.12.2\n"
+"11) ? 0 : (n % 10 >= 2 && n % 10 <=9) && (n % 100 > 19 || n % 100 < 11) ? 1 "
+": n % 1 != 0 ? 2: 3);\n"
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__total_depreciation_entries_count
@@ -62,13 +64,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "%(asset)s: Sale"
-msgstr ""
+msgstr "%(asset)s: Pardavimas"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_assets_report.py:0
 msgid "%(months)s m"
-msgstr ""
+msgstr "%(mėn.)-iai"
 
 #. module: account_asset
 #. odoo-python
@@ -80,13 +82,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_asset/models/account_assets_report.py:0
 msgid "%(years)s y"
-msgstr ""
+msgstr "%(years)smetai"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "%s (copy)"
-msgstr ""
+msgstr "%s (kopija)"
 
 #. module: account_asset
 #. odoo-python
@@ -106,7 +108,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_asset/models/account_assets_report.py:0
 msgid "(No %s)"
-msgstr ""
+msgstr "(Nėra %s)"
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
@@ -155,7 +157,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "A document linked to %(move_line_name)s has been deleted: %(link)s"
-msgstr ""
+msgstr "Dokumentas susietas su %(move_line_name)s buvo pašalintas: %(link)s"
 
 #. module: account_asset
 #. odoo-python
@@ -185,7 +187,7 @@ msgstr "Sąskaita"
 #. module: account_asset
 #: model:ir.model,name:account_asset.model_account_chart_template
 msgid "Account Chart Template"
-msgstr ""
+msgstr "Sąskaitų plano šablonas"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__account_type
@@ -253,7 +255,7 @@ msgstr "Apskaitos ataskaita"
 #. module: account_asset
 #: model:ir.model,name:account_asset.model_account_return
 msgid "Accounting Return"
-msgstr ""
+msgstr "Apskaitos ataskaita"
 
 #. module: account_asset
 #. odoo-python
@@ -315,7 +317,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "All the lines should be from the same company"
-msgstr ""
+msgstr "Visos eilutės turi priklausyti tai pačiai įmonei"
 
 #. module: account_asset
 #. odoo-python
@@ -412,7 +414,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:account_asset.field_account_bank_statement_line__asset_id_display_name
 #: model:ir.model.fields,field_description:account_asset.field_account_move__asset_id_display_name
 msgid "Asset Id Display Name"
-msgstr ""
+msgstr "Turtų ID rodomasis pavadinimas"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__asset_lifetime_days
@@ -479,13 +481,13 @@ msgstr "Turtas sukurtas"
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "Asset created from invoice: %s"
-msgstr ""
+msgstr "Turtas sukurtas iš sąskaitos faktūros: %s"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
-msgid "Asset disposed. %s"
-msgstr "Turtas perduotas. %s"
+msgid "Asset disposed. %(message)s"
+msgstr ""
 
 #. module: account_asset
 #: model:account.return.check.template,name:account_asset.account_return_check_template_asset_movement_and_accounting_treatment
@@ -501,8 +503,14 @@ msgstr "Turto nudėvėjimas sustabdytas. %s"
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
-msgid "Asset sold. %s"
-msgstr "Turto parduotas. %s"
+msgid "Asset sold. %(message)s See %(invoice_links)s"
+msgstr ""
+
+#. module: account_asset
+#. odoo-python
+#: code:addons/account_asset/models/account_asset.py:0
+msgid "Asset sold: %s"
+msgstr ""
 
 #. module: account_asset
 #. odoo-python
@@ -640,6 +648,13 @@ msgid ""
 "  * Declining then Straight Line: Like Declining but with a minimum "
 "depreciation value equal to the straight line value."
 msgstr ""
+"Pasirinkite metodą, kurį naudosite nusidėvėjimo sumos eilutėms "
+"apskaičiuoti.\n"
+"  * Linijinis: Apskaičiuojama remiantis: Bruto vertė / Trukmė\n"
+"  * Mažėjantis: Apskaičiuojama remiantis: Likutinė vertė * Mažėjimo "
+"koeficientas\n"
+"  * Mažėjantis, tada linijinis: Kaip mažėjantis, bet su mažiausia "
+"nusidėvėjimo verte, lygią linijinio metodo vertei."
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__state__close
@@ -704,7 +719,7 @@ msgstr ""
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__country_code
 msgid "Country Code"
-msgstr ""
+msgstr "Valstybės kodas"
 
 #. module: account_asset
 #: model:ir.actions.server,name:account_asset.action_account_aml_to_asset
@@ -882,7 +897,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "Depreciation entry %(name)s posted (%(value)s)"
-msgstr ""
+msgstr "Nudėvėjimo įrašas%(name)spatvirtintas (%(value)s)"
 
 #. module: account_asset
 #. odoo-python
@@ -984,6 +999,15 @@ msgid ""
 msgstr ""
 
 #. module: account_asset
+#: model:account.return.check.template,description:account_asset.account_return_check_template_monitoring_of_depreciation
+msgid ""
+"Ensure compliance with local tax rules on depreciation.\n"
+"Verify that the depreciation methods, depreciation period, and start dates "
+"align with tax requirements (e.g. linear depreciation, pro rata temporis "
+"application, no double declining for tax purposes)."
+msgstr ""
+
+#. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__account_depreciation_expense_id
@@ -1004,7 +1028,7 @@ msgstr "Ilgalaikio turto sąskaita"
 #. odoo-python
 #: code:addons/account_asset/models/account_return.py:0
 msgid "Fixed Assets"
-msgstr ""
+msgstr "Ilgalaikis turtas"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__message_follower_ids
@@ -1321,6 +1345,11 @@ msgid "Modify Depreciation"
 msgstr "Keisti nusidėvėjimą"
 
 #. module: account_asset
+#: model:account.return.check.template,name:account_asset.account_return_check_template_monitoring_of_depreciation
+msgid "Monitoring of Depreciation "
+msgstr ""
+
+#. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__method_period__1
 #: model:ir.model.fields.selection,name:account_asset.selection__asset_modify__method_period__1
 msgid "Months"
@@ -1351,11 +1380,13 @@ msgid ""
 "Must match the selected company during import. Use the company's display "
 "name."
 msgstr ""
+"Importuojant turi sutapti su pasirinkta įmone. Naudokite įmonės rodomąjį "
+"pavadinimą."
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_search
 msgid "My Activities"
-msgstr ""
+msgstr "Mano veiklos"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__my_activity_date_deadline
@@ -1365,7 +1396,7 @@ msgstr "Veiklos paskutinis terminas"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset_group__name
 msgid "Name"
-msgstr ""
+msgstr "Pavadinimas"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_move__asset_move_type__negative_revaluation
@@ -1497,7 +1528,7 @@ msgstr "Klaidų kiekis"
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__message_needaction_counter
 msgid "Number of messages requiring action"
-msgstr ""
+msgstr "Pranešimų skaičius, kuriems reikia imtis veiksmų"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__message_has_error_counter
@@ -1512,6 +1543,9 @@ msgid ""
 "recorded for this period. Ensure assets are properly registered for "
 "automatic depreciation calculation."
 msgstr ""
+"„Odoo“ tvarko jūsų ilgalaikio turto nusidėvėjimą. Šiuo laikotarpiu "
+"nusidėvėjimas nebuvo užregistruotas. Įsitikinkite, kad turtas yra tinkamai "
+"užregistruotas, kad būtų galima automatiškai apskaičiuoti nusidėvėjimą."
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__state__paused
@@ -1591,7 +1625,7 @@ msgstr "Įrašai žurnale"
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__asset_properties
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_search
 msgid "Properties"
-msgstr ""
+msgstr "Savybės"
 
 #. module: account_asset
 #. odoo-python
@@ -1603,7 +1637,7 @@ msgstr ""
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_move__asset_move_type__purchase
 msgid "Purchase"
-msgstr ""
+msgstr "Pirkimas"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__rating_ids
@@ -1693,7 +1727,7 @@ msgstr "Išsaugoti šabloną"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_asset_modify__select_invoice_line_id
 msgid "Select Invoice Line"
-msgstr "Pasirinkite faktūros eilutę"
+msgstr "Pasirinkite sąskaitos eilutę"
 
 #. module: account_asset
 #. odoo-python
@@ -1780,6 +1814,8 @@ msgid ""
 "The ISO country code in two chars. \n"
 "You can use this field for quick search."
 msgstr ""
+"ISO šalies kodas dviem simboliais. \n"
+"Galite naudoti šį lauką greitam paieškai."
 
 #. module: account_asset
 #. odoo-python
@@ -1818,6 +1854,9 @@ msgid ""
 "Purchase's value (%(purchase_value)s). Please make sure this is what you "
 "want."
 msgstr ""
+"Jūsų įvestas kiekis (%(entered_amount)s) nesutampa su susijusio pirkimo "
+"verte (%(purchase_value)s). Prašome įsitikinti, kad tai yra būtent tai, ko "
+"norite."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_asset_modify__asset_id
@@ -1872,6 +1911,13 @@ msgid ""
 msgstr ""
 
 #. module: account_asset
+#. odoo-javascript
+#: code:addons/account_asset/static/src/components/depreciation_schedule/warnings.xml:0
+msgid "The fixed asset account differs from the account on the bill. Click"
+msgstr ""
+"Ilgalaikio turto sąskaita skiriasi nuo sąskaitos sąskaitoje. Spustelėkite"
+
+#. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__method_number
 msgid "The number of depreciations needed to depreciate your asset"
 msgstr "Nusidėvėjimų skaičius, per kuriuos nudėvimas ilgalaikis turtas"
@@ -1880,7 +1926,7 @@ msgstr "Nusidėvėjimų skaičius, per kuriuos nudėvimas ilgalaikis turtas"
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "The remaining value on the last depreciation line must be 0"
-msgstr "Paskutinio nudėvėjimo likutinė vertė privalo būti lygi 0"
+msgstr "Likusi vertė paskutinėje nusidėvėjimo eilutėje turi būti 0"
 
 #. module: account_asset
 #. odoo-python
@@ -1889,6 +1935,8 @@ msgid ""
 "The total amount of depreciation already recorded for the asset before "
 "import. This amount will be considered in company currency."
 msgstr ""
+"Bendras turto nusidėvėjimo suma, jau įtraukta į apskaitą prieš importą. Ši "
+"suma bus nurodyta įmonės valiuta."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_asset_modify__invoice_line_ids
@@ -1902,6 +1950,8 @@ msgid ""
 "There are unposted depreciations prior to the selected operation date, "
 "please deal with them first."
 msgstr ""
+"Yra neapmokėtų įsiskolinimų, susidariusių iki pasirinktos operacijos datos, "
+"todėl pirmiausia juos reikia padengti."
 
 #. module: account_asset
 #. odoo-javascript
@@ -2094,7 +2144,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "You cannot select the same account as the Depreciation Account"
-msgstr ""
+msgstr "Negalima pasirinkti tos pačios sąskaitos kaip nusidėvėjimo sąskaitos"
 
 #. module: account_asset
 #. odoo-python
@@ -2220,6 +2270,12 @@ msgid "gain/loss"
 msgstr ""
 
 #. module: account_asset
+#. odoo-javascript
+#: code:addons/account_asset/static/src/components/depreciation_schedule/warnings.xml:0
+msgid "here"
+msgstr ""
+
+#. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "journal_id"
@@ -2296,6 +2352,12 @@ msgstr ""
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "sell"
 msgstr ""
+
+#~ msgid "Asset disposed. %s"
+#~ msgstr "Turtas perduotas. %s"
+
+#~ msgid "Asset sold. %s"
+#~ msgstr "Turto parduotas. %s"
 
 #~ msgid " (copy)"
 #~ msgstr " (kopija)"

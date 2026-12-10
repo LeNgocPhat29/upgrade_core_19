@@ -7,13 +7,14 @@
 # Larissa Manderfeld, 2023
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Larissa Manderfeld (lman)" <lman@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:47+0000\n"
-"PO-Revision-Date: 2025-09-15 21:08+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2025-12-30 18:45+0000\n"
+"PO-Revision-Date: 2026-04-24 09:56+0000\n"
+"Last-Translator: \"Larissa Manderfeld (lman)\" <lman@odoo.com>\n"
 "Language-Team: German <https://translate.odoo.com/projects/odoo-19/hr_sign/"
 "de/>\n"
 "Language: de\n"
@@ -21,13 +22,13 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 5.17\n"
 
 #. module: hr_sign
 #. odoo-python
 #: code:addons/hr_sign/wizard/hr_contract_sign_document_wizard.py:0
 msgid "%(employee)s and %(responsible)s are the signatories."
-msgstr ""
+msgstr "%(employee)s und %(responsible)s sind Unterzeichner."
 
 #. module: hr_sign
 #. odoo-python
@@ -58,17 +59,17 @@ msgstr "<span class=\"o_stat_text\">Signaturanfragen</span>"
 #. module: hr_sign
 #: model:ir.model,name:hr_sign.model_mail_activity_plan_template
 msgid "Activity plan template"
-msgstr ""
+msgstr "Vorlage des Aktivitätsplans"
 
 #. module: hr_sign
 #: model:ir.model,name:hr_sign.model_mail_activity_schedule
 msgid "Activity schedule plan Wizard"
-msgstr ""
+msgstr "Assistent zur Aktivitätsplanung"
 
 #. module: hr_sign
 #: model_terms:ir.ui.view,arch_db:hr_sign.view_hr_contract_sign
 msgid "Attach a file"
-msgstr "Eine Datei anhängen"
+msgstr "Datei anhängen"
 
 #. module: hr_sign
 #: model:ir.model.fields,field_description:hr_sign.field_hr_contract_sign_document_wizard__attachment_ids
@@ -78,7 +79,7 @@ msgstr "Dateianhang"
 #. module: hr_sign
 #: model:sign.template,redirect_url_text:hr_sign.template_sign_termination
 msgid "Close"
-msgstr ""
+msgstr "Schließen"
 
 #. module: hr_sign
 #: model:ir.model.fields,field_description:hr_sign.field_hr_contract_sign_document_wizard__version_id
@@ -103,7 +104,7 @@ msgstr "Erstellt am"
 #. module: hr_sign
 #: model:sign.item.role,name:hr_sign.sign_item_role_default
 msgid "Customer"
-msgstr ""
+msgstr "Kunde"
 
 #. module: hr_sign
 #: model_terms:ir.ui.view,arch_db:hr_sign.view_hr_contract_sign
@@ -150,6 +151,13 @@ msgid ""
 "                - If the selected email is not defined, the available one "
 "will be used."
 msgstr ""
+"E-Mail, die verwendet wird, um die Signaturanfrage zu versenden.\n"
+"                - Arbeit nimmt die E-Mail, die unter „Arbeits-E-Mail“ "
+"hinterlegt ist.\n"
+"                - Privat nimmt die E-Mail, die in den privaten Informationen "
+"hinterlegt ist.\n"
+"                - Wenn die ausgewählte E-Mail nicht definiert ist, wird die "
+"verfügbare E-Mail verwendet."
 
 #. module: hr_sign
 #: model:ir.model,name:hr_sign.model_hr_employee
@@ -212,7 +220,7 @@ msgstr "Ist Signaturanfrage"
 #. module: hr_sign
 #: model:ir.model.fields,field_description:hr_sign.field_hr_contract_sign_document_wizard__write_uid
 msgid "Last Updated by"
-msgstr "Zuletzt aktualisiert durch"
+msgstr "Zuletzt aktualisiert von"
 
 #. module: hr_sign
 #: model:ir.model.fields,field_description:hr_sign.field_hr_contract_sign_document_wizard__write_date
@@ -222,7 +230,7 @@ msgstr "Zuletzt aktualisiert am"
 #. module: hr_sign
 #: model:ir.model.fields,field_description:hr_sign.field_hr_contract_sign_document_wizard__mail_displayed
 msgid "Mail Displayed"
-msgstr ""
+msgstr "E-Mail angezeigt"
 
 #. module: hr_sign
 #: model_terms:ir.ui.view,arch_db:hr_sign.view_hr_contract_sign
@@ -238,7 +246,7 @@ msgstr "Nachricht"
 #. odoo-python
 #: code:addons/hr_sign/wizard/hr_contract_sign_document_wizard.py:0
 msgid "No documents templates on the database."
-msgstr ""
+msgstr "Keine Dokumentvorlagen in der Datenbank."
 
 #. module: hr_sign
 #: model_terms:ir.ui.view,arch_db:hr_sign.view_hr_contract_sign
@@ -269,7 +277,7 @@ msgstr "Privat"
 #. module: hr_sign
 #: model:ir.model,name:hr_sign.model_hr_employee_public
 msgid "Public Employee"
-msgstr ""
+msgstr "Öffentlicher Mitarbeiter"
 
 #. module: hr_sign
 #: model:ir.model.fields,field_description:hr_sign.field_hr_employee__sign_request_ids
@@ -296,6 +304,11 @@ msgid ""
 "the HR responsible.\n"
 "        "
 msgstr ""
+"Wählen Sie nur Dokumente mit 1 oder 2 unterschiedlichen Unterzeichern aus.\n"
+"        Dokumente mit 1 Unterzeichner erfordern nur die Unterschrift von "
+"Mitarbeitern, während die mit 2 Unterzeichnern Unterschirften vom "
+"Mitarbeiter und dem Personalverantwortlichen erfordern.\n"
+"        "
 
 #. module: hr_sign
 #: model_terms:ir.ui.view,arch_db:hr_sign.view_hr_contract_sign
@@ -305,14 +318,14 @@ msgstr "Senden"
 #. module: hr_sign
 #: model:ir.model.fields,field_description:hr_sign.field_hr_employee_public__sign_request_ids
 msgid "Sign Request"
-msgstr ""
+msgstr "Signaturanfrage"
 
 #. module: hr_sign
 #: model:ir.model.fields,field_description:hr_sign.field_hr_employee__sign_request_count
 #: model:ir.model.fields,field_description:hr_sign.field_hr_employee_public__sign_request_count
 #: model:ir.model.fields,field_description:hr_sign.field_hr_version__sign_request_count
 msgid "Sign Request Count"
-msgstr "Anzahl der Zeichenanforderungen"
+msgstr "Anzahl Signaturanfragen"
 
 #. module: hr_sign
 #: model_terms:ir.ui.view,arch_db:hr_sign.view_hr_contract_sign
@@ -353,7 +366,7 @@ msgstr "Vorlage Warnung"
 #. module: hr_sign
 #: model_terms:ir.ui.view,arch_db:hr_sign.view_hr_contract_sign
 msgid "Upload a PDF to set a new one."
-msgstr ""
+msgstr "Ein PDF hochladen, um als neue einzustellen."
 
 #. module: hr_sign
 #: model:ir.model,name:hr_sign.model_res_users
@@ -363,7 +376,7 @@ msgstr "Benutzer"
 #. module: hr_sign
 #: model:ir.model.fields.selection,name:hr_sign.selection__hr_contract_sign_document_wizard__mail_to__work
 msgid "Work"
-msgstr ""
+msgstr "Arbeit"
 
 #. module: hr_sign
 #: model_terms:ir.ui.view,arch_db:hr_sign.view_hr_contract_sign

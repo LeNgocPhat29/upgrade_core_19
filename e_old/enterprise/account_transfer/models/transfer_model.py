@@ -2,12 +2,12 @@ import ast
 from datetime import date
 from dateutil.relativedelta import relativedelta
 
-from odoo import Command, _, api, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Domain
 from odoo.tools import groupby
 from odoo.tools.date_utils import get_timedelta
-from odoo.tools.float_utils import float_compare, float_is_zero, float_round
+from odoo.tools.float_utils import float_is_zero, float_round
 
 
 class AccountTransferModel(models.Model):
@@ -51,31 +51,6 @@ class AccountTransferModel(models.Model):
             new_model.account_ids += old_model.account_ids
             old_model.line_ids.copy({'transfer_model_id': new_model.id})
         return new_models
-
-    @api.onchange('account_ids')
-    def _onchange_account_ids(self):
-        """Ensure that the accounts used in the transfer model are reflected in the conditions field domain."""
-        domain = Domain(ast.literal_eval(self.conditions)) if self.conditions else Domain.TRUE
-        for cond in domain.iter_conditions():
-            if not (cond.field_expr == 'account_id' and cond.operator == 'in' and isinstance(cond.value, (list, tuple))):
-                domain &= Domain(cond.field_expr, cond.operator, cond.value)
-        if self.account_ids:
-            domain &= Domain('account_id', 'in', self.account_ids.ids)
-        self.conditions = domain
-
-    @api.onchange('conditions')
-    def _onchange_conditions(self):
-        """If the conditions domain contains an 'account_id in x' leaf, update account_ids accordingly."""
-        domain = Domain(ast.literal_eval(self.conditions)) if self.conditions else Domain.TRUE
-        self.account_ids = self.env['account.account']
-        for cond in domain.iter_conditions():
-            if (
-                cond.field_expr == 'account_id'
-                and cond.operator == 'in'
-                and isinstance(cond.value, (list, tuple))
-            ):
-                self.account_ids = [Command.link(id) for id in cond.value]
-                break
 
     @api.ondelete(at_uninstall=False)
     def _unlink_with_check_moves(self):
@@ -199,11 +174,18 @@ class AccountTransferModel(models.Model):
         return current_moves[0] if current_moves else None
 
     def _determine_start_date(self):
-        """Determine the transfer start date which is the most recent between: the global lock date, the hard lock date and the start date of the model."""
+        """Determine the transfer start date which is the start date of the model, or the start of the period containing the most recent lock date if it is later."""
         self.ensure_one()
         global_lock_date = self.company_id.fiscalyear_lock_date or fields.Date.to_date('1900-01-01')
         hard_lock_date = self.company_id.hard_lock_date or fields.Date.to_date('1900-01-01')
-        return max(global_lock_date.replace(day=1), hard_lock_date.replace(day=1), self.date_start)
+        lock_date = max(global_lock_date, hard_lock_date)
+        if lock_date <= self.date_start:
+            return self.date_start
+        # Start from the period containing the lock date, so the quarters do not become December-February for example
+        period_months = {'month': 1, 'quarter': 3, 'year': 12}[self.frequency]
+        elapsed = relativedelta(lock_date, self.date_start)
+        completed_periods = (elapsed.years * 12 + elapsed.months) // period_months
+        return self.date_start + relativedelta(months=completed_periods * period_months)
 
     def _get_next_move_date(self, date):
         """Compute the date of the next transfer entry with date and frequency."""
@@ -237,7 +219,6 @@ class AccountTransferModel(models.Model):
 
         values = []
         currency_round = self.company_id.currency_id.round
-        transfer_lines_total_percentage_is_hundred = float_compare(sum(self.mapped('line_ids.percent')), 100, precision_digits=6) == 0
         transferred_lines_by_account = dict(groupby(transferred_amls, lambda aml: aml.account_id.id))
         transferred_lines_total_balance = sum(transferred_amls.mapped('balance'))
         amount_to_transfer = 0
@@ -257,9 +238,10 @@ class AccountTransferModel(models.Model):
 
         for transfer_line in self.line_ids:
             destination_account = transfer_line.account_id
-            if transfer_lines_total_percentage_is_hundred and destination_account == self.line_ids.mapped('account_id')[-1]:
-                # If the transfer model is set to redistribute the full amount of the source account and this is the last aml for that account,
-                # we take the rest of the balance instead of computing it in % to avoid rounding issues.
+            if destination_account == self.line_ids.mapped('account_id')[-1]:
+                # The last destination line takes whatever remains to transfer instead of computing it in %, to avoid rounding issues.
+                # The sum of all destination amounts must always match the amount removed from the source accounts,
+                # regardless of whether the destination percentages add up to 100%.
                 amount = amount_to_transfer
             else:
                 amount = transferred_lines_total_balance * (transfer_line.percent / 100.0)

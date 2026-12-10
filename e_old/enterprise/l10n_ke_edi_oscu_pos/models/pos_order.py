@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 from odoo import _, api, models, modules, fields, tools
 from odoo.exceptions import UserError
-from odoo.tools.float_utils import json_float_round
+from odoo.tools.float_utils import json_float_round, float_compare
 
 TAX_CODE_LETTERS = ['A', 'B', 'C', 'D', 'E']
 
@@ -114,39 +114,70 @@ class PosOrder(models.Model):
 
     def _l10n_ke_oscu_get_json_from_order_lines(self):
         """ Return the values that should be sent to eTIMS for the lines in self. """
+        def get_base_line_extra_values(line, **kwargs):
+            return {
+                'quantity': line.qty,
+                'price_unit': line.price_unit,
+                'discount': line.discount,
+                'tax_ids': line.tax_ids_after_fiscal_position if line.order_id.fiscal_position_id else line.tax_ids,
+                'product_id': line.product_id,
+                'product_uom_id': line.product_uom_id,
+                'is_refund': float_compare(line.qty * line.price_unit, 0, precision_digits=line.currency_id.decimal_places) < 0,
+                **kwargs,
+            }
+
         self.ensure_one()
+        AccountTax = self.env['account.tax']
         lines_values = []
-        for index, line in enumerate(self.lines):
+        ke_tax_ids = self.lines.tax_ids_after_fiscal_position.filtered(
+            lambda t: t.l10n_ke_tax_type_id
+        )
+        for index, line in enumerate(self.lines.filtered(lambda l: l.product_id.type != 'combo')):
             product = line.product_id  # for ease of reference
             product_uom_qty = line.product_uom_id._compute_quantity(line.qty, product.uom_id)
+            price_subtotal_after_discount = 0
+            price_subtotal_before_discount = 0
+            price_tax_amount = 0
 
-            if line.qty and line.discount != 100:
-                # By computing the price_unit this way, we ensure that we get the price before the VAT tax, regardless of what
-                # other price_include / price_exclude taxes are defined on the product.
-                price_subtotal_before_discount = line.price_subtotal / (1 - (line.discount / 100))
-                price_unit = price_subtotal_before_discount / line.qty
-            else:
-                price_unit = line.price_unit
-                price_subtotal_before_discount = price_unit * line.qty
-            discount_amount = price_subtotal_before_discount - line.price_subtotal
+            # mirroring js method PosOrderLine.get_all_prices()
+            base_line = AccountTax._prepare_base_line_for_taxes_computation(
+                line, **get_base_line_extra_values(line)
+            )
+            base_line_no_discount = AccountTax._prepare_base_line_for_taxes_computation(
+                line, **get_base_line_extra_values(line, discount=0)
+            )
+            for base, detail_type in ((base_line, 'discount'), (base_line_no_discount, 'non-discount')):
+                AccountTax._add_tax_details_in_base_line(base, line.company_id)
+                AccountTax._round_base_lines_tax_details([base], line.company_id)
+                for tax_details in base['tax_details']['taxes_data']:
+                    if tax_details['tax'] in ke_tax_ids:
+                        if detail_type == 'discount':
+                            price_subtotal_after_discount = tax_details['base_amount']
+                            price_tax_amount = tax_details['tax_amount']
+                        else:
+                            price_subtotal_before_discount = tax_details['base_amount']
+                        break
+
+            price_unit = price_subtotal_before_discount / line.qty if line.qty else 0
+            discount_amount = price_subtotal_before_discount - price_subtotal_after_discount
 
             line_values = {
                 'itemSeq':   index + 1,                                             # Line number
                 'itemCd':    product.l10n_ke_item_code,                             # Item code as defined by us, of the form KE2BFTNE0000000000000039
                 'itemClsCd': product.unspsc_code_id.code,                           # Item classification code, in this case the UNSPSC code
-                'itemNm':    line.name,                                             # Item name
+                'itemNm':    product.name,                                          # Item name
                 'pkgUnitCd': product.l10n_ke_packaging_unit_id.code,                # Packaging code, describes the type of package used
                 'pkg':       product_uom_qty / product.l10n_ke_packaging_quantity,  # Number of packages used
-                'qtyUnitCd': line.product_uom_id.l10n_ke_quantity_unit_id.code,     # The UOMs as defined by the KRA, defined seperately from the UOMs on the line
+                'qtyUnitCd': line.product_uom_id.l10n_ke_quantity_unit_id.code,     # The UOMs as defined by the KRA, defined separately from the UOMs on the line
                 'qty':       line.qty,
                 'prc':       price_unit,
                 'splyAmt':   price_subtotal_before_discount,
                 'dcRt':      line.discount,
                 'dcAmt':     discount_amount,
                 'taxTyCd':   line.tax_ids.l10n_ke_tax_type_id.code,
-                'taxblAmt':  line.price_subtotal,
-                'taxAmt':    line.price_subtotal_incl - line.price_subtotal,
-                'totAmt':    line.price_subtotal_incl,
+                'taxblAmt':  price_subtotal_after_discount,
+                'taxAmt':    price_tax_amount,
+                'totAmt':    price_subtotal_after_discount + price_tax_amount,
             }
 
             fields_to_round = ('pkg', 'qty', 'prc', 'splyAmt', 'dcRt', 'dcAmt', 'taxblAmt', 'taxAmt', 'totAmt')
@@ -170,25 +201,27 @@ class PosOrder(models.Model):
         self.l10n_ke_oscu_confirmation_datetime = fields.Datetime.now()
         confirmation_datetime = format_etims_datetime(self.l10n_ke_oscu_confirmation_datetime)
         order_date = (self.date_order and self.date_order.strftime('%Y%m%d')) or ''
-        order_number = self.sequence_number
+        # For a refund, eTIMS needs the KRA invoice number of the order being refunded, not this order's own number.
+        order_number = self.refunded_order_id.l10n_ke_oscu_order_number if self.refunded_order_id else self.sequence_number
         line_items = self._l10n_ke_oscu_get_json_from_order_lines()
-
         tax_codes, tax_rates, taxable_amounts, tax_amounts = self.env["account.move"]._get_taxes_data(line_items)
+        total_ke_tax_amounts = json_float_round(sum(tax_amounts.values()), 2)
+        taxable_amount = json_float_round(sum(taxable_amounts.values()), 2)
 
         content = {
             'invcNo':           '',                                         # KRA Invoice Number (set at the point of sending)
             'trdInvcNo':        (self.name or '')[:50],                     # Trader system pos order number
-            'orgInvcNo':        order_number,                               # Original pos order number
+            'orgInvcNo':        order_number,                               # Original pos order number (or original invoice number if a refund)
             'cfmDt':            confirmation_datetime,                      # Validated date
             'pmtTyCd':          self.l10n_ke_payment_method_id.code or '',  # Payment type code
             'rcptTyCd': 'S' if not self.refunded_order_id else 'R',         # Receipt code
             **taxable_amounts,
             **tax_amounts,
             **tax_rates,
-            'totTaxblAmt':      json_float_round(self.amount_total - self.amount_tax, 2),    # amount without taxes
-            'totTaxAmt':        json_float_round(self.amount_tax, 2),                        # only taxes
-            'totAmt':           json_float_round(self.amount_total, 2),                      # total amount with taxes
-            'totItemCnt':       len(line_items),                                                          # Total Item count
+            'totTaxblAmt':      taxable_amount,                             # amount without taxes
+            'totTaxAmt':        total_ke_tax_amounts,                       # only taxes
+            'totAmt':           json_float_round(taxable_amount + total_ke_tax_amounts, 2),     # total amount with taxes
+            'totItemCnt':       len(line_items),                                                # Total Item count
             'itemList':         line_items,
             **self.company_id._l10n_ke_get_user_dict(self.create_uid, self.write_uid),
         }
@@ -246,7 +279,7 @@ class PosOrder(models.Model):
 
     def _get_l10n_ke_edi_oscu_pos_qrurl(self):
         self.ensure_one()
-        res = self._l10n_ke_oscu_get_receipt_url() if self.l10n_ke_order_send_status == 'sent' else None
+        res = self._l10n_ke_oscu_get_receipt_url() if self.l10n_ke_oscu_signature else None
         return res
 
     def _l10n_ke_oscu_get_receipt_url(self):

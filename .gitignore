@@ -1,0 +1,84 @@
+# ============================================================
+# Kytos - Odoo 19 Enterprise addons repository
+# ============================================================
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+.Python
+pip-wheel-metadata/
+
+# --- Virtualenv ---
+.venv/
+venv/
+env/
+ENV/
+
+# --- Claude Code ---
+.claude/
+.claude.rar
+.claude.zip
+.mcp.json
+
+# --- JetBrains (PyCharm / IntelliJ) ---
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# --- VS Code ---
+.vscode/
+*.code-workspace
+
+# --- Odoo runtime / local ---
+*.conf.local
+odoo.conf
+*.log
+filestore/
+sessions/
+data_kytos/
+.odoo_history
+
+# --- Test & coverage ---
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.tox/
+.mypy_cache/
+.ruff_cache/
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+$RECYCLE.BIN/
+
+# --- Editor / temp ---
+*.swp
+*.swo
+*~
+*.bak
+*.orig
+*.rej
+*.tmp
+
+# --- Assets build (nếu có) ---
+node_modules/
+*.scss.map
+*.css.map
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key

@@ -4,7 +4,7 @@ import json
 
 from datetime import datetime
 
-from odoo import Command
+from odoo import _, Command
 from odoo.tools import html2plaintext, format_duration
 from odoo.tools.urls import urljoin as url_join
 
@@ -33,8 +33,8 @@ class UrbanPiperClient:
         Make an api call, return response for multiple api requests of urban piper.
         """
         headers = {
-            'Authorization': f'apikey {self.config.env.company.pos_urbanpiper_username}:'
-                             f'{self.config.env.company.pos_urbanpiper_apikey}',
+            'Authorization': f'apikey {self.config.env.company.sudo().pos_urbanpiper_username}:'
+                             f'{self.config.env.company.sudo().pos_urbanpiper_apikey}',
             'Content-Type': 'application/json'
         }
         urbanpiper_url = 'https://pos-int.urbanpiper.com/' if self.config.env['ir.config_parameter'].sudo().get_param('pos_urban_piper.is_production_mode') == 'False' else 'https://api.urbanpiper.com/'
@@ -60,7 +60,7 @@ class UrbanPiperClient:
                 '_make_api_request',
                 'Urbanpiper API Connection Error'
             )
-            return {'errors': {'timeout': 'Cannot reach the server. Please try again later.'}}
+            return {'errors': {'timeout': _('Cannot reach the server. Please try again later.')}}
         except requests.exceptions.HTTPError as error:
             message = response_json.get("message")
             pos_config.log_xml(
@@ -70,6 +70,9 @@ class UrbanPiperClient:
             )
             _logger.warning('HTTPError: %r', message or error)
             return {'errors': {'HTTPError': message or str(error)}}
+        except requests.exceptions.JSONDecodeError as error:
+            _logger.warning('JSONDecodeError: %r', error)
+            return {'errors': {'JSONDecodeError': _('Failed to parse server response.')}}
         except json.decoder.JSONDecodeError as error:
             _logger.warning('JSONDecodeError: %r', error)
             pos_config.log_xml(
@@ -77,7 +80,7 @@ class UrbanPiperClient:
                 '_make_api_request',
                 'Urbanpiper API JSON Decode Error'
             )
-            return {'errors': {'JSONDecodeError': 'Failed to parse server response.'}}
+            return {'errors': {'JSONDecodeError': _('Failed to parse server response.')}}
 
     def configure_webhook(self):
         """
@@ -143,7 +146,8 @@ class UrbanPiperClient:
         full_sync_required_providers = ['justeat', 'grubhub', 'doordash', 'ubereats']
         products = self.config.env['product.template'].search(product_domain)
         pos_products = products
-        if not any(provider.technical_name in full_sync_required_providers for provider in self.config.urbanpiper_delivery_provider_ids):
+        flush = self.config.env.context.get('flush')
+        if not flush and not any(provider.technical_name in full_sync_required_providers for provider in self.config.urbanpiper_delivery_provider_ids):
             pos_products = products.filtered(lambda product: (
                 not product.urban_piper_status_ids or
                 self.config.id not in product.urban_piper_status_ids.config_id.ids or
@@ -157,19 +161,21 @@ class UrbanPiperClient:
             })
         pos_products_without_pos_categ_ids.pos_categ_ids = pos_other_categ_id
         pos_categories = pos_products.pos_categ_ids
+        # The UrbanPiper platform only supports a single level of sub-categories.
+        pos_categories |= pos_categories.parent_id
         pos_attribute_products = pos_products.filtered(lambda p: p.attribute_line_ids)
         payload = {
-            'flush_categories': False,
+            'flush_categories': flush,
             'categories': self._prepare_categories_data(pos_categories),                      # pos categories
-            'flush_items': False,
+            'flush_items': flush,
             'items': self._prepare_items_data(pos_products),                                  # pos products
-            'flush_option_groups': False,
+            'flush_option_groups': flush,
             'option_groups': self._prepare_option_groups_data(pos_attribute_products),        # pos attributes
-            'flush_options': False,
+            'flush_options': flush,
             'options': self._prepare_option_data(pos_attribute_products),                     # pos attribute values
-            'flush_taxes': False,
+            'flush_taxes': flush,
             'taxes': self.config.prepare_taxes_data(pos_products),                            # pos taxes
-            'flush_charges': False,
+            'flush_charges': flush,
             'charges': self._prepare_charges_data()                                           # pos charges
         }
         # If we have multiple products, we should increase the timeout to 90 seconds.
@@ -218,8 +224,11 @@ class UrbanPiperClient:
                 'name': category.with_context(lang="en_US").name,
                 'sort_order': category.sequence,
                 'active': True,
-                'img_url': self._get_public_image_url(category),
             }
+            if img_url := self._get_public_image_url(category):
+                categ_dict['img_url'] = img_url
+            if category.parent_id:
+                categ_dict['parent_ref_id'] = str(category.parent_id.id)
             name_translations = category.get_field_translations('name')
             categ_dict['translations'] = self._get_translations(name_translations, 'name')
             category_lst.append(categ_dict)
@@ -245,12 +254,13 @@ class UrbanPiperClient:
                 'food_type': product.urbanpiper_meal_type,
                 'category_ref_ids': [str(i) for i in product.pos_categ_ids.ids],
                 'recommended': product.is_recommended_on_urbanpiper,
-                'img_url': self._get_public_image_url(product),
                 'available': True,
                 'included_platforms': (
                     [provider.technical_name for provider in (product.urbanpiper_pos_platform_ids & self.config.urbanpiper_delivery_provider_ids)]
                 ),
             }
+            if img_url := self._get_public_image_url(product):
+                item['img_url'] = img_url
             name_translations = product.get_field_translations('name')
             description_translations = product.get_field_translations('public_description')
             translations = []
@@ -264,11 +274,17 @@ class UrbanPiperClient:
                         'description': desc_dict.get(lang, '')
                     })
             item['translations'] = translations
+            # dynamic tag syncing for provider tags and default tags
+            tags = item.setdefault('tags', {})
+            default_tags = []
+            for product_tag in product.product_tag_ids:
+                default_tags.append(product_tag.name)
+            alcohol_tag = 'alcohol-present' if product.is_alcoholic_on_urbanpiper else 'alcohol-absent'
+            if alcohol_tag not in default_tags:
+                default_tags.append(alcohol_tag)
+            tags['default'] = default_tags
             for provider in (product.urbanpiper_pos_platform_ids & self.config.urbanpiper_delivery_provider_ids):
-                tags = item.setdefault('tags', {})
-                alcohol_tags = tags.setdefault(provider.technical_name, [])
-                alcohol_tag = 'alcohol-present' if product.is_alcoholic_on_urbanpiper else 'alcohol-absent'
-                alcohol_tags.append(alcohol_tag)
+                tags[provider.technical_name] = default_tags
             updated_item = self.config.update_urbanpiper_item_data(item, product)
             item_lst.append(updated_item)
         return item_lst
@@ -341,7 +357,7 @@ class UrbanPiperClient:
         return [
             get_charge_data(product)
             for product in [product_packaging, product_delivery]
-            if product
+            if product and product.list_price > 0
         ]
 
     def request_category_timing(self):
@@ -388,6 +404,11 @@ class UrbanPiperClient:
             'action': 'enable' if status else 'disable'
         }
         response_json = self._make_api_request(endpoint, method='POST', data=payload)
+        if response_json.get('status') == 'success':
+            self.config._notify('PRODUCT_UP_STATUS_CHANGED', {
+                'product_ids': [p.id for p in products],
+                'status': status,
+            })
         return response_json
 
     def urbanpiper_attribute_value_toggle(self, values, status):
@@ -466,9 +487,12 @@ class UrbanPiperClient:
         """
         Get public image URL for the given record (product or category).
         Converts webp to jpeg if necessary.
+        Returns False if no image is available for the record.
         """
         base_url = self.config.urbanpiper_webhook_url
         image_data = record.image_1920 if record._name == 'product.template' else record.image_128
+        if not image_data:
+            return False
         attachment = record.env['ir.attachment'].search([
             ('res_model', '=', record._name),
             ('res_id', '=', record.id),

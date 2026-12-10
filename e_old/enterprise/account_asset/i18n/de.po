@@ -9,13 +9,14 @@
 # Larissa Manderfeld, 2023
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Larissa Manderfeld (lman)" <lman@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:44+0000\n"
-"PO-Revision-Date: 2025-09-15 21:01+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2026-08-21 17:44+0000\n"
+"PO-Revision-Date: 2026-08-24 19:54+0000\n"
+"Last-Translator: \"Larissa Manderfeld (lman)\" <lman@odoo.com>\n"
 "Language-Team: German <https://translate.odoo.com/projects/odoo-19/"
 "account_asset/de/>\n"
 "Language: de\n"
@@ -23,58 +24,58 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__total_depreciation_entries_count
 msgid "# Depreciation Entries"
-msgstr "# Abschreibungsbuchungen"
+msgstr "Anzahl Abschreibungsbuchungen"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__gross_increase_count
 msgid "# Gross Increases"
-msgstr "# Bruttoerhöhung"
+msgstr "Bruttoerhöhungen"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__depreciation_entries_count
 msgid "# Posted Depreciation Entries"
-msgstr "# Gebuchte Abschreibungsbuchungen"
+msgstr "Anzahl gebuchter Abschreibungsposten"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "%(asset)s: Disposal"
-msgstr ""
+msgstr "%(asset)s: Abgang"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "%(asset)s: Sale"
-msgstr ""
+msgstr "%(asset)s: Verkauf"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_assets_report.py:0
 msgid "%(months)s m"
-msgstr ""
+msgstr "%(months)s Monate"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "%(move_line)s (%(current)s of %(total)s)"
-msgstr ""
+msgstr "%(move_line)s (%(current)s von %(total)s)"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_assets_report.py:0
 msgid "%(years)s y"
-msgstr ""
+msgstr "%(years)s Jahre"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "%s (copy)"
-msgstr ""
+msgstr "%s (Kopie)"
 
 #. module: account_asset
 #. odoo-python
@@ -96,7 +97,7 @@ msgstr "%s: Abschreibung"
 #. odoo-python
 #: code:addons/account_asset/models/account_assets_report.py:0
 msgid "(No %s)"
-msgstr ""
+msgstr "(Ohne %s)"
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
@@ -106,7 +107,7 @@ msgstr "(inkl."
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
 msgid "<span> per year</span>"
-msgstr ""
+msgstr "<span> pro Jahr</span>"
 
 #. module: account_asset
 #. odoo-python
@@ -116,6 +117,9 @@ msgid ""
 "> %(extra_text)s Future entries will be recomputed to depreciate the asset "
 "following the changes."
 msgstr ""
+"Eine Abschreibungsbuchung wird bis einschließlich zum %(date)s vorgenommen. "
+"<br/> %(extra_text)s Zukünftige Buchungen werden neu berechnet, um den "
+"Vermögensgegenstand entsprechend der Änderungen abzuschreiben."
 
 #. module: account_asset
 #. odoo-python
@@ -125,6 +129,9 @@ msgid ""
 "A disposal entry will be posted on the %(account_type)s account <b>%"
 "(account)s</b>."
 msgstr ""
+"Eine Abschreibungsbuchung wird bis einschließlich zum %(date)s vorgenommen."
+"<br/> Eine Abgangsbuchung wird auf dem Konto <b>%(account)s</b> vom Typ %"
+"(account_type)s gebucht."
 
 #. module: account_asset
 #. odoo-python
@@ -134,19 +141,22 @@ msgid ""
 "A second entry will neutralize the original income and post the  outcome of "
 "this sale on account <b>%(account)s</b>."
 msgstr ""
+"Eine Abschreibungsbuchung wird bis einschließlich zum %(date)s vorgenommen."
+"<br/> Eine zweite Buchung neutralisiert den ursprünglichen Ertrag und "
+"verbucht das Verkaufsergebnis auf dem Konto <b>%(account)s</b>."
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "A depreciation entry will be posted on and including the date %s."
-msgstr ""
-"Ein Abschreibungsposten wird am und einschließlich des Datums %s gebucht."
+msgstr "Eine Abschreibungsbuchung wird bis einschließlich zum %s vorgenommen."
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "A document linked to %(move_line_name)s has been deleted: %(link)s"
 msgstr ""
+"Ein mit %(move_line_name)s verknüpftes Dokument wurde gelöscht: %(link)s"
 
 #. module: account_asset
 #. odoo-python
@@ -158,7 +168,7 @@ msgstr "Ein mit dieser Buchung verknüpftes Dokument wurde gelöscht: %s"
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "A gross increase has been created: %(link)s"
-msgstr ""
+msgstr "Eine Bruttoerhöhung wurde erstellt: %(link)s"
 
 #. module: account_asset
 #. odoo-python
@@ -167,6 +177,8 @@ msgid ""
 "A non deductible tax value of %(tax_value)s was added to %(name)s's initial "
 "value of %(purchase_value)s"
 msgstr ""
+"Ein nicht abzugsfähiger Steuerbetrag von %(tax_value)s wurde zum "
+"ursprünglichen Wert von %(name)s in Höhe von %(purchase_value)s hinzugefügt."
 
 #. module: account_asset
 #: model:ir.model,name:account_asset.model_account_account
@@ -176,7 +188,7 @@ msgstr "Konto"
 #. module: account_asset
 #: model:ir.model,name:account_asset.model_account_chart_template
 msgid "Account Chart Template"
-msgstr ""
+msgstr "Kontenplanvorlage"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__account_type
@@ -186,15 +198,15 @@ msgid ""
 "entries."
 msgstr ""
 "Der Kontotyp wird zu Informationszwecken verwendet, um länderspezifische "
-"gesetzliche Berichte zu erstellen und die Regeln für den Abschluss eines "
-"Geschäftsjahres und die Erstellung von Eröffnungsbuchungen festzulegen."
+"gesetzliche Berichte zu erstellen und die Regeln für den Jahresabschluss "
+"sowie die Erstellung von Eröffnungsbuchungen festzulegen."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__account_depreciation_id
 msgid "Account used in the depreciation entries, to decrease the asset value."
 msgstr ""
-"Konto, das in den Abschreibungsbuchungen verwendet wird, um den "
-"Vermögenswert zu verringern."
+"Konto, das für Abschreibungsbuchungen verwendet wird, um den Wert des "
+"Vermögensgegenstands zu verringern."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__account_depreciation_expense_id
@@ -202,15 +214,15 @@ msgid ""
 "Account used in the periodical entries, to record a part of the asset as "
 "expense."
 msgstr ""
-"Konto, das in den periodischen Buchungen verwendet wird, um einen Teil des "
-"Vermögenswertes als Aufwand zu erfassen."
+"Konto, das für periodische Buchungen verwendet wird, um einen Teil des "
+"Vermögensgegenstands als Aufwand zu erfassen."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__account_asset_id
 msgid "Account used to record the purchase of the asset at its original price."
 msgstr ""
-"Konto, auf dem der Kauf der Anlage zu seinem ursprünglichen Preis verbucht "
-"wird."
+"Konto, auf dem der Kauf des Vermögensgegenstands zu seinem ursprünglichen "
+"Preis verbucht wird."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_asset_modify__gain_account_id
@@ -222,8 +234,8 @@ msgstr "Konto, auf dem die Buchungszeile im Falle eines Gewinns verbucht wird"
 msgid ""
 "Account used to write the journal item in case of gain while selling an asset"
 msgstr ""
-"Konto, das für die Buchungszeile im Falle eines Gewinns beim Verkauf einer "
-"Anlage verwendet wird"
+"Konto, das für die Buchungszeile im Falle eines Gewinns beim Verkauf eines "
+"Vermögensgegenstands verwendet wird"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_asset_modify__loss_account_id
@@ -235,8 +247,8 @@ msgstr "Konto, auf dem die Buchungszeile im Falle eines Verlusts verbucht wird"
 msgid ""
 "Account used to write the journal item in case of loss while selling an asset"
 msgstr ""
-"Konto, das für die Buchungszeile im Falle eines Verlusts beim Verkauf einer "
-"Anlage verwendet wird"
+"Konto, das für die Buchungszeile im Falle eines Verlusts beim Verkauf eines "
+"Vermögensgegenstands verwendet wird"
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
@@ -251,7 +263,7 @@ msgstr "Buchhaltungsbericht"
 #. module: account_asset
 #: model:ir.model,name:account_asset.model_account_return
 msgid "Accounting Return"
-msgstr ""
+msgstr "Steuererklärung"
 
 #. module: account_asset
 #. odoo-python
@@ -270,7 +282,7 @@ msgstr "Aktion"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__message_needaction
 msgid "Action Needed"
-msgstr "Aktion notwendig"
+msgstr "Aktion erforderlich"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__active
@@ -285,7 +297,7 @@ msgstr "Aktivitäten"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__activity_exception_decoration
 msgid "Activity Exception Decoration"
-msgstr "Aktivitätsausnahme-Dekoration"
+msgstr "Kennzeichnung von Aktivitätsausnahmen"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__activity_state
@@ -313,14 +325,14 @@ msgstr "Alle Zeilen sollten von demselben Konto stammen"
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "All the lines should be from the same company"
-msgstr ""
+msgstr "Alle Zeilen sollten von demselben Unternehmen stammen"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 #: code:addons/account_asset/models/account_move.py:0
 msgid "All the lines should be posted"
-msgstr "Alle Zeilen sollten gebucht sein"
+msgstr "Alle Zeilen sollten gebucht werden"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__already_depreciated_amount_import
@@ -331,8 +343,8 @@ msgstr "Import des bereits abgeschriebenen Betrags"
 #: model:ir.model.fields,help:account_asset.field_account_asset__parent_id
 msgid "An asset has a parent when it is the result of gaining value"
 msgstr ""
-"Ein Vermögenswert hat ein übergeordnetes Element, wenn er das Ergebnis eines "
-"Wertzuwachses ist"
+"Ein Vermögensgegenstand hat ein übergeordnetes Element, wenn er das Ergebnis "
+"eines Wertzuwachses ist"
 
 #. module: account_asset
 #. odoo-python
@@ -346,13 +358,16 @@ msgid ""
 "An asset wil be created for each asset model when this account is used on a "
 "vendor bill or a refund"
 msgstr ""
+"Für jedes Anlagenmodell wird ein Vermögensgegenstand erstellt, wenn dieses "
+"Konto auf einer Lieferantenrechnung oder einer Rückerstattung verwendet wird"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "An asset will be created for the value increase of the asset. <br/>"
 msgstr ""
-"Ein Vermögenswert wird für die Wertsteigerung der Anlage erstellt. <br/>"
+"Ein Vermögensgegenstand wird für die Wertsteigerung des Vermögensgegenstands "
+"erstellt. <br/>"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__analytic_distribution
@@ -362,7 +377,7 @@ msgstr "Kostenverteilung"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__analytic_precision
 msgid "Analytic Precision"
-msgstr "Kostengenauigkeit"
+msgstr "Genauigkeit der Kostenanalyse"
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
@@ -381,7 +396,7 @@ msgstr "Archiviert"
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_search
 msgid "Asset"
-msgstr "Asset"
+msgstr "Vermögensgegenstand"
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_search
@@ -407,18 +422,18 @@ msgstr "Aktiva-Gegenkonto"
 #: model_terms:ir.ui.view,arch_db:account_asset.asset_group_form_view
 #: model_terms:ir.ui.view,arch_db:account_asset.asset_group_list_view
 msgid "Asset Group"
-msgstr ""
+msgstr "Vermögensgruppe"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_bank_statement_line__asset_id_display_name
 #: model:ir.model.fields,field_description:account_asset.field_account_move__asset_id_display_name
 msgid "Asset Id Display Name"
-msgstr "Anzeigename der Anlagen-ID"
+msgstr "Anzeigename der Vermögensgegenstand-ID"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__asset_lifetime_days
 msgid "Asset Lifetime Days"
-msgstr "Lebensdauertage des Vermögensgegenstandes"
+msgstr "Lebensdauertage des Vermögensgegenstands"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_account__asset_model_ids
@@ -427,25 +442,25 @@ msgstr "Lebensdauertage des Vermögensgegenstandes"
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_search
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_form_asset_inherit
 msgid "Asset Model"
-msgstr "Vermögensmodell"
+msgstr "Anlagenmodell"
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
 msgid "Asset Model name"
-msgstr "Name des Vermögensmodell"
+msgstr "Name des Anlagenmodells"
 
 #. module: account_asset
 #: model:ir.actions.act_window,name:account_asset.action_account_asset_model_form
 #: model:ir.ui.menu,name:account_asset.menu_action_account_asset_model_form
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_model_tree
 msgid "Asset Models"
-msgstr "Vermögensmodelle"
+msgstr "Anlagenmodelle"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_bank_statement_line__asset_move_type
 #: model:ir.model.fields,field_description:account_asset.field_account_move__asset_move_type
 msgid "Asset Move Type"
-msgstr ""
+msgstr "Buchungsart des Vermögensgegenstands"
 
 #. module: account_asset
 #. odoo-python
@@ -457,18 +472,18 @@ msgstr "Name des Vermögensgegenstands"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__asset_paused_days
 msgid "Asset Paused Days"
-msgstr "Pausierte Tage des Vermögensgegenstandes"
+msgstr "Pausierte Tage des Vermögensgegenstands"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_bank_statement_line__asset_value_change
 #: model:ir.model.fields,field_description:account_asset.field_account_move__asset_value_change
 msgid "Asset Value Change"
-msgstr "Wertänderung des Vermögensgegenstandes"
+msgstr "Wertänderung des Vermögensgegenstands"
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
 msgid "Asset Values"
-msgstr "Vermögenswerte"
+msgstr "Vermögensgegenstände"
 
 #. module: account_asset
 #. odoo-python
@@ -480,18 +495,18 @@ msgstr "Vermögensgegenstand erstellt"
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "Asset created from invoice: %s"
-msgstr ""
+msgstr "Vermögensgegenstand aus Rechnung erstellt: %s"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
-msgid "Asset disposed. %s"
-msgstr "Vermögensgegenstand veräußert. %s"
+msgid "Asset disposed. %(message)s"
+msgstr "Vermögensgegenstand ausgebucht. %(message)s"
 
 #. module: account_asset
 #: model:account.return.check.template,name:account_asset.account_return_check_template_asset_movement_and_accounting_treatment
 msgid "Asset movement and accounting treatment"
-msgstr ""
+msgstr "Vermögensbewegungen und buchhalterische Behandlung"
 
 #. module: account_asset
 #. odoo-python
@@ -502,7 +517,13 @@ msgstr "Vermögensgegenstand pausiert. %s"
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
-msgid "Asset sold. %s"
+msgid "Asset sold. %(message)s See %(invoice_links)s"
+msgstr "Vermögensgegenstand verkauft. %(message)s – %(invoice_links)s"
+
+#. module: account_asset
+#. odoo-python
+#: code:addons/account_asset/models/account_asset.py:0
+msgid "Asset sold: %s"
 msgstr "Vermögensgegenstand verkauft. %s"
 
 #. module: account_asset
@@ -516,12 +537,12 @@ msgstr "Vermögensgegenstand nicht pausiert. %s"
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
 #: model_terms:ir.ui.view,arch_db:account_asset.view_move_form_asset_inherit
 msgid "Asset(s)"
-msgstr "Vermögenswert(e)"
+msgstr "Vermögensgegenstand(e)"
 
 #. module: account_asset
 #: model:ir.model,name:account_asset.model_account_asset
 msgid "Asset/Revenue Recognition"
-msgstr "Realisierung von Vermögenswerten/Umsätzen"
+msgstr "Realisierung von Vermögensgegenständen/Umsätzen"
 
 #. module: account_asset
 #. odoo-python
@@ -537,7 +558,7 @@ msgstr "Vermögensgegenstände"
 #. module: account_asset
 #: model:ir.model,name:account_asset.model_account_asset_report_handler
 msgid "Assets Report Custom Handler"
-msgstr "Bericht über Vermögensgegenstände Benutzerdefinierter Handler"
+msgstr "Benutzerdefinierter Handler für Bericht über Vermögensgegenstände"
 
 #. module: account_asset
 #: model:ir.ui.menu,name:account_asset.menu_finance_config_assets
@@ -628,6 +649,9 @@ msgid ""
 "Check depreciation periods for new acquisitions and ensure consistency with "
 "similar assets. Document any changes in accounting methods."
 msgstr ""
+"Prüfen Sie die Abschreibungszeiträume für Neuanschaffungen und stellen Sie "
+"die Übereinstimmung mit ähnlichen Vermögensgegenständen sicher. "
+"Dokumentieren Sie alle Änderungen der Buchhaltungsmethoden."
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__children_ids
@@ -691,7 +715,7 @@ msgstr "Bestätigen"
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__prorata_computation_type__constant_periods
 msgid "Constant Periods"
-msgstr "Konstante Perioden"
+msgstr "Gleichbleibende Zeiträume"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_bank_statement_line__count_asset
@@ -702,17 +726,17 @@ msgstr "Anzahl Vermögensgegenstände"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__count_linked_asset
 msgid "Count Linked Asset"
-msgstr ""
+msgstr "Anzahl verknüpfter Vermögensgegenstände"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset_group__count_linked_assets
 msgid "Count Linked Assets"
-msgstr ""
+msgstr "Anzahl verknüpfter Vermögensgegenstände"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__country_code
 msgid "Country Code"
-msgstr ""
+msgstr "Ländercode"
 
 #. module: account_asset
 #: model:ir.actions.server,name:account_asset.action_account_aml_to_asset
@@ -734,7 +758,7 @@ msgstr "Als Entwurf erstellen"
 #. module: account_asset
 #: model_terms:ir.actions.act_window,help:account_asset.action_account_asset_model_form
 msgid "Create new asset model"
-msgstr "Neues Vermögensmodell erstellen"
+msgstr "Neues Anlagenmodell erstellen"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__create_uid
@@ -890,13 +914,13 @@ msgstr "Abschreibungsübersicht geändert %s"
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "Depreciation entry %(name)s posted (%(value)s)"
-msgstr ""
+msgstr "Abschreibungsbuchung %(name)s gebucht (%(value)s)"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "Depreciation entry %(name)s reversed (%(value)s)"
-msgstr ""
+msgstr "Abschreibungsbuchung %(name)s storniert (%(value)s)"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__display_account_asset_id
@@ -921,41 +945,41 @@ msgstr "Anzeigename"
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_move__asset_move_type__disposal
 msgid "Disposal"
-msgstr "Veräußerung"
+msgstr "Abgang"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__disposal_date
 msgid "Disposal Date"
-msgstr "Datum der Veräußerung"
+msgstr "Abgangsdatum"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "Disposal Move"
-msgstr "Veräußerungsbuchung"
+msgstr "Abgangsbuchung"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "Disposal Moves"
-msgstr "Veräußerungsbuchungen"
+msgstr "Abgangsbuchungen"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 #: model_terms:ir.ui.view,arch_db:account_asset.asset_modify_form
 msgid "Dispose"
-msgstr "Veräußern"
+msgstr "Abgang buchen"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__distribution_analytic_account_ids
 msgid "Distribution Analytic Account"
-msgstr ""
+msgstr "Verteilung der Kostenstellen"
 
 #. module: account_asset
 #: model:ir.actions.server,name:account_asset.action_server_download_asset_template
 msgid "Download Asset Import Template"
-msgstr ""
+msgstr "Importvorlage für Vermögensgegenstand herunterladen"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__state__draft
@@ -966,7 +990,7 @@ msgstr "Entwurf"
 #: model:ir.model.fields,field_description:account_asset.field_account_bank_statement_line__draft_asset_exists
 #: model:ir.model.fields,field_description:account_asset.field_account_move__draft_asset_exists
 msgid "Draft Asset Exists"
-msgstr "Entwurfsvermögensgegenstand existiert"
+msgstr "Entwurfsvermögenswert existiert"
 
 #. module: account_asset
 #. odoo-python
@@ -990,6 +1014,23 @@ msgid ""
 "Either \"Months\" or \"Years\" (case-insensitive). Specifies the unit of "
 "duration."
 msgstr ""
+"Entweder „Monate“ oder „Jahre“ (Groß-/Kleinschreibung irrelevant). Gibt die "
+"Zeiteinheit an."
+
+#. module: account_asset
+#: model:account.return.check.template,description:account_asset.account_return_check_template_monitoring_of_depreciation
+msgid ""
+"Ensure compliance with local tax rules on depreciation.\n"
+"Verify that the depreciation methods, depreciation period, and start dates "
+"align with tax requirements (e.g. linear depreciation, pro rata temporis "
+"application, no double declining for tax purposes)."
+msgstr ""
+"Stellen Sie die Einhaltung der lokalen Steuervorschriften zur Abschreibung "
+"sicher.\n"
+"Überprüfen Sie, ob die Abschreibungsmethoden, Abschreibungsdauer und "
+"Startdaten mit den steuerlichen Anforderungen übereinstimmen (z. B. lineare "
+"Abschreibung, zeitanteilig, keine doppelte degressive Abschreibung für "
+"steuerliche Zwecke)."
 
 #. module: account_asset
 #. odoo-python
@@ -1012,7 +1053,7 @@ msgstr "Konto für Sachanlagen"
 #. odoo-python
 #: code:addons/account_asset/models/account_return.py:0
 msgid "Fixed Assets"
-msgstr ""
+msgstr "Sachanlagen"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__message_follower_ids
@@ -1087,19 +1128,19 @@ msgstr "Nach Konto gruppieren"
 #. odoo-javascript
 #: code:addons/account_asset/static/src/components/depreciation_schedule/groupby.xml:0
 msgid "Group By Asset Group"
-msgstr ""
+msgstr "Nach Vermögensgruppe gruppieren"
 
 #. module: account_asset
 #. odoo-javascript
 #: code:addons/account_asset/static/src/components/depreciation_schedule/groupby.xml:0
 msgid "Group by Account"
-msgstr ""
+msgstr "Nach Konto gruppieren"
 
 #. module: account_asset
 #. odoo-javascript
 #: code:addons/account_asset/static/src/components/depreciation_schedule/groupby.xml:0
 msgid "Group by Asset Group"
-msgstr ""
+msgstr "Nach Vermögensgruppe gruppieren"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__has_message
@@ -1137,6 +1178,9 @@ msgid ""
 "Identify acquisitions, disposals, write-offs, etc. Ensure correct accounting "
 "treatment, depreciation, and capital gains processing."
 msgstr ""
+"Identifizieren Sie Anschaffungen, Abgänge, Abschreibungen usw. Stellen Sie "
+"eine ordnungsgemäße bilanzielle Behandlung, Abschreibung sowie Verarbeitung "
+"von Veräußerungsgewinnen sicher."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__message_needaction
@@ -1155,6 +1199,8 @@ msgid ""
 "Import your fixed assets' original data and their already accumulated "
 "depreciation."
 msgstr ""
+"Importieren Sie die Originaldaten Ihrer Sachanlagen sowie die bereits "
+"vorgenommenen Abschreibungen."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__already_depreciated_amount_import
@@ -1228,6 +1274,8 @@ msgid ""
 "Journal Items of %(account)s should have a label in order to generate an "
 "asset"
 msgstr ""
+"Buchungszeilen von %(account)s müssen entsprechend gekennzeichnet sein, um "
+"einen Vermögensgegenstand daraus zu generieren"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__write_uid
@@ -1257,7 +1305,7 @@ msgstr "Linear"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__linked_assets_ids
 msgid "Linked Assets"
-msgstr ""
+msgstr "Verknüpfte Vermögensgegenstände"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__asset_modify__gain_or_loss__loss
@@ -1279,7 +1327,7 @@ msgstr "Zeilen verwalten"
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "Mandatory column. This is the name of the asset."
-msgstr ""
+msgstr "Pflichtspalte. Dies ist der Name des Vermögensgegenstands."
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__message_has_error
@@ -1309,7 +1357,7 @@ msgstr "Modell"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__asset_properties_definition
 msgid "Model Properties"
-msgstr ""
+msgstr "Modelleigenschaften"
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.asset_modify_form
@@ -1330,6 +1378,11 @@ msgid "Modify Depreciation"
 msgstr "Abschreibung ändern"
 
 #. module: account_asset
+#: model:account.return.check.template,name:account_asset.account_return_check_template_monitoring_of_depreciation
+msgid "Monitoring of Depreciation "
+msgstr "Überwachung der Abschreibung "
+
+#. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__method_period__1
 #: model:ir.model.fields.selection,name:account_asset.selection__asset_modify__method_period__1
 msgid "Months"
@@ -1339,12 +1392,12 @@ msgstr "Monate"
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "Months/Years"
-msgstr ""
+msgstr "Monate/Jahre"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_account__multiple_assets_per_line
 msgid "Multiple Assets per Line"
-msgstr "Mehrere Vermögenswerte pro Zeile"
+msgstr "Mehrere Vermögensgegenstände pro Zeile"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_account__multiple_assets_per_line
@@ -1352,9 +1405,8 @@ msgid ""
 "Multiple asset items will be generated depending on the bill line quantity "
 "instead of 1 global asset."
 msgstr ""
-"Es werden mehrere Aktivposten in Abhängigkeit von der Menge der "
-"Rechnungszeile anstelle eines einzigen globalen Vermögensgegenstandes "
-"erzeugt."
+"Je nach Anzahl der Rechnungszeilen werden mehrere Aktivposten statt eines "
+"einzigen globalen Vermögensgegenstands erzeugt."
 
 #. module: account_asset
 #. odoo-python
@@ -1363,11 +1415,13 @@ msgid ""
 "Must match the selected company during import. Use the company's display "
 "name."
 msgstr ""
+"Muss beim Import mit dem ausgewählten Unternehmen übereinstimmen. Verwenden "
+"Sie den Anzeigenamen des Unternehmens."
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_search
 msgid "My Activities"
-msgstr ""
+msgstr "Meine Aktivitäten"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__my_activity_date_deadline
@@ -1377,32 +1431,34 @@ msgstr "Frist für meine Aktivitäten"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset_group__name
 msgid "Name"
-msgstr ""
+msgstr "Name"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_move__asset_move_type__negative_revaluation
 msgid "Negative revaluation"
-msgstr ""
+msgstr "Negative Neubewertung"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__net_gain_on_sale
 msgid "Net gain on sale"
-msgstr ""
+msgstr "Nettogewinn aus Verkauf"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__net_gain_on_sale
 msgid "Net value of gain or loss on sale of an asset"
 msgstr ""
+"Nettowert des Gewinns oder Verlusts aus dem Verkauf eines "
+"Vermögensgegenstands"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_asset_modify__value_residual
 msgid "New residual amount for the asset"
-msgstr "Neuer Restwert der Anlage"
+msgstr "Neuer Restwert des Vermögensgegenstands"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_asset_modify__salvage_value
 msgid "New salvage amount for the asset"
-msgstr "Neuer Veräußerungswert der Anlage"
+msgstr "Neuer Veräußerungswert für den Vermögensgegenstand"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__activity_calendar_event_id
@@ -1434,7 +1490,7 @@ msgstr "Nein"
 #. odoo-javascript
 #: code:addons/account_asset/static/src/components/depreciation_schedule/groupby.xml:0
 msgid "No Grouping"
-msgstr ""
+msgstr "Keine Gruppierung"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__prorata_computation_type__none
@@ -1462,7 +1518,7 @@ msgstr "Nicht abzuschreibender Wert"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__salvage_value_pct
 msgid "Not Depreciable Value Percent"
-msgstr ""
+msgstr "Nicht abzuschreibender Wertprozentsatz"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_asset_modify__name
@@ -1472,7 +1528,7 @@ msgstr "Notiz"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__message_needaction_counter
 msgid "Number of Actions"
-msgstr "Anzahl der Aktionen"
+msgstr "Anzahl Aktionen"
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_model_tree
@@ -1489,7 +1545,8 @@ msgstr "Anzahl der Monate in einer Periode"
 #: model:ir.model.fields,help:account_asset.field_account_asset__gross_increase_count
 msgid "Number of assets made to increase the value of the asset"
 msgstr ""
-"Anzahl der Vermögenswerte, die den Wert des Vermögensgegenstandes erhöhen"
+"Anzahl der Vermögensgegenstände, die den Wert des Vermögensgegenstands "
+"erhöhen"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_bank_statement_line__asset_number_days
@@ -1505,17 +1562,17 @@ msgstr "Anzahl Abschreibungsbuchungen (gebucht oder nicht)"
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__message_has_error_counter
 msgid "Number of errors"
-msgstr "Anzahl der Fehler"
+msgstr "Anzahl Fehler"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__message_needaction_counter
 msgid "Number of messages requiring action"
-msgstr ""
+msgstr "Anzahl der Nachrichten, die eine Aktion erfordern"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__message_has_error_counter
 msgid "Number of messages with delivery error"
-msgstr "Anzahl der Nachrichten mit Zustellungsfehler."
+msgstr "Anzahl Nachrichten mit Zustellungsfehler"
 
 #. module: account_asset
 #. odoo-python
@@ -1525,6 +1582,10 @@ msgid ""
 "recorded for this period. Ensure assets are properly registered for "
 "automatic depreciation calculation."
 msgstr ""
+"Odoo verwaltet die Abschreibungen Ihrer Sachanlagen. Für diesen Zeitraum "
+"wurden keine Abschreibungen erfasst. Stellen Sie sicher, dass die "
+"Vermögensgegenstände ordnungsgemäß registriert sind, damit die "
+"Abschreibungen automatisch berechnet werden können."
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__state__paused
@@ -1538,6 +1599,8 @@ msgid ""
 "Only applicable for Declining Balance method (e.g., 2 for double declining). "
 "Ignored for Straight Line."
 msgstr ""
+"Gilt nur für die degressive Abschreibungsmethode (z. B. 2 für doppelt "
+"degressiv). Wird bei der linearen Abschreibung ignoriert."
 
 #. module: account_asset
 #. odoo-python
@@ -1552,6 +1615,8 @@ msgid ""
 "Optional. The name or external ID of the asset group. Must exist in Odoo "
 "(e.g., Office Equipment, Vehicles, Machinery)."
 msgstr ""
+"Optional. Der Name oder die externe ID der Anlagengruppe. Muss in Odoo "
+"vorhanden sein (z. B. Büroausstattung, Fahrzeuge, Maschinen)."
 
 #. module: account_asset
 #. odoo-python
@@ -1571,7 +1636,7 @@ msgstr "Übergeordnet"
 #: code:addons/account_asset/models/account_asset.py:0
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
 msgid "Parent Asset"
-msgstr ""
+msgstr "Übergeordneter Vermögensgegenstand"
 
 #. module: account_asset
 #. odoo-python
@@ -1593,7 +1658,7 @@ msgstr "Länge der Periode"
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_move__asset_move_type__positive_revaluation
 msgid "Positive revaluation"
-msgstr ""
+msgstr "Positive Neubewertung"
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
@@ -1604,7 +1669,7 @@ msgstr "Gebuchte Posten"
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__asset_properties
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_search
 msgid "Properties"
-msgstr ""
+msgstr "Eigenschaften"
 
 #. module: account_asset
 #. odoo-python
@@ -1616,7 +1681,7 @@ msgstr "Pro-Rata-Datum"
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_move__asset_move_type__purchase
 msgid "Purchase"
-msgstr ""
+msgstr "Einkauf"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__rating_ids
@@ -1634,7 +1699,7 @@ msgstr "Neu bewerten"
 #: model:ir.model.fields,field_description:account_asset.field_account_move_line__asset_ids
 #: model_terms:ir.ui.view,arch_db:account_asset.view_move_line_form_asset_inherit
 msgid "Related Assets"
-msgstr "Verknüpfte Vermögenswerte"
+msgstr "Verknüpfte Vermögensgegenstände"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__related_purchase_value
@@ -1677,7 +1742,7 @@ msgstr ""
 #. module: account_asset
 #: model:account.return.check.template,name:account_asset.account_return_check_template_review_depreciation_periods_new_acquisitions
 msgid "Review depreciation periods for new acquisitions"
-msgstr ""
+msgstr "Abschreibungszeiträume für Neuanschaffungen prüfen"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__state__open
@@ -1731,12 +1796,14 @@ msgstr "Starten"
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_search
 msgid "Show all records whose next activity date is past"
 msgstr ""
+"Zeigen Sie alle Datensätze aus, deren nächstes Aktivitätsdatum in der "
+"Vergangenheit liegt"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "Some fields are missing %s"
-msgstr ""
+msgstr "Einige Felder fehlen %s"
 
 #. module: account_asset
 #. odoo-python
@@ -1751,6 +1818,9 @@ msgid ""
 "Start date of the depreciation period. Should be in MM-DD-YYYY format. If "
 "left blank, it defaults to the acquisition date."
 msgstr ""
+"Beginn des Abschreibungszeitraums. Geben Sie ihn im Format MM-TT-JJJJ an. "
+"Wenn dieses Feld leer bleibt, wird standardmäßig das Anschaffungsdatum "
+"verwendet."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__prorata_date
@@ -1758,6 +1828,8 @@ msgid ""
 "Starting date of the period used in the prorata calculation of the first "
 "depreciation"
 msgstr ""
+"Datum des Beginns des Zeitraums, der für die anteilige Berechnung der ersten "
+"Abschreibung verwendet wird"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__state
@@ -1797,6 +1869,8 @@ msgid ""
 "The ISO country code in two chars. \n"
 "You can use this field for quick search."
 msgstr ""
+"ISO-Ländercode in zwei Zeichen. \n"
+"Sie können dieses Feld auch für eine Schnellsuche verwenden."
 
 #. module: account_asset
 #. odoo-python
@@ -1806,6 +1880,9 @@ msgid ""
 "account %(dep_acc)s has been debited by %(dep_delta)s. This corresponds to %"
 "(move_count)s cancelled %(word)s:"
 msgstr ""
+"Dem Konto %(exp_acc)s wurden %(exp_delta)s gutgeschrieben, während das Konto "
+"%(dep_acc)s mit %(dep_delta)s belastet wurde. Das entspricht %(move_count)s "
+"stornierten %(word)s:"
 
 #. module: account_asset
 #. odoo-python
@@ -1814,6 +1891,8 @@ msgid ""
 "The accumulated depreciation account (contra-asset account). Must exist in "
 "Odoo and be of \"Fixed Asset\" or \"Non-current Assets\" type."
 msgstr ""
+"Das kumulierte Abschreibungskonto (Gegenanlagekonto). Muss in Odoo vorhanden "
+"sein und vom Typ „Sachanlagen“ oder „Anlagevermögen“ sein."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__method_period
@@ -1825,7 +1904,7 @@ msgstr "Der Zeitwert zwischen zwei Abschreibungen"
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "The amount will be considered in company currency."
-msgstr ""
+msgstr "Der Betrag wird in der Unternehmenswährung berücksichtigt."
 
 #. module: account_asset
 #. odoo-python
@@ -1835,6 +1914,9 @@ msgid ""
 "Purchase's value (%(purchase_value)s). Please make sure this is what you "
 "want."
 msgstr ""
+"Der von Ihnen eingegebene Betrag (%(entered_amount)s) stimmt nicht mit dem "
+"Wert des zugehörigen Einkaufs (%(purchase_value)s) überein. Bitte "
+"vergewissern Sie sich, dass dies Ihren Wünschen entspricht."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_asset_modify__asset_id
@@ -1849,6 +1931,9 @@ msgid ""
 "Asset\"). Must exist in Odoo and be of \"Fixed Asset\" or \"Non-current "
 "Assets\" type."
 msgstr ""
+"Das Bilanzkonto für den Vermögensgegenstand selbst (z. B. „151000 "
+"Anlagevermögen“). Muss in Odoo vorhanden sein und vom Typ „Sachanlagen“ oder "
+"„Anlagevermögen“ sein."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__children_ids
@@ -1864,6 +1949,9 @@ msgid ""
 "(e.g., MISC - Miscellaneous Operations, INV - Customer Invoices, BILL - "
 "Vendor Bills)."
 msgstr ""
+"Der Code oder Name des zugehörigen Journals in Odoo für "
+"Abschreibungsbuchungen (z. B. MISC – Sonstige Geschäftsvorfälle, INV – "
+"Kundenrechnungen, BILL – Lieferantenrechnungen)."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_asset_modify__invoice_ids
@@ -1871,7 +1959,7 @@ msgid ""
 "The disposal invoice is needed in order to generate the closing journal "
 "entry."
 msgstr ""
-"Der Veräußerungsbeleg wird gebraucht, um die Abschlussbuchung zu erstellen"
+"Die Abgangsrechnung wird benötigt, um die Abschlussbuchung zu generieren."
 
 #. module: account_asset
 #. odoo-python
@@ -1880,6 +1968,9 @@ msgid ""
 "The estimated residual value of the asset at the end of its useful life. "
 "This amount will not be depreciated. Considered in company currency."
 msgstr ""
+"Der geschätzte Restwert des Vermögensgegenstands am Ende seiner "
+"Nutzungsdauer. Dieser Betrag wird nicht abgeschrieben. Wird in der "
+"Unternehmenswährung berücksichtigt."
 
 #. module: account_asset
 #. odoo-python
@@ -1889,6 +1980,17 @@ msgid ""
 "\"630000 Depreciation Expenses\"). Must exist in Odoo and be of "
 "\"Depreciation\" or \"Expense\" type."
 msgstr ""
+"Das Aufwandskonto für die Verbuchung periodischer Abschreibungen (z. B. "
+"„630000 Abschreibungsaufwand“). Muss in Odoo vorhanden sein und vom Typ "
+"„Abschreibung“ oder „Aufwand“ sein."
+
+#. module: account_asset
+#. odoo-javascript
+#: code:addons/account_asset/static/src/components/depreciation_schedule/warnings.xml:0
+msgid "The fixed asset account differs from the account on the bill. Click"
+msgstr ""
+"Das Konto für die Sachanlage weicht vom auf der Rechnung angegebenen Konto "
+"ab. Klicken Sie"
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_account_asset__method_number
@@ -1910,13 +2012,16 @@ msgid ""
 "The total amount of depreciation already recorded for the asset before "
 "import. This amount will be considered in company currency."
 msgstr ""
+"Der Gesamtbetrag der bereits vor dem Import für den Vermögensgegenstand "
+"verbuchten Abschreibungen. Dieser Betrag wird in der Unternehmenswährung "
+"berücksichtigt."
 
 #. module: account_asset
 #: model:ir.model.fields,help:account_asset.field_asset_modify__invoice_line_ids
 msgid "There are multiple lines that could be the related to this asset"
 msgstr ""
-"Es gibt zahlreiche Buchungszeilen, die mit dieser Anlage verbunden sein "
-"könnten"
+"Es gibt zahlreiche Buchungszeilen, die mit diesem Vermögensgegenstand "
+"verbunden sein könnten"
 
 #. module: account_asset
 #. odoo-python
@@ -1954,7 +2059,7 @@ msgstr "Insgesamt abzuschreibender Wert"
 #. odoo-python
 #: code:addons/account_asset/models/account_move.py:0
 msgid "Turn as an asset"
-msgstr "In Vermögenswert umwandeln"
+msgstr "In Vermögensgegenstand umwandeln"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__account_type
@@ -1986,12 +2091,12 @@ msgstr "Wertsteigerung für: %(asset)s"
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.asset_group_form_view
 msgid "Visible to all"
-msgstr ""
+msgstr "Für alle sichtbar"
 
 #. module: account_asset
 #: model:ir.model.fields,field_description:account_asset.field_account_asset__warning_count_assets
 msgid "Warning Count Assets"
-msgstr ""
+msgstr "Warnung für Anzahl Vermögensgegenstände"
 
 #. module: account_asset
 #. odoo-python
@@ -2033,7 +2138,7 @@ msgstr ""
 #. module: account_asset
 #: model_terms:ir.actions.act_window,help:account_asset.action_account_asset_form
 msgid "With our template"
-msgstr ""
+msgstr "Mit unserer Vorlage"
 
 #. module: account_asset
 #: model:ir.model.fields.selection,name:account_asset.selection__account_asset__method_period__12
@@ -2046,6 +2151,8 @@ msgstr "Jahre"
 #: code:addons/account_asset/static/src/views/fields/properties/properties_field.js:0
 msgid "You can add Property fields only on Assets with an Asset Model set."
 msgstr ""
+"Sie können Eigenschaftsfelder nur zu Vermögensgegenständen hinzufügen, für "
+"die ein Anlagenmodell festgelegt ist."
 
 #. module: account_asset
 #. odoo-python
@@ -2062,6 +2169,7 @@ msgstr ""
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "You can't re-evaluate the asset before the lock date."
 msgstr ""
+"Sie können einen Vermögensgegenstand nicht vor dem Sperrdatum neu bewerten."
 
 #. module: account_asset
 #. odoo-python
@@ -2069,6 +2177,8 @@ msgstr ""
 msgid ""
 "You cannot add or remove bills when the asset is already running or closed."
 msgstr ""
+"Sie können keine Rechnungen hinzufügen oder entfernen, wenn der "
+"Vermögensgegenstand bereits läuft oder geschlossen wurde."
 
 #. module: account_asset
 #. odoo-python
@@ -2084,9 +2194,9 @@ msgid ""
 "You cannot automate the journal entry for an asset that has a running gross "
 "increase. Please use 'Dispose' on the increase(s)."
 msgstr ""
-"Sie können die Journalbuchung für einen Vermögenswert, der eine laufende "
-"Bruttoerhöhung aufweist, nicht automatisieren. Bitte verwenden Sie "
-"„Veräußern“ für die Erhöhung(en)."
+"Für Vermögensgegenstände mit laufender Bruttoerhöhung kann die "
+"Journalbuchung nicht automatisch erstellt werden. Verwenden Sie „Abgang "
+"buchen“ für die betreffende(n) Erhöhung(en)."
 
 #. module: account_asset
 #. odoo-python
@@ -2095,8 +2205,8 @@ msgid ""
 "You cannot create an asset from lines containing credit and debit on the "
 "account or with a null amount"
 msgstr ""
-"Es ist nicht möglich, eine Anlage aus Buchungszeilen mit Haben und Soll auf "
-"dem Konto oder mit einem Nullbetrag anzulegen."
+"Es ist nicht möglich, einen Vermögensgegenstand aus Buchungszeilen mit Haben "
+"und Soll auf dem Konto oder mit einem Nullbetrag anzulegen."
 
 #. module: account_asset
 #. odoo-python
@@ -2112,16 +2222,17 @@ msgid ""
 "You should either confirm the asset, then, sell or dispose of it, or cancel "
 "the linked journal entries."
 msgstr ""
-"Sie können einen Vermögensgegenstand, der mit Buchungen verknüpft ist, nicht "
+"Sie können einen mit Buchungen verknüpften Vermögensgegenstand nicht "
 "löschen.\n"
-"Sie sollten den Vermögensgegenstand entweder bestätigen und dann verkaufen "
-"oder veräußern oder die verknüpften Journalbuchungen stornieren."
+"Sie sollten entweder den Vermögensgegenstand bestätigen und anschließend "
+"verkaufen oder ausbuchen, oder die verknüpften Journalbuchungen stornieren."
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/models/account_asset.py:0
 msgid "You cannot dispose of an asset before the lock date."
 msgstr ""
+"Sie können einen Vermögensgegenstand nicht vor dem Sperrdatum ausbuchen."
 
 #. module: account_asset
 #. odoo-python
@@ -2143,43 +2254,43 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "You cannot select the same account as the Depreciation Account"
-msgstr ""
+msgstr "Sie können nicht dasselbe Konto wie das Abschreibungskonto auswählen"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "account_asset_id"
-msgstr ""
+msgstr "account_asset_id"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "account_depreciation_expense_id"
-msgstr ""
+msgstr "account_depreciation_expense_id"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "account_depreciation_id"
-msgstr ""
+msgstr "account_depreciation_id"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "acquisition_date"
-msgstr ""
+msgstr "acquisition_date"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "already_depreciated_amount_import"
-msgstr ""
+msgstr "already_depreciated_amount_import"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "asset_group_id"
-msgstr ""
+msgstr "asset_group_id"
 
 #. module: account_asset
 #: model:account.report.column,name:account_asset.assets_report_balance
@@ -2190,7 +2301,7 @@ msgstr "book_value"
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "company_id"
-msgstr ""
+msgstr "company_id"
 
 #. module: account_asset
 #: model:account.report.column,name:account_asset.assets_report_date_from
@@ -2213,7 +2324,7 @@ msgstr "abschreibungsfähig)"
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "e.g. 01-27-2025 (format: MM-DD-YYYY)"
-msgstr ""
+msgstr "z. B. 01-27-2025 (Format: MM-TT-JJJJ)"
 
 #. module: account_asset
 #. odoo-python
@@ -2222,6 +2333,8 @@ msgid ""
 "e.g. 3 for 3 years, or 12 for 12 months. It must be an integer representing "
 "the total number of periods."
 msgstr ""
+"z. B. 3 für 3 Jahre oder 12 für 12 Monate. Es muss sich um eine Ganzzahl "
+"handeln, die die Gesamtzahl der Zeiträume angibt."
 
 #. module: account_asset
 #: model_terms:ir.ui.view,arch_db:account_asset.view_account_asset_form
@@ -2235,6 +2348,9 @@ msgid ""
 "e.g. No Prorata, Constant Periods, Based on days per period. This determines "
 "how the first depreciation entry is calculated."
 msgstr ""
+"z. B. Keine anteilige Berechnung, gleichbleibende Zeiträume, basierend auf "
+"Tagen pro Zeitraum. Dies bestimmt, wie die erste Abschreibungsbuchung "
+"berechnet wird."
 
 #. module: account_asset
 #. odoo-python
@@ -2243,6 +2359,7 @@ msgid ""
 "e.g. Straight Line, Declining Balance. Determines how depreciation is "
 "calculated."
 msgstr ""
+"z. B. linear, degressiv. Legt fest, wie die Abschreibung berechnet wird."
 
 #. module: account_asset
 #. odoo-python
@@ -2260,91 +2377,103 @@ msgstr "Buchung"
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "gain"
-msgstr ""
+msgstr "Gewinn"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "gain/loss"
-msgstr ""
+msgstr "Gewinn/Verlust"
+
+#. module: account_asset
+#. odoo-javascript
+#: code:addons/account_asset/static/src/components/depreciation_schedule/warnings.xml:0
+msgid "here"
+msgstr "hier"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "journal_id"
-msgstr ""
+msgstr "journal_id"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "loss"
-msgstr ""
+msgstr "Verlust"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "method"
-msgstr ""
+msgstr "method"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "method_number"
-msgstr ""
+msgstr "method_number"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "method_period"
-msgstr ""
+msgstr "method_period"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "method_progress_factor"
-msgstr ""
+msgstr "method_progress_factor"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "modify"
-msgstr ""
+msgstr "Ändern"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "original_value"
-msgstr ""
+msgstr "original_value"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "pause"
-msgstr ""
+msgstr "Pause"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "prorata_computation_type"
-msgstr ""
+msgstr "prorata_computation_type"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "prorata_date"
-msgstr ""
+msgstr "prorata_date"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/controller/asset_template_controller.py:0
 msgid "salvage_value"
-msgstr ""
+msgstr "salvage_value"
 
 #. module: account_asset
 #. odoo-python
 #: code:addons/account_asset/wizard/asset_modify.py:0
 msgid "sell"
-msgstr ""
+msgstr "Verkaufen"
+
+#~ msgid "Asset disposed. %s"
+#~ msgstr "Abgang durchgeführt. %s"
+
+#~ msgid "Asset sold. %s"
+#~ msgstr "Vermögensgegenstand verkauft. %s"
 
 #~ msgid " (%s of %s)"
 #~ msgstr " (%s von %s)"

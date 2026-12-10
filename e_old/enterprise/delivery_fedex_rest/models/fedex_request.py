@@ -2,12 +2,16 @@
 import json
 from json import JSONDecodeError
 
+import re
+
 import requests
 from requests import RequestException
 
+import textwrap
+
 from odoo import _
 from odoo.exceptions import ValidationError, UserError
-from odoo.tools import float_repr
+from odoo.tools import float_repr, remove_accents
 
 TEST_BASE_URL = "https://apis-sandbox.fedex.com"
 PROD_BASE_URL = "https://apis.fedex.com"
@@ -69,6 +73,16 @@ FEDEX_MX_STATE_MATCH = {
     'VER': 'VE',
     'YUC': 'YU',
     'ZAC': 'ZA'
+}
+
+FEDEX_AE_STATE_MATCH = {
+    'AZ': 'AB',
+    'AJ': 'AJ',
+    'DU': 'DU',
+    'FU': 'FU',
+    'RK': 'RA',
+    'SH': 'SH',
+    'UQ': 'UM',
 }
 
 FEDEX_STOCK_TYPE_MATCH = {
@@ -197,7 +211,7 @@ class FedexRequest:
         else:
             # For other countries, keep the part after the hyphen
             split_code = state_code.split('-')
-            if split_code[0] == country_code:
+            if split_code[0] == country_code and len(split_code) > 1:
                 return split_code[1]
             else:
                 return state_code
@@ -205,7 +219,7 @@ class FedexRequest:
     def _get_location_from_partner(self, partner, check_residential=False):
         res = {'countryCode': partner.country_id.code}
         if partner.city:
-            res['city'] = partner.city
+            res['city'] = remove_accents(partner.city)
         if partner.zip:
             res['postalCode'] = partner.zip
         if partner.state_id:
@@ -213,9 +227,12 @@ class FedexRequest:
         # need to adhere to two character length state code
             if partner.country_id.code == 'MX':
                 state_code = FEDEX_MX_STATE_MATCH[state_code]
+            if partner.country_id.code == 'AE':
+                state_code = FEDEX_AE_STATE_MATCH.get(state_code, state_code)
             if partner.country_id.code == 'IN' and partner.state_id.code == 'UK':
                 state_code = 'UT'
-            res['stateOrProvinceCode'] = state_code
+            if len(state_code) <= 2:
+                res['stateOrProvinceCode'] = state_code
         if check_residential:
             setting = self.check_residential
             if setting == 'always' or (setting == 'check' and self._check_residential_address({**res, 'streetLines': [partner.street, partner.street2]})):
@@ -232,27 +249,39 @@ class FedexRequest:
 
     def _get_address_from_partner(self, partner, check_residential=False):
         res = self._get_location_from_partner(partner, check_residential)
-        res['streetLines'] = [partner.street]
+        res['streetLines'] = textwrap.wrap(remove_accents(partner.street), width=35)
         if partner.street2:
-            res['streetLines'].append(partner.street2)
+            res['streetLines'] += textwrap.wrap(remove_accents(partner.street2), width=35)
         return res
 
+    def _clean_phone_number(self, phone):
+        sanitised_number = re.sub(r"[^+0-9]", "", phone)
+        if len(sanitised_number) > 15:
+            raise ValidationError(_('Phone number must be less than 15 alphanumeric characters.'))
+        return sanitised_number
+
     def _get_contact_from_partner(self, partner, company_partner=False):
-        res = {'phoneNumber': partner.phone}
+        res = {
+            'phoneNumber': self._clean_phone_number(
+                partner.phone or partner.parent_id.phone or partner.child_ids.filtered(lambda x: x.type == 'delivery')[-1:].phone
+            ),
+        }
         if company_partner and not res['phoneNumber']:
             # Fallback to phone on the company if none on the WH
-            res['phoneNumber'] = company_partner.phone
+            res['phoneNumber'] = self._clean_phone_number(company_partner.phone)
         if company_partner:
             # Always put the name of the company, if the partner is a WH
-            res['companyName'] = partner.name[:35]
-            res['personName'] = partner.name[:70]
+            res['companyName'] = remove_accents(partner.name[:35])
+            res['personName'] = remove_accents(partner.name[:70])
         elif partner.is_company:
-            res['companyName'] = partner.name[:35]
-            res['personName'] = partner.name[:70]
+            res['companyName'] = remove_accents(partner.name[:35])
+            res['personName'] = remove_accents(partner.name[:70])
         else:
-            res['personName'] = partner.name[:70]
+            res['personName'] = remove_accents(partner.name[:70])
             if partner.parent_id:
-                res['companyName'] = partner.parent_id.name[:35]
+                res['companyName'] = remove_accents(partner.parent_id.name[:35])
+            elif partner.company_name:
+                res['companyName'] = remove_accents(partner.company_name[:35])
         if partner.email:
             res['emailAddress'] = partner.email
         elif company_partner and company_partner.email:
@@ -265,6 +294,7 @@ class FedexRequest:
                 'units': self.weight_units,
                 'value': self.carrier._fedex_rest_convert_weight(package.weight)
             },
+            'customerReferences': [],
         }
         if int(package.dimension['length']) or int(package.dimension['width']) or int(package.dimension['height']):
             # FedEx will raise a warning when mixing imperial and metric units (MIXED.MEASURING.UNITS.INCLUDED).
@@ -289,11 +319,16 @@ class FedexRequest:
         description = ', '.join([c.product_id.name for c in package.commodities])
         res['itemDescription'] = description[:50]
         res['itemDescriptionForClearance'] = description
+        if package.picking_id:
+            res['customerReferences'].append({
+                'customerReferenceType': 'CUSTOMER_REFERENCE',
+                'value': package.picking_id.name,
+            })
         if order_no:
-            res['customerReferences'] = [{
+            res['customerReferences'].append({
                 'customerReferenceType': 'P_O_NUMBER',
                 'value': order_no
-            }]
+            })
         return res
 
     def _get_commodities_info(self, commodity, currency):
@@ -315,16 +350,23 @@ class FedexRequest:
         return res
 
     def _get_tins_from_partner(self, partner, custom_vat=False):
+        def _transform_vat_to_fedex_format(vat_number):
+            if not vat_number:
+                return ''
+            if len(vat_number) > 18:
+                return re.sub(r'[^A-Za-z0-9 ]', '', vat_number)
+            return vat_number
+
         res = []
         if custom_vat:
             res.append({
-                'number': self.vat_override,
+                'number': _transform_vat_to_fedex_format(self.vat_override),
                 'tinType': 'BUSINESS_UNION'
             })
         if partner.vat and partner.is_company:
-            res.append({'number': partner.vat, 'tinType': 'BUSINESS_NATIONAL'})
+            res.append({'number': _transform_vat_to_fedex_format(partner.vat), 'tinType': 'BUSINESS_NATIONAL'})
         elif partner.parent_id and partner.parent_id.vat and partner.parent_id.is_company:
-            res.append({'number': partner.parent_id.vat, 'tinType': 'BUSINESS_NATIONAL'})
+            res.append({'number': _transform_vat_to_fedex_format(partner.parent_id.vat), 'tinType': 'BUSINESS_NATIONAL'})
         return res
 
     def _get_shipping_price(self, ship_from, ship_to, packages, currency):
@@ -455,8 +497,6 @@ class FedexRequest:
                     ]
                 }
             }
-        if self.make_return:
-            request_data['requestedShipment']['customsClearanceDetail']['customsOption'] = {'type': 'COURTESY_RETURN_LABEL'}
 
         self._add_extra_data_to_request(request_data, 'ship')
         res = self._send_fedex_request("/ship/v1/shipments", request_data)
@@ -466,7 +506,7 @@ class FedexRequest:
             details = shipment['completedShipmentDetail']
             pieces = shipment['pieceResponses']
             # Sometimes the shipment might be created but no pricing calculated, we just set to 0.
-            price = self._decode_pricing(details['shipmentRating']) if 'shipmentRating' in details else 0.0
+            price = self._decode_pricing(details['shipmentRating'], fedex_currency) if 'shipmentRating' in details else 0.0
         except KeyError:
             raise ValidationError(_('Could not decode response')) from None
 
@@ -576,8 +616,13 @@ class FedexRequest:
             'alert_message': self._process_alerts(shipment),
         }
 
-    def _decode_pricing(self, rating_result):
-        actual = next(filter(lambda d: d['rateType'] == rating_result['actualRateType'], rating_result['shipmentRateDetails']), {})
+    def _decode_pricing(self, rating_result, request_currency=False):
+        actual = next(filter(
+            lambda d:
+                d['rateType'] in [rating_result['actualRateType'], rating_result['actualRateType'].replace("PAYOR", "PREFERRED").replace("RATED", "PREFERRED")] and
+                (not request_currency or d['currency'] == request_currency),
+            rating_result['shipmentRateDetails']
+        ), {})
         if actual.get('totalNetChargeWithDutiesAndTaxes', False):
             return actual['totalNetChargeWithDutiesAndTaxes']
         return actual['totalNetCharge']

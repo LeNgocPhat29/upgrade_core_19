@@ -65,6 +65,7 @@ class TestCFDIInvoiceDocuments(TestMxEdiCommon):
             .create({}) \
             .action_create_replacement_invoice()
         new_invoice = self.env['account.move'].browse(action_results['res_id'])
+        self.assertEqual(new_invoice.invoice_origin, invoice.invoice_origin)
 
         # Change the quantity and sign the new invoice.
         # The sale order is invoiced by 2 invoices but only the original one is used for computation
@@ -150,3 +151,55 @@ class TestCFDIInvoiceDocuments(TestMxEdiCommon):
                 .action_cancel_invoice()
 
         self.assertRecordValues(sale_order.order_line, [{'qty_invoiced': 0.0}])
+
+    def test_cfdi_values_from_invoice_address(self):
+        """ Test that a sale order ordered by a delivery address takes the usage and the payment way
+        of the invoice address, as the invoice it creates is issued to that address, or of its
+        commercial partner when the invoice address has none.
+        """
+        payment_method_cash = self.env.ref('l10n_mx_edi.payment_method_efectivo')
+        payment_method_transfer = self.env.ref('l10n_mx_edi.payment_method_transferencia')
+        self.partner_mx.write({
+            'l10n_mx_edi_usage': 'G01',
+            'l10n_mx_edi_payment_method_id': payment_method_transfer.id,
+        })
+        delivery_address = self.env['res.partner'].create({
+            'name': "Branch",
+            'type': 'delivery',
+            'parent_id': self.partner_mx.id,
+            'l10n_mx_edi_usage': 'S01',
+            'l10n_mx_edi_payment_method_id': payment_method_cash.id,
+        })
+
+        sale_order = self.env['sale.order'].create({
+            'partner_id': delivery_address.id,
+            'order_line': [Command.create({
+                'product_id': self.product.id,
+                'product_uom_qty': 1,
+            })],
+        })
+        self.assertRecordValues(sale_order, [{
+            'partner_invoice_id': self.partner_mx.id,
+            'l10n_mx_edi_usage': 'G01',
+            'l10n_mx_edi_payment_method_id': payment_method_transfer.id,
+        }])
+
+        sale_order.action_confirm()
+        invoice = sale_order._create_invoices()
+        self.assertRecordValues(invoice, [{
+            'partner_id': self.partner_mx.id,
+            'l10n_mx_edi_usage': 'G01',
+            'l10n_mx_edi_payment_method_id': payment_method_transfer.id,
+        }])
+
+        invoice_address = self.env['res.partner'].create({
+            'name': "Invoicing",
+            'type': 'invoice',
+            'parent_id': self.partner_mx.id,
+        })
+        sale_order = self.env['sale.order'].create({'partner_id': invoice_address.id})
+        self.assertRecordValues(sale_order, [{
+            'partner_invoice_id': invoice_address.id,
+            'l10n_mx_edi_usage': 'G01',
+            'l10n_mx_edi_payment_method_id': payment_method_transfer.id,
+        }])

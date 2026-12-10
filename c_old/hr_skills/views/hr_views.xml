@@ -108,7 +108,7 @@
                     Adding fields in the list arch below makes them accessible to the widget
                 -->
                 <widget name="internal_resume_lines"/>
-                <field mode="list" nolabel="1" name="resume_line_ids" widget="resume_one2many">
+                <field mode="list" nolabel="1" name="resume_line_ids" widget="resume_one2many" context="{'default_employee_id': employee_id}">
                     <list>
                         <field name="line_type_id"/>
                         <field name="name"/>
@@ -175,7 +175,7 @@
                             Adding fields in the list arch below makes them accessible to the widget
                         -->
                         <widget name="internal_resume_lines"/>
-                        <field mode="list" nolabel="1" name="resume_line_ids" widget="resume_one2many">
+                        <field mode="list" nolabel="1" name="resume_line_ids" widget="resume_one2many" context="{'default_employee_id': employee_id}">
                             <list>
                                 <field name="line_type_id"/>
                                 <field name="name"/>
@@ -549,7 +549,7 @@
                 decoration-danger="valid_to and valid_to &lt;= (context_today() + relativedelta(days=7)).strftime('%Y-%m-%d') and valid_to &gt; context_today().strftime('%Y-%m-%d')"
                 decoration-warning="valid_to and valid_to &lt;= (context_today() + relativedelta(months=3)).strftime('%Y-%m-%d') and valid_to &gt; (context_today() + relativedelta(days=7)).strftime('%Y-%m-%d')">
                 <header>
-                    <button name="open_hr_employee_skill_modal" string="New" type="object" class="btn-primary" display="always"/>
+                    <button name="action_new_certification" string="New" type="object" class="btn-primary" display="always"/>
                 </header>
                 <field name="employee_id" widget="many2one_avatar_employee"/>
                 <field name="skill_id" string="Certification"/>

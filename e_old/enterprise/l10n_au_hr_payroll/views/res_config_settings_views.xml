@@ -10,11 +10,15 @@
                 <field name="company_country_code" invisible="1"/>
                 <block title="Australian Localization" id="l10n_au_hr_payroll" invisible="company_country_code != 'AU'">
                     <div class="alert alert-warning mb-2" role="alert">
-                        <strong>Disclaimer</strong> <br/>
-                        Odoo is now compliant with STP Phase 2 and SuperStream. However, due to the novelty
-                        of the solution, we do recommend you to get in touch with our sales team or our support
-                        team prior to registration in “Production” mode to make sure that the solution suits
-                        your business needs.
+                        <h6 class="alert alert-heading" role="alert">
+                            <i class="fa fa-exclamation-triangle me-1" title="Warning" role="img" aria-label="Warning"/>Disclaimer
+                        </h6>
+                        Odoo is compliant with STP Phase 2 and SuperStream. Due to the controlled rollout of this solution,
+                        eligibility must be confirmed with Odoo Sales or Support prior to registering in Production mode.
+                        <div class="mt-2 bg-warning-subtle text-warning-emphasis border-start border-warning border-3 ps-2 py-1">
+                            <strong>Note:</strong> Pre-approval is mandatory for Production access and is granted at Odoo's discretion based on business qualification.
+                            Please contact Odoo Support or an Account Manager to confirm eligibility before configuring a production environment.
+                        </div>
                     </div>
                     <setting string="Company Information">
                         <div name="au_company_information" class="mt16 content-group">

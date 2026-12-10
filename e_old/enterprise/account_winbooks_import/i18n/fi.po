@@ -3,13 +3,14 @@
 # * account_winbooks_import
 #
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
+# Saara Hakanen <sahak@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:45+0000\n"
-"PO-Revision-Date: 2025-09-16 15:27+0000\n"
-"Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
+"POT-Creation-Date: 2025-12-30 18:43+0000\n"
+"PO-Revision-Date: 2026-09-09 08:11+0000\n"
+"Last-Translator: Saara Hakanen <sahak@odoo.com>\n"
 "Language-Team: Finnish <https://translate.odoo.com/projects/odoo-19/"
 "account_winbooks_import/fi/>\n"
 "Language: fi\n"
@@ -17,7 +18,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: account_winbooks_import
 #: model_terms:ir.ui.view,arch_db:account_winbooks_import.winbooks_import_form
@@ -31,11 +32,11 @@ msgid ""
 "                    </span>"
 msgstr ""
 "<span invisible=\"only_open\"/>\n"
-"                    <span class=\"text-warning mb4 mt16\" "
-"invisible=\"only_open\">\n"
-"                        Tietojen vieminen Winbooksista suljettuihin "
-"vuosikirjauksiin saattaa sisältää tasaamattomia kirjauksia. Jos kuitenkin "
-"haluat viedä kaiken, Odoo tallentaa summan erotuksen väliaikaistilille.\n"
+"                    <span class=\"text-warning mb4 mt16\" invisible="
+"\"only_open\">\n"
+"                        Suljettujen vuosien vientitiedot Winbooksista "
+"saattavat sisältää tasaamattomia kirjauksia. Jos kuitenkin haluat yrittää "
+"kaikkien tietojen tuomista, Odoo asettaa erotussumman väliaikaistilille.\n"
 "                    </span>"
 
 #. module: account_winbooks_import
@@ -62,9 +63,9 @@ msgid ""
 "probably an error. Please check entry lines with reference: Counterpart "
 "(generated at import from Winbooks)"
 msgstr ""
-"Ainakin yksi automaattinen vastinpari on luotu tuonnin yhteydessä. Tämä on "
-"todennäköisesti virhe. Tarkista vientirivit, joiden viite on: vastinpari "
-"(luotu tuotaessa Winbooks:ista)"
+"Ainakin yksi automaattinen vastakappale on luotu tuonnin yhteydessä. Tämä on "
+"todennäköisesti virhe. Tarkista kirjausrivit viitteellä: Vastakappale "
+"(luotu Winbooks-tuonnin yhteydessä)"
 
 #. module: account_winbooks_import
 #: model_terms:ir.ui.view,arch_db:account_winbooks_import.winbooks_import_form
@@ -86,7 +87,7 @@ msgstr "Yrityksen asetukset"
 #. odoo-python
 #: code:addons/account_winbooks_import/wizard/import_wizard.py:0
 msgid "Counterpart (generated at import from Winbooks)"
-msgstr "Vastinpari (luotu luotaessa Winbooks:ista)"
+msgstr "Vastakappale (luodaan Winbooks-tuonnin yhteydessä)"
 
 #. module: account_winbooks_import
 #: model:ir.model.fields,field_description:account_winbooks_import.field_account_winbooks_import_wizard__create_uid
@@ -101,7 +102,6 @@ msgstr "Luotu"
 #. module: account_winbooks_import
 #: model:ir.model.fields,field_description:account_winbooks_import.field_account_import_summary__display_name
 #: model:ir.model.fields,field_description:account_winbooks_import.field_account_move_line__display_name
-#: model:ir.model.fields,field_description:account_winbooks_import.field_account_tax_group__display_name
 #: model:ir.model.fields,field_description:account_winbooks_import.field_account_winbooks_import_wizard__display_name
 #: model:ir.model.fields,field_description:account_winbooks_import.field_res_company__display_name
 msgid "Display Name"
@@ -115,11 +115,10 @@ msgstr "Tiedosto"
 #. module: account_winbooks_import
 #: model:ir.model.fields,field_description:account_winbooks_import.field_account_import_summary__id
 #: model:ir.model.fields,field_description:account_winbooks_import.field_account_move_line__id
-#: model:ir.model.fields,field_description:account_winbooks_import.field_account_tax_group__id
 #: model:ir.model.fields,field_description:account_winbooks_import.field_account_winbooks_import_wizard__id
 #: model:ir.model.fields,field_description:account_winbooks_import.field_res_company__id
 msgid "ID"
-msgstr "ID"
+msgstr "Tunnus"
 
 #. module: account_winbooks_import
 #: model_terms:ir.ui.view,arch_db:account_winbooks_import.winbooks_import_form
@@ -129,22 +128,22 @@ msgstr "Tuo"
 #. module: account_winbooks_import
 #: model:ir.model.fields,field_description:account_winbooks_import.field_account_import_summary__import_summary_analytic_ids
 msgid "Import Summary Analytic"
-msgstr "Tuo yhteenvedon analyyttinen"
+msgstr "Tuontiyhteenvedon analytiikka"
 
 #. module: account_winbooks_import
 #: model:ir.model.fields,field_description:account_winbooks_import.field_account_import_summary__import_summary_analytic_line_ids
 msgid "Import Summary Analytic Line"
-msgstr "Tuo yhteenvedon analyyttinen rivi"
+msgstr "Tuontiyhteenvedon laskentakohderivi"
 
 #. module: account_winbooks_import
 #: model:ir.model.fields,field_description:account_winbooks_import.field_account_import_summary__import_summary_len_analytic
 msgid "Import Summary Len Analytic"
-msgstr "Tuo yhteenvedon len-analyyttinen"
+msgstr "Tuontiyhteenvedon Len-analytiikka"
 
 #. module: account_winbooks_import
 #: model:ir.model.fields,field_description:account_winbooks_import.field_account_import_summary__import_summary_len_analytic_line
 msgid "Import Summary Len Analytic Line"
-msgstr "Tuo yhteenvedon len-analyyttinen rivi"
+msgstr "Tuontiyhteenvedon Len-laskentakohderivi"
 
 #. module: account_winbooks_import
 #. odoo-javascript
@@ -160,7 +159,7 @@ msgstr "Tuo vain avoimet vuodet"
 #. module: account_winbooks_import
 #: model:ir.model,name:account_winbooks_import.model_account_move_line
 msgid "Journal Item"
-msgstr "Päiväkirjamerkintä"
+msgstr "Kirjausrivi"
 
 #. module: account_winbooks_import
 #: model:ir.model.fields,field_description:account_winbooks_import.field_account_winbooks_import_wizard__write_uid
@@ -175,15 +174,14 @@ msgstr "Viimeksi päivitetty"
 #. module: account_winbooks_import
 #: model:ir.model.fields,help:account_winbooks_import.field_account_move_line__winbooks_line_id
 msgid "Line ID that was used in Winbooks"
-msgstr "Winbooks:issa käytetty rivin tunnus"
+msgstr "Winbooksissa käytetty rivitunnus"
 
 #. module: account_winbooks_import
 #. odoo-python
 #: code:addons/account_winbooks_import/wizard/import_wizard.py:0
 msgid ""
 "No data zip in the main archive. Please use the complete Winbooks export."
-msgstr ""
-"Päätiedostossa on tiedoton zip-kansio. Käytä täydellistä Winbooks-vientiä."
+msgstr "Ei zip-dataa pääarkistossa. Käytä kokonaista Winbooks-vientiä."
 
 #. module: account_winbooks_import
 #. odoo-python
@@ -194,7 +192,7 @@ msgstr "Määritä yrityksesi maa."
 #. module: account_winbooks_import
 #: model_terms:ir.ui.view,arch_db:account_winbooks_import.winbooks_import_form
 msgid "Stage Search"
-msgstr "Hae vaiheita"
+msgstr "Vaihehaku"
 
 #. module: account_winbooks_import
 #: model:ir.model.fields,field_description:account_winbooks_import.field_account_winbooks_import_wizard__suspense_code
@@ -202,15 +200,10 @@ msgid "Suspense Account Code"
 msgstr "Väliaikaistilin koodi"
 
 #. module: account_winbooks_import
-#: model:ir.model,name:account_winbooks_import.model_account_tax_group
-msgid "Tax Group"
-msgstr "Veroryhmä"
-
-#. module: account_winbooks_import
 #. odoo-python
 #: code:addons/account_winbooks_import/wizard/import_wizard.py:0
 msgid "The code for the Suspense Account you entered doesn't match any account"
-msgstr "Väliaikaistilin koodi, jonka syötit, ei vastaa yhtäkään tiliä"
+msgstr "Syöttämäsi väliaikaistilin koodi ei vastaa yhtäkään tiliä"
 
 #. module: account_winbooks_import
 #: model:ir.model.fields,help:account_winbooks_import.field_account_winbooks_import_wizard__suspense_code
@@ -219,8 +212,8 @@ msgid ""
 "unbalanced moves. This might be an account from your Winbooks data, or an "
 "account that you created in Odoo before the import."
 msgstr ""
-"Tämä on tilin koodi, johon haluat sijoittaa tasapainottamattomien kirjausten "
-"vastinparin. Tämä voi olla tili Winbooks-tiedoistasi tai tili, jonka loit "
+"Tämä on koodi tilille, jolle haluat laittaa tasapainottamattomien kirjausten "
+"vastineen. Tämä voi olla tili Winbooks-tiedoistasi tai tili, jonka loit "
 "Odoossa ennen tuontia."
 
 #. module: account_winbooks_import
@@ -239,21 +232,24 @@ msgid ""
 "Years closed in Winbooks are likely to have incomplete data. The counter "
 "part of incomplete entries will be set in a suspense account"
 msgstr ""
-"Winbooksissa suljetuilla vuosilla on todennäköisesti puuttuvia tietoja. "
-"Puutteellisten kirjausten vastinpari asetetaan väliaikaistilille"
+"Winbooksissa suljetuista vuosista puuttuu todennäköisesti tietoja. "
+"Puutteellisten kirjausten vastakappale asetetaan väliaikaistilille"
 
 #. module: account_winbooks_import
 #. odoo-python
 #: code:addons/account_winbooks_import/wizard/import_wizard.py:0
 msgid "You should install a Fiscal Localization first."
-msgstr "Maakohtainen verotus on asennettava ensin."
+msgstr "Verolokalisaatio tulisi asentaa ensin."
 
 #. module: account_winbooks_import
 #: model_terms:ir.ui.view,arch_db:account_winbooks_import.account_import_summary_form
 msgid "account analytic lines imported"
-msgstr "tuodut tilianalyysirivit"
+msgstr "tilin tuodut laskentakohderivit"
 
 #. module: account_winbooks_import
 #: model_terms:ir.ui.view,arch_db:account_winbooks_import.account_import_summary_form
 msgid "account analytics imported"
-msgstr "tilianalytiikka on tuotu"
+msgstr "tuotu tilianalytiikka"
+
+#~ msgid "Tax Group"
+#~ msgstr "Veroryhmä"

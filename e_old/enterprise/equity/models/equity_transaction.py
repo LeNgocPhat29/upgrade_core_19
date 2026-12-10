@@ -1,6 +1,6 @@
 from dateutil.relativedelta import relativedelta
 
-from odoo import api, models, fields
+from odoo import _, api, models, fields
 from odoo.exceptions import ValidationError
 
 
@@ -8,6 +8,13 @@ class EquityTransaction(models.Model):
     _name = 'equity.transaction'
     _inherit = ['mail.thread']
     _description = "Equity Transaction"
+
+    company_id = fields.Many2one(
+        'res.company',
+        related='partner_id.company_id',
+        string="Visible to",
+        help="Company to which this record is visible",
+    )
 
     transaction_type = fields.Selection(
         string="Transaction Type",
@@ -28,7 +35,8 @@ class EquityTransaction(models.Model):
         required=True,
         index='btree',
     )
-    equity_currency_id = fields.Many2one(comodel_name='res.currency', string="Currency", related='partner_id.equity_currency_id')
+    equity_currency_id = fields.Many2one(comodel_name='res.currency', string="Currency", related='partner_id.equity_currency_id', readonly=False)
+    can_change_currency = fields.Boolean(compute='_compute_can_change_currency')
     date = fields.Date(default=fields.Date.context_today, required=True)
     expiration_date = fields.Date(
         string="Expiration",
@@ -59,12 +67,13 @@ class EquityTransaction(models.Model):
     )
     notes = fields.Text()
 
-    seller_id = fields.Many2one(comodel_name='res.partner', string="Seller", tracking=True)
+    seller_id = fields.Many2one(comodel_name='res.partner', string="Seller", tracking=True, domain="[] if not company_id else ['|', ('company_id', '=', False), ('company_id', 'parent_of', company_id)]")
     subscriber_id = fields.Many2one(
         comodel_name='res.partner',
         string="Subscriber",
         tracking=True,
-        help="Recipient of the shares/options of the transaction.",
+        help="Recipient of the securities of the transaction.",
+        domain="[] if not company_id else ['|', ('company_id', '=', False), ('company_id', 'parent_of', company_id)]",
     )
     subscriber_id_placeholder = fields.Char(compute='_compute_subscriber_id_placeholder')
 
@@ -73,6 +82,17 @@ class EquityTransaction(models.Model):
 
     attachment_ids = fields.One2many(comodel_name='ir.attachment', inverse_name='res_id', string="Attachments")
     attachment_number = fields.Integer(compute='_compute_attachment_number')
+
+    @api.constrains('seller_id', 'subscriber_id', 'partner_id')
+    def _check_seller_subscriber_company(self):
+        for transaction in self:
+            if (company := transaction.company_id):
+                for partner in (transaction.seller_id, transaction.subscriber_id):
+                    if partner and not partner.filtered_domain(partner._check_company_domain(company)):
+                        raise ValidationError(self.env._(
+                            "%(partner)s does not belong to a company compatible with this transaction.",
+                            partner=partner.display_name,
+                        ))
 
     @api.constrains('seller_id', 'subscriber_id')
     def _check_seller_and_subscriber(self):
@@ -205,7 +225,7 @@ class EquityTransaction(models.Model):
 
     @api.depends('date', 'partner_id')
     def _compute_security_price(self):
-        for transaction in self.filtered(lambda t: not bool(self._origin.id)):  # only set security price for newly created records
+        for transaction in self.filtered(lambda t: not bool(t._origin.id)):  # only set security price for newly created records
             transaction.security_price = self.search([
                 ('partner_id', '=', transaction.partner_id.id),
                 ('date', '<', transaction.date),
@@ -255,19 +275,37 @@ class EquityTransaction(models.Model):
             else:
                 transaction.subscriber_id_placeholder = ""
 
-    @api.depends('partner_id.display_name', 'transaction_type')
+    @api.depends('transaction_type', 'securities', 'security_class_id.name')
     def _compute_display_name(self):
-        type_values = dict(self._fields['transaction_type'].selection)
+        type_values = dict(self._fields['transaction_type']._description_selection(self.env))
         for transaction in self:
-            transaction.display_name = f'{transaction.partner_id.display_name} [{type_values.get(transaction.transaction_type)}]'
+            if transaction.transaction_type and transaction.securities and transaction.security_class_id:
+                transaction.display_name = self.env._(
+                    "%(transaction_type)s %(securities).2f %(class_name)s",
+                    transaction_type=type_values.get(transaction.transaction_type),
+                    securities=transaction.securities,
+                    class_name=transaction.security_class_id.name,
+                )
+            else:
+                transaction.display_name = ""
+
+    @api.depends('partner_id', 'partner_id.equity_transaction_ids')
+    def _compute_can_change_currency(self):
+        for transaction in self:
+            transaction.can_change_currency = not (transaction.partner_id.equity_transaction_ids - transaction)
 
     @api.model_create_multi
     def create(self, vals_list):
         transactions = super().create(vals_list)
+        if any(len(partner.equity_transaction_ids.equity_currency_id) > 1 for partner in transactions.partner_id):
+            raise ValidationError(_("A partner cannot have transactions in different currencies."))
         self.env['equity.cap.table'].invalidate_model()
         return transactions
 
     def write(self, vals):
+        if 'equity_currency_id' in vals:
+            if any(not transaction.can_change_currency and transaction.equity_currency_id.id != vals['equity_currency_id'] for transaction in self):
+                raise ValidationError(_("You cannot change the equity currency because this partner already has existing transactions."))
         transactions = super().write(vals)
         self.env['equity.cap.table'].invalidate_model()
         return transactions

@@ -3,13 +3,14 @@
 # * esg
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
-# "Kwanghee Park (kwpa)" <kwpa@odoo.com>, 2025.
+# "Kwanghee Park (kwpa)" <kwpa@odoo.com>, 2025, 2026.
+# Odoo Translation Bot <c3p@odoo.com>, 2025.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:43+0000\n"
-"PO-Revision-Date: 2025-10-08 07:51+0000\n"
+"POT-Creation-Date: 2026-05-08 17:41+0000\n"
+"PO-Revision-Date: 2026-04-09 11:27+0000\n"
 "Last-Translator: \"Kwanghee Park (kwpa)\" <kwpa@odoo.com>\n"
 "Language-Team: Korean <https://translate.odoo.com/projects/odoo-19/esg/ko/>\n"
 "Language: ko\n"
@@ -17,7 +18,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 5.16.2\n"
 
 #. module: esg
 #. odoo-python
@@ -121,10 +122,14 @@ msgid "Activity Flow"
 msgstr "활동 흐름"
 
 #. module: esg
-#: model:ir.model,name:esg.model_esg_activity_type
 #: model:ir.model.fields,field_description:esg.field_esg_emission_factor_line__activity_type_id
 msgid "Activity Type"
 msgstr "활동 유형"
+
+#. module: esg
+#: model:ir.model,name:esg.model_esg_activity_type
+msgid "Activity Type ESG"
+msgstr ""
 
 #. module: esg
 #: model:ir.model.fields,field_description:esg.field_esg_carbon_emission_report__activity_type_ids
@@ -284,7 +289,7 @@ msgstr "계산"
 #. module: esg
 #: model:ir.model.fields,field_description:esg.field_esg_database__can_be_downloaded
 msgid "Can Be Downloaded"
-msgstr ""
+msgstr "다운로드 가능"
 
 #. module: esg
 #. odoo-javascript
@@ -339,7 +344,7 @@ msgstr "탄소 발자국"
 #. module: esg
 #: model:esg.gas,name:esg.esg_gas_co
 msgid "Carbon Monoxide"
-msgstr ""
+msgstr "일산화탄소"
 
 #. module: esg
 #: model:ir.model,name:esg.model_esg_carbon_report_handler
@@ -379,6 +384,10 @@ msgid ""
 "account.\n"
 "Are you sure you want to continue?"
 msgstr ""
+"계정 유형을 %(valid_account_type_names)s 외 다른 유형으로 변경할 경우 이 계정"
+"을 사용 중인 전표에 연결된 모든 배출 계수가 초기화됩니다.\n"
+"또한 해당 계정에 연결된 모든 ESG 지정 내역이 제거됩니다.\n"
+"정말 계속할까요?"
 
 #. module: esg
 #: model:ir.model.fields,field_description:esg.field_esg_emission_source__child_ids
@@ -840,7 +849,7 @@ msgstr "ESG 배출량 표시 버튼"
 #. module: esg
 #: model:account.account,name:esg.account_expense
 msgid "Expense"
-msgstr ""
+msgstr "경비"
 
 #. module: esg
 #: model:ir.model.fields,field_description:esg.field_esg_emission_factor__message_follower_ids
@@ -1290,7 +1299,7 @@ msgstr "메탄(CH₄)"
 #. module: esg
 #: model:esg.gas,name:esg.esg_gas_ch4
 msgid "Methane (generic) (CH₄)"
-msgstr ""
+msgstr "메탄(일반)(CH₄)"
 
 #. module: esg
 #: model_terms:ir.ui.view,arch_db:esg.carbon_emission_report_search_view
@@ -1345,7 +1354,7 @@ msgstr "신규"
 #: model:esg.gas,name:esg.esg_gas_nf3
 #: model:ir.model.fields.selection,name:esg.selection__esg_gas__category__nf3
 msgid "Nitrogen Trifluoride"
-msgstr ""
+msgstr "삼불화질소"
 
 #. module: esg
 #: model:esg.gas,name:esg.esg_gas_n2o
@@ -1446,7 +1455,7 @@ msgstr "기타 배출"
 #. module: esg
 #: model:ir.model.fields.selection,name:esg.selection__esg_gas__category__other
 msgid "Other Halogenated substances"
-msgstr ""
+msgstr "기타 할로겐 물질"
 
 #. module: esg
 #. odoo-javascript
@@ -1576,7 +1585,7 @@ msgstr "평가"
 #. module: esg
 #: model:ir.model.fields,field_description:esg.field_esg_emission_factor__region
 msgid "Region / Regional Conditions"
-msgstr ""
+msgstr "지역 및 지역적 조건"
 
 #. module: esg
 #: model:ir.model.fields,help:esg.field_esg_gas__global_warming_potential
@@ -1609,7 +1618,7 @@ msgstr "SMS 전송 오류"
 #. module: esg
 #: model:account.account,name:esg.account_salary
 msgid "Salary"
-msgstr ""
+msgstr "급여"
 
 #. module: esg
 #: model:ir.model.fields,field_description:esg.field_esg_carbon_emission_report__scope
@@ -1620,6 +1629,8 @@ msgstr "범위"
 
 #. module: esg
 #. odoo-javascript
+#. odoo-python
+#: code:addons/esg/controllers/esg_dashboard.py:0
 #: code:addons/esg/static/src/no_content_helper/no_content_helper.xml:0
 msgid "Scope 1"
 msgstr "범위 1"
@@ -1632,6 +1643,8 @@ msgstr "범위 1: 직접적"
 
 #. module: esg
 #. odoo-javascript
+#. odoo-python
+#: code:addons/esg/controllers/esg_dashboard.py:0
 #: code:addons/esg/static/src/no_content_helper/no_content_helper.xml:0
 msgid "Scope 2"
 msgstr "범위 2"
@@ -1644,6 +1657,8 @@ msgstr "범위 2: 간접적"
 
 #. module: esg
 #. odoo-javascript
+#. odoo-python
+#: code:addons/esg/controllers/esg_dashboard.py:0
 #: code:addons/esg/static/src/no_content_helper/no_content_helper.xml:0
 msgid "Scope 3"
 msgstr "범위 3"
@@ -1722,7 +1737,7 @@ msgstr "고정식 연소"
 #. module: esg
 #: model:esg.gas,name:esg.esg_gas_so2
 msgid "Sulfur Dioxide (SO2+SO3)"
-msgstr ""
+msgstr "이산화황(SO2+SO3)"
 
 #. module: esg
 #: model:esg.gas,name:esg.esg_gas_sf6
@@ -1931,6 +1946,11 @@ msgstr "유효기간 시작일"
 #: model:ir.model.fields,field_description:esg.field_esg_emission_factor__valid_to
 msgid "Valid To"
 msgstr "유효기간 종료일"
+
+#. module: esg
+#: model_terms:ir.ui.view,arch_db:esg.emission_factor_form_view
+msgid "Validity Period"
+msgstr ""
 
 #. module: esg
 #: model:esg.emission.source,name:esg.esg_emission_source_direct_2_1

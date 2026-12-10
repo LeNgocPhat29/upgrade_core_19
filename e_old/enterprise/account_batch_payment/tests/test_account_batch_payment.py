@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+
+import ast
+
 from odoo import Command
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.tests import tagged
@@ -462,3 +465,75 @@ class TestAccountBatchPayment(AccountTestInvoicingCommon):
             self.assertEqual(batch_payment.amount_residual_currency, 200)
         self.assertEqual(batch_payment.amount, 200)
 
+    def test_create_batch_with_refund(self):
+        payment = self.env['account.payment'].create({
+            'amount': 100.0,
+            'payment_type': 'inbound',
+            'partner_type': 'customer',
+            'partner_id': self.partner_a.id,
+            'destination_account_id': self.partner_a.property_account_receivable_id.id,
+            'currency_id': self.env.company.currency_id.id,
+            'partner_bank_id': self.partner_bank_account.id,
+            'date': '2024-05-14',
+        })
+        payment.action_post()
+        refund = self.env['account.payment'].create({
+            'amount': 50.0,
+            'payment_type': 'outbound',
+            'partner_type': 'customer',
+            'partner_id': self.partner_a.id,
+            'destination_account_id': self.partner_a.property_account_receivable_id.id,
+            'currency_id': self.env.company.currency_id.id,
+            'partner_bank_id': self.partner_bank_account.id,
+            'date': '2024-05-15',
+        })
+        # Payments created from refund transactions have the payment method of the initial transaction
+        refund.write({'payment_method_id': payment.payment_method_id.id})
+        refund.action_post()
+
+        # Create new batch from payment and refund
+        batch_payment_action = (refund + payment).create_batch_payment()
+        batch_payment = self.env['account.batch.payment'].browse(batch_payment_action.get('res_id'))
+        self.assertEqual(batch_payment.batch_type, 'inbound')
+        self.assertTrue(refund in batch_payment.payment_ids)
+
+    def test_add_refund_to_existing_batch(self):
+        payments = self.env['account.payment'].create([{
+            'amount': 100.0,
+            'payment_type': 'inbound',
+            'partner_type': 'customer',
+            'partner_id': self.partner_a.id,
+            'destination_account_id': self.partner_a.property_account_receivable_id.id,
+            'currency_id': self.env.company.currency_id.id,
+            'partner_bank_id': self.partner_bank_account.id,
+            'date': '2024-05-14',
+        }, {
+            'amount': 200.0,
+            'payment_type': 'inbound',
+            'partner_type': 'customer',
+            'partner_id': self.partner_a.id,
+            'destination_account_id': self.partner_a.property_account_receivable_id.id,
+            'currency_id': self.env.company.currency_id.id,
+            'partner_bank_id': self.partner_bank_account.id,
+            'date': '2024-05-14',
+        }])
+        payments.action_post()
+        # Create new batch from payments
+        batch_payment_action = payments.create_batch_payment()
+        batch_payment = self.env['account.batch.payment'].browse(batch_payment_action.get('res_id'))
+
+        refund = self.env['account.payment'].create({
+            'amount': 100.0,
+            'payment_type': 'outbound',
+            'partner_type': 'customer',
+            'partner_id': self.partner_a.id,
+            'destination_account_id': self.partner_a.property_account_receivable_id.id,
+            'currency_id': self.env.company.currency_id.id,
+            'partner_bank_id': self.partner_bank_account.id,
+            'date': '2024-05-15',
+        })
+        # Payments created from refund transactions have the payment method of the initial transaction
+        refund.write({'payment_method_id': payments[0].payment_method_id.id})
+        refund.action_post()
+        # Check that refund can be added to existing batch
+        self.assertTrue(refund.filtered_domain(ast.literal_eval(batch_payment.payment_ids_domain)))

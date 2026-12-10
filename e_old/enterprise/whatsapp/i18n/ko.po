@@ -3,13 +3,13 @@
 # * whatsapp
 #
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
-# "Kwanghee Park (kwpa)" <kwpa@odoo.com>, 2025.
+# "Kwanghee Park (kwpa)" <kwpa@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:43+0000\n"
-"PO-Revision-Date: 2025-09-29 02:40+0000\n"
+"POT-Creation-Date: 2026-11-20 17:40+0000\n"
+"PO-Revision-Date: 2026-06-06 13:21+0000\n"
 "Last-Translator: \"Kwanghee Park (kwpa)\" <kwpa@odoo.com>\n"
 "Language-Team: Korean <https://translate.odoo.com/projects/odoo-19/whatsapp/"
 "ko/>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: whatsapp
 #. odoo-python
@@ -37,6 +37,18 @@ msgstr "%(original_name)s (사본)"
 #: code:addons/whatsapp/models/whatsapp_template.py:0
 msgid "%(template_name)s [%(account_name)s]"
 msgstr "%(template_name)s [%(account_name)s]"
+
+#. module: whatsapp
+#. odoo-python
+#: code:addons/whatsapp/models/whatsapp_template.py:0
+msgid "%s (Archived)"
+msgstr ""
+
+#. module: whatsapp
+#. odoo-python
+#: code:addons/whatsapp/models/whatsapp_template.py:0
+msgid "%s (Draft)"
+msgstr ""
 
 #. module: whatsapp
 #. odoo-python
@@ -390,6 +402,14 @@ msgid "Button Text"
 msgstr "버튼 텍스트"
 
 #. module: whatsapp
+#. odoo-python
+#: code:addons/whatsapp/wizard/whatsapp_composer.py:0
+msgid ""
+"Button URL %(input_url)s must start with %(original_url)s, only replace the "
+"placeholder."
+msgstr ""
+
+#. module: whatsapp
 #: model:ir.model.fields,field_description:whatsapp.field_whatsapp_composer__button_dynamic_url_1
 msgid "Button Url 1"
 msgstr "버튼 Url 1"
@@ -730,7 +750,7 @@ msgstr "각각의 Whatsapp 메시지는 단일 uuid 메시지에 일치해야 �
 #. module: whatsapp
 #: model:ir.model,name:whatsapp.model_mail_thread
 msgid "Email Thread"
-msgstr ""
+msgstr "이메일 스레드"
 
 #. module: whatsapp
 #. odoo-javascript
@@ -1793,7 +1813,7 @@ msgstr "사유: %s"
 #. module: whatsapp
 #: model:ir.model.fields.selection,name:whatsapp.selection__whatsapp_message__state__received
 msgid "Received"
-msgstr "수령함"
+msgstr "입고 완료"
 
 #. module: whatsapp
 #: model_terms:ir.ui.view,arch_db:whatsapp.whatsapp_account_view_form
@@ -2408,6 +2428,12 @@ msgid "Unknown error when processing whatsapp request."
 msgstr "WhatsApp 요청을 처리하는 중 알 수 없는 오류가 발생했습니다."
 
 #. module: whatsapp
+#. odoo-python
+#: code:addons/whatsapp/models/whatsapp_template.py:0
+msgid "Unnamed"
+msgstr ""
+
+#. module: whatsapp
 #: model:ir.model.fields.selection,name:whatsapp.selection__whatsapp_template__lang_code__ur
 msgid "Urdu"
 msgstr "우르두어"
@@ -2547,7 +2573,7 @@ msgstr "베트남어"
 #. odoo-javascript
 #: code:addons/whatsapp/static/src/core/web/thread_actions.js:0
 msgid "View Contact"
-msgstr ""
+msgstr "연락처 보기"
 
 #. module: whatsapp
 #: model:ir.model.fields.selection,name:whatsapp.selection__whatsapp_template_button__button_type__url
@@ -2821,6 +2847,12 @@ msgstr "서식 모델이 서버 작업과 연결되어 있는 경우에는 수�
 #: code:addons/whatsapp/models/whatsapp_template.py:0
 msgid "You may only use one header attachment for each template"
 msgstr "서식에는 머리글 첨부 파일을 하나만 사용할 수 있습니다."
+
+#. module: whatsapp
+#. odoo-python
+#: code:addons/whatsapp/wizard/whatsapp_composer.py:0
+msgid "You must replace the placeholder in dynamic urls: %(input_url)s"
+msgstr ""
 
 #. module: whatsapp
 #. odoo-python

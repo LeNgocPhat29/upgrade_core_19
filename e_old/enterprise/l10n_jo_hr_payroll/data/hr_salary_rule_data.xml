@@ -151,7 +151,8 @@ else:
         <field name="category_id" ref="hr_payroll.COMP"/>
         <field name="code">EOSPROV</field>
         <field name="sequence">55</field>
-        <field name="condition_select">none</field>
+        <field name="condition_select">python</field>
+        <field name="condition_python">result = employee.l10n_jo_is_eligible_for_eos</field>
         <field name="amount_select">code</field>
         <field name="amount_python_compute">
 salary = payslip._l10n_jo_get_gross_wage()
@@ -200,7 +201,7 @@ if employee.is_non_resident:
 elif employee.l10n_jo_is_blind:
     exemption_amount = GROSS * 12
 elif employee.l10n_jo_has_dependants:
-    exemption_amount += 12000
+    exemption_amount += payslip._rule_parameter('l10n_jo_dependants_exemption_amount')
 result = max((GROSS * 12) - exemption_amount, 0)
         </field>
         <field name="struct_id" ref="l10n_jo_hr_payroll.hr_payroll_structure_jo_employee_salary"/>

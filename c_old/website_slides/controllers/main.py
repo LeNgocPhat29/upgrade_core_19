@@ -11,6 +11,7 @@ import werkzeug
 
 from odoo import fields, http, tools, _
 from odoo.addons.base.models.ir_qweb import keep_query
+from odoo.addons.portal.controllers.portal_thread import PortalChatter
 from odoo.addons.website.controllers.main import QueryURL
 from odoo.addons.website.models.ir_http import sitemap_qs2dom
 from odoo.addons.website_profile.controllers.main import WebsiteProfile
@@ -135,7 +136,9 @@ class WebsiteSlides(WebsiteProfile):
             'next_slide': next_slide,
             'category_data': category_data,
             # rating and comments
-            'comments': slide.website_message_ids or [],
+            'comments': request.env["mail.message"].search(
+                PortalChatter._get_portal_message_fetch_domain(slide)
+            ),
         })
 
         # allow rating and comments
@@ -168,7 +171,7 @@ class WebsiteSlides(WebsiteProfile):
                 'display_name' : resource.display_name,
                 'download_url': resource.download_url,
                 'id': resource.id,
-                'link': resource.link,
+                'link': resource._get_absolute_link(),
                 'resource_type': resource.resource_type,
             } for resource in slides_resources]
         }
@@ -1468,7 +1471,8 @@ class WebsiteSlides(WebsiteProfile):
         # create slide itself
         try:
             values['user_id'] = request.env.uid
-            slide = request.env['slide.slide'].sudo().create(values)
+            with request.env.cr.savepoint():
+                slide = request.env['slide.slide'].sudo().create(values)
         except UserError as e:
             _logger.error(e)
             return {'error': e.args[0]}

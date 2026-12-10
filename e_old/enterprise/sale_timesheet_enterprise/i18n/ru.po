@@ -4,13 +4,15 @@
 #
 # Translators:
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# "Anastasiia Koroleva (koan)" <koan@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 17.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:49+0000\n"
-"PO-Revision-Date: 2025-09-15 21:10+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2026-06-12 17:48+0000\n"
+"PO-Revision-Date: 2026-08-10 12:57+0000\n"
+"Last-Translator: \"Anastasiia Koroleva (koan)\" <koan@odoo.com>\n"
 "Language-Team: Russian <https://translate.odoo.com/projects/odoo-19/"
 "sale_timesheet_enterprise/ru/>\n"
 "Language: ru\n"
@@ -20,7 +22,7 @@ msgstr ""
 "Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
 "(n%100>=11 && n%100<=14)? 2 : 3);\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.6.1\n"
 
 #. module: sale_timesheet_enterprise
 #. odoo-javascript
@@ -32,13 +34,13 @@ msgstr "%(billableTime)s / %(billable_time_target)s (%(billingRate)s%)"
 #. odoo-javascript
 #: code:addons/sale_timesheet_enterprise/static/src/components/timesheet_leaderboard/timesheet_leaderboard.js:0
 msgid "%(currentBillableTimeText)s / %(currentTargetTotalTimeText)s "
-msgstr ""
+msgstr "%(currentBillableTimeText)s / %(currentTargetTotalTimeText)s "
 
 #. module: sale_timesheet_enterprise
 #. odoo-javascript
 #: code:addons/sale_timesheet_enterprise/static/src/views/timesheet_analysis_pivot/timesheet_analysis_pivot_model.js:0
 msgid "%(employee_name)s (%(target)sh / month)"
-msgstr ""
+msgstr "%(employee_name)s (%(target)sчасов в месяц)"
 
 #. module: sale_timesheet_enterprise
 #. odoo-javascript
@@ -57,22 +59,24 @@ msgstr "(%(percentage)s%)"
 msgid ""
 "<i class=\"fa fa-fw me-2 fa-birthday-cake text-primary\" title=\"Birthday\"/>"
 msgstr ""
+"<i class=\"fa fa-fw me-2 fa-birthday-cake text-primary\" title=\"День "
+"рождения\"/>"
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_kanban
 msgid "<i class=\"fa fa-fw me-2 fa-envelope text-primary\" title=\"Email\"/>"
-msgstr ""
+msgstr "<i class=\"fa fa-fw me-2 fa-envelope text-primary\" title=\"Email\"/>"
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_kanban
 msgid "<i class=\"fa fa-fw me-2 fa-phone text-primary\" title=\"Phone\"/>"
-msgstr ""
+msgstr "<i class=\"fa fa-fw me-2 fa-phone text-primary\" title=\"Телефон\"/>"
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_form
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_employee_form
 msgid "<span class=\"m-14 w-100\">per month</span>"
-msgstr ""
+msgstr "<span class=\"m-14 w-100\">в месяц</span>"
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.sale_timesheet_enterprise_advance_payment_inv_timesheet_view_form
@@ -84,11 +88,17 @@ msgid ""
 "these timers.\n"
 "                        </span>"
 msgstr ""
+"<span>\n"
+"                             У некоторых сотрудников в данный момент активны "
+"таймеры для табелей, которые вы пытаетесь выставить в счёт. \n"
+"                             Создание счёта автоматически остановит эти "
+"таймеры.\n"
+"                            </span>"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__active
 msgid "Active"
-msgstr ""
+msgstr "Активный"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields.selection,name:sale_timesheet_enterprise.selection__res_config_settings__invoiced_timesheet__all
@@ -98,7 +108,7 @@ msgstr "Все зарегистрированные табели учета ра
 #. module: sale_timesheet_enterprise
 #: model:ir.model,name:sale_timesheet_enterprise.model_account_analytic_line
 msgid "Analytic Line"
-msgstr ""
+msgstr "Аналитическая линия"
 
 #. module: sale_timesheet_enterprise
 #: model:hr.timesheet.tip,name:sale_timesheet_enterprise.timesheet_tip_7
@@ -106,12 +116,14 @@ msgid ""
 "Any time spent interacting with others—whether it’s a quick call, a meeting, "
 "or an informal chat—is valuable and should be recorded."
 msgstr ""
+"Любое взаимодействие – будь то короткий звонок, встреча или неформальная "
+"беседа – представляет ценность и должно быть зафиксировано."
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_filter
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_form
 msgid "Archived"
-msgstr ""
+msgstr "Архивировано"
 
 #. module: sale_timesheet_enterprise
 #. odoo-javascript
@@ -122,28 +134,28 @@ msgstr "Аватар"
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__avatar_128
 msgid "Avatar 128"
-msgstr ""
+msgstr "Аватар 128"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__avatar_1920
 msgid "Avatar 1920"
-msgstr ""
+msgstr "Аватар 1920"
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.sale_timesheet_employee_list_inherit
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_tree
 msgid "Average"
-msgstr ""
+msgstr "Средне"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_hr_employee_public__billable_time_target
 msgid "Billable Time Target"
-msgstr ""
+msgstr "Целевое значение по оплачиваемому времени"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_res_config_settings__timesheet_show_rates
 msgid "Billing Rate Indicators"
-msgstr ""
+msgstr "Показатели ставки для выставления счетов"
 
 #. module: sale_timesheet_enterprise
 #. odoo-javascript
@@ -162,13 +174,13 @@ msgstr "Цель по времени выставления счетов"
 #: model:ir.ui.menu,name:sale_timesheet_enterprise.hr_timesheet_menu_employee
 #: model:ir.ui.menu,name:sale_timesheet_enterprise.hr_timesheet_menu_employee_billable_time_target
 msgid "Billing Time Targets"
-msgstr ""
+msgstr "Целевое значение по выставлению счетов"
 
 #. module: sale_timesheet_enterprise
 #. odoo-javascript
 #: code:addons/sale_timesheet_enterprise/static/src/components/timesheet_leaderboard/timesheet_leaderboard.xml:0
 msgid "Billing:"
-msgstr ""
+msgstr "Выставление счета:"
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.res_config_settings_view_form
@@ -185,6 +197,8 @@ msgid ""
 "By maintaining clear timesheets, you demonstrate your dedication and help "
 "build trust—your effort truly matters!"
 msgstr ""
+"Аккуратное ведение табелей подтверждает вашу вовлеченность и помогает "
+"укреплять доверие – ваш вклад действительно важен!"
 
 #. module: sale_timesheet_enterprise
 #. odoo-javascript
@@ -195,7 +209,7 @@ msgstr "Закрыть"
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__coach_id
 msgid "Coach"
-msgstr ""
+msgstr "Тренер"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model,name:sale_timesheet_enterprise.model_res_company
@@ -205,7 +219,7 @@ msgstr "Компании"
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__company_id
 msgid "Company"
-msgstr ""
+msgstr "Компания"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model,name:sale_timesheet_enterprise.model_res_config_settings
@@ -223,16 +237,18 @@ msgid ""
 "Consistently tracking your time ensures no effort, big or small, goes "
 "unnoticed."
 msgstr ""
+"Регулярный учет времени гарантирует, что ни одно ваше усилие, будь оно "
+"масштабным или скромным, не останется незамеченным."
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__create_date
 msgid "Create Date"
-msgstr ""
+msgstr "Дата создания"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model,website_form_label:sale_timesheet_enterprise.model_project_task
 msgid "Create a Task"
-msgstr ""
+msgstr "Оформить заказ"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__create_uid
@@ -254,7 +270,7 @@ msgstr "День"
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__department_id
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_filter
 msgid "Department"
-msgstr ""
+msgstr "Отдел"
 
 #. module: sale_timesheet_enterprise
 #. odoo-javascript
@@ -264,11 +280,14 @@ msgid ""
 "order line and the %(uom)s spent (%(worked_hours)s) on all related projects "
 "and tasks"
 msgstr ""
+"Разница между выделенным временем %(uom)s (%(allocated_hours)s) в строке "
+"заказа на продажу и фактически затраченным временем %(uom)s (%"
+"(worked_hours)s) на связанные проекты и задачи"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__child_ids
 msgid "Direct subordinates"
-msgstr ""
+msgstr "Прямые подчиненные"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_account_analytic_line__display_name
@@ -298,11 +317,13 @@ msgid ""
 "Don’t second-guess whether something “counts”—if you’ve spent time on it, it "
 "belongs in your timesheet."
 msgstr ""
+"Не гадайте, «считается» ли что-то – если вы потратили на это время, то это "
+"должно быть указано в вашем табеле учета рабочего времени."
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_tree
 msgid "Edit Billable Time Target"
-msgstr ""
+msgstr "Редактировать целевое значение по оплачиваемому времени"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model,name:sale_timesheet_enterprise.model_edit_billable_time_target
@@ -310,6 +331,8 @@ msgid ""
 "Edit Billable Time Target wizard from Timesheet for users without employee "
 "access"
 msgstr ""
+"Мастер изменения целевого значения по оплачиваемому времени из табеля для "
+"пользователей без доступа к данным сотрудника"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model,name:sale_timesheet_enterprise.model_hr_employee
@@ -322,29 +345,29 @@ msgstr "Сотрудник"
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_form
 msgid "Employee Name"
-msgstr ""
+msgstr "ФИО сотрудника"
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_kanban
 msgid "Employee's Name"
-msgstr ""
+msgstr "Имя сотрудника"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.actions.act_window,name:sale_timesheet_enterprise.action_open_edit_billable_time_target
 #: model:ir.actions.act_window,name:sale_timesheet_enterprise.action_open_view_employee
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_filter
 msgid "Employees"
-msgstr ""
+msgstr "Сотрудники"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__hr_icon_display
 msgid "Hr Icon Display"
-msgstr ""
+msgstr "Отображение значков часов"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__hr_presence_state
 msgid "Hr Presence State"
-msgstr ""
+msgstr "Hr Presence State"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_account_analytic_line__id
@@ -368,16 +391,18 @@ msgstr "ID"
 msgid ""
 "If you’re unsure if something is billable, just log it. You deserve credit."
 msgstr ""
+"Если вы не уверены, подлежит ли задача оплате – просто внесите ее в табель. "
+"Ваша работа должна быть учтена."
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__image_1024
 msgid "Image 1024"
-msgstr ""
+msgstr "Изображение 1024"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__image_128
 msgid "Image 128"
-msgstr ""
+msgstr "Изображение 128"
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.res_config_settings_view_form
@@ -395,13 +420,15 @@ msgid ""
 "It's part of the job to search for information. These hours should also be "
 "billable."
 msgstr ""
+"Поиск информации – это часть рабочего процесса. Эти часы также должны "
+"включаться в оплачиваемое время."
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__job_id
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_filter
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_form
 msgid "Job Position"
-msgstr ""
+msgstr "Должность"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model,name:sale_timesheet_enterprise.model_account_move_line
@@ -423,7 +450,7 @@ msgstr "Дата последнего обновления:"
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_form
 msgid "Location"
-msgstr ""
+msgstr "Местоположение"
 
 #. module: sale_timesheet_enterprise
 #. odoo-python
@@ -436,22 +463,22 @@ msgstr "Возьмите за правило каждый день вести у
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__parent_id
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_filter
 msgid "Manager"
-msgstr ""
+msgstr "Руководитель"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__member_of_department
 msgid "Member of department"
-msgstr ""
+msgstr "Член департамента"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model,name:sale_timesheet_enterprise.model_ir_ui_menu
 msgid "Menu"
-msgstr ""
+msgstr "Меню"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__mobile_phone
 msgid "Mobile Phone"
-msgstr ""
+msgstr "Мобильный телефон"
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.timesheet_view_grid_by_invoice_type
@@ -462,7 +489,7 @@ msgstr "Месяц"
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__billable_time_target
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.sale_timesheet_employee_list_inherit
 msgid "Monthly Billing Time Target"
-msgstr ""
+msgstr "Целевое значение по выставлению счетов на месяц"
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.actions.act_window,help:sale_timesheet_enterprise.hr_timesheet_tip_action
@@ -474,29 +501,29 @@ msgstr ""
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_filter
 msgid "My Department"
-msgstr ""
+msgstr "Мой отдел"
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_filter
 msgid "My Team"
-msgstr ""
+msgstr "Моя команда"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__name
 msgid "Name"
-msgstr ""
+msgstr "Имя"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__newly_hired
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_filter
 msgid "Newly Hired"
-msgstr ""
+msgstr "Недавно принятые на работу"
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.actions.act_window,help:sale_timesheet_enterprise.action_open_edit_billable_time_target
 #: model_terms:ir.actions.act_window,help:sale_timesheet_enterprise.action_open_view_employee
 msgid "No employees found"
-msgstr ""
+msgstr "Сотрудники не найдены"
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.actions.act_window,help:sale_timesheet_enterprise.hr_timesheet_tip_action
@@ -506,7 +533,7 @@ msgstr "Советы не найдены. Давайте создадим оди
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_form
 msgid "Organization Chart"
-msgstr ""
+msgstr "Оргструктура"
 
 #. module: sale_timesheet_enterprise
 #: model:hr.timesheet.tip,name:sale_timesheet_enterprise.timesheet_tip_11
@@ -514,6 +541,8 @@ msgid ""
 "Organizing, planning, or reviewing your work is part of the job and should "
 "be logged like any other task."
 msgstr ""
+"Организация, планирование и проверка своей работы – это такие же задачи, и "
+"их нужно учитывать в табеле наравне с другими."
 
 #. module: sale_timesheet_enterprise
 #: model:hr.timesheet.tip,name:sale_timesheet_enterprise.timesheet_tip_12
@@ -521,6 +550,8 @@ msgid ""
 "Preparation is crucial for successful meetings. Always include the time you "
 "spend getting ready in your timesheet."
 msgstr ""
+"Подготовка – залог успешной встречи. Всегда включайте время на подготовку в "
+"свой табель."
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.project_sharing_inherit_project_task_view_form
@@ -536,12 +567,12 @@ msgstr "Проект"
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__birthday_public_display_string
 msgid "Public Date of Birth"
-msgstr ""
+msgstr "Публичная дата рождения"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model,name:sale_timesheet_enterprise.model_hr_employee_public
 msgid "Public Employee"
-msgstr ""
+msgstr "Государственный служащий"
 
 #. module: sale_timesheet_enterprise
 #. odoo-javascript
@@ -558,7 +589,7 @@ msgstr "Ведите учет рабочего времени, чтобы пол
 #. module: sale_timesheet_enterprise
 #: model:ir.model,name:sale_timesheet_enterprise.model_sale_advance_payment_inv
 msgid "Sales Advance Payment Invoice"
-msgstr ""
+msgstr "Счет-фактура на авансовый платеж"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model,name:sale_timesheet_enterprise.model_sale_order_line
@@ -571,12 +602,16 @@ msgid ""
 "Set a billable time target for your employees. If their current rate falls "
 "below their target, it will be highlighted in red."
 msgstr ""
+"Установите целевые показатели оплачиваемого времени для сотрудников. Если "
+"фактический показатель ниже цели, он будет выделен красным."
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.actions.act_window,help:sale_timesheet_enterprise.action_open_edit_billable_time_target
 #: model_terms:ir.actions.act_window,help:sale_timesheet_enterprise.action_open_view_employee
 msgid "Set a billing time target for employees whose timesheets you approve."
 msgstr ""
+"Установите целевое значение по выставлению счетов для сотрудников, чьи "
+"табели вы утверждаете."
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.res_config_settings_view_form
@@ -586,12 +621,12 @@ msgstr "Установите целевые показатели рабочег�
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_hr_employee_public__show_billable_time_target
 msgid "Show Billable Time Target"
-msgstr ""
+msgstr "Показать целевое значение по оплачиваемому времени"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__show_hr_icon_display
 msgid "Show Hr Icon Display"
-msgstr ""
+msgstr "Отображение значков часов"
 
 #. module: sale_timesheet_enterprise
 #. odoo-javascript
@@ -609,6 +644,7 @@ msgstr "Показать больше"
 #: model:ir.model.fields,help:sale_timesheet_enterprise.field_res_config_settings__timesheet_show_rates
 msgid "Show the billing indicators on My Timesheets view"
 msgstr ""
+"Отображать показатели для выставления счетов в представлении «Мои табели»"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,help:sale_timesheet_enterprise.field_res_config_settings__timesheet_show_leaderboard
@@ -621,11 +657,13 @@ msgid ""
 "Small administrative tasks keep operations running smoothly. Don’t forget to "
 "include them in your timesheet."
 msgstr ""
+"Мелкие административные задачи обеспечивают стабильную работу. Не забывайте "
+"вносить их в свой табель."
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_filter
 msgid "Start Date"
-msgstr ""
+msgstr "Дата начала"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model,name:sale_timesheet_enterprise.model_project_task
@@ -642,6 +680,8 @@ msgstr "Целевой показатель оплачиваемого врем�
 #: code:addons/sale_timesheet_enterprise/models/project_task.py:0
 msgid "This Sale Order Item doesn't have a target value of planned hours."
 msgstr ""
+"Для этой позиции заказа на продажу не задано целевое количество планируемых "
+"часов."
 
 #. module: sale_timesheet_enterprise
 #. odoo-javascript
@@ -653,19 +693,19 @@ msgstr "Этот месяц"
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.project_sharing_inherit_project_task_view_form
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.project_sharing_inherit_project_task_view_tree
 msgid "Time Remaining"
-msgstr ""
+msgstr "Оставшееся время"
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.project_sharing_inherit_project_task_view_form
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.project_sharing_inherit_project_task_view_tree
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.timesheet_view_grid_by_invoice_type
 msgid "Time Spent"
-msgstr ""
+msgstr "Времени потрачено"
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.project_sharing_inherit_project_task_view_tree
 msgid "Time Spent on Sub-tasks"
-msgstr ""
+msgstr "Время, затраченное на подзадачи"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,help:sale_timesheet_enterprise.field_project_task__portal_subtask_effective_hours
@@ -690,18 +730,20 @@ msgid ""
 "Time spent troubleshooting or resolving unexpected issues is still work. "
 "Don’t forget to include it in your timesheet."
 msgstr ""
+"Время, затраченное на поиск и решение внезапных проблем – это тоже работа. "
+"Обязательно фиксируйте его в табеле."
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__timesheet_manager_id
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.sale_timesheet_employee_list_inherit
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_tree
 msgid "Timesheet Approver"
-msgstr ""
+msgstr "Утвердитель табеля учета рабочего времени"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_hr_employee__show_billable_time_target
 msgid "Timesheet Show Rates"
-msgstr ""
+msgstr "Показать ставки в табеле"
 
 #. module: sale_timesheet_enterprise
 #. odoo-javascript
@@ -764,7 +806,7 @@ msgstr "Таблица лидеров по общему времени"
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.project_sharing_inherit_project_task_view_tree
 msgid "Total Time Spent"
-msgstr ""
+msgstr "Общее количество затраченного времени"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,help:sale_timesheet_enterprise.field_project_task__portal_remaining_hours
@@ -790,11 +832,22 @@ msgid ""
 "        Make sure to use the right format and order e.g. Improve the "
 "configuration screen 5h #feature #v16 @Mitchell !"
 msgstr ""
+"Используйте эти ключевые слова в заголовке для создания новых задач:\n"
+"\n"
+"        30ч – Выделить 30 часов на задачу\n"
+"        #теги – Установить теги для задачи\n"
+"        @пользователь – Назначить задачу пользователю\n"
+"        ! – Установить средний приоритет\n"
+"        !! – Установить высокий приоритет\n"
+"        !!! – Установить срочный приоритет\n"
+"\n"
+"        Обязательно используйте правильный формат и порядок, например: "
+"Улучшить экран настройки 5ч #функция #v16 @Митчеллl !"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__user_id
 msgid "User"
-msgstr ""
+msgstr "Пользователь"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields.selection,name:sale_timesheet_enterprise.selection__res_config_settings__invoiced_timesheet__approved
@@ -812,6 +865,8 @@ msgid ""
 "When you share your knowledge with clients or teammates, that time is "
 "valuable. Be sure to track it accurately."
 msgstr ""
+"Когда вы делитесь опытом с клиентами или коллегами, вы тратите ценное время. "
+"Обязательно ведите его точный учет."
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,help:sale_timesheet_enterprise.field_edit_billable_time_target__member_of_department
@@ -819,6 +874,8 @@ msgid ""
 "Whether the employee is a member of the active user's department or one of "
 "it's child department."
 msgstr ""
+"Является ли сотрудник сотрудником отдела активного пользователя или одного "
+"из его дочерних отделов."
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,help:sale_timesheet_enterprise.field_res_config_settings__invoiced_timesheet
@@ -840,42 +897,47 @@ msgstr ""
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__address_id
 msgid "Work Address"
-msgstr ""
+msgstr "Рабочий адрес"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__work_email
 msgid "Work Email"
-msgstr ""
+msgstr "Рабочая электронная почта"
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_form
 msgid "Work Information"
-msgstr ""
+msgstr "Рабочая информация"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__work_location_id
 msgid "Work Location"
-msgstr ""
+msgstr "Место работы"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__work_location_name
 msgid "Work Location Name"
-msgstr ""
+msgstr "Название места работы"
+
+#. module: sale_timesheet_enterprise
+#: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__work_location_type
+msgid "Work Location Type"
+msgstr "Тип рабочего места"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__work_phone
 msgid "Work Phone"
-msgstr ""
+msgstr "Рабочий телефон"
 
 #. module: sale_timesheet_enterprise
 #: model:ir.model.fields,field_description:sale_timesheet_enterprise.field_edit_billable_time_target__resource_calendar_id
 msgid "Working Hours"
-msgstr ""
+msgstr "Часы работы"
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.view_edit_billable_time_target_update_form
 msgid "e.g. John Doe"
-msgstr ""
+msgstr "например, Васильев Андрей"
 
 #. module: sale_timesheet_enterprise
 #: model_terms:ir.ui.view,arch_db:sale_timesheet_enterprise.hr_timesheet_tip_view_tree

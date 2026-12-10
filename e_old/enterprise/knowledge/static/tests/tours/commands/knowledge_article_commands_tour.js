@@ -398,12 +398,12 @@ const listCommandSteps = [{ // open the command bar
     run: "click",
 }, { // rename the view
     trigger: '.modal-body input',
-    run: "edit New Title",
+    run: "edit My Tasks List",
 }, { // click to validate the modal
     trigger: '.modal-footer button.btn-primary',
     run: 'click',
 }, { // check that name has been updated
-    trigger: '[data-embedded="view"] .o_control_panel .o_breadcrumb .active:contains("New Title")',
+    trigger: '[data-embedded="view"] .o_control_panel .o_breadcrumb .active:contains("My Tasks List")',
 }];
 
 // EMBED VIEW: /kanban
@@ -533,13 +533,13 @@ const embedViewFiltersSteps = [{
     // Check that we have 2 elements in the embedded view
     trigger: 'tbody tr.o_data_row:nth-child(2)',
 }, { // add a simple filter
-    trigger: '.o_searchview_input_container input',
+    trigger: `${embedViewSelector("My Tasks List")} .o_searchview_input_container input`,
     run: "edit 1",
 }, {
     trigger: '.o_searchview_autocomplete [role="menuitem"]:contains(Title)',
     run: "click",
 }, { // Check that the filter is effective
-    trigger: 'tbody:not(tr.o_data_row:nth-child(2))',
+    trigger: `${embedViewSelector("My Tasks List")} tbody:not(:has(.o_data_row:nth-child(2))) .o_data_row:contains("Child 1")`,
 }, { // Open the filtered article
     trigger: 'tbody > tr > td[name="display_name"]',
     run: "click",
@@ -551,12 +551,16 @@ const embedViewFiltersSteps = [{
 }, { // Check that there is the filter in the searchBar
     trigger: '.o_searchview_input_container',
 }, { // Check that the filter is effective
-    trigger: 'tbody:not(tr.o_data_row:nth-child(2))',
+    trigger: `${embedViewSelector("My Tasks List")} tbody:not(:has(.o_data_row:nth-child(2))) .o_data_row:contains("Child 1")`,
 }];
 
 // MISC: Test opening an article item through the kanban view
 
-const embedKanbanEditArticleSteps = [{ // Create a new article using quick create in OnGoing Column
+const embedKanbanEditArticleSteps = [{
+    // Make sure the kanban is up to date before using the quick create, as an update of
+    // the view could otherwise discard it.
+    trigger: `${embedViewSelector(embedKanbanName)} .o_kanban_renderer .o_kanban_record:contains("New Quick Create Item")`,
+}, { // Create a new article using quick create in OnGoing Column
     trigger: `${embedViewSelector(embedKanbanName)} .o_kanban_renderer .o_kanban_group .o_kanban_header_title:contains("Ongoing") .o_kanban_quick_add`,
     run: 'click'
 }, { // Type a Title for new article in the quick create form

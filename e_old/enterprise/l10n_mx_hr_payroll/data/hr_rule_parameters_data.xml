@@ -141,8 +141,12 @@
         <field name="rule_parameter_id" ref="l10n_mx_rule_parameter_christmas_bonus_exemption"/>
         <field name="date_from" eval="datetime(2024, 1, 1).date()"/>
     </record>
+    <record id="l10n_mx_rule_parameter_christmas_bonus_exemption_2025" model="hr.rule.parameter.value">
+        <field name="parameter_value">30</field>
+        <field name="rule_parameter_id" ref="l10n_mx_rule_parameter_christmas_bonus_exemption"/>
+        <field name="date_from" eval="datetime(2025, 1, 1).date()"/>
+    </record>
 
-    <!-- DAILY -->
     <record id="l10n_mx_rule_parameter_uma" model="hr.rule.parameter">
         <field name="name">Mexico: Daily UMA</field>
         <field name="code">l10n_mx_uma</field>
@@ -151,31 +155,59 @@
 <p>UMA: Unidad de Medida y Actualización</p>
 
 <h3 class="mt-5">Source</h3>
-<a href="https://www.littler.com/publication-press/publication/mexico-increase-uma-value-announced-2024" target="_blank">https://www.littler.com/publication-press/publication/mexico-increase-uma-value-announced-2024</a>
+<a href="https://www.inegi.org.mx/temas/uma/" target="_blank">UMA history</a>
+<a href="https://www.inegi.org.mx/app/saladeprensa/noticia/10533" target="_blank">https://www.inegi.org.mx/app/saladeprensa/noticia/10533</a>
 
 <h3 class="mt-5">Data Format</h3>
-<pre><em>Value</em> -> <strong>Float</strong></pre>
+<pre><em>Value</em> -> <strong>Dict</strong>{
+    <em>Period</em> -> <strong>String</strong>: <em>Value</em> -> <strong>Float</strong>
+}</pre>
         </field>
     </record>
     <record id="l10n_mx_rule_parameter_uma_2022" model="hr.rule.parameter.value">
-        <field name="parameter_value">96.22</field>
+        <field name="parameter_value">{
+            'daily': 96.22,
+            'monthly': 2925.09,
+            'annually': 35101.08,
+        }</field>
         <field name="rule_parameter_id" ref="l10n_mx_rule_parameter_uma"/>
         <field name="date_from" eval="datetime(2022, 2, 1).date()"/>
     </record>
     <record id="l10n_mx_rule_parameter_uma_2023" model="hr.rule.parameter.value">
-        <field name="parameter_value">103.74</field>
+        <field name="parameter_value">{
+            'daily': 103.74,
+            'monthly': 3153.70,
+            'annually': 37844.40,
+        }</field>
         <field name="rule_parameter_id" ref="l10n_mx_rule_parameter_uma"/>
         <field name="date_from" eval="datetime(2023, 2, 1).date()"/>
     </record>
     <record id="l10n_mx_rule_parameter_uma_2024" model="hr.rule.parameter.value">
-        <field name="parameter_value">108.57</field>
+        <field name="parameter_value">{
+            'daily': 108.57,
+            'monthly': 3300.53,
+            'annually': 39606.36,
+        }</field>
         <field name="rule_parameter_id" ref="l10n_mx_rule_parameter_uma"/>
         <field name="date_from" eval="datetime(2024, 2, 1).date()"/>
     </record>
     <record id="l10n_mx_rule_parameter_uma_2025" model="hr.rule.parameter.value">
-        <field name="parameter_value">113.14</field>
+        <field name="parameter_value">{
+            'daily': 113.14,
+            'monthly': 3439.46,
+            'annually': 41273.52,
+        }</field>
         <field name="rule_parameter_id" ref="l10n_mx_rule_parameter_uma"/>
         <field name="date_from" eval="datetime(2025, 2, 1).date()"/>
+    </record>
+    <record id="l10n_mx_rule_parameter_uma_2026" model="hr.rule.parameter.value">
+        <field name="parameter_value">{
+            'daily': 117.31,
+            'monthly': 3566.22,
+            'annually': 42794.64,
+        }</field>
+        <field name="rule_parameter_id" ref="l10n_mx_rule_parameter_uma"/>
+        <field name="date_from" eval="datetime(2026, 2, 1).date()"/>
     </record>
 
     <record id="l10n_mx_rule_parameter_umi" model="hr.rule.parameter">
@@ -206,7 +238,7 @@
 <p></p>
 
 <h3 class="mt-5">Source</h3>
-<a href="https://start-ops.com.mx/minimum-wage-in-mexico-2024/" target="_blank">https://start-ops.com.mx/minimum-wage-in-mexico-2024/</a>
+<a href="https://www.gob.mx/conasami/articulos/incremento-a-los-salarios-minimos-para-2026" target="_blank">https://www.gob.mx/conasami/articulos/incremento-a-los-salarios-minimos-para-2026</a>
 
 <h3 class="mt-5">Data Format</h3>
 <pre><em>Value</em> -> <strong>Float</strong></pre>
@@ -221,6 +253,37 @@
         <field name="parameter_value">278.80</field>
         <field name="rule_parameter_id" ref="l10n_mx_rule_parameter_daily_minimum_wage"/>
         <field name="date_from" eval="datetime(2025, 1, 1).date()"/>
+    </record>
+    <record id="l10n_mx_rule_parameter_daily_minimum_wage_2026" model="hr.rule.parameter.value">
+        <field name="parameter_value">315.04</field>
+        <field name="rule_parameter_id" ref="l10n_mx_rule_parameter_daily_minimum_wage"/>
+        <field name="date_from" eval="datetime(2026, 1, 1).date()"/>
+    </record>
+
+    <record id="l10n_mx_rule_parameter_min_wage_days_per_month" model="hr.rule.parameter">
+        <field name="name">Mexico: Minimum Wage Days Per Month</field>
+        <field name="code">l10n_mx_min_wage_days_per_month</field>
+        <field name="country_id" ref="base.mx"/>
+        <field name="description" type="html">
+<p>The number of days per month used only to determine whether an employee is a minimum wage
+earner for the ISR and IMSS exemptions. It does not affect the Integrated Daily Wage (SBC),
+absences, vacations or bonuses, which always use the Schedule Table.</p>
+
+<p>Set it to <strong>30.4167</strong> for the 365-day year convention (15.2083 days per fortnight),
+as published by CONASAMI, or to <strong>30</strong> for the 360-day year convention (15 days per
+fortnight) used until now.</p>
+
+<h3 class="mt-5">Source</h3>
+<a href="#" target="_blank">#</a>
+
+<h3 class="mt-5">Data Format</h3>
+<pre><em>Value</em> -> <strong>Float</strong></pre>
+        </field>
+    </record>
+    <record id="l10n_mx_rule_parameter_min_wage_days_per_month_2000" model="hr.rule.parameter.value">
+        <field name="parameter_value">30.4167</field>
+        <field name="rule_parameter_id" ref="l10n_mx_rule_parameter_min_wage_days_per_month"/>
+        <field name="date_from" eval="datetime(2000, 1, 1).date()"/>
     </record>
 
     <!-- EXEMPTIONS -->
@@ -443,7 +506,7 @@
 <p></p>
 
 <h3 class="mt-5">Source</h3>
-<a href="#" target="_blank">#</a>
+<a href="https://dof.gob.mx/2025/SHCP/SHCP_281225_01.pdf" target="_blank">https://dof.gob.mx/2025/SHCP/SHCP_281225_01.pdf</a>
 
 <h3 class="mt-5">Data Format</h3>
 <pre><em>Value</em> -> <strong>Dict</strong>{
@@ -559,6 +622,147 @@
         <field name="date_from" eval="datetime(2024, 1, 1).date()"/>
     </record>
 
+    <record id="l10n_mx_rule_parameter_isr_table_2026" model="hr.rule.parameter.value">
+        <field name="parameter_value">{
+            'daily': [
+                (0.01, 27.78, 0.00, 0.0192),
+                (27.79, 235.81, 0.53, 0.0640),
+                (235.82, 414.41, 13.85, 0.1088),
+                (414.42, 481.73, 33.28, 0.1600),
+                (481.74, 576.76, 44.05, 0.1792),
+                (576.77, 1163.25, 61.08, 0.2136),
+                (1163.26, 1833.44, 186.35, 0.2352),
+                (1833.45, 3500.35, 343.98, 0.3000),
+                (3500.36, 4667.13, 844.05, 0.3200),
+                (4667.14, 14001.38, 1217.42, 0.3400),
+                (14001.39, 999999999, 4391.07, 0.3500),
+            ],
+            'weekly': [
+                (0.01, 194.46, 0.00, 0.0192),
+                (194.47, 1650.67, 3.71, 0.0640),
+                (1650.68, 2900.87, 96.95, 0.1088),
+                (2900.88, 3372.11, 232.96, 0.1600),
+                (3372.12, 4037.32, 308.35, 0.1792),
+                (4037.33, 8142.75, 427.56, 0.2136),
+                (8142.76, 12834.08, 1304.45, 0.2352),
+                (12834.09, 24502.45, 2407.86, 0.3000),
+                (24502.46, 32669.91, 5908.35, 0.3200),
+                (32669.92, 98009.66, 8521.94, 0.3400),
+                (98009.67, 999999999, 30737.49, 0.3500),
+            ],
+            '10_days': [
+                (0.01, 277.80, 0.00, 0.0192),
+                (277.81, 2358.10, 5.30, 0.0640),
+                (2358.11, 4144.10, 138.50, 0.1088),
+                (4144.11, 4817.30, 332.80, 0.1600),
+                (4817.31, 5767.60, 440.50, 0.1792),
+                (5767.61, 11632.50, 610.80, 0.2136),
+                (11632.51, 18334.40, 1863.50, 0.2352),
+                (18334.41, 35003.50, 3439.80, 0.3000),
+                (35003.51, 46671.30, 8440.50, 0.3200),
+                (46671.31, 140013.80, 12174.20, 0.3400),
+                (140013.81, 999999999, 43910.70, 0.3500),
+            ],
+            '14_days': [
+                (0.01, 388.92, 0.00, 0.0192),
+                (388.93, 3301.34, 7.42, 0.0640),
+                (3301.35, 5801.74, 193.90, 0.1088),
+                (5801.75, 6744.22, 465.92, 0.1600),
+                (6744.23, 8074.64, 616.70, 0.1792),
+                (8074.65, 16285.50, 854.90, 0.2136),
+                (16285.51, 25668.16, 2608.90, 0.2352),
+                (25668.17, 49004.90, 4815.72, 0.3000),
+                (49004.91, 65339.82, 11816.70, 0.3200),
+                (65339.83, 196019.32, 17043.88, 0.3400),
+                (196019.33, 999999999, 61628.98, 0.3500),
+            ],
+            'bi-weekly': [
+                (0.01, 416.70, 0.00, 0.0192),
+                (416.71, 3537.15, 7.95, 0.0640),
+                (3537.16, 6216.15, 207.75, 0.1088),
+                (6216.16, 7225.95, 499.20, 0.1600),
+                (7225.96, 8651.40, 660.75, 0.1792),
+                (8651.41, 17448.75, 916.20, 0.2136),
+                (17448.76, 27501.60, 2795.25, 0.2352),
+                (27501.61, 52505.25, 5159.70, 0.3000),
+                (52505.26, 70006.95, 12660.75, 0.3200),
+                (70006.96, 210020.70, 18261.30, 0.3400),
+                (210020.71, 999999999, 65866.05, 0.3500),
+            ],
+            'monthly': [
+                (0.01, 844.59, 0.00, 0.0192),
+                (844.60, 7168.51, 16.22, 0.0640),
+                (7168.52, 12598.02, 420.95, 0.1088),
+                (12598.03, 14644.64, 1011.68, 0.1600),
+                (14644.65, 17533.64, 1339.14, 0.1792),
+                (17533.65, 35362.83, 1856.84, 0.2136),
+                (35362.84, 55736.68, 5665.16, 0.2352),
+                (55736.69, 106410.50, 10457.09, 0.3000),
+                (106410.51, 141880.66, 25659.23, 0.3200),
+                (141880.67, 425641.99, 37009.69, 0.3400),
+                (425642.00, 999999999, 133488.54, 0.3500),
+            ],
+            'bi-monthly': [
+                (0.01, 1689.18, 0.00, 0.0192),
+                (1689.19, 14337.02, 32.44, 0.0640),
+                (14337.03, 25196.04, 841.90, 0.1088),
+                (25196.05, 29289.28, 2023.36, 0.1600),
+                (29289.29, 35067.28, 2678.28, 0.1792),
+                (35067.29, 70725.66, 3713.68, 0.2136),
+                (70725.67, 111473.36, 11330.32, 0.2352),
+                (111473.37, 212821.00, 20914.18, 0.3000),
+                (212821.01, 283761.32, 51318.46, 0.3200),
+                (283761.33, 851283.98, 74019.38, 0.3400),
+                (851284.00, 999999999, 266977.08, 0.3500),
+            ],
+            'yearly': [
+                (0.01, 10135.11, 0.00, 0.0192),
+                (10135.12, 86022.11, 194.59, 0.0640),
+                (86022.12, 151176.19, 5051.37, 0.1088),
+                (151176.20, 175735.66, 12140.13, 0.1600),
+                (175735.67, 210403.69, 16069.64, 0.1792),
+                (210403.70, 424353.97, 22282.14, 0.2136),
+                (424353.98, 668840.14, 67981.92, 0.2352),
+                (668840.15, 1276925.98, 125485.07, 0.3000),
+                (1276925.99, 1702567.97, 307910.81, 0.3200),
+                (1702567.98, 5107703.92, 444116.23, 0.3400),
+                (5107703.93, 999999999, 1601862.46, 0.3500),
+            ],
+        }</field>
+        <field name="rule_parameter_id" ref="l10n_mx_rule_parameter_isr_table"/>
+        <field name="date_from" eval="datetime(2026, 1, 1).date()"/>
+    </record>
+
+    <record id="l10n_mx_rule_parameter_subsidy_salary_limit" model="hr.rule.parameter">
+        <field name="name">Mexico: Salary Limit for Employment Subsidy</field>
+        <field name="code">l10n_mx_subsidy_salary_limit</field>
+        <field name="country_id" ref="base.mx"/>
+        <field name="description" type="html">
+<p></p>
+
+<h3 class="mt-5">Source</h3>
+<a href="https://www.dof.gob.mx/nota_detalle.php?codigo=5777649&amp;fecha=31/12/2025" target="_blank">https://www.dof.gob.mx/nota_detalle.php?codigo=5777649&amp;fecha=31/12/2025</a>
+
+<h3 class="mt-5">Data Format</h3>
+<pre><em>Value</em> -> <strong>Float</strong></pre>
+        </field>
+    </record>
+    <record id="l10n_mx_rule_parameter_subsidy_salary_limit_2024" model="hr.rule.parameter.value">
+        <field name="parameter_value">9081.00</field>
+        <field name="rule_parameter_id" ref="l10n_mx_rule_parameter_subsidy_salary_limit"/>
+        <field name="date_from" eval="datetime(2024, 1, 1).date()"/>
+    </record>
+    <record id="l10n_mx_rule_parameter_subsidy_salary_limit_2025" model="hr.rule.parameter.value">
+        <field name="parameter_value">10171.00</field>
+        <field name="rule_parameter_id" ref="l10n_mx_rule_parameter_subsidy_salary_limit"/>
+        <field name="date_from" eval="datetime(2025, 1, 1).date()"/>
+    </record>
+    <record id="l10n_mx_rule_parameter_subsidy_salary_limit_2026" model="hr.rule.parameter.value">
+        <field name="parameter_value">11492.66</field>
+        <field name="rule_parameter_id" ref="l10n_mx_rule_parameter_subsidy_salary_limit"/>
+        <field name="date_from" eval="datetime(2026, 1, 1).date()"/>
+    </record>
+
     <record id="rule_parameter_uma_percentage_for_subsidy" model="hr.rule.parameter">
         <field name="name">Mexico: UMA Percentage for Subsidy</field>
         <field name="code">l10n_mx_uma_percentage_for_subsidy</field>
@@ -567,7 +771,7 @@
 <p></p>
 
 <h3 class="mt-5">Source</h3>
-<a href="#" target="_blank">#</a>
+<a href="https://www.dof.gob.mx/nota_detalle.php?codigo=5777649&amp;fecha=31/12/2025" target="_blank">https://www.dof.gob.mx/nota_detalle.php?codigo=5777649&amp;fecha=31/12/2025</a>
 
 <h3 class="mt-5">Data Format</h3>
 <pre><em>Value</em> -> <strong>Percentage</strong> [0: 1]</pre>
@@ -588,6 +792,16 @@
         <field name="rule_parameter_id" ref="rule_parameter_uma_percentage_for_subsidy"/>
         <field name="date_from" eval="datetime(2025, 2, 1).date()"/>
     </record>
+    <record id="rule_parameter_uma_percentage_for_subsidy_2026_january" model="hr.rule.parameter.value">
+        <field name="parameter_value">0.1559</field>
+        <field name="rule_parameter_id" ref="rule_parameter_uma_percentage_for_subsidy"/>
+        <field name="date_from" eval="datetime(2026, 1, 1).date()"/>
+    </record>
+    <record id="rule_parameter_uma_percentage_for_subsidy_2026_february" model="hr.rule.parameter.value">
+        <field name="parameter_value">0.1502</field>
+        <field name="rule_parameter_id" ref="rule_parameter_uma_percentage_for_subsidy"/>
+        <field name="date_from" eval="datetime(2026, 2, 1).date()"/>
+    </record>
 
     <record id="l10n_mx_rule_parameter_holiday_table" model="hr.rule.parameter">
         <field name="name">Mexico: Holiday Table</field>
@@ -607,41 +821,18 @@
     </record>
     <record id="l10n_mx_rule_parameter_holiday_2024" model="hr.rule.parameter.value">
         <field name="parameter_value">{
-            1: 12,
-            2: 14,
-            3: 16,
-            4: 18,
-            5: 20,
-            6: 22,
-            7: 22,
-            8: 22,
-            9: 22,
-            10: 22,
-            11: 24,
-            12: 24,
-            13: 24,
-            14: 24,
-            15: 24,
-            16: 26,
-            17: 26,
-            18: 26,
-            19: 26,
-            20: 26,
-            21: 28,
-            22: 28,
-            23: 28,
-            24: 28,
-            25: 28,
-            26: 30,
-            27: 30,
-            28: 30,
-            29: 30,
-            30: 30,
-            31: 32,
-            32: 32,
-            33: 32,
-            34: 32,
-            35: 32,
+            1: 12, 2: 14, 3: 16, 4: 18, 5: 20,
+            6: 22, 7: 22, 8: 22, 9: 22, 10: 22,
+            11: 24, 12: 24, 13: 24, 14: 24, 15: 24,
+            16: 26, 17: 26, 18: 26, 19: 26, 20: 26,
+            21: 28, 22: 28, 23: 28, 24: 28, 25: 28,
+            26: 30, 27: 30, 28: 30, 29: 30, 30: 30,
+            31: 32, 32: 32, 33: 32, 34: 32, 35: 32,
+            36: 34, 37: 34, 38: 34, 39: 34, 40: 34,
+            41: 36, 42: 36, 43: 36, 44: 36, 45: 36,
+            46: 38, 47: 38, 48: 38, 49: 38, 50: 38,
+            51: 40, 52: 40, 53: 40, 54: 40, 55: 40,
+            56: 42, 57: 42, 58: 42, 59: 42, 60: 42,
         }</field>
         <field name="rule_parameter_id" ref="l10n_mx_rule_parameter_holiday_table"/>
         <field name="date_from" eval="datetime(2024, 1, 1).date()"/>

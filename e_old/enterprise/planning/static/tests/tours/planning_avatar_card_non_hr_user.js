@@ -48,15 +48,15 @@ registry.category("web_tour.tours").add('planning_avatar_card_non_hr_user', {
     run: 'click',
 }, {
     trigger: ".o_avatar_card .o_resource_roles_tags .o_tag",
-    content: "Wait for the avatar card with roles in it to appear, it should not display a default role as the user has no hr access",
+    content: "Wait for the avatar card with roles in it to appear, with the default role starred",
     run: () => {
         const nodes = document.querySelectorAll(".o_avatar_card .o_resource_roles_tags .o_tag");
         if (nodes.length !== 2) {
             console.error('Two roles should be displayed on the avatar card of the resource.');
         }
-        const default_role = document.querySelector(".o_avatar_card .o_resource_roles_tags .o_tag > i.fa-star");
-        if (default_role) {
-            console.error('The default role information should not be displayed as it is not accessible for the current user');
+        const default_role = document.querySelector(".o_avatar_card .o_resource_roles_tags .o_tag:has(> i.fa-star)");
+        if (default_role?.textContent.trim() !== "FabLab") {
+            console.error('The default role "FabLab" should be starred on the avatar card of the resource.');
         }
     },
 }]});

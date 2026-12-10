@@ -246,6 +246,24 @@ test("Can insert in spreadsheet when group by the same date fields with differen
     expect("button.o_pivot_add_spreadsheet").toHaveProperty("disabled", false);
 });
 
+test("Insert in spreadsheet is disabled when a groupby uses an unsupported granularity", async () => {
+    await mountView({
+        type: "pivot",
+        resModel: "partner",
+        arch: /*xml*/ `
+                <pivot>
+                    <field name="probability" type="measure"/>
+                </pivot>`,
+        context: { pivot_column_groupby: ["create_date:hour"] },
+    });
+
+    const insertButton = getFixture().querySelector("button.o_pivot_add_spreadsheet");
+    expect(insertButton).toHaveProperty("disabled", true);
+    expect(insertButton.parentElement.dataset.tooltip).toBe(
+        'The grouping period used on "Creation Date" is not supported'
+    );
+});
+
 test("groupby date field without interval defaults to month", async () => {
     const { model, pivotId } = await createSpreadsheetFromPivotView({
         serverData: {
@@ -571,7 +589,7 @@ test("Can save a pivot in existing spreadsheet", async () => {
         expect.step("write");
         return { id: 1, type: "ir.actions.act_window_close" };
     });
-    onRpc("/spreadsheet/data/*", () => expect.step("/spreadsheet/data/"), { pure: true });
+    onRpc("/spreadsheet/data/*", () => expect.step("/spreadsheet/data/"));
     await makeDocumentsSpreadsheetMockEnv({
         serverData,
         mockRPC: function (route, args) {
@@ -1030,6 +1048,37 @@ test("sort second pivot measure (descending)", async () => {
         measure: "foo:sum",
         order: "desc",
     });
+});
+
+test("sorting on a date column works", async () => {
+    patchWithCleanup(user, { tz: "UTC" });
+    const { model, pivotId } = await createSpreadsheetFromPivotView({
+        actions: async (target) => {
+            await contains("thead .o_pivot_measure_row").click();
+        },
+        serverData: {
+            models: getBasicData(),
+            views: {
+                "partner,false,pivot": /* xml */ `
+                    <pivot default_order="probability desc">
+                        <field name="create_date" interval="year" type="col"/>
+                        <field name="create_date" interval="quarter" type="col"/>
+                        <field name="create_date" interval="month" type="col"/>
+                        <field name="create_date" interval="week" type="col"/>
+                        <field name="create_date" interval="day" type="col"/>
+                        <field name="product_id" type="row"/>
+                        <field name="foo" type="measure"/>
+                    </pivot>`,
+            },
+        },
+    });
+    expect(model.getters.getPivotCoreDefinition(pivotId).sortedColumn.domain).toMatchObject([
+        { field: "create_date:year", value: 2006 },
+        { field: "create_date:quarter", value: "4/2005" },
+        { field: "create_date:month", value: "12/2005" },
+        { field: "create_date:week", value: "1/2006" },
+        { field: "create_date:day", value: 38719 },
+    ]);
 });
 
 test("remove sorting if measure is removed", async () => {

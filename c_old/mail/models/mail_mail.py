@@ -167,7 +167,9 @@ class MailMail(models.Model):
         mail_msg_cascade_ids = [mail.mail_message_id.id for mail in self if not mail.is_notification]
         res = super(MailMail, self).unlink()
         if mail_msg_cascade_ids:
-            self.env['mail.message'].browse(mail_msg_cascade_ids).unlink()
+            # standalone messages only support their mail, whose deletion was just
+            # granted: do not depend on message access, based on related document
+            self.env['mail.message'].browse(mail_msg_cascade_ids).sudo().unlink()
         return res
 
     def action_retry(self):
@@ -213,7 +215,13 @@ class MailMail(models.Model):
         if 'filters' in self.env.context:
             domain.extend(self.env.context['filters'])
         batch_size = int(self.env['ir.config_parameter'].sudo().get_param('mail.mail.queue.batch.size', batch_size)) or batch_size
-        send_ids = self.search(domain, limit=batch_size if not email_ids else batch_size * 10).ids
+        send_limit = batch_size if not email_ids else batch_size * 10
+        send_ids = self.search(domain, limit=send_limit).ids
+        _logger.info(
+            "Processing email queue with send limit of '%s'%s",
+            send_limit,
+            " (with forced 'email_ids')" if email_ids else "",
+        )
         if not email_ids:
             ids_done = set()
             total = len(send_ids) if len(send_ids) < batch_size else self.search_count(domain)
@@ -222,7 +230,7 @@ class MailMail(models.Model):
                 """ Track mail ids that have been sent, and notify cron progress accordingly. """
                 processed = set(ids) - ids_done
                 ids_done.update(processed)
-                if self.env.get('ir_cron'):
+                if self.env.context.get('cron_id'):
                     # commit progress only when running from a cron job
                     self.env['ir.cron']._commit_progress(len(processed), remaining=total - len(ids_done))
         else:
@@ -341,12 +349,15 @@ class MailMail(models.Model):
         )
 
     def _filter_mail_mail_servers(self, mail_servers):
+        # message creators only drive server choice: do not depend on message
+        # access, based on related document, as mail.mail access is enough
+        creators = self.mail_message_id.sudo().create_uid
         if (
-            len(self.mail_message_id.create_uid) > 1 or  # multiple create_uids -> subset that's allowed for all
+            len(creators) > 1 or  # multiple create_uids -> subset that's allowed for all
             self.env['ir.config_parameter'].sudo().get_param('mail.disable_personal_mail_servers', False)
         ):
             return mail_servers.filtered(lambda server: not server.owner_user_id)
-        return mail_servers.filtered(lambda server: server.owner_user_id in [self.env['res.users'], self.mail_message_id.create_uid])
+        return mail_servers.filtered(lambda server: server.owner_user_id in [self.env['res.users'], creators])
 
     def _prepare_outgoing_body(self):
         """Return a specific ir_email body. The main purpose of this method
@@ -779,12 +790,15 @@ class MailMail(models.Model):
             failure_reason = None
             failure_type = None
             mail = None
+            # separate variable for logging in case of postgres failure
+            message_id = None
             try:
                 mail = self.browse(mail_id)
                 if mail.state != 'outgoing':
                     continue
                 no_recipients = (not (mail.email_to or '').strip() and not mail.recipient_ids and not (mail.email_cc or '').strip())
 
+                message_id = mail.message_id
                 # Writing on the mail object may fail (e.g. lock on user) which
                 # would trigger a rollback *after* actually sending the email.
                 # To avoid sending twice the same email, provoke the failure earlier
@@ -882,7 +896,12 @@ class MailMail(models.Model):
                         else:
                             raise
                 if res:  # mail has been sent at least once, no major exception occurred
-                    mail.write({'state': 'sent', 'message_id': res, 'failure_type': False, 'failure_reason': False})
+                    message_id = res
+                    mail.write({'state': 'sent', 'failure_type': False, 'failure_reason': False})
+                    if res != mail.message_id:
+                        # Message-Id is stored on mail.message, whose write access is based
+                        # on related document: do not depend on it, mail is already sent
+                        mail.mail_message_id.sudo().message_id = res
                     if not modules.module.current_test:
                         _logger.info(
                             "Mail (mail.mail) with ID %r and Message-Id %r from %r to (redacted) %s successfully sent",
@@ -912,7 +931,7 @@ class MailMail(models.Model):
                 # instead of marking the mail as failed
                 _logger.exception(
                     'MemoryError while processing mail with ID %r and Msg-Id %r. Consider raising the --limit-memory-hard startup option',
-                    mail.id, mail.message_id)
+                    mail.id, message_id)
                 # mail status will stay on ongoing since transaction will be rollback
                 raise
             except (psycopg2.Error, smtplib.SMTPServerDisconnected):
@@ -920,7 +939,7 @@ class MailMail(models.Model):
                 # or SMTP session are unusable, causing further errors when trying to save the state.
                 _logger.exception(
                     'Exception while processing mail with ID %r and Msg-Id %r.',
-                    mail.id, mail.message_id)
+                    mail.id, message_id)
                 raise
             except Exception as e:
                 if isinstance(e, AssertionError):

@@ -8,10 +8,11 @@ from dateutil.relativedelta import relativedelta
 from markupsafe import Markup
 
 from odoo import _, api, fields, models, SUPERUSER_ID
+from odoo.addons.account_reports.models.account_return import LIMIT_CHECK_ENTRIES
 from odoo.addons.l10n_in_reports.tools.gstr1_spreadsheet_generator import GSTR1SpreadsheetGenerator
 from odoo.exceptions import UserError, AccessError, ValidationError, RedirectWarning
 from odoo.fields import Domain
-from odoo.tools import date_utils, html_escape, SQL
+from odoo.tools import date_utils, float_is_zero, html_escape, SQL
 from odoo.tools import DEFAULT_SERVER_DATE_FORMAT as DF
 from .irn_exception import IrnException
 
@@ -26,6 +27,35 @@ class AccountReturnType(models.Model):
 
     states_workflow = fields.Selection(selection_add=[('l10n_in_gstr1_status', 'India GSTR-1'),
                                                       ('l10n_in_gstr2b_status', 'India GSTR-2B')])
+
+    def _try_create_returns_for_fiscal_year(self, main_company, tax_unit, allow_duplicates=False, bypass_period_check=False):
+        """
+        Override to check if GST e-Filing feature is enabled in configuration for Indian companies
+        """
+        self.ensure_one()
+
+        gstr_return_types = self.env.ref('l10n_in_reports.in_gstr1_return_type') + self.env.ref('l10n_in_reports.in_gstr2b_return_type')
+        if self not in gstr_return_types:
+            return super()._try_create_returns_for_fiscal_year(main_company, tax_unit, allow_duplicates=allow_duplicates, bypass_period_check=bypass_period_check)
+
+        if self in gstr_return_types:
+            companies_with_no_gst_efiling = (
+                self.env['account.return'].sudo()
+                ._get_company_ids(main_company, tax_unit, self.report_id)
+                .filtered(lambda c: not c.l10n_in_gst_efiling_feature)
+            )
+            if companies_with_no_gst_efiling:
+                if self.env.context.get('manually_created'):
+                    msg = self.env._(
+                        "First enable GST e-Filing feature from configuration for company(s) %s.",
+                        ", ".join(companies_with_no_gst_efiling.mapped('name'))
+                    )
+                    action = self.env.ref("account.action_account_config")
+                    raise RedirectWarning(msg, action.id, self.env._('Go to configuration'))
+                else:
+                    return
+
+        return super()._try_create_returns_for_fiscal_year(main_company, tax_unit, allow_duplicates=allow_duplicates, bypass_period_check=bypass_period_check)
 
 
 class AccountReturn(models.Model):
@@ -69,7 +99,7 @@ class AccountReturn(models.Model):
         ('completed', 'Complete')
     ], default="new", string="GSTR-2B Status", readonly=True, tracking=True)
     # if there is big data then it's give in multi-json
-    l10n_in_gstr2b_json_ids = fields.Many2many('ir.attachment', 'account_return_gstr2b_json_rel', string='GSTR2B JSON from portal')
+    l10n_in_gstr2b_json_ids = fields.Many2many('ir.attachment', 'account_return_gstr2b_json_rel', string='GSTR2B JSON from portal', bypass_search_access=True)
     l10n_in_gstr2b_blocking_level = fields.Selection(
         selection=[('warning', 'Warning'), ('error', 'Error')],
         help="Blocks the current operation of the document depending on the error severity:\n"
@@ -248,10 +278,11 @@ class AccountReturn(models.Model):
             ('l10n_in_gstr_gst_username', '!=', False),
             ('l10n_in_gst_efiling_feature', '=', True),
         ])
+        token_refreshed = False
         for company in companies:
-            # If token is just refresh in last 30 min then no need to refresh it again
+            # Tokens expiring in 6 minutes then refresh it.
             if company._is_l10n_in_gstr_token_valid() and (
-                company.l10n_in_gstr_gst_token_validity - fields.Datetime.now()) > timedelta(minutes=30):
+                company.l10n_in_gstr_gst_token_validity - fields.Datetime.now()) <= timedelta(minutes=6):
                 response = self._l10n_in_refresh_gstr_token_request(company)
                 if response.get('error'):
                     message = ''.join([
@@ -259,19 +290,19 @@ class AccountReturn(models.Model):
                         for error in response.get("error", {})])
                     _logger.warning(_('%s', message))
                     continue
-                company.write({
-                    "l10n_in_gstr_gst_token": response.get('txn'),
-                    "l10n_in_gstr_gst_token_validity": fields.Datetime.now() + timedelta(hours=6)
-                })
+                company.l10n_in_gstr_gst_token_validity = fields.Datetime.now() + timedelta(hours=6)
+                token_refreshed = True
+        # trigger token refresh cron before expired
+        if token_refreshed:
+            self.env.ref("l10n_in_reports.ir_cron_auto_refresh_gst_token")._trigger(fields.Datetime.now() + timedelta(hours=5, minutes=54))
 
     def _get_l10n_in_error_level(self, error_codes):
-        blocking_level = "error"
-        if "RTN_24" in error_codes:
-            # File Generation is in progress, please try after sometime.
-            blocking_level = "warning"
-        if "404" in error_codes:
-            blocking_level = "warning"
-        return blocking_level
+        warning_codes = {
+            "RTN_24",  # File Generation is in progress, please try after sometime.
+            "404",  # Resource temporarily unavailable / not found
+            "RET2B1017",  # GSTR-2B data for the selected period is not yet available. Please try after sometime.
+        }
+        return "warning" if warning_codes.intersection(error_codes) else "error"
 
     # ===============================
     # GSTR-1
@@ -398,7 +429,7 @@ class AccountReturn(models.Model):
                     tax_rate = int(tax_rate)
                 uqc = uoms.browse(line.product_uom_id.id).l10n_in_code and uoms.browse(line.product_uom_id.id).l10n_in_code.split("-")[0] or "OTH"
                 hsn_code = line.l10n_in_hsn_code
-                is_service_line = hsn_code and hsn_code.startswith('99')
+                is_service_line = self.env["account.move"]._l10n_in_is_service_hsn(hsn_code)
                 if is_service_line:
                     # If product is service then UQC is Not Applicable (NA)
                     uqc = "NA"
@@ -516,7 +547,7 @@ class AccountReturn(models.Model):
                     lines_json = {}
                     is_reverse_charge = False
                     is_lut = False
-                    tax_details = tax_details_by_move.get(move_id)
+                    tax_details = tax_details_by_move.get(move_id, {})
                     for line, line_tax_details in tax_details.items():
                         # Ignore the nil rated, exempt and non gst lines
                         if line.l10n_in_gstr_section in ['sale_nil_rated', 'sale_exempt', 'sale_non_gst_supplies']:
@@ -541,7 +572,7 @@ class AccountReturn(models.Model):
                         inv_json = {
                             "inum": move_id.name,
                             "idt": move_id.invoice_date.strftime("%d-%m-%Y"),
-                            "val": AccountMove._l10n_in_round_value(move_id.amount_total_in_currency_signed),
+                            "val": AccountMove._l10n_in_round_value(move_id.amount_total_signed),
                             "pos": move_id.l10n_in_state_id.l10n_in_tin,
                             "rchrg": is_reverse_charge and "Y" or "N",
                             "inv_typ": invoice_type,
@@ -589,7 +620,7 @@ class AccountReturn(models.Model):
                 inv_json_list = []
                 for move_id in items.mapped('move_id'):
                     lines_json = {}
-                    tax_details = tax_details_by_move.get(move_id)
+                    tax_details = tax_details_by_move.get(move_id, {})
                     for line, line_tax_details in tax_details.items():
                         if line.l10n_in_gstr_section in ['sale_nil_rated', 'sale_exempt', 'sale_non_gst_supplies']:
                             continue
@@ -603,7 +634,7 @@ class AccountReturn(models.Model):
                         inv_json = {
                             "inum": move_id.name,
                             "idt": move_id.invoice_date.strftime("%d-%m-%Y"),
-                            "val": AccountMove._l10n_in_round_value(move_id.amount_total_in_currency_signed),
+                            "val": AccountMove._l10n_in_round_value(move_id.amount_total_signed),
                             # "etin": move_id.l10n_in_reseller_partner_id.vat or "",
                             "itms": [
                                 {"num": index, "itm_det": {
@@ -637,7 +668,7 @@ class AccountReturn(models.Model):
             for move_id in journal_items.mapped('move_id'):
                 # We sum value of invoice and credit note
                 # so we need positive value for invoice and nagative for credit note
-                tax_details = tax_details_by_move.get(move_id)
+                tax_details = tax_details_by_move.get(move_id, {})
                 for line, line_tax_details in tax_details.items():
                     if line.l10n_in_gstr_section in ['sale_nil_rated', 'sale_exempt', 'sale_non_gst_supplies']:
                         continue
@@ -728,7 +759,7 @@ class AccountReturn(models.Model):
                             "ntty": is_out_refund and "C" or "D",
                             "nt_num": move_id.name,
                             "nt_dt": move_id.invoice_date.strftime("%d-%m-%Y"),
-                            "val": AccountMove._l10n_in_round_value(move_id.amount_total_in_currency_signed * -sign),
+                            "val": AccountMove._l10n_in_round_value(move_id.amount_total_signed * -sign),
                             "pos": move_id.l10n_in_state_id.l10n_in_tin,
                             "rchrg": is_reverse_charge and "Y" or "N",
                             "inv_typ": invoice_type,
@@ -773,7 +804,7 @@ class AccountReturn(models.Model):
             """
             inv_json_list = []
             for move_id in journal_items.mapped('move_id'):
-                tax_details = tax_details_by_move.get(move_id)
+                tax_details = tax_details_by_move.get(move_id, {})
                 lines_json = {}
                 is_lut = False
                 for line, line_tax_details in tax_details.items():
@@ -788,18 +819,22 @@ class AccountReturn(models.Model):
                     lines_json[tax_rate]['iamt'] += line_tax_details['igst']
                     lines_json[tax_rate]['csamt'] += line_tax_details['cess']
                 if lines_json:
+                    is_out_refund = move_id.move_type == "out_refund"
+                    sign = is_out_refund and 1 or -1
                     invoice_type = 'B2CL'
+                    invoice_total = move_id.amount_total_signed * -sign
                     if move_id.l10n_in_gst_treatment == "overseas" and is_lut:
                         invoice_type = 'EXPWOP'
                     elif move_id.l10n_in_gst_treatment == "overseas":
                         invoice_type = 'EXPWP'
-                    is_out_refund = move_id.move_type == "out_refund"
-                    sign = is_out_refund and 1 or -1
+                        # If Base amount and Invoice total is same then add tax values in total for Export with payment only
+                        if float_is_zero(invoice_total - sum(line['txval'] for line in lines_json.values()), precision_digits=2):
+                            invoice_total += sum(line['iamt'] + line['csamt'] for line in lines_json.values())
                     inv_json = {
                         "ntty": is_out_refund and "C" or "D",
                         "nt_num": move_id.name,
                         "nt_dt": move_id.invoice_date.strftime("%d-%m-%Y"),
-                        "val": AccountMove._l10n_in_round_value(move_id.amount_total_signed * -sign),
+                        "val": AccountMove._l10n_in_round_value(invoice_total),
                         "typ": invoice_type,
                         "itms": [
                             {"num": index, "itm_det": {
@@ -842,7 +877,7 @@ class AccountReturn(models.Model):
             for move_id in journal_items.mapped('move_id'):
                 if self._is_l10n_in_einvoice_skippable(move_id):
                     continue
-                tax_details = tax_details_by_move.get(move_id)
+                tax_details = tax_details_by_move.get(move_id, {})
                 lines_json = {}
                 is_lut = False
                 for line, line_tax_details in tax_details.items():
@@ -856,14 +891,18 @@ class AccountReturn(models.Model):
                     lines_json[tax_rate]['iamt'] += line_tax_details['igst'] * -1
                     lines_json[tax_rate]['csamt'] += line_tax_details['cess'] * -1
                 if lines_json:
-                    invoice_type = 'WPAY'
-                    if is_lut:
-                        invoice_type = 'WOPAY'
+                    invoice_total = move_id.amount_total_signed
+                    invoice_type = 'WOPAY'
+                    if not is_lut:
+                        invoice_type = 'WPAY'
+                        # If Base amount and Invoice total is same then add tax values in total for Export with payment only
+                        if float_is_zero(invoice_total - sum(line['txval'] for line in lines_json.values()), precision_digits=2):
+                            invoice_total += sum(line['iamt'] + line['csamt'] for line in lines_json.values())
                     export_json.setdefault(invoice_type, [])
                     export_inv = {
                         "inum": move_id.name,
                         "idt": move_id.invoice_date.strftime("%d-%m-%Y"),
-                        "val": AccountMove._l10n_in_round_value(move_id.amount_total_signed),
+                        "val": AccountMove._l10n_in_round_value(invoice_total),
                         "itms": [{
                             **d,
                             "txval": AccountMove._l10n_in_round_value(d['txval']),
@@ -952,7 +991,7 @@ class AccountReturn(models.Model):
             """
             clttx_json = {}
             for move_id in journal_items.mapped('move_id'):
-                tax_details = tax_details_by_move.get(move_id)
+                tax_details = tax_details_by_move.get(move_id, {})
                 eco_gstin = move_id.l10n_in_reseller_partner_id.vat
                 for line_tax in tax_details.values():
                     clttx_json.setdefault(eco_gstin, {
@@ -993,7 +1032,7 @@ class AccountReturn(models.Model):
             """
             paytx_json = {}
             for move_id in journal_items.mapped('move_id'):
-                tax_details = tax_details_by_move.get(move_id)
+                tax_details = tax_details_by_move.get(move_id, {})
                 eco_gstin = move_id.l10n_in_reseller_partner_id.vat
                 for line_tax_details in tax_details.values():
                     paytx_json.setdefault(eco_gstin, {
@@ -1549,6 +1588,7 @@ class AccountReturn(models.Model):
         for return_period in self.search([
             ('l10n_in_gstr2b_status', '=', 'fetching'),
             ('company_id.l10n_in_gst_efiling_feature', '=', True),
+            ('l10n_in_gstr2b_blocking_level', '!=', 'error'),
         ]):
             return_period.get_l10n_in_gstr2b_data()
 
@@ -1560,6 +1600,7 @@ class AccountReturn(models.Model):
         return_periods = self.search([
             ('l10n_in_gstr2b_status', '=', 'fetch'),
             ('company_id.l10n_in_gst_efiling_feature', '=', True),
+            ('l10n_in_gstr2b_blocking_level', '!=', 'error'),
         ])
         for return_period in return_periods:
             return_period.gstr2b_match_data()
@@ -1636,13 +1677,14 @@ class AccountReturn(models.Model):
                         remove_matched_bill_value(matching_dict, matching_keys, matched_bills)
                         exception = []
                         is_irn_matched = matched_bills.l10n_in_irn_number == bill_irn
+                        sign = 1 if matched_bills.is_inbound(include_receipts=True) else -1
+                        amount_total = matched_bills.amount_total_signed * sign
+                        amount_untaxed = matched_bills.amount_untaxed_signed * sign
                         if is_irn_matched and matched_bills.state == 'draft':
                             exception.append(_("The IRN number is matching with GSTR-2B, but the bill is not validated yet."))
                         elif matched_bills.ref == bill_number or is_irn_matched:
                             if 'bill_taxable_value' in gstr2b_bill and gstr2b_bill['bill_taxable_value'] != matched_bills.amount_untaxed:
                                 exception.append(_("Total Taxable amount as per GSTR-2B is %s", gstr2b_bill['bill_taxable_value']))
-                            amount_total = matched_bills.amount_total
-                            sign = 1 if matched_bills.is_inbound(include_receipts=True) else -1
                             for line in matched_bills.line_ids:
                                 if line.tax_line_id.amount < 0:
                                     amount_total += line.balance * sign
@@ -1665,12 +1707,13 @@ class AccountReturn(models.Model):
                                 invoice_type = 'Credit Note' if bill_type == 'credit_note' else 'Bill'
                                 exception.append(_("The bill type as per GSTR-2B is %s", invoice_type))
                         elif (
-                            (gstr2b_bill.get('bill_total') == matched_bills.amount_total
-                                or gstr2b_bill.get('bill_taxable_value') == matched_bills.amount_untaxed)
-                            and bill_vat == matched_bills.partner_id.vat
-                            and bill_date == matched_bills.invoice_date
-                            and (matched_bills.move_type == 'in_refund' and bill_type == 'credit_note'
-                                or matched_bills.move_type != 'in_refund' and bill_type == 'bill')
+                            (
+                                gstr2b_bill.get('bill_total') == amount_total
+                                or gstr2b_bill.get('bill_taxable_value') == amount_untaxed
+                            )
+                            and gstr2b_bill.get('vat') == matched_bills.partner_id.vat
+                            and gstr2b_bill.get('bill_date') == matched_bills.invoice_date
+                            and gstr2b_bill.get('bill_type') == ('credit_note' if matched_bills.move_type == 'in_refund' else 'bill')
                         ):
                             exception.append(_("The reference number as per GSTR-2B is %s", bill_number))
                         if exception and matched_bills.l10n_in_gstr2b_reconciliation_status == "manually_matched":
@@ -1707,9 +1750,9 @@ class AccountReturn(models.Model):
                         ('vat', '=', bill_vat),
                     ], limit=1)
                     journal = self.env['account.journal'].search([
-                        *self.env['account.journal']._check_company_domain(self.company_id),
+                        *self.env['account.journal']._check_company_domain(self.company_ids or self.company_id),
                         ('type', '=', 'purchase')
-                    ], limit=1)
+                    ], order="sequence, id", limit=1)
                     if not partner or partner.l10n_in_gst_treatment not in ('deemed_export', 'uin_holders'):
                         l10n_in_gst_treatment = {
                             'impg': 'overseas',
@@ -1803,30 +1846,39 @@ class AccountReturn(models.Model):
                 '&', ("company_id", "in", self.company_ids.ids or self.company_id.ids),
                 '|',
                     '&', ("state", "=", "posted"),
-                        '&', ("l10n_in_gst_treatment", "not in", ('composition', 'unregistered', 'consumer')),
-                            ("line_ids.tax_ids", "!=", False),
+                         ("l10n_in_gst_treatment", "not in", ('composition', 'unregistered', 'consumer')),
                     '&', ("state", "in", ["draft", "cancel"]),
                         ("l10n_in_irn_number", "!=", False),
             ]
             to_match_bills = AccountMove.search(domain)
             for late_bill in gstr2b_late_streamline_bills:
                 bill_month_start, bill_month_end = date_utils.get_month(late_bill.get('bill_date'))
-                to_match_bills += AccountMove.search([
+                late_bill_domain = [
                     ('l10n_in_account_return_id', '!=', self.id),
                     ("invoice_date", ">=", bill_month_start),
                     ("invoice_date", "<=", bill_month_end),
                     ("company_id", "in", self.company_ids.ids or self.company_id.ids),
                     ("move_type", "in", AccountMove.get_purchase_types()),
-                    "|", ('ref', '=', late_bill.get('bill_number')),
-                        ("l10n_in_irn_number", "=", late_bill.get('irn')),
                     "|",
                         ("state", "in", ["draft", "cancel"]),
-                        '&', '&', '&', ("state", "=", "posted"),
-                            ("line_ids.tax_ids", "!=", False),
+                        '&', '&', ("state", "=", "posted"),
                             ("l10n_in_gstr2b_reconciliation_status", "not in", ('matched', 'partially_matched', 'manually_matched')),
                             ("l10n_in_gst_treatment", "not in", ('composition', 'unregistered', 'consumer')),
-                ])
+                ]
+                if late_bill.get('irn'):
+                    late_bill_domain += [
+                        "|", ("ref", "=", late_bill.get('bill_number')),
+                            ("l10n_in_irn_number", "=", late_bill['irn']),
+                    ]
+                else:
+                    late_bill_domain += [("ref", "=", late_bill.get('bill_number'))]
+                to_match_bills += AccountMove.search(late_bill_domain)
+            filtered_to_match_bills = AccountMove
             for bill in to_match_bills:
+                # There is no tax mins bill from unregistered and consumer so no need to match
+                # If set this in domain then it will impact the performance because of tax_ids is m2m field, so put this condition here
+                if bill.state == 'posted' and not bill.line_ids.tax_ids and not bill.l10n_in_irn_number:
+                    continue
                 bill_type = 'bill'
                 amount = bill.amount_total
                 # For SEZ and overseas amount get from Goverment is amount_untaxed
@@ -1841,7 +1893,8 @@ class AccountReturn(models.Model):
                 for matching_key in matching_keys:
                     matching_dict.setdefault(matching_key, AccountMove)
                     matching_dict[matching_key] += bill
-            return to_match_bills, matching_dict
+                filtered_to_match_bills += bill
+            return filtered_to_match_bills, matching_dict
 
         def get_streamline_bills_from_json(json_payload):
             vals_list = []
@@ -1914,7 +1967,7 @@ class AccountReturn(models.Model):
 
         json_payload_list = []
         for json_file in self.sudo().l10n_in_gstr2b_json_ids:
-            if json_file.mimetype == 'application/json':
+            if json_file.mimetype == 'application/json' and json_file.raw:
                 json_payload_list.append(json_file.raw)
         if json_payload_list:
             process_json(json_payload_list)
@@ -1926,14 +1979,22 @@ class AccountReturn(models.Model):
             msg = _("Somehow, the attached GSTR2B file is not in JSON format.")
             self.message_post(body=msg)
 
+    @api.deprecated("Deprecated since 19.0, use action_mark_completed instead")
     def button_gstr2b_completed(self):
         if not self.l10n_in_gstr2b_status in ('matched', 'partially_matched'):
             raise UserError(_("Status of GSTR-2B must be fully matched or partially matched"))
-        if not self.is_completed:
-            self.write({
-                'state': 'completed',
-                'is_completed': True
-            })
+        return self._mark_completed()
+
+    def action_mark_completed(self):
+        self.ensure_one()
+        if self.type_external_id == 'l10n_in_reports.in_gstr2b_return_type' and self.state not in ('new', 'matched', 'partially_matched'):
+            raise UserError(_("Status of GSTR-2B must be fully matched or partially matched"))
+        return super().action_mark_completed()
+
+    def _mark_completed(self):
+        if self.type_external_id == 'l10n_in_reports.in_gstr2b_return_type' and self.state in ('matched', 'partially_matched'):
+            self.state = 'completed'
+        return super()._mark_completed()
 
     # ===============================
     # Bills from E-Invoice IRN
@@ -2145,9 +2206,9 @@ class AccountReturn(models.Model):
             if not bill_already_exists:
                 # Create a new bill if no match is found
                 journal = self.env['account.journal'].search([
-                    *self.env['account.journal']._check_company_domain(self.company_id),
+                    *self.env['account.journal']._check_company_domain(self.company_ids or self.company_id),
                     ('type', '=', 'purchase')
-                ], limit=1)
+                ], order="sequence, id", limit=1)
                 move_type = "in_invoice" if bill.get('bill_type') != "CRN" else "in_refund"
                 created_move = self.env['account.move'].with_context(skip_is_manually_modified=True).create({
                     'journal_id': journal.id,
@@ -2248,41 +2309,18 @@ class AccountReturn(models.Model):
         """
         If there are any errors in gstr1 sent response then user need to reset the return to 'new' state,
         In order to re-run the checks from after fixing the errors.
-        Similary reset the gstr2b to fetch state
+        similarly reset the gstr2b to 'new' state to restart the process from the beginning.
         """
         self.ensure_one()
         if not self.env.user.has_group('account.group_account_manager'):
             raise UserError(_("Only an Accounting Administrator can reset a tax return"))
 
-        if self.type_external_id == 'l10n_in_reports.in_gstr1_return_type':
-            self._reset_checks_for_states([self.state, 'new'])
+        if self.type_external_id in ('l10n_in_reports.in_gstr1_return_type', 'l10n_in_reports.in_gstr2b_return_type'):
+            self._reset_common()
             self.write({
-                'state': 'new',
                 'l10n_in_gstr1_blocking_level': False,
-                'is_completed': False
+                'l10n_in_gstr2b_blocking_level': False,
             })
-            self.sudo().message_post(body=_("GSTR-1 return has been reset to new state."))
-            return True
-
-        if self.type_external_id == 'l10n_in_reports.in_gstr2b_return_type':
-            if self.is_completed:
-                self._mark_uncompleted()
-
-            # Reset state bubble to new for the case when state is new but it was marked as complete
-            if self.state in ('new', 'error_in_fetching'):
-                self._reset_checks_for_states([self.state, 'new'])
-                self.write({
-                    'state': 'new',
-                    'l10n_in_gstr2b_blocking_level': False,
-                })
-                self.sudo().message_post(body=_("GSTR-2B return has been reset to new state."))
-            else:
-                self._reset_checks_for_states([self.state, 'fetch'])
-                self.write({
-                    'state': 'fetch',
-                    'l10n_in_gstr2b_blocking_level': False,
-                })
-                self.sudo().message_post(body=_("GSTR-2B return has been reset to fetch state."))
             return True
         return super().action_reset_tax_return_common()
 
@@ -2343,7 +2381,6 @@ class AccountReturn(models.Model):
         options = self._get_closing_report_options()
         hsn_base_line_domain = [
                 ('l10n_in_gstr_section', '=like', 'sale%'),
-                ('l10n_in_gstr_section', '!=', 'sale_out_of_scope'),
                 ('display_type', '=', 'product'),
             ]
         options_domain = report._get_options_domain(options, date_scope='strict_range')
@@ -2352,6 +2389,17 @@ class AccountReturn(models.Model):
                 hsn_base_line_domain,
             ])
         return aml_domain
+
+    def _get_l10n_in_missing_gstin_domain(self):
+        return [
+            ('company_id', 'in', (self.company_ids or self.company_id).ids),
+            ('date', '>=', self.date_from),
+            ('date', '<=', self.date_to),
+            ('state', '=', 'posted'),
+            ('move_type', 'in', self.env['account.move'].get_sale_types()),
+            ('l10n_in_gst_treatment', 'in', ('regular', 'composition', 'uin_holders', 'special_economic_zone', 'deemed_export')),
+            ('commercial_partner_id.vat', 'in', [False, '', '/', 'na', 'NA']),
+        ]
 
     def _check_suite_in_gstr1_report(self, check_codes_to_ignore):
         checks = []
@@ -2370,8 +2418,9 @@ class AccountReturn(models.Model):
                 'result': 'anomaly' if line_ids else 'reviewed',
                 'action': line_ids._get_records_action(
                     name=_("Invalid tax for Intra State Transaction"),
-                    views=[(False, 'list')]
-                ),
+                    views=[(False, 'list')],
+                    domain=[('id', 'in', line_ids.ids)]
+                ) if line_ids else None,
             })
 
         # Invalid Inter-State Tax
@@ -2387,8 +2436,9 @@ class AccountReturn(models.Model):
                 'result': 'anomaly' if line_ids else 'reviewed',
                 'action': line_ids._get_records_action(
                     name=_("Invalid tax for Inter State Transaction"),
-                    views=[(False, 'list')]
-                ),
+                    views=[(False, 'list')],
+                    domain=[('id', 'in', line_ids.ids)]
+                ) if line_ids else None,
             })
 
         # Missing HSN
@@ -2404,42 +2454,9 @@ class AccountReturn(models.Model):
                 'result': 'anomaly' if line_ids else 'reviewed',
                 'action': line_ids._get_records_action(
                     name=_("Missing HSN for Journal Items"),
-                    views=[(False, 'list'), (False, 'form')]
-                )
-            })
-
-        # Invalid HSN for Goods products
-        if 'invalid_hsn_code_goods' not in check_codes_to_ignore:
-            _template, line_ids = self.env['l10n_in.report.handler']._get_invalid_goods_hsn_products(aml_domain)
-            line_count = len(line_ids)
-            checks.append({
-                'code': 'invalid_hsn_code_goods',
-                'name': _("Invalid HSN Codes"),
-                'message': _("HSN for other than Service type product shall not start with 99, Certain Product Lines do not comply."),
-                'records_model': self.env['ir.model']._get('account.move.line').id,
-                'records_count': line_count,
-                'result': 'anomaly' if line_ids else 'reviewed',
-                'action': line_ids._get_records_action(
-                    name=_("Invalid HSN Code"),
-                    views=[(False, 'list'), (False, 'form')]
-                ),
-            })
-
-        # Invalid HSN Code for service products
-        if 'invalid_hsn_code_service' not in check_codes_to_ignore:
-            _template, line_ids = self.env['l10n_in.report.handler']._get_invalid_service_hsn_products(aml_domain)
-            line_count = len(line_ids)
-            checks.append({
-                'code': 'invalid_hsn_code_service',
-                'name': _("Invalid HSN Codes"),
-                'message': _("HSN for Service type product shall start with 99, Certain Product Lines do not comply."),
-                'records_model': self.env['ir.model']._get('account.move.line').id,
-                'records_count': line_count,
-                'result': 'anomaly' if line_ids else 'reviewed',
-                'action': line_ids._get_records_action(
-                    name=_("Invalid HSN Code"),
-                    views=[(False, 'list'), (False, 'form')]
-                ),
+                    views=[(False, 'list'), (False, 'form')],
+                    domain=[('id', 'in', line_ids.ids)]
+                ) if line_ids else None,
             })
 
         # Invalue UQC code
@@ -2450,29 +2467,14 @@ class AccountReturn(models.Model):
                 'code': 'invalid_uqc_code',
                 'name': _("Invalid UQC Codes"),
                 'message': _("UQC code must match the Indian GST standards."),
-                'records_model': self.env['ir.model']._get('account.move.line').id,
+                'records_model': self.env['ir.model']._get('uom.uom').id,
                 'records_count': line_count,
                 'result': 'anomaly' if line_ids else 'reviewed',
                 'action': line_ids._get_records_action(
                     name=_("Invalid UQC Code"),
-                    views=[(False, 'list'), (False, 'form')]
-                ),
-            })
-
-        # Credit Notes
-        if 'fiscal_year_reversed_move' not in check_codes_to_ignore:
-            _template, move_ids = self.env['l10n_in.report.handler']._get_out_of_fiscal_year_reversed_moves(options)
-            move_count = len(move_ids)
-            checks.append({
-                'code': 'fiscal_year_reversed_move',
-                'name': _("Fiscal Year Reversed Move"),
-                'message': _("Some Credit Notes for invoices issued during financial year shouldn't be in GSTR-1 after November 30th,\n"
-                    "so it's advisable to remove the tax from it."
-                ),
-                'records_model': self.env['ir.model']._get('account.move').id,
-                'records_count': move_count,
-                'result': 'anomaly' if move_ids else 'reviewed',
-                'action': move_ids._get_records_action(name=_("Credit Notes")),
+                    views=[(False, 'list'), (False, 'form')],
+                    domain=[('id', 'in', line_ids.ids)]
+                ) if line_ids else None,
             })
 
         if 'unlinked_unregistered_inter_state_reversed_move' not in check_codes_to_ignore:
@@ -2485,7 +2487,31 @@ class AccountReturn(models.Model):
                 'records_model': self.env['ir.model']._get('account.move').id,
                 'records_count': move_count,
                 'result': 'anomaly' if move_ids else 'reviewed',
-                'action': move_ids._get_records_action(name=_("Credit Notes")),
+                'action': move_ids._get_records_action(name=_("Credit Notes")) if move_ids else None,
+            })
+
+        # Missing GSTIN on B2B, CDNR, SEZ and Deemed Export invoices
+        if 'missing_gstin' not in check_codes_to_ignore:
+            domain = self._get_l10n_in_missing_gstin_domain()
+            move_count = self.env['account.move'].search_count(domain, limit=LIMIT_CHECK_ENTRIES)
+            checks.append({
+                'code': 'missing_gstin',
+                'name': _("Missing GSTIN on Invoices"),
+                'message': _("GSTIN is mandatory for B2B, Credit/Debit Notes, SEZ and Deemed Export invoices. Click to view and correct invoices with blank GSTIN."),
+                'records_model': self.env['ir.model']._get('account.move').id,
+                'records_count': move_count,
+                'result': 'anomaly' if move_count else 'reviewed',
+                'action': {
+                    'type': 'ir.actions.act_window',
+                    'name': _("Missing GSTIN on Invoices"),
+                    'res_model': 'account.move',
+                    'views': [
+                        (self.env.ref('account.view_out_invoice_tree').id, 'list'),
+                        (self.env.ref('account.view_move_form').id, 'form'),
+                    ],
+                    'domain': domain,
+                    'context': {'create': False, 'delete': False},
+                } if move_count else None,
             })
 
         # Document Summary Check
@@ -2571,6 +2597,8 @@ class AccountReturn(models.Model):
     def action_gstr2b_fetch(self):
         self.ensure_one()
         if self.type_external_id == 'l10n_in_reports.in_gstr2b_return_type':
+            if self.state == 'new':
+                self.action_validate()
             self.is_completed = False
             self.action_get_l10n_in_gstr2b_data()
 

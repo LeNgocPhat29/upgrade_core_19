@@ -40,6 +40,7 @@ class TestLibrosExport(TestAccountReportsCommon):
         cls.tax_dua_ignore = cls.env.ref(f'account.{company_id}_account_tax_template_p_iva_isub')
         cls.tax_dua_group = cls.env.ref(f'account.{company_id}_account_tax_template_p_iva10_ibc_group')
         cls.tax_dua_rentencion = cls.env.ref(f'account.{company_id}_account_tax_template_p_irpf20')
+        cls.tax_21_isp = cls.env.ref(f'account.{company_id}_account_tax_template_p_iva21_isp')
 
     def get_libros_sheet_line_vals(self):
         report = self.env.ref('l10n_es_reports.l10n_es_vat_books_report')
@@ -68,8 +69,8 @@ class TestLibrosExport(TestAccountReportsCommon):
             'invoice_number': 'INV/2019/00001', 'invoice_series': '', 'invoice_type': 'F1', 'operation_code': '01',
             'operation_exempt': '', 'operation_qualification': 'S1', 'partner_name': 'Esperado Espagnole',
             'partner_nif_code': '', 'partner_nif_id': '59962470K', 'partner_nif_type': '', 'payment_amount': '',
-            'payment_date': '', 'payment_medium': '', 'payment_medium_id': '', 'period': '4T', 'property_reference': '',
-            'property_situation': '', 'surcharge_fee': 0.0, 'surcharge_type': 0.0, 'tax_rate': 21.0,
+            'payment_date': '', 'payment_medium': '', 'payment_medium_id': '', 'period': '10', 'property_reference': '',
+            'property_situation': '', 'surcharge_fee': '', 'surcharge_type': '', 'tax_rate': 21.0,
             'taxed_amount': 210.0, 'total_amount': 1210.0, 'withholding_amount': 0.0, 'withholding_type': 0.0,
             'year': 2019,
         })
@@ -82,9 +83,9 @@ class TestLibrosExport(TestAccountReportsCommon):
             'expense_series_number': 'test ref', 'external_reference': '', 'investment_good': 'N',
             'invoice_type': 'F1', 'isp_taxable': 'N', 'operation_code': '01', 'partner_name': 'Esperado Espagnole',
             'partner_nif_code': '', 'partner_nif_id': '59962470K', 'partner_nif_type': '', 'payment_amount': '',
-            'payment_date': '', 'payment_medium': '', 'payment_medium_id': '', 'period': '2T', 'property_reference': '',
-            'property_situation': '', 'reception_number': 'BILL/2019/06/0001', 'reception_number_final': '', 'surcharge_fee': 0.0,
-            'surcharge_type': 0.0, 'tax_deductible': 210.0, 'tax_rate': 21.0, 'taxed_amount': 210.0,
+            'payment_date': '', 'payment_medium': '', 'payment_medium_id': '', 'period': '06', 'property_reference': '',
+            'property_situation': '', 'reception_number': 'BILL/2019/06/0001', 'reception_number_final': '', 'surcharge_fee': '',
+            'surcharge_type': '', 'tax_deductible': 210.0, 'tax_rate': 21.0, 'taxed_amount': 210.0,
             'total_amount': 1210.0, 'withholding_amount': 0.0, 'withholding_type': 0.0, 'year': 2019,
         })
 
@@ -102,7 +103,7 @@ class TestLibrosExport(TestAccountReportsCommon):
         amount_vals = self.get_amount_vals(line_vals_list[0])
         self.assertDictEqual(amount_vals, {
             'income_computable': 500.0, 'total_amount': 655.0, 'base_amount': 500.0, 'tax_rate': 10.0,
-            'taxed_amount': 155.0, 'surcharge_type': 0.0, 'surcharge_fee': 0.0, 'withholding_type': 0.0,
+            'taxed_amount': 155.0, 'surcharge_type': '', 'surcharge_fee': '', 'withholding_type': 0.0,
             'withholding_amount': 0.0,
         })
 
@@ -123,6 +124,18 @@ class TestLibrosExport(TestAccountReportsCommon):
             'taxed_amount': 105.0, 'surcharge_type': 5.20, 'surcharge_fee': 26.0, 'withholding_type': 0.0,
             'withholding_amount': 0.0,
         })
+
+    def test_libros_export_with_zero_surcharge(self):
+        """ Test that a 0% surcharge equivalence tax fills the surcharge columns with 0 """
+        company_id = self.company_data['company'].id
+        tax_0 = self.env.ref(f'account.{company_id}_account_tax_template_p_iva0_s_bc')
+        tax_0_surcharge = self.env.ref(f'account.{company_id}_account_tax_template_p_req0')
+        self.init_invoice('in_invoice', amounts=[500], post=True, taxes=[tax_0, tax_0_surcharge])
+        exp_line_vals = self.get_libros_sheet_line_vals()[1]
+        line_vals_list = [exp_line_vals[m][t] for m in exp_line_vals for t in exp_line_vals[m]]
+        self.assertEqual(len(line_vals_list), 1)
+        self.assertEqual(line_vals_list[0]['surcharge_type'], 0.0)
+        self.assertEqual(line_vals_list[0]['surcharge_fee'], 0.0)
 
     def test_libros_export_with_wrong_surcharge_raises_error(self):
         self.init_invoice('out_invoice', amounts=[500], post=True, taxes=[self.tax_21, self.tax_10_surcharge])
@@ -149,7 +162,7 @@ class TestLibrosExport(TestAccountReportsCommon):
         amount_vals = self.get_amount_vals(line_vals_list[0])
         self.assertDictEqual(amount_vals, {
             'expense_deductible': 500.0, 'total_amount': 505.0, 'base_amount': 500.0, 'tax_rate': 21.0,
-            'taxed_amount': 105.0, 'tax_deductible': 105.0, 'surcharge_type': 0.0, 'surcharge_fee': 0.0,
+            'taxed_amount': 105.0, 'tax_deductible': 105.0, 'surcharge_type': '', 'surcharge_fee': '',
             'withholding_type': 20.0, 'withholding_amount': 100.0,
         })
 
@@ -169,9 +182,9 @@ class TestLibrosExport(TestAccountReportsCommon):
             'expense_series_number': 'test ref', 'external_reference': '', 'investment_good': 'N',
             'invoice_type': 'F5', 'isp_taxable': 'N', 'operation_code': '01', 'partner_name': 'Esperado Espagnole',
             'partner_nif_code': '', 'partner_nif_id': '59962470K', 'partner_nif_type': '', 'payment_amount': '',
-            'payment_date': '', 'payment_medium': '', 'payment_medium_id': '', 'period': '1T', 'property_reference': '',
-            'property_situation': '', 'reception_number': 'BILL/2019/01/0001', 'reception_number_final': '', 'surcharge_fee': 0.0,
-            'surcharge_type': 0.0, 'tax_deductible': 50.0, 'tax_rate': 10.0, 'taxed_amount': 50.0,
+            'payment_date': '', 'payment_medium': '', 'payment_medium_id': '', 'period': '01', 'property_reference': '',
+            'property_situation': '', 'reception_number': 'BILL/2019/01/0001', 'reception_number_final': '', 'surcharge_fee': '',
+            'surcharge_type': '', 'tax_deductible': 50.0, 'tax_rate': 10.0, 'taxed_amount': 50.0,
             'total_amount': 550.0, 'withholding_amount': 0.0, 'withholding_type': 0.0, 'year': 2019,
         })
 
@@ -189,8 +202,8 @@ class TestLibrosExport(TestAccountReportsCommon):
             'invoice_number': 'RINV/2019/00001', 'invoice_series': '', 'invoice_type': 'R1', 'operation_code': '01',
             'operation_exempt': '', 'operation_qualification': 'S1', 'partner_name': 'Esperado Espagnole',
             'partner_nif_code': '', 'partner_nif_id': '59962470K', 'partner_nif_type': '', 'payment_amount': '',
-            'payment_date': '', 'payment_medium': '', 'payment_medium_id': '', 'period': '1T', 'property_reference': '',
-            'property_situation': '', 'surcharge_fee': 0.0, 'surcharge_type': 0.0, 'tax_rate': 21.0,
+            'payment_date': '', 'payment_medium': '', 'payment_medium_id': '', 'period': '01', 'property_reference': '',
+            'property_situation': '', 'surcharge_fee': '', 'surcharge_type': '', 'tax_rate': 21.0,
             'taxed_amount': -210.0, 'total_amount': -1210.0, 'withholding_amount': 0.0, 'withholding_type': 0.0,
             'year': 2019,
         })
@@ -201,8 +214,8 @@ class TestLibrosExport(TestAccountReportsCommon):
             'invoice_number': 'INV/2019/00001', 'invoice_series': '', 'invoice_type': 'F1', 'operation_code': '01',
             'operation_exempt': '', 'operation_qualification': 'S1', 'partner_name': 'Esperado Espagnole',
             'partner_nif_code': '', 'partner_nif_id': '59962470K', 'partner_nif_type': '', 'payment_amount': '',
-            'payment_date': '', 'payment_medium': '', 'payment_medium_id': '', 'period': '1T', 'property_reference': '',
-            'property_situation': '', 'surcharge_fee': 0.0, 'surcharge_type': 0.0, 'tax_rate': 21.0,
+            'payment_date': '', 'payment_medium': '', 'payment_medium_id': '', 'period': '01', 'property_reference': '',
+            'property_situation': '', 'surcharge_fee': '', 'surcharge_type': '', 'tax_rate': 21.0,
             'taxed_amount': 210.0, 'total_amount': 1210.0, 'withholding_amount': 0.0, 'withholding_type': 0.0,
             'year': 2019,
         })
@@ -222,7 +235,7 @@ class TestLibrosExport(TestAccountReportsCommon):
         amount_vals = self.get_amount_vals(line_vals_list[0])
         self.assertDictEqual(amount_vals, {
             'expense_deductible': 1000.0, 'total_amount': 1000.0, 'base_amount': 1000.0, 'tax_rate': 21.0,
-            'taxed_amount': 0.0, 'tax_deductible': 0.0, 'surcharge_type': 0.0, 'surcharge_fee': 0.0,
+            'taxed_amount': 210.0, 'tax_deductible': 210.0, 'surcharge_type': '', 'surcharge_fee': '',
             'withholding_type': 0.0, 'withholding_amount': 0.0,
         })
 
@@ -304,7 +317,7 @@ class TestLibrosExport(TestAccountReportsCommon):
             amount_vals[i] = self.get_amount_vals(line_vals_list[i])
         self.assertDictEqual(amount_vals[0], {
             'income_computable': 100.0, 'total_amount': 121.0, 'base_amount': 100.0, 'tax_rate': 21.0,
-            'taxed_amount': 21.0, 'surcharge_type': 0.0, 'surcharge_fee': 0.0, 'withholding_type': 0.0,
+            'taxed_amount': 21.0, 'surcharge_type': '', 'surcharge_fee': '', 'withholding_type': 0.0,
             'withholding_amount': 0.0,
         })
         self.assertDictEqual(amount_vals[1], {
@@ -324,7 +337,7 @@ class TestLibrosExport(TestAccountReportsCommon):
         })
         self.assertDictEqual(amount_vals[4], {
             'income_computable': 222.22, 'total_amount': 248.89, 'base_amount': 222.22, 'tax_rate': 21.0,
-            'taxed_amount': 46.67, 'surcharge_type': 0.0, 'surcharge_fee': 0.0, 'withholding_type': 9.0,
+            'taxed_amount': 46.67, 'surcharge_type': '', 'surcharge_fee': '', 'withholding_type': 9.0,
             'withholding_amount': 20.0,
         })
 
@@ -382,6 +395,52 @@ class TestLibrosExport(TestAccountReportsCommon):
         self.assertEqual(line_vals_list[1]['withholding_type'], 15.0)
         self.assertEqual(line_vals_list[1]['withholding_amount'], 30.0)
 
+    def test_libros_operation_code_17_oss_sale(self):
+        """Customer invoice with an OSS (no_sujeto_loc) tax should produce operation_code '17'."""
+        oss_tag = self.env.ref('l10n_eu_oss.tag_oss', raise_if_not_found=False)
+        if not oss_tag:
+            oss_tag = self.env['account.account.tag'].create({'name': 'OSS', 'applicability': 'taxes'})
+            self.env['ir.model.data'].create({
+                'module': 'l10n_eu_oss',
+                'name': 'tag_oss',
+                'model': 'account.account.tag',
+                'res_id': oss_tag.id,
+            })
+        pt_partner = self.env['res.partner'].create({'name': 'PT Customer', 'country_id': self.env.ref('base.pt').id})
+        oss_tax = self.env['account.tax'].create({
+            'name': '23% PT VAT OSS',
+            'amount': 23.0,
+            'l10n_es_type': 'no_sujeto_loc',
+            'invoice_repartition_line_ids': [
+                Command.create({'repartition_type': 'base', 'tag_ids': oss_tag.ids}),
+                Command.create({'repartition_type': 'tax'}),
+            ],
+            'refund_repartition_line_ids': [
+                Command.create({'repartition_type': 'base'}),
+                Command.create({'repartition_type': 'tax'}),
+            ],
+        })
+        self._create_invoice_one_line(move_type='out_invoice', partner_id=pt_partner, price_unit=1000, tax_ids=oss_tax, post=True, invoice_date=fields.Date.from_string('2019-01-01'))
+        inc_line_vals = self.get_libros_sheet_line_vals()[0]
+        line_vals_list = [inc_line_vals[m][t] for m in inc_line_vals for t in inc_line_vals[m]]
+        self.assertEqual(len(line_vals_list), 1)
+        self.assertEqual(line_vals_list[0]['operation_code'], '17')
+
+    def test_libros_operation_code_09_intracomm_bill(self):
+        """Vendor bill with an intra-community tax (mod_303 casilla 10) should produce operation_code '09'."""
+        company_id = self.company_data['company'].id
+        tax_ic_21 = self.env.ref(f'account.{company_id}_account_tax_template_p_iva21_ic_bc')
+        be_partner = self.env['res.partner'].create({
+            'country_id': self.env.ref('base.be').id,
+            'name': 'Belgian Partner',
+            'vat': 'BE0477472701',
+        })
+        self._create_invoice_one_line(move_type='in_invoice', partner_id=be_partner, price_unit=1000, tax_ids=tax_ic_21, post=True, invoice_date=fields.Date.from_string('2019-01-01'))
+        exp_line_vals = self.get_libros_sheet_line_vals()[1]
+        line_vals_list = [exp_line_vals[m][t] for m in exp_line_vals for t in exp_line_vals[m]]
+        self.assertEqual(len(line_vals_list), 1)
+        self.assertEqual(line_vals_list[0]['operation_code'], '09')
+
     def test_export_libros_de_iva_missing_iae_group(self):
         """Test that RedirectWarning is raised when IAE Group is not configured."""
         # Remove IAE group from company
@@ -392,3 +451,25 @@ class TestLibrosExport(TestAccountReportsCommon):
 
         with self.assertRaisesRegex(RedirectWarning, "Please configure the \"IAE Group or Heading\" of your company."):
             self.env['l10n_es.vat.books.report.handler'].export_libros_de_iva(options)
+
+    def test_libros_export_isp_bill_total_equals_base(self):
+        """For Reverse Charge (Inversión del Sujeto Pasivo) purchase bills, 'Total Factura'
+        must equal 'Base Imponible'.
+        """
+        self._create_invoice_one_line(
+            move_type='in_invoice',
+            partner_id=self.partner_a,
+            price_unit=54,
+            tax_ids=self.tax_21_isp,
+            post=True,
+            invoice_date=fields.Date.from_string('2019-06-15'),
+        )
+        exp_line_vals = self.get_libros_sheet_line_vals()[1]
+        line_vals_list = [exp_line_vals[m][t] for m in exp_line_vals for t in exp_line_vals[m]]
+        self.assertEqual(len(line_vals_list), 1)
+        amount_vals = self.get_amount_vals(line_vals_list[0])
+        self.assertDictEqual(amount_vals, {
+            'expense_deductible': 54.0, 'total_amount': 54.0, 'base_amount': 54.0, 'tax_rate': 21.0,
+            'taxed_amount': 11.34, 'tax_deductible': 11.34, 'surcharge_type': '', 'surcharge_fee': '',
+            'withholding_type': 0.0, 'withholding_amount': 0.0,
+        })

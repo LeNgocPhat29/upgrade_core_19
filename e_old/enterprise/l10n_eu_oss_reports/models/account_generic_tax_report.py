@@ -70,6 +70,8 @@ class L10n_Eu_OssTaxReportHandler(models.AbstractModel):
         lines = super()._dynamic_lines_generator(report, options, all_column_groups_expression_totals, warnings=warnings)
 
         rslt = []
+        france = self.env.ref('base.fr')
+        monaco = self.env.ref('base.mc')
         tax_type_markups = {'sale', 'purchase'}
         tax_lines_by_country = defaultdict(lambda: [])
         last_tax_type_line = None
@@ -91,6 +93,8 @@ class L10n_Eu_OssTaxReportHandler(models.AbstractModel):
                 tax = self.env['account.tax'].browse(model_id)
                 # TODO: handle taxes shared by the fiscal positions of multiple countries
                 tax_oss_country = tax.fiscal_position_ids.country_id or tax.fiscal_position_ids.country_group_id.country_ids
+                if monaco in tax_oss_country:
+                    tax_oss_country = (tax_oss_country - monaco) | france
 
                 if not tax_oss_country:
                     raise UserError(_("Tax %s is used on some OSS-tagged journal items in the period, but is not mapped by any fiscal position with a country set.", tax.display_name))
@@ -282,10 +286,12 @@ class AccountReport(models.Model):
 
     def _is_available_for(self, options):
         # Overridden to support 'oss' availability condition
-        if self.availability_condition == 'oss':
+        reports = super()._is_available_for(options)
+        reports_available_by_oss = self.filtered(lambda r: r.availability_condition == 'oss')
+        if reports_available_by_oss:
             oss_tag = self.env.ref('l10n_eu_oss.tag_oss')
             company_ids = self.get_report_company_ids(options)
-            return bool(self.env['account.tax.repartition.line']\
-                        .search([('tag_ids', 'in', oss_tag.ids), ('company_id', 'in', company_ids)], limit=1))
-        else:
-            return super()._is_available_for(options)
+            if self.env['account.tax.repartition.line'].search_count([('tag_ids', 'in', oss_tag.ids), ('company_id', 'in', company_ids)], limit=1):
+                reports += reports_available_by_oss
+
+        return reports

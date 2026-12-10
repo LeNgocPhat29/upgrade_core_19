@@ -8,7 +8,7 @@ export const patchAvatarCardResourcePopover = {
         this.roles = this.record.role_ids;
     },
     get fieldNames() {
-        const additionalFields = ["role_ids"];
+        const additionalFields = ["role_ids", "default_role_id"];
         const excludedFields = ["work_location_name", "work_location_type"];
         return [
             ...super.fieldNames,

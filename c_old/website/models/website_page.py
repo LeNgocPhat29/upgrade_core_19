@@ -1,9 +1,11 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+import json
 import logging
 import os
 import re
 import time
+from collections import Counter
 
 from odoo.addons.base.models.ir_http import EXTENSION_TO_WEB_MIMETYPES
 from odoo.addons.website.tools import text_from_html
@@ -67,8 +69,10 @@ class WebsitePage(models.Model):
 
     @api.depends('menu_ids')
     def _compute_website_menu(self):
+        website_menus = self.env['website'].search([]).menu_id
+        main_menus = self.env['website.menu'].search([('id', 'child_of', website_menus.ids)])
         for page in self:
-            page.is_in_menu = bool(page.menu_ids)
+            page.is_in_menu = bool(page.menu_ids & main_menus)
 
     # This update was added to make sure the mixin calculations are correct
     # (page.website_url > page.url).
@@ -91,9 +95,12 @@ class WebsitePage(models.Model):
         ''' Returns the most specific pages in self. '''
         ids = []
         previous_page = None
-        page_keys = self.sudo().search(
-            self.env['website'].browse(self.env.context.get('website_id')).website_domain()
+        page_keys = self.sudo().with_context(prefetch_fields=False).search_fetch(
+            self.env['website'].browse(self.env.context.get('website_id')).website_domain(),
+            field_names=['key'],
         ).mapped('key')
+        page_keys_counts = Counter(page_keys)
+
         # Iterate a single time on the whole list sorted on specific-website first.
         for page in self.sorted(key=lambda p: (p.url, not p.website_id)):
             if (
@@ -101,7 +108,7 @@ class WebsitePage(models.Model):
                 # If a generic page (niche case) has been COWed and that COWed
                 # page received a URL change, it should not let you access the
                 # generic page anymore, despite having a different URL.
-                and (page.website_id or page_keys.count(page.key) == 1)
+                and (page.website_id or page_keys_counts[page.key] == 1)
             ):
                 ids.append(page.id)
             previous_page = page
@@ -130,7 +137,7 @@ class WebsitePage(models.Model):
             url = '/' + self.env['ir.http']._slugify(page_name, max_length=1024, path=True)
             copy_param['url'] = self.env['website'].get_unique_path(url)
 
-        new_page = page.copy(copy_param)
+        new_page = page.with_context(check_translations=True).copy(copy_param)
         # Should not clone menu if the page was cloned from one website to another
         # Eg: Cloning a generic page (no website) will create a page with a website, we can't clone menu (not same container)
         if clone_menu and new_page.website_id == page.website_id:
@@ -185,7 +192,8 @@ class WebsitePage(models.Model):
                 if vals['visibility'] != 'restricted_group':
                     vals['group_ids'] = False
 
-        if 'url' in vals or 'visibility' in vals or 'group_ids' in vals:
+        cache_invalidating_fields = ('url', 'visibility', 'group_ids', 'is_published', 'date_publish')
+        if any(field in vals for field in cache_invalidating_fields):
             self.env.registry.clear_cache('templates')   # Clear cache because the response depends on the path and the rendering of the view changes.
 
         return super().write(vals)
@@ -304,6 +312,14 @@ class WebsitePage(models.Model):
             'view_id': self.env.ref('website.view_view_form_extend').id,
         }
 
+    def open_website_url(self):
+        default_website = self.env.ref('website.default_website', raise_if_not_found=False)
+        current_website_id = self.env['website'].get_current_website()
+        website_id = self.website_id.id
+        if current_website_id != default_website or website_id != default_website.id:
+            return super().open_website_url()
+        return self.env['website'].get_client_action(self.website_url, False, website_id)
+
     # website cache
 
     @api.model
@@ -335,6 +351,14 @@ class WebsitePage(models.Model):
         html = response.response[0]
         html = re.sub(r'csrf_token: "[^"]+"', f'csrf_token: {csrf_token!r}', html)
         html = re.sub(r'name="csrf_token" value="[^"]+"', f'name="csrf_token" value={csrf_token!r}', html)
+        # the page may have been cached while the translations hash wasn't
+        translation_hash = self.env['ir.http']._get_cached_frontend_translations_hash(request.lang.code)
+        html = re.sub(r'"translation_hash": "[^"]*"', f'"translation_hash": "{translation_hash}"', html)
+        # the page may have been cached for a visitor from another country
+        geoip_country_code = request.geoip.country_code
+        geoip_phone_code = self.env['res.country']._phone_code_for(geoip_country_code) if geoip_country_code else None
+        html = re.sub(r'"geoip_country_code": (?:"[^"]*"|null)', f'"geoip_country_code": {json.dumps(geoip_country_code)}', html)
+        html = re.sub(r'"geoip_phone_code": (?:\d+|null)', f'"geoip_phone_code": {json.dumps(geoip_phone_code)}', html)
         response.response = [html]
 
         # used for _register_website_track
@@ -348,7 +372,14 @@ class WebsitePage(models.Model):
         the cache serves the correct version of a page based on specific
         parameters like user language or currency.
         """
-        return (request.website.id, request.lang.code, request.httprequest.path, request.session.debug)
+        return (
+            request.website.id,
+            request.lang.code,
+            request.httprequest.host,
+            request.httprequest.path,
+            request.session.debug,
+            request.website._allConsentsGranted(),
+        )
 
     def _get_response(self, request):
         """ Returns the response corresponding to the request.
@@ -392,7 +423,10 @@ class WebsitePage(models.Model):
             # The cached response is too old and considered out-of-date. Get it
             # from scratch and update the cache accordingly.
             response = self._get_response_raw(request)
-            self._get_response_cached.__cache__.add_value(self, request, cache_value=(response, cache_key))
+            if response:
+                response.flatten()
+                if self._allow_cache_insertion(response.response[-1]):
+                    self._get_response_cached.__cache__.add_value(self, request, cache_value=(response, cache_key))
             return response
 
         return self._get_response_raw(request)

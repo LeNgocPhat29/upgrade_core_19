@@ -47,12 +47,25 @@ export class SplitBillScreen extends Component {
 
     onClickLine(line) {
         const lines = line.getAllLinesInCombo();
+        const comboRootLine = lines[0];
+        const rootQty = comboRootLine.getQuantity();
+
         for (const line of lines) {
-            const uuid = line.uuid;
             const maxQty = line.getQuantity();
+            const uuid = line.uuid;
             const currentQty = this.qtyTracker[uuid] || 0;
-            const nextQty = currentQty === maxQty ? 0 : currentQty + 1;
-            this.qtyTracker[uuid] = Math.min(nextQty, maxQty);
+
+            if (!line.isPosGroupable() && !line.isPartOfCombo()) {
+                this.qtyTracker[uuid] = currentQty === maxQty ? 0 : maxQty;
+            } else {
+                const selectedQty =
+                    line.combo_parent_id && rootQty ? line.getQuantity() / rootQty : 1;
+
+                const nextQty =
+                    currentQty === maxQty ? 0 : Math.min(currentQty + selectedQty, maxQty);
+
+                this.qtyTracker[uuid] = nextQty;
+            }
             this.priceTracker[uuid] =
                 (line.prices.total_included / line.qty) * this.qtyTracker[uuid];
             this.setLineQtyStr(line);
@@ -87,8 +100,15 @@ export class SplitBillScreen extends Component {
         return `${latestOrderName.slice(0, -1)}${nextChar}`;
     }
 
+    get totOrderQty() {
+        return this.currentOrder.lines.reduce(
+            (sum, line) => sum + (line.isGlobalDiscountApplicable() ? line.qty : 0),
+            0
+        );
+    }
+
     async paySplittedOrder() {
-        const totalQty = this.currentOrder.lines.reduce((sum, line) => sum + line.qty, 0);
+        const totalQty = this.totOrderQty;
         const selectedQty = this.getNumberOfProducts();
 
         if (selectedQty > 0 && selectedQty < totalQty) {
@@ -102,31 +122,27 @@ export class SplitBillScreen extends Component {
     async transferSplittedOrder(event) {
         // Prevents triggering the 'startTransferOrder' event listener
         event.stopPropagation();
-        if (this.getNumberOfProducts() > 0) {
+        const totalQty = this.totOrderQty;
+        const selectedQty = this.getNumberOfProducts();
+        if (selectedQty > 0 && selectedQty !== totalQty) {
             this.isTransferred = true;
             await this.createSplittedOrder();
         }
         this.pos.startTransferOrder();
     }
-    getGlobalDiscountPc(order = this.currentOrder) {
-        return order.getDiscountLine()?.extra_tax_data?.discount_percentage;
-    }
     async handleDiscountLines(originalOrder, newOrder) {
-        const discountPercentage = this.getGlobalDiscountPc(originalOrder);
-        if (discountPercentage) {
-            await this.pos.applyDiscount(discountPercentage, originalOrder);
-            if (!this.isTransferred) {
-                await this.pos.applyDiscount(discountPercentage, newOrder);
-            }
+        const discountPercentage = originalOrder.globalDiscountPc;
+        if (!this.isTransferred && discountPercentage) {
+            await this.pos.applyDiscount(discountPercentage, newOrder);
         }
     }
-    async createSplittedOrder() {
-        const curOrderUuid = this.currentOrder.uuid;
-        const originalOrder = this.pos.models["pos.order"].find((o) => o.uuid === curOrderUuid);
-        const originalOrderName = this._getOrderName(originalOrder);
-        const newOrderName = this._getSplitOrderName(originalOrderName);
-
-        const newOrder = this.pos.createNewOrder();
+    async _createNewSplitOrder(originalOrder, newOrderName, curOrderUuid) {
+        const newOrder = this.pos.createNewOrder({
+            preset_id: originalOrder.preset_id,
+            preset_time: originalOrder.preset_time,
+            fiscal_position_id: originalOrder.fiscal_position_id,
+        });
+        newOrder.setPricelist(originalOrder.pricelist_id);
         newOrder.floating_order_name = newOrderName;
         newOrder.uiState.splittedOrderUuid = curOrderUuid;
         originalOrder.uiState.splittedOrderUuid = newOrder.uuid;
@@ -201,13 +217,34 @@ export class SplitBillScreen extends Component {
             line.delete();
         }
         await this.handleDiscountLines(originalOrder, newOrder);
+        return newOrder;
+    }
+    async createSplittedOrder() {
+        const curOrderUuid = this.currentOrder.uuid;
+        const originalOrder = this.pos.models["pos.order"].find((o) => o.uuid === curOrderUuid);
 
-        await this.pos.syncAllOrders({ orders: [originalOrder, newOrder] });
-        originalOrder.customer_count -= 1;
-        originalOrder.setScreenData({ name: "ProductScreen" });
-        this.pos.selectedOrderUuid = null;
-        this.pos.setOrder(newOrder);
-        this.back();
+        // Guard to prevent multiple simultaneous split of the same order
+        if (originalOrder.uiState.isSplitInProgress) {
+            return;
+        }
+        originalOrder.uiState.isSplitInProgress = true;
+        try {
+            const originalOrderName = this._getOrderName(originalOrder);
+            const newOrderName = this._getSplitOrderName(originalOrderName);
+            const newOrder = await this._createNewSplitOrder(
+                originalOrder,
+                newOrderName,
+                curOrderUuid
+            );
+            await this.pos.syncAllOrders({ orders: [originalOrder, newOrder] });
+            originalOrder.customer_count -= 1;
+            originalOrder.setScreenData({ name: "ProductScreen" });
+            this.pos.selectedOrderUuid = null;
+            this.pos.setOrder(newOrder);
+            this.back();
+        } finally {
+            originalOrder.uiState.isSplitInProgress = false;
+        }
     }
 
     setLineQtyStr(line) {

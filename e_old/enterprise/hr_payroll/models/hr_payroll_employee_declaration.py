@@ -6,6 +6,7 @@ import logging
 from collections import defaultdict
 
 from odoo import models, fields, api, _
+from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
 
@@ -57,13 +58,19 @@ class HrPayrollEmployeeDeclaration(models.Model):
             if not sheet.exists():
                 _logger.warning('Sheet %s %s does not exist', res_model, res_id)
                 continue
-            report_id = sheet._get_pdf_report().id
+            report = sheet._get_pdf_report()
+            if not report:
+                continue
+            report_id = report.id
             has_global = any(not d.employee_id for d in declarations)  # eg: Individual account at company level
             if has_global:
                 employees = self.env[res_model].browse(res_id).line_ids.employee_id
             else:
                 employees = declarations.employee_id
-            rendering_data = sheet._get_rendering_data(employees)
+            try:
+                rendering_data = sheet._get_rendering_data(employees)
+            except UserError as e:
+                rendering_data = {'error': str(e)}
             if 'error' in rendering_data:
                 sheet.pdf_error = rendering_data['error']
                 continue
@@ -99,12 +106,11 @@ class HrPayrollEmployeeDeclaration(models.Model):
         return res
 
     def action_generate_pdf(self):
-        if self:
-            self.write({'pdf_to_generate': True})
-            self.env.ref('hr_payroll.ir_cron_generate_payslip_pdfs')._trigger()
-        else:
-            not_generated_declaration_pdfs = self.env["hr.payroll.employee.declaration"].search([('state', '=', 'draft')])
-            not_generated_declaration_pdfs.write({'pdf_to_generate': True})
+        declarations = self or self.search([('state', '=', 'draft')])
+        declarations = declarations.filtered(
+            lambda declaration: self.env[declaration.res_model].browse(declaration.res_id)._get_pdf_report())
+        if declarations:
+            declarations.write({'pdf_to_generate': True})
             self.env.ref('hr_payroll.ir_cron_generate_payslip_pdfs')._trigger()
         message = _("PDF generation started. It will be available shortly.")
         return {
@@ -122,10 +128,12 @@ class HrPayrollEmployeeDeclaration(models.Model):
 
     @api.autovacuum
     def _gc_orphan_declarations(self):
-        orphan_ids = []
-        grouped_declarations = self._read_group([], ['res_model'], ['res_id:array_agg'])
-        for res_model, res_ids in grouped_declarations:
-            existing_ids = set(self.env[res_model].browse(set(res_ids)).exists().ids)
-            orphan_ids.extend(res_id for res_id in res_ids if res_id not in existing_ids)
-        if orphan_ids:
-            self.browse(orphan_ids).unlink()
+        orphans = self.browse()
+        for res_model, declarations in self._read_group([], ['res_model'], ['id:recordset']):
+            # the model of the sheet may have been removed
+            if res_model not in self.env:
+                orphans |= declarations
+                continue
+            existing_ids = set(self.env[res_model].browse(set(declarations.mapped('res_id'))).exists().ids)
+            orphans |= declarations.filtered(lambda d: d.res_id not in existing_ids)
+        orphans.unlink()

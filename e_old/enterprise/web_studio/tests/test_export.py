@@ -167,6 +167,97 @@ class TestExport(HttpCase):
             records = arch_filters.findall('record')
             self.assertEqual(len(records), 1, "Only the active filter should be exported.")
 
+    def test_export_server_action_mail_template(self):
+        template = self.env["mail.template"].with_context(studio=True).create({
+            "name": "Test Studio Template",
+            "model_id": self.env.ref("base.model_res_partner").id,
+            "subject": "Hello",
+        })
+        action = self.env["ir.actions.server"].with_context(studio=True).create({
+            "name": "Send Test Template",
+            "model_id": self.env.ref("base.model_res_partner").id,
+            "state": "mail_post",
+            "template_id": template.id,
+        })
+
+        studio_module = self.env["ir.module.module"].get_studio_module()
+        wizard = self.env["studio.export.wizard"].create({})
+        export_info = wizard.get_export_info()
+        with MockRequest(self.env):
+            files = dict(self.exporter.generate_module_files(studio_module, export_info))
+
+        template_xmlid = self.env["ir.model.data"].search([("model", "=", "mail.template"), ("res_id", "=", template.id)])
+        templates_arch = etree.fromstring(files["data/mail_template.xml"])
+        self.assertTrue(templates_arch.findall(f"record[@id='{template_xmlid.name}']"))
+
+        action_xmlid = self.env["ir.model.data"].search([("model", "=", "ir.actions.server"), ("res_id", "=", action.id)])
+        actions_arch = etree.fromstring(files["data/ir_actions_server.xml"])
+        [action_record] = actions_arch.findall(f"record[@id='{action_xmlid.name}']")
+        self.assertEqual(action_record.find("./field[@name='template_id']").get("ref"), template_xmlid.name)
+
+    def test_export_server_action_sms_template(self):
+        template = self.env["sms.template"].with_context(studio=True).create({
+            "name": "Test Studio SMS Template",
+            "model_id": self.env.ref("base.model_res_partner").id,
+            "body": "Hello",
+        })
+        action = self.env["ir.actions.server"].with_context(studio=True).create({
+            "name": "Send Test SMS Template",
+            "model_id": self.env.ref("base.model_res_partner").id,
+            "state": "sms",
+            "sms_method": "sms",
+            "sms_template_id": template.id,
+        })
+
+        studio_module = self.env["ir.module.module"].get_studio_module()
+        wizard = self.env["studio.export.wizard"].create({})
+        export_info = wizard.get_export_info()
+        with MockRequest(self.env):
+            files = dict(self.exporter.generate_module_files(studio_module, export_info))
+
+        template_xmlid = self.env["ir.model.data"].search([("model", "=", "sms.template"), ("res_id", "=", template.id)])
+        self.assertTrue(template_xmlid.studio)
+        templates_arch = etree.fromstring(files["data/sms_template.xml"])
+        self.assertTrue(templates_arch.findall(f"record[@id='{template_xmlid.name}']"))
+
+        action_xmlid = self.env["ir.model.data"].search([("model", "=", "ir.actions.server"), ("res_id", "=", action.id)])
+        actions_arch = etree.fromstring(files["data/ir_actions_server.xml"])
+        [action_record] = actions_arch.findall(f"record[@id='{action_xmlid.name}']")
+        self.assertEqual(action_record.find("./field[@name='sms_template_id']").get("ref"), template_xmlid.name)
+
+    def test_export_server_action_next_activity(self):
+        activity_type = self.env.ref("mail.mail_activity_data_todo")
+        action = self.env["ir.actions.server"].with_context(studio=True).create({
+            "name": "Schedule Test Activity",
+            "model_id": self.env.ref("base.model_res_partner").id,
+            "state": "next_activity",
+            "activity_type_id": activity_type.id,
+            "activity_summary": "Call back",
+            "activity_note": "<p>Ask about the quote</p>",
+            "activity_date_deadline_range": 3,
+            "activity_date_deadline_range_type": "weeks",
+            "activity_user_type": "generic",
+            "activity_user_field_name": "user_id",
+        })
+
+        studio_module = self.env["ir.module.module"].get_studio_module()
+        wizard = self.env["studio.export.wizard"].create({})
+        export_info = wizard.get_export_info()
+        with MockRequest(self.env):
+            files = dict(self.exporter.generate_module_files(studio_module, export_info))
+
+        action_xmlid = self.env["ir.model.data"].search([("model", "=", "ir.actions.server"), ("res_id", "=", action.id)])
+        actions_arch = etree.fromstring(files["data/ir_actions_server.xml"])
+        [action_record] = actions_arch.findall(f"record[@id='{action_xmlid.name}']")
+        self.assertEqual(action_record.find("./field[@name='activity_type_id']").get("ref"), "mail.mail_activity_data_todo")
+        self.assertEqual(action_record.find("./field[@name='activity_summary']").text, "Call back")
+        self.assertEqual(action_record.find("./field[@name='activity_note']").text, "<p>Ask about the quote</p>")
+        self.assertEqual(action_record.find("./field[@name='activity_date_deadline_range']").text, "3")
+        self.assertEqual(action_record.find("./field[@name='activity_date_deadline_range_type']").text, "weeks")
+        self.assertEqual(action_record.find("./field[@name='activity_user_type']").text, "generic")
+        self.assertEqual(action_record.find("./field[@name='activity_user_field_name']").text, "user_id")
+        self.assertIsNone(action_record.find("./field[@name='activity_user_id']"))
+
     def test_fields_to_export_are_not_excluded(self):
         for model, fields_to_export in FIELDS_TO_EXPORT.items():
             export_model = self.env["studio.export.model"].create({

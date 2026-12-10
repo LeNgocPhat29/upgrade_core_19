@@ -4,7 +4,7 @@ import datetime
 
 from dateutil.relativedelta import relativedelta
 
-from odoo import Command
+from odoo import Command, fields
 from odoo.exceptions import ValidationError
 from odoo.tests import freeze_time, tagged
 from odoo.tools import format_date
@@ -129,7 +129,9 @@ class TestSubscriptionUpsell(TestSubscriptionCommon):
                 'product_uom_qty': 1,
                 'price_unit': self.product3.list_price,
             })]
+            self.assertEqual(upsell_so.type_name, "Quotation")
             upsell_so.action_confirm()
+            self.assertEqual(upsell_so.type_name, "Sales Order")
             self.subscription._create_recurring_invoice()
             self.subscription.invoice_ids.filtered(lambda am: am.state == 'draft')._post()
             discounts = [round(v, 2) for v in upsell_so.order_line.sorted('discount').mapped('discount')]
@@ -165,9 +167,9 @@ class TestSubscriptionUpsell(TestSubscriptionCommon):
             self.subscription.invoice_ids.filtered(lambda am: am.state == 'draft')._post()
             inv = self.subscription.invoice_ids.sorted('date')[-1]
             invoice_periods = inv.invoice_line_ids.sorted('id').mapped('name')
-            first_period = invoice_periods[0].split('\n')[1]
+            first_period = invoice_periods[0].split('\n')[2]
             self.assertEqual(first_period, "1 Month 08/01/2021 to 08/31/2021")
-            second_period = invoice_periods[1].split('\n')[1]
+            second_period = invoice_periods[1].split('\n')[2]
             self.assertEqual(second_period, "1 Month 08/01/2021 to 08/31/2021")
 
         self.assertEqual(len(self.subscription.order_line), 4)
@@ -525,7 +527,11 @@ class TestSubscriptionUpsell(TestSubscriptionCommon):
         invoice._post()
         self.assertEqual(self.subscription.next_invoice_date, next_invoice_date, "The next Invoice date should not be updated by an upsell")
 
+    @freeze_time('2026-01-28')
     def test_sale_subscription_upsell_does_not_copy_non_recurring_products(self):
+        """Ensure non recurring product of upsells are not copied in the parent order
+        This test also make sure that the discount of the parent order is untouched
+        """
         nr_product = self.env['product.template'].create({
             'name': 'Non recurring product',
             'type': 'service',
@@ -533,33 +539,41 @@ class TestSubscriptionUpsell(TestSubscriptionCommon):
             'list_price': 25,
             'invoice_policy': 'order',
         })
+        self.assertEqual(self.subscription.order_line.mapped('price_subtotal'), [1, 20], "Undiscounted prices should be 1, 20")
+        self.subscription.order_line.discount = 20
         self.subscription.action_confirm()
         self.subscription._create_recurring_invoice()
+        self.assertEqual(self.subscription.order_line.mapped('discount'), [20, 20], "Discount should be applied")
+        self.assertEqual(self.subscription.order_line.mapped('price_subtotal'), [0.8, 16], "Discount should be applied")
 
         action = self.subscription.prepare_upsell_order()
         upsell_so = self.env['sale.order'].browse(action['res_id'])
-        upsell_so.order_line = [(6, 0, self.env['sale.order.line'].create({
+        # add non recurring product
+        self.env['sale.order.line'].create({
             'name': nr_product.name,
             'order_id': upsell_so.id,
             'product_id': nr_product.product_variant_id.id,
             'product_uom_qty': 1,
-        }).ids)]
-
-        upsell_so._confirm_upsell()
-        self.assertEqual(len(upsell_so.order_line), 1)
-        self.assertEqual(len(self.subscription.order_line), 2)
-        self.assertEqual(upsell_so.order_line.name, nr_product.name)
+        })
+        # upsell the start date to trigger discount recomputation bug
+        upsell_so.start_date += relativedelta(days=10)
+        upsell_so.order_line.filtered(lambda l: not l.display_type).product_uom_qty = 1
+        self.assertEqual(upsell_so.order_line.mapped('discount'), [40, 40, 0.0, 0.0], "Upsell discount should be adapted")
+        upsell_so.action_confirm()
         self.assertFalse(nr_product in self.subscription.order_line.product_template_id)
+        self.subscription.order_line.invalidate_recordset(['discount', 'price_subtotal'])
+        self.assertEqual(self.subscription.order_line.mapped('discount'), [20, 20], "Discount of parent sub should remains")
+        self.assertEqual(self.subscription.order_line.mapped('price_subtotal'), [1.6, 32], "Discount of parent sub should remains (with new quantity)")
 
     def test_upsell_descriptions(self):
-        """ On invoicing upsells, only subscription-based items should display a duration. """
+        """ On invoicing upsells, only subscription-based items should display a duration and deferred dates. """
         with freeze_time("2022-10-31"):
             self.subscription.action_confirm()
             self.env['sale.order']._cron_recurring_create_invoice()
 
             action = self.subscription.prepare_upsell_order()
             upsell_so = self.env['sale.order'].browse(action['res_id'])
-            upsell_so.order_line = [Command.create({'product_id': self.product_a.id})]
+            upsell_so.order_line = [Command.create({'product_id': self.product_tmpl_5.product_variant_id.id})]
             upsell_so.order_line.filtered('product_id').product_uom_qty = 1
             upsell_so.action_confirm()
             invoice = upsell_so._create_invoices()
@@ -570,8 +584,10 @@ class TestSubscriptionUpsell(TestSubscriptionCommon):
                 sol_name = line.sale_line_ids.name
                 if line.sale_line_ids.recurring_invoice:
                     self.assertIn("1 Month", name, "Sub lines require duration")
+                    self.assertTrue(line.deferred_start_date and line.deferred_end_date)
                 else:
                     self.assertEqual(name, sol_name, "Non-sub lines shouldn't add duration")
+                    self.assertFalse(line.deferred_start_date or line.deferred_end_date)
 
     def test_upsell_line_note_update(self):
         """"
@@ -654,14 +670,75 @@ class TestSubscriptionUpsell(TestSubscriptionCommon):
             renewal_so._create_invoices()
             renewal_so.order_line.invoice_lines.move_id._post()
             self.assertIn(
-                self.sale_user.partner_id, renewal_so.message_partner_ids,
+                self.subscription.message_follower_ids.partner_id.id, renewal_so.message_follower_ids.partner_id.ids,
                 "Parent order's followers should be copied into renew order.")
             # add a new follower in the renew order
-            renewal_so.message_subscribe(partner_ids=(self.partner + self.legit_user.partner_id).ids)
+            renewal_so.message_subscribe(self.partner.ids)
 
             # create a upsell order from renewal order
             action = renewal_so.prepare_upsell_order()
             upsell_so = self.env['sale.order'].browse(action['res_id'])
             self.assertEqual(
-                upsell_so.message_partner_ids, (self.sale_user + self.env.user).partner_id,
-                "Parent order's internal followers should be copied into upsell order, not customers")
+                renewal_so.message_follower_ids.partner_id.ids, upsell_so.message_follower_ids.partner_id.ids,
+                "Parent order's followers should be copied into upsell order.")
+
+    def test_upsell_duplicate_warning(self):
+        self.subscription.write({
+            'partner_id': self.user_portal.partner_id.id,
+            'client_order_ref': 'co_ref'
+        })
+        self.subscription.action_confirm()
+        self.subscription._create_recurring_invoice()
+        action = self.subscription.prepare_upsell_order()
+        upsell_so = self.env['sale.order'].browse(action['res_id'])
+        self.assertFalse(upsell_so.duplicated_order_ids, "Upsell quotation should not be marked as duplicate order and not show warning")
+
+    def _get_order_line_by_name(self, order, name):
+        return order.order_line.filtered(lambda line: line.name.startswith(name))
+
+    def _create_subscription_with_identical_lines(self, names, quantities):
+        """Subscription lines sharing product, uom and price, they only differ in their description."""
+        subscription = self.env['sale.order'].create({
+            'partner_id': self.partner.id,
+            'plan_id': self.plan_month.id,
+            'order_line': [
+                Command.create({
+                    'product_id': self.product.id,
+                    'name': name,
+                    'product_uom_qty': qty,
+                    'price_unit': 68,
+                })
+                for name, qty in zip(names, quantities, strict=True)
+            ],
+        })
+        subscription.action_confirm()
+        # bump the next invoice date to allow upsells without invoicing.
+        subscription.next_invoice_date = fields.Date.today() + relativedelta(months=1)
+        return subscription
+
+    @freeze_time('2026-11-19')
+    def test_upsell_lines_are_linked_to_their_own_line(self):
+        names = ('LINE A', 'LINE B', 'LINE C')
+        subscription = self._create_subscription_with_identical_lines(names, (2.0, 1.0, 3.0))
+        upsell_so = self.env['sale.order'].browse(subscription.prepare_upsell_order()['res_id'])
+        for name in names:
+            self.assertEqual(self._get_order_line_by_name(upsell_so, name).parent_line_id.name, name)
+
+    @freeze_time('2026-11-19')
+    def test_upsell_quantity_goes_to_the_edited_line(self):
+        """The quantity added in an upsell has to land on the line that was edited, never on an equivalent one.
+        The edited line can be the first, a middle or the last one."""
+        names = ('LINE A', 'LINE B', 'LINE C')
+        quantities = (2.0, 1.0, 3.0)
+        for edited in names:
+            with self.subTest(edited=edited):
+                subscription = self._create_subscription_with_identical_lines(names, quantities)
+                upsell_so = self.env['sale.order'].browse(subscription.prepare_upsell_order()['res_id'])
+                self._get_order_line_by_name(upsell_so, edited).product_uom_qty = 2
+                self.env.flush_all()
+                self.env.invalidate_all()
+                self.assertEqual(self._get_order_line_by_name(upsell_so, edited).parent_line_id.name, edited)
+                upsell_so.action_confirm()
+                expected = dict(zip(names, quantities, strict=True))
+                expected[edited] += 2
+                self.assertEqual({line.name: line.product_uom_qty for line in subscription.order_line}, expected)

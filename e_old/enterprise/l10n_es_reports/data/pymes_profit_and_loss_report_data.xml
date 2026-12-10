@@ -9,6 +9,8 @@
         <field name="filter_unfold_all" eval="True"/>
         <field name="filter_journals" eval="False"/>
         <field name="country_id" ref="base.es"/>
+        <field name="availability_condition">country</field>
+        <field name="chart_template">es_pymes</field>
         <field name="filter_multi_company">selector</field>
         <field name="column_ids">
             <record id="financial_report_es_profit_and_loss_column" model="account.report.column">
@@ -111,7 +113,7 @@
                             <record id="es_profit_and_loss_line_6_balance" model="account.report.expression">
                                 <field name="label">balance</field>
                                 <field name="engine">account_codes</field>
-                                <field name="formula">-64</field>
+                                <field name="formula">-64 - 7950 - 7957</field>
                             </record>
                         </field>
                     </record>
@@ -168,7 +170,7 @@
                             <record id="es_profit_and_loss_line_10_balance" model="account.report.expression">
                                 <field name="label">balance</field>
                                 <field name="engine">account_codes</field>
-                                <field name="formula">-7951 - 7956 - 7952 - 7957 - 7955 - 7950</field>
+                                <field name="formula">-7951 - 7956 - 7952 - 7955</field>
                             </record>
                         </field>
                     </record>
@@ -182,7 +184,7 @@
                             <record id="es_profit_and_loss_line_11_balance" model="account.report.expression">
                                 <field name="label">balance</field>
                                 <field name="engine">account_codes</field>
-                                <field name="formula">-670 - 772 - 96 - 792 - 791 - 672 - 770 - 671 - 86 - 691 - 690 - 790 - 771</field>
+                                <field name="formula">-670 - 772 - 96 - 792 - 791 - 672 - 770 - 671 - 86 - 691 - 690 - 692 - 790 - 771</field>
                             </record>
                         </field>
                     </record>
@@ -309,7 +311,7 @@
                             <record id="es_profit_and_loss_line_17_balance" model="account.report.expression">
                                 <field name="label">balance</field>
                                 <field name="engine">account_codes</field>
-                                <field name="formula">-89 - 667 - 992 - 692 - 797 - 766 - 698 - 993 - 994 - 773 - 666 - 697 - 796 - 675 - 799 - 798 - 91 - 696 - 775 - 699 - 673 - 991 - 81</field>
+                                <field name="formula">-89 - 667 - 992 - 797 - 766 - 698 - 993 - 994 - 773 - 666 - 697 - 796 - 675 - 799 - 798 - 91 - 696 - 775 - 699 - 673 - 991 - 81</field>
                             </record>
                         </field>
                     </record>

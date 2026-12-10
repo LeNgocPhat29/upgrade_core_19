@@ -92,6 +92,13 @@
             <field name="context" eval="{'report_id': ref('account_reports.customer_statement_report')}"/>
         </record>
 
+        <record id="action_account_report_interco_comparison" model="ir.actions.client">
+            <field name="name">Interco Comparison</field>
+            <field name="tag">account_report</field>
+            <field name="path">interco-comparison</field>
+            <field name="context" eval="{'report_id': ref('account_reports.interco_comparison_report')}"/>
+        </record>
+
         <record id="action_account_report_followup" model="ir.actions.client">
             <field name="name">Follow-up Report</field>
             <field name="tag">account_report</field>
@@ -118,7 +125,7 @@
             <field name="context" eval="{'report_id': ref('account_reports.deferred_revenue_report')}"/>
         </record>
 
-        <record id="account_financial_current_year_earnings0" model="account.report.line">
+        <record id="account_financial_report_current_years_earnings" model="account.report.line">
             <field name="action_id" ref="action_account_report_pl"/>
         </record>
 

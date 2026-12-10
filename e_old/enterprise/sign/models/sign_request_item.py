@@ -11,7 +11,7 @@ from werkzeug.urls import url_quote, url_encode
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
-from odoo.tools import consteq, email_normalize, formataddr, groupby, get_lang, is_html_empty
+from odoo.tools import consteq, email_normalize, formataddr, groupby, get_lang, html2plaintext, is_html_empty
 from odoo.tools.misc import hmac
 from odoo.tools.urls import urljoin as url_join
 
@@ -124,6 +124,9 @@ class SignRequestItem(models.Model):
             if new_sign_user:
                 activity_ids = set(request_items_reassigned.sign_request_id.activity_search(['sign.mail_activity_data_signature_request'], user_id=new_sign_user.id).mapped('res_id'))
                 request_items_reassigned.sign_request_id.filtered(lambda sr: sr.id not in activity_ids)._schedule_activity(new_sign_user)
+
+        if vals.get('signer_email') and not self.env.user.has_group('sign.group_sign_manager') and self.env.user != self.create_uid:
+            raise UserError(_("You cannot change the email of a signatory"))
 
         res = super().write(vals)
 
@@ -312,12 +315,17 @@ class SignRequestItem(models.Model):
         elif self.sign_request_id.validity and self.sign_request_id.validity < fields.Date.today():
             raise UserError(_('This sign request is not valid anymore'))
 
+        # Constant items are populated automatically and cannot be modified by the signer,
+        # so they are excluded from required field validation.
         required_ids = set(self.sign_request_id.template_id.sign_item_ids.filtered(
-            lambda r: r.responsible_id.id == self.role_id.id and r.required).ids)
+            lambda r: r.responsible_id.id == self.role_id.id and r.required and not r.constant).ids)
         signature_ids = {int(k) for k in signature} if isinstance(signature, dict) else set()
         if not (required_ids <= signature_ids):  # Security check
             raise UserError(_("Some required items are not filled"))
-
+        if self.state != 'sent' or self.sign_request_id.state != 'sent':
+            raise UserError(_("This sign request item cannot be filled"))
+        if not self.env.su:
+            raise UserError(_("This function can only be called with sudo."))
         self._fill(signature, **kwargs)
         if not kwargs.get('validation_required', False):
             self._post_fill_request_item()
@@ -364,18 +372,17 @@ class SignRequestItem(models.Model):
         if all(sri.state == 'completed' for sri in sign_request.request_item_ids):
             sign_request._sign()
         elif all(sri.state == 'completed' for sri in sign_request.request_item_ids.filtered(lambda sri: sri.mail_sent_order == self.mail_sent_order)):
-            sign_request.send_signature_accesses()
+            # mails are queued to not block the signer on SMTP
+            sign_request.with_context(force_send=False).send_signature_accesses()
+            mail_cron = self.env.ref('mail.ir_cron_mail_scheduler_action', raise_if_not_found=False)
+            if mail_cron:
+                mail_cron._trigger()
 
     def _fill(self, signature, **kwargs):
         """ Stores the sign request item values. (Can be used to pre-fill the document as a hack)
         :param signature: dictionary containing signature values and corresponding ids / signature image
         """
         self.ensure_one()
-        if not self.env.su:
-            raise UserError(_("This function can only be called with sudo."))
-        if self.state != 'sent' or self.sign_request_id.state != 'sent':
-            raise UserError(_("This sign request item cannot be filled"))
-
         authorised_ids = set(self.sign_request_id.template_id.sign_item_ids.filtered(lambda r: r.responsible_id.id == self.role_id.id).ids)
         signature_ids = {int(k) for k in signature} if isinstance(signature, dict) else set()
         if not (signature_ids <= authorised_ids):
@@ -435,7 +442,10 @@ class SignRequestItem(models.Model):
         """
         self.ensure_one()
         sign_user = self.partner_id.user_ids[:1]
-        if sign_user and signature_type in ['sign_signature', 'sign_initials']:
+        current_user_sign = False
+        if self.env.user._is_public() or sign_user and sign_user == self.env.user:
+            current_user_sign = True
+        if current_user_sign and signature_type in ['sign_signature', 'sign_initials']:
             return sign_user[signature_type]
         return False
 
@@ -508,6 +518,7 @@ class SignRequestItem(models.Model):
         self.ensure_one()
         item_type_sudo = self.env['sign.item.type'].sudo().browse(item_type['id'])
         record = None
+        field_record_sudo = None
         if item_type_sudo.model_id.model == 'res.partner':
             record = self.partner_id
         else:
@@ -520,8 +531,12 @@ class SignRequestItem(models.Model):
                 return ''
             record = linked_record
         try:
+            if record:
+                field_record_sudo = self.env['ir.model.fields'].sudo()._get(record._name, item_type_sudo.auto_field)
             auto_field = record.mapped(item_type['auto_field'])
             auto_value = auto_field[0] if auto_field and not isinstance(auto_field, models.BaseModel) else ''
+            if field_record_sudo and field_record_sudo.ttype == 'html':
+                auto_value = html2plaintext(auto_value)
         except (KeyError, TypeError):
             auto_value = ""
         return auto_value

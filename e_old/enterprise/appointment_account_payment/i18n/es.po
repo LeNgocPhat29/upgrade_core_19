@@ -3,13 +3,15 @@
 # * appointment_account_payment
 #
 # "Tiffany Chang (tic)" <tic@odoo.com>, 2025.
+# "Noemi Pla Garcia (nopl)" <nopl@odoo.com>, 2025, 2026.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:45+0000\n"
-"PO-Revision-Date: 2025-09-18 02:45+0000\n"
-"Last-Translator: \"Tiffany Chang (tic)\" <tic@odoo.com>\n"
+"POT-Creation-Date: 2026-01-22 18:42+0000\n"
+"PO-Revision-Date: 2026-12-04 23:27+0000\n"
+"Last-Translator: \"Noemi Pla Garcia (nopl)\" <nopl@odoo.com>\n"
 "Language-Team: Spanish <https://translate.odoo.com/projects/odoo-19/"
 "appointment_account_payment/es/>\n"
 "Language: es\n"
@@ -17,31 +19,31 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: appointment_account_payment
 #. odoo-python
 #: code:addons/appointment_account_payment/models/calendar_booking.py:0
 msgid ""
 "%(name)s\n"
-"%(date_start)s at %(time_start)s to\n"
-"%(date_end)s at %(time_end)s (%(timezone)s)"
+"%(date_start)s at %(time_start)s to %(date_end)s at %(time_end)s (%"
+"(timezone)s)"
 msgstr ""
 "%(name)s\n"
-"%(date_start)s a las %(time_start)s hasta\n"
-"%(date_end)s a las %(time_end)s (%(timezone)s)"
+"%(date_start)s a las %(time_start)s hasta el %(date_end)s a las %(time_end)s "
+"(%(timezone)s)"
 
 #. module: appointment_account_payment
 #. odoo-python
 #: code:addons/appointment_account_payment/models/calendar_booking.py:0
 msgid ""
 "%(name)s with %(staff_user)s\n"
-"%(date_start)s at %(time_start)s to\n"
-"%(date_end)s at %(time_end)s (%(timezone)s)"
+"%(date_start)s at %(time_start)s to %(date_end)s at %(time_end)s (%"
+"(timezone)s)"
 msgstr ""
 "%(name)s con %(staff_user)s\n"
-"%(date_start)s a las %(time_start)s hasta\n"
-"%(date_end)s a las %(time_end)s (%(timezone)s)"
+"%(date_start)s a las %(time_start)s hasta el %(date_end)s a las %(time_end)s "
+"(%(timezone)s)"
 
 #. module: appointment_account_payment
 #: model_terms:ir.ui.view,arch_db:appointment_account_payment.appointment_validated
@@ -66,7 +68,7 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:appointment_account_payment.calendar_booking_view
 msgid ""
 "<i class=\"fa fa-times-circle text-danger me-3\"/>Appointment Unavailable!"
-msgstr "<i class=\"fa fa-times-circle text-danger me-3\"/>Cita no disponible"
+msgstr "<i class=\"fa fa-times-circle text-danger me-3\"/>¡Cita no disponible!"
 
 #. module: appointment_account_payment
 #: model_terms:ir.ui.view,arch_db:appointment_account_payment.appointment_type_view_form
@@ -136,7 +138,7 @@ msgstr "Activar el paso de pago requiere un producto"
 #. module: appointment_account_payment
 #: model:ir.model.fields,field_description:appointment_account_payment.field_calendar_booking__allday
 msgid "Allday"
-msgstr ""
+msgstr "Todo el día"
 
 #. module: appointment_account_payment
 #: model_terms:ir.ui.view,arch_db:appointment_account_payment.appointment_payment
@@ -254,12 +256,12 @@ msgstr "Nombre del cliente"
 #. module: appointment_account_payment
 #: model:ir.model.fields,field_description:appointment_account_payment.field_calendar_booking__description
 msgid "Description"
-msgstr ""
+msgstr "Descripción"
 
 #. module: appointment_account_payment
 #: model_terms:ir.ui.view,arch_db:appointment_account_payment.calendar_booking_view
 msgid "Details"
-msgstr ""
+msgstr "Detalles"
 
 #. module: appointment_account_payment
 #: model_terms:appointment.type,message_intro:appointment_account_payment.appointment_type_online_cooking_lesson
@@ -279,7 +281,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:appointment_account_payment.field_product_product__display_name
 #: model:ir.model.fields,field_description:appointment_account_payment.field_product_template__display_name
 msgid "Display Name"
-msgstr "Nombre para mostrar"
+msgstr "Nombre a mostrar"
 
 #. module: appointment_account_payment
 #: model:ir.model.fields,field_description:appointment_account_payment.field_calendar_booking__duration
@@ -336,12 +338,15 @@ msgstr "Última actualización el"
 msgid ""
 "Let customers book a fee per person for activities such as a theater, etc."
 msgstr ""
+"Permite que a los clientes se les aplique una tarifa por persona cuando "
+"reserven actividades como, por ejemplo, una entrada para el teatro."
 
 #. module: appointment_account_payment
 #. odoo-python
 #: code:addons/appointment_account_payment/models/templates/appointment_type.py:0
 msgid "Let customers book a paid slot in your calendar with you"
 msgstr ""
+"Permite que los clientes reserven una consulta de pago en tu calendario"
 
 #. module: appointment_account_payment
 #: model:ir.model.fields,field_description:appointment_account_payment.field_calendar_booking__calendar_event_id
@@ -390,7 +395,7 @@ msgstr "Consulta pagada"
 #. odoo-python
 #: code:addons/appointment_account_payment/models/templates/appointment_type.py:0
 msgid "Paid Seats"
-msgstr "Asientos pagados"
+msgstr "Plazas de pago"
 
 #. module: appointment_account_payment
 #: model_terms:ir.ui.view,arch_db:appointment_account_payment.appointment_payment
@@ -556,7 +561,7 @@ msgstr "Dónde"
 #: code:addons/appointment_account_payment/models/product_product.py:0
 #: code:addons/appointment_account_payment/models/product_template.py:0
 msgid "You cannot delete the default booking product"
-msgstr "No se puede eliminar el producto de contabilización por defecto."
+msgstr "No se puede eliminar el producto de reserva predeterminado"
 
 #. module: appointment_account_payment
 #: model_terms:ir.ui.view,arch_db:appointment_account_payment.appointment_validated
@@ -577,3 +582,21 @@ msgstr "personas"
 #: model_terms:ir.ui.view,arch_db:appointment_account_payment.appointment_info
 msgid "per seat"
 msgstr "por asiento"
+
+#~ msgid ""
+#~ "%(name)s\n"
+#~ "%(date_start)s at %(time_start)s to\n"
+#~ "%(date_end)s at %(time_end)s (%(timezone)s)"
+#~ msgstr ""
+#~ "%(name)s\n"
+#~ "%(date_start)s a las %(time_start)s hasta\n"
+#~ "%(date_end)s a las %(time_end)s (%(timezone)s)"
+
+#~ msgid ""
+#~ "%(name)s with %(staff_user)s\n"
+#~ "%(date_start)s at %(time_start)s to\n"
+#~ "%(date_end)s at %(time_end)s (%(timezone)s)"
+#~ msgstr ""
+#~ "%(name)s con %(staff_user)s\n"
+#~ "%(date_start)s a las %(time_start)s hasta\n"
+#~ "%(date_end)s a las %(time_end)s (%(timezone)s)"

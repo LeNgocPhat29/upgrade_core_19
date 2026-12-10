@@ -21,6 +21,7 @@ from odoo.tools import _, frozendict, get_lang
 from odoo.tools.float_utils import float_compare
 from odoo.tools.misc import get_diff, unquote
 from odoo.tools.safe_eval import safe_eval, test_python_expr
+from odoo.tools.json import stringify_keys
 
 _logger = logging.getLogger(__name__)
 _server_action_logger = _logger.getChild("server_action_safe_eval")
@@ -124,7 +125,7 @@ class IrActionsActions(models.Model):
            NOTE: ondelete cascade will not work on ir.actions.actions so we will need to do it manually."""
         todos = self.env['ir.actions.todo'].search([('action_id', 'in', self.ids)])
         todos.unlink()
-        filters = self.env['ir.filters'].search([('action_id', 'in', self.ids)])
+        filters = self.env['ir.filters'].with_context(active_test=False).search([('action_id', 'in', self.ids)])
         filters.unlink()
         res = super().unlink()
         # self.get_bindings() depends on action records
@@ -350,7 +351,7 @@ class IrActionsAct_Window(models.Model):
                         ctx = safe_eval(values.get('context', '{}'), eval_ctx)
                     except:
                         ctx = {}
-                    values['help'] = self.with_context(**ctx).env[model].get_empty_list_help(values.get('help', ''))
+                    values['help'] = self.with_context(**ctx).env[model].get_empty_list_help(values.get('help') or '')
         return result
 
     @api.model_create_multi
@@ -942,17 +943,18 @@ class IrActionsServer(models.Model):
                 continue
             payload = {
                 '_id': 1,
-                '_model': self.model_id.model,
+                '_model': action.model_id.model,
                 '_action': f'{action.name}(#{action.id})',
             }
-            if self.model_id:
-                sample_record = self.env[self.model_id.model].with_context(active_test=False).search([], limit=1)
+            if action.model_id:
+                sample_record = self.env[action.model_id.model].with_context(active_test=False).search([], limit=1)
                 for field in action.webhook_field_ids:
                     if sample_record:
                         payload['_id'] = sample_record.id
-                        payload.update(sample_record.read(self.webhook_field_ids.mapped('name'), load=None)[0])
+                        payload.update(sample_record.read(action.webhook_field_ids.mapped('name'), load=None)[0])
                     else:
                         payload[field.name] = WEBHOOK_SAMPLE_VALUES[field.ttype] if field.ttype in WEBHOOK_SAMPLE_VALUES else WEBHOOK_SAMPLE_VALUES[None]
+            payload = stringify_keys(payload)
             action.webhook_sample_payload = json.dumps(payload, indent=4, sort_keys=True, default=str)
 
     @api.constrains('code')
@@ -1016,8 +1018,9 @@ class IrActionsServer(models.Model):
 
     def _run_action_multi(self, eval_context=None):
         res = False
+        env = eval_context['env'] if eval_context else self.env
         for act in self.child_ids.sorted():
-            res = act.run() or res
+            res = act.with_env(env).run() or res
         return res
 
     def _run_action_object_write(self, eval_context=None):
@@ -1160,7 +1163,8 @@ class IrActionsServer(models.Model):
         active_id
             id of the current object (single mode)
         active_model
-            current model that should equal the action's model
+            model of the records in the calling context; when it differs from
+            the action's model, only Python and multi actions run
         active_ids (optional)
            ids of the current records (mass mode). If ``active_ids`` and
            ``active_id`` are present, ``active_ids`` is given precedence.
@@ -1169,12 +1173,24 @@ class IrActionsServer(models.Model):
                  correctly without return action
         """
         res = False
-        for action in self.sudo():
-            eval_context = self._get_eval_context(action)
+        for action in self:
+            eval_context = self._get_eval_context(action.sudo())
             records = eval_context.get('record') or eval_context['model']
             records |= eval_context.get('records') or eval_context['model']
             action._can_execute_action_on_records(records)
-            res = action._run(records, eval_context)
+
+            action_sudo = action.sudo()
+            active_model = self.env.context.get('active_model')
+            context_ids = self.env.context.get('active_id') or self.env.context.get('active_ids')
+            if active_model != action_sudo.model_name and context_ids and action_sudo.state not in ('code', 'multi'):
+                # Python and multi actions do not use the context records directly
+                _logger.warning(
+                    "Server action %r ignored: the active records are not %s records; got %s.",
+                    action_sudo.name, action_sudo.model_name, active_model,
+                )
+                continue
+
+            res = action_sudo._run(records, eval_context)
         return res
 
     def _run(self, records, eval_context):
@@ -1212,31 +1228,32 @@ class IrActionsServer(models.Model):
 
     def _can_execute_action_on_records(self, records):
         self.ensure_one()
+        su_self = self.sudo()
 
-        action_groups = self.group_ids
+        action_groups = su_self.group_ids
         if action_groups:
             if not (action_groups & self.env.user.all_group_ids):
                 raise AccessError(_("You don't have enough access rights to run this action."))
         else:
-            model_name = self.model_id.model
+            model_name = su_self.model_id.model
             try:
                 self.env[model_name].check_access("write")
             except AccessError:
                 _logger.warning("Forbidden server action %r executed while the user %s does not have access to %s.",
-                    self.name, self.env.user.login, model_name,
+                    su_self.name, self.env.user.login, model_name,
                 )
-                raise
+                raise AccessError(_("You don't have enough access rights to run this action."))
 
-        if not self.group_ids and records.ids:
+        if not su_self.group_ids and records.ids:
             # check access rules on real records only; base automations of
             # type 'onchange' can run server actions on new records
             try:
                 records.check_access('write')
             except AccessError:
                 _logger.warning("Forbidden server action %r executed while the user %s does not have access to %s.",
-                    self.name, self.env.user.login, records,
+                    su_self.name, self.env.user.login, records,
                 )
-                raise
+                raise AccessError(_("You don't have enough access rights to run this action."))
 
     @api.depends('evaluation_type', 'update_field_id')
     def _compute_value_field_to_show(self):  # check if value_field_to_show can be removed and use ttype in xml view instead

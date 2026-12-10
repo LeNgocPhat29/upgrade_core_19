@@ -1326,6 +1326,60 @@ test("Can undo-redo a EDIT_GLOBAL_FILTER", async function () {
     expect(model.getters.getGlobalFilters()[0].label).toBe("Arthouuuuuur");
 });
 
+test("Can undo-redo the list field matching of a EDIT_GLOBAL_FILTER", async function () {
+    const { model } = await createSpreadsheetWithList();
+    const [listId] = model.getters.getListIds();
+    const filterId = THIS_YEAR_GLOBAL_FILTER.id;
+    await addGlobalFilter(model, THIS_YEAR_GLOBAL_FILTER, {
+        list: { [listId]: { chain: "date", type: "date" } },
+    });
+    model.dispatch("EDIT_GLOBAL_FILTER", {
+        filter: THIS_YEAR_GLOBAL_FILTER,
+        list: { [listId]: { chain: "create_date", type: "datetime" } },
+    });
+    expect(model.getters.getListFieldMatching(listId, filterId)).toEqual({
+        chain: "create_date",
+        type: "datetime",
+    });
+    model.dispatch("REQUEST_UNDO");
+    expect(model.getters.getListFieldMatching(listId, filterId)).toEqual({
+        chain: "date",
+        type: "date",
+    });
+    model.dispatch("REQUEST_REDO");
+    expect(model.getters.getListFieldMatching(listId, filterId)).toEqual({
+        chain: "create_date",
+        type: "datetime",
+    });
+});
+
+test("Can undo-redo the Odoo chart field matching of a EDIT_GLOBAL_FILTER", async function () {
+    const { model } = await createSpreadsheetWithChart();
+    const [chartId] = model.getters.getChartIds(model.getters.getActiveSheetId());
+    const filterId = THIS_YEAR_GLOBAL_FILTER.id;
+    await addGlobalFilter(model, THIS_YEAR_GLOBAL_FILTER, {
+        chart: { [chartId]: { chain: "date", type: "date" } },
+    });
+    model.dispatch("EDIT_GLOBAL_FILTER", {
+        filter: THIS_YEAR_GLOBAL_FILTER,
+        chart: { [chartId]: { chain: "create_date", type: "datetime" } },
+    });
+    expect(model.getters.getOdooChartFieldMatching(chartId, filterId)).toEqual({
+        chain: "create_date",
+        type: "datetime",
+    });
+    model.dispatch("REQUEST_UNDO");
+    expect(model.getters.getOdooChartFieldMatching(chartId, filterId)).toEqual({
+        chain: "date",
+        type: "date",
+    });
+    model.dispatch("REQUEST_REDO");
+    expect(model.getters.getOdooChartFieldMatching(chartId, filterId)).toEqual({
+        chain: "create_date",
+        type: "datetime",
+    });
+});
+
 test("Can undo-redo a MOVE_GLOBAL_FILTER", async function () {
     const { model } = await createModelWithDataSource();
     const filter1 = {
@@ -2235,6 +2289,7 @@ test("Can set a value to a relation filter from the SET_MANY_GLOBAL_FILTER_VALUE
     await addGlobalFilter(model, {
         id: "42",
         type: "relation",
+        label: "relational filter",
     });
     model.dispatch("SET_MANY_GLOBAL_FILTER_VALUE", {
         filters: [{ filterId: "42", value: { operator: "in", ids: [31] } }],
@@ -2252,6 +2307,7 @@ test("Can set a value to a date filter from the SET_MANY_GLOBAL_FILTER_VALUE com
     await addGlobalFilter(model, {
         id: "42",
         type: "date",
+        label: "This month",
         defaultValue: "this_month",
     });
     const newValue = { type: "month", year: 2016, month: 5 };
@@ -2263,6 +2319,72 @@ test("Can set a value to a date filter from the SET_MANY_GLOBAL_FILTER_VALUE com
         filters: [{ filterId: "42" }],
     });
     expect(model.getters.getGlobalFilterValue("42")).toBe(undefined);
+});
+
+test("SET_GLOBAL_FILTER_VALUE dispatched multiple times -> multiple RPC calls", async function () {
+    const { model } = await createSpreadsheetWithList({
+        mockRPC: function (_, { model: m, method }) {
+            if (m === "partner" && method === "web_search_read") {
+                expect.step("web_search_read");
+            }
+        },
+    });
+    await addGlobalFilter(
+        model,
+        { id: "f1", type: "date", label: "Filter 1" },
+        { list: { 1: { chain: "date", type: "date" } } }
+    );
+    await addGlobalFilter(
+        model,
+        { id: "f2", type: "relation", label: "Filter 2" },
+        { list: { 1: { chain: "product_id", type: "many2one" } } }
+    );
+    expect.verifySteps(["web_search_read"]);
+
+    model.dispatch("SET_GLOBAL_FILTER_VALUE", {
+        id: "f1",
+        value: { type: "year", year: 2024 },
+    });
+    model.dispatch("SET_GLOBAL_FILTER_VALUE", {
+        id: "f2",
+        value: { operator: "in", ids: [1] },
+    });
+    await waitForDataLoaded(model);
+
+    // 2 separate reloads: one per SET_GLOBAL_FILTER_VALUE dispatch
+    expect.verifySteps(["web_search_read", "web_search_read"]);
+});
+
+test("SET_MANY_GLOBAL_FILTER_VALUE -> batched updates trigger single RPC call", async function () {
+    const { model } = await createSpreadsheetWithList({
+        mockRPC: function (_, { model: m, method }) {
+            if (m === "partner" && method === "web_search_read") {
+                expect.step("web_search_read");
+            }
+        },
+    });
+    await addGlobalFilter(
+        model,
+        { id: "f1", type: "date", label: "Filter 1" },
+        { list: { 1: { chain: "date", type: "date" } } }
+    );
+    await addGlobalFilter(
+        model,
+        { id: "f2", type: "relation", label: "Filter 2" },
+        { list: { 1: { chain: "product_id", type: "many2one" } } }
+    );
+    expect.verifySteps(["web_search_read"]);
+
+    model.dispatch("SET_MANY_GLOBAL_FILTER_VALUE", {
+        filters: [
+            { filterId: "f1", value: { type: "year", year: 2024 } },
+            { filterId: "f2", value: { operator: "in", ids: [1] } },
+        ],
+    });
+    await waitForDataLoaded(model);
+
+    // only 1 reload for both filters changed together
+    expect.verifySteps(["web_search_read"]);
 });
 
 test("getFiltersMatchingPivot return correctly matching filter according to cell formula", async function () {

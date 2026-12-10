@@ -190,9 +190,6 @@ export function noFloatingOrder(name) {
 export function clickOrders() {
     return { trigger: ".pos-leftheader .orders-button", run: "click" };
 }
-export function clickPresetTimingSlot() {
-    return { trigger: ".pos-leftheader .preset-time-btn", run: "click" };
-}
 export function selectPresetTimingSlotHour(hour) {
     return [
         {
@@ -205,6 +202,12 @@ export function selectPresetTimingSlotHour(hour) {
             trigger: `body:not(:has(.modal)):not(:has(.oe_status .fa-spin)) .pos-leftheader .preset-time-btn:contains(${hour})`,
         },
     ];
+}
+export function presetTimingSlotIs(hour) {
+    return { trigger: `.pos-leftheader .preset-time-btn:contains('${hour}')` };
+}
+export function selectPresetTimingSlot(slot) {
+    return { trigger: `.modal button:contains('${slot}')`, run: "click" };
 }
 export function presetTimingSlotHourNotExists(hour) {
     return { trigger: negate(`.modal button:visible:contains('${hour}')`) };
@@ -333,9 +336,75 @@ export function freezeDateTime(millis) {
     ];
 }
 
+const originalNow = DateTime.now;
+
+export function withTimeFreeze(millis, steps) {
+    return [
+        {
+            content: `Freeze time to ${millis}`,
+            trigger: "body",
+            run: () => {
+                sessionStorage.setItem("pos_test_frozen_time", millis);
+                DateTime.now = () => DateTime.fromMillis(millis);
+            },
+        },
+        ...steps,
+        {
+            content: "Unfreeze time",
+            trigger: "body",
+            run: () => {
+                sessionStorage.removeItem("pos_test_frozen_time");
+                DateTime.now = originalNow;
+            },
+        },
+    ].flat();
+}
+
+if (sessionStorage.getItem("pos_test_frozen_time")) {
+    const millis = parseInt(sessionStorage.getItem("pos_test_frozen_time"));
+    DateTime.now = () => DateTime.fromMillis(millis);
+}
+
 export function selectPresetDateButton(formattedDate) {
     return {
         trigger: `.modal-body button:contains("${formattedDate}")`,
         run: "click",
+    };
+}
+
+export function mockClearStorage() {
+    return {
+        content: "Mock .clear() and .removeItem() for session and local storage.",
+        trigger: "body",
+        run: function () {
+            window.sessionStorage.constructor.prototype.clear = function () {
+                console.log("Mock: sessionStorage.clear() blocked");
+            };
+            window.localStorage.constructor.prototype.clear = function () {
+                console.log("Mock: localStorage.clear() blocked");
+            };
+            window.localStorage.constructor.prototype.removeItem = function () {
+                console.log("Mock: localStorage.removeItem() blocked");
+            };
+        },
+    };
+}
+export function reloadData({ full = false } = {}) {
+    return [
+        clickMenuButton(),
+        mockClearStorage(),
+        clickMenuDropdownOption("Reload Data"),
+        clickBtn(full ? "Full" : "Limited", { expectUnloadPage: true }),
+    ];
+}
+
+export function fakePrintChange() {
+    return {
+        trigger: "body",
+        run: () => {
+            posmodel.printOrderChanges = async function (data, printer) {
+                return { successful: true, warningCode: false };
+            };
+        },
     };
 }

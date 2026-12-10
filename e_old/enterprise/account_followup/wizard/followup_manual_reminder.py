@@ -19,7 +19,13 @@ class Account_FollowupManual_Reminder(models.TransientModel):
             defaults.update(self._get_defaults_from_followup_line(followup_line))
         defaults.update(
             partner_id=partner.id,
-            attachment_ids=[Command.set(partner.unreconciled_aml_ids.move_id.message_main_attachment_id.ids)],
+            attachment_ids=[Command.set(
+                partner.unreconciled_aml_ids
+                    .filtered(lambda l: not l.no_followup)
+                    .move_id
+                    ._get_followup_attachment()
+                    .ids
+            )],
             render_model='res.partner'
         )
         return defaults
@@ -130,6 +136,7 @@ class Account_FollowupManual_Reminder(models.TransientModel):
             'print': self.print,
             'join_invoices': self.join_invoices,
             'manual_followup': True,
+            'template_id': self.template_id,
         }
 
     def process_followup(self):

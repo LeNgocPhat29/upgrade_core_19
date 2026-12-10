@@ -115,7 +115,6 @@ class UomUom(models.Model):
 
     def round(self, value: float, rounding_method: RoundingMethod = 'HALF-UP') -> float:
         """Round the value using the 'Product Unit' precision"""
-        self.ensure_one()
         digits = self.env['decimal.precision'].precision_get('Product Unit')
         return tools.float_round(value, precision_digits=digits, rounding_method=rounding_method)
 
@@ -126,13 +125,11 @@ class UomUom(models.Model):
         :param value2: value to compare to
         :return: -1, 0 or 1, if ``value1`` is lower than, equal to, or greater than ``value2``.
         """
-        self.ensure_one()
         digits = self.env['decimal.precision'].precision_get('Product Unit')
         return tools.float_compare(value1, value2, precision_digits=digits)
 
     def is_zero(self, value: float) -> bool:
         """Check if the value is zero after rounding with the 'Product Unit' precision"""
-        self.ensure_one()
         digits = self.env['decimal.precision'].precision_get('Product Unit')
         return tools.float_is_zero(value, precision_digits=digits)
 
@@ -182,6 +179,8 @@ class UomUom(models.Model):
         """
         self.ensure_one()
         packaging_qty = self._compute_quantity(1, uom_id)
+        if self == uom_id:
+            return product_qty
         # We do not use the modulo operator to check if qty is a mltiple of q. Indeed the quantity
         # per package might be a float, leading to incorrect results. For example:
         # 8 % 1.6 = 1.5999999999999996

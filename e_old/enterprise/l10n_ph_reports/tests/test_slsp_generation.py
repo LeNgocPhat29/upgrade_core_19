@@ -135,3 +135,58 @@ class TestSLSPGeneration(TestAccountReportsCommon, TestPhCommon):
                 ['D', 'S', '789456123', '"Test Partner Company"', '""', '""', '""', '"10 Super Street"', '"Super City False"', '0.00', '100.00', '800.00', '96.00', '123456789', '03/31/2024'],
             ]
         )
+
+    def test_registered_name_display_slsp(self):
+        report = self.env.ref('l10n_ph_reports.sls_report')
+        options = self._generate_options(report, '2024-01-01', '2024-03-31', {'unfold_all': True})
+        lines = report._get_lines(options)
+
+        # Find lines for partners
+        partner_lines = {}
+        for line in lines:
+            if line.get('caret_options') == 'res.partner':
+                partner_id = report._get_res_id_from_line_id(line['id'], 'res.partner')
+                partner_lines[partner_id] = line
+
+        line_a = partner_lines[self.partner_a.id]
+        self.assertEqual(line_a['name'], 'John Doe Smith')  # check partner_name
+        self.assertEqual(line_a['columns'][1]['name'], 'Smith John Doe')  # check register_name
+
+        line_b = partner_lines[self.partner_b.id]
+        self.assertEqual(line_b['name'], 'Test Partner Company')  # check partner_name
+        self.assertEqual(line_b['columns'][1]['name'], 'Test Partner Company')  # check register_name
+
+    def test_group_tax_child_tag_in_base_line_query(self):
+        """Group tax base lines must be found under child tax tags via account_tax_filiation_rel."""
+        ChartTemplate = self.env["account.chart.template"].with_company(
+            self.company_data["company"],
+        )
+        tax_fwvat_ds = ChartTemplate.ref(
+            "l10n_ph_tax_purchase_12_fwvat_ds",
+        )
+        invoice = self.env["account.move"].create({
+            "move_type": "in_invoice",
+            "partner_id": self.partner_a.id,
+            "invoice_date": "2023-06-15",
+            "invoice_line_ids": [
+                Command.create({
+                    "name": "Test line",
+                    "quantity": 1.0,
+                    "price_unit": 1000.0,
+                    "tax_ids": [Command.set(tax_fwvat_ds.ids)],
+                }),
+            ],
+        })
+        invoice.action_post()
+
+        report = self.env.ref("l10n_ph_reports.slp_report")
+        options = self._generate_options(report, "2023-01-01", "2023-12-31")
+        report_handler = self.env["l10n_ph.slp.report.handler"]
+
+        base_lines = report_handler._get_base_line_details(report, options)
+        tags_found = {line["tag_name"] for line in base_lines}
+        self.assertIn(
+            "45A",
+            tags_found,
+            "Group tax base line must be found under child tag 45A",
+        )

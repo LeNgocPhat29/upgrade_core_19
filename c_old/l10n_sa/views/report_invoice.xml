@@ -144,8 +144,12 @@
                 <span class="text-nowrap" t-field="line.price_total">31.05</span>
             </td>
         </t>
-        <xpath expr="//td[@name='td_price_unit']/span" position="attributes">
-            <attribute name="t-options">{'widget': 'monetary', 'display_currency': o.currency_id}</attribute>
+        <xpath expr="//td[@name='td_price_unit']/span" position="replace">
+            <span class="text-nowrap">
+                <t t-if="o.currency_id.position == 'before'" t-out="o.currency_id.symbol"/>
+                <t>$0</t>
+                <t t-if="o.currency_id.position == 'after'" t-out="o.currency_id.symbol"/>
+            </span>
         </xpath>
         <td name="td_subtotal_grouped" position="before">
             <td name="td_vat_amount_grouped" t-attf-class="text-end {{ 'd-none d-md-table-cell' if report_type == 'html' else '' }}">
@@ -186,7 +190,7 @@
         <!-- End Credit/Debit notes reasons -->
         <!-- Call custom tax totals templates -->
          <div id="right-elements" position="attributes">
-            <attribute name="t-attf-class">#{'col-6 mt-5' if report_type == 'pdf' else 'col-12 col-md-5'} ms-5 d-inline-block float-end</attribute>
+            <attribute name="t-attf-class">#{'col-7 mt-5' if report_type == 'pdf' else 'col-12 col-md-7'} ms-5 d-inline-block float-end</attribute>
          </div>
         <t t-call="l10n_gcc_invoice.l10n_gcc_document_tax_totals" position="attributes">
             <attribute name="t-call">l10n_sa.l10n_sa_document_tax_totals</attribute>

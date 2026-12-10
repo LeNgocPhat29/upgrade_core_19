@@ -3,8 +3,9 @@
 import datetime
 
 from odoo import Command, fields
-from odoo.exceptions import RedirectWarning, UserError, ValidationError
+from odoo.exceptions import AccessError, RedirectWarning, UserError, ValidationError
 from odoo.tests import freeze_time, tagged
+from odoo.tests.common import new_test_user
 
 from odoo.addons.account_sepa_direct_debit.tests.common import SDDTestCommon
 
@@ -13,17 +14,20 @@ from odoo.addons.account_sepa_direct_debit.tests.common import SDDTestCommon
 class SDDTest(SDDTestCommon):
     def test_sdd(self):
         # The invoices should have payments and in payment state thanks to the mandate
+        payments_agrolait = self.invoice_agrolait.reconciled_payment_ids
         self.assertEqual(self.invoice_agrolait.payment_state, self.env['account.move']._get_invoice_in_payment_state(), 'This invoice should have payments and in payment state thanks to the mandate')
-        self.assertEqual(self.invoice_agrolait.matched_payment_ids.sdd_mandate_id, self.mandate_agrolait)
-        self.assertEqual(self.mandate_agrolait.payment_ids, self.invoice_agrolait.matched_payment_ids, 'The mandate should be linked to the payment')
+        self.assertEqual(payments_agrolait.sdd_mandate_id, self.mandate_agrolait)
+        self.assertEqual(self.mandate_agrolait.payment_ids, payments_agrolait, 'The mandate should be linked to the payment')
+        payments_china_export = self.invoice_china_export.reconciled_payment_ids
         self.assertEqual(self.invoice_china_export.payment_state, self.env['account.move']._get_invoice_in_payment_state(), 'This invoice should have have payments and in payment state thanks to the mandate')
-        self.assertEqual(self.invoice_china_export.matched_payment_ids.sdd_mandate_id, self.mandate_china_export)
-        self.assertEqual(self.mandate_china_export.payment_ids, self.invoice_china_export.matched_payment_ids, 'The mandate should be linked to the payment')
+        self.assertEqual(payments_china_export.sdd_mandate_id, self.mandate_china_export)
+        self.assertEqual(self.mandate_china_export.payment_ids, payments_china_export, 'The mandate should be linked to the payment')
+        payments_no_bic = self.invoice_no_bic.reconciled_payment_ids
         self.assertEqual(self.invoice_no_bic.payment_state, self.env['account.move']._get_invoice_in_payment_state(), 'This invoice should have payments and in payment state thanks to the mandate')
-        self.assertEqual(self.invoice_no_bic.matched_payment_ids.sdd_mandate_id, self.mandate_no_bic)
-        self.assertEqual(self.mandate_no_bic.payment_ids, self.invoice_no_bic.matched_payment_ids, 'The mandate should be linked to the payment')
+        self.assertEqual(payments_no_bic.sdd_mandate_id, self.mandate_no_bic)
+        self.assertEqual(self.mandate_no_bic.payment_ids, payments_no_bic, 'The mandate should be linked to the payment')
         # Reconcile the payments, to have the invoices fully paid
-        payments = (self.invoice_agrolait + self.invoice_china_export + self.invoice_no_bic).matched_payment_ids
+        payments = (self.invoice_agrolait + self.invoice_china_export + self.invoice_no_bic).reconciled_payment_ids
         self.reconcile_payments(payments)
         self.env.invalidate_all()  # Since field is used only in UI, Invalidate the cache for field recomputation, simulating UI view change
         self.assertEqual(self.mandate_agrolait.paid_invoice_ids, self.invoice_agrolait, 'The mandate should be linked to the paid invoice')
@@ -36,7 +40,7 @@ class SDDTest(SDDTestCommon):
         self.assertEqual(self.mandate_no_bic.state, 'closed', 'A one-off mandate should be closed after accepting a payment')
 
         # Test when cancelling a payment
-        payment_agrolait = self.invoice_agrolait._get_reconciled_payments()
+        payment_agrolait = self.invoice_agrolait.reconciled_payment_ids
         payment_agrolait.action_draft()
         payment_agrolait.move_id.line_ids.remove_move_reconcile()
         self.assertEqual(self.invoice_agrolait.payment_state, 'not_paid')
@@ -45,10 +49,10 @@ class SDDTest(SDDTestCommon):
         self.sdd_company_bank_journal.debit_sepa_pain_version = 'pain.008.001.08'
 
         for invoice in (self.invoice_agrolait, self.invoice_no_bic):
-            payment = invoice.matched_payment_ids
+            payment = invoice.reconciled_payment_ids
             payment.generate_xml(self.sdd_company, fields.Date.today(), True)
 
-        payment = self.invoice_china_export.matched_payment_ids
+        payment = self.invoice_china_export.reconciled_payment_ids
 
         # Checks that an error is thrown if the city name is missing
         self.partner_china_export.write({'city': False, 'country_id': self.country_china})
@@ -91,6 +95,34 @@ class SDDTest(SDDTestCommon):
         with freeze_time('2025-01-31'):  # Passed the end_date, mandate must be closed
             mandates_per_validity = mandate._update_and_partition_state_by_validity()
             self.assertTrue(mandates_per_validity['invalid'], 'The mandate is expired')
+            self.assertEqual(mandate.state, 'closed')
+
+    @freeze_time('2019-01-01')
+    def test_expiry_unreconciled_in_process_payment(self):
+        self.mandate_agrolait.action_revoke_mandate()
+        mandate = self.create_mandate(self.partner_agrolait, self.partner_bank_agrolait, False, self.sdd_company, 'CORE')
+        mandate.start_date = '2020-01-01'
+        mandate.action_validate_mandate()
+        mandate.cron_update_mandates_states()
+        self.assertEqual(mandate.state, 'active')
+
+        with freeze_time('2022-12-02'):
+            new_invoice = self.create_invoice(self.partner_agrolait)
+            payment = self.pay_with_mandate(new_invoice)
+            payment.state = 'in_process'
+
+            mandates_per_validity = mandate._update_and_partition_state_by_validity()
+            self.assertIn(mandate, mandates_per_validity['valid'], 'The unreconciled collection should still reset the 36-month period')
+
+        # Less than 36 months after the in_process collection and not yet in the 30-day warning window it should be  still valid
+        with freeze_time('2025-10-01'):
+            mandates_per_validity = mandate._update_and_partition_state_by_validity()
+            self.assertIn(mandate, mandates_per_validity['valid'])
+
+        # More than 36 months after the in_process collection: it should be expired
+        with freeze_time('2026-01-02'):
+            mandates_per_validity = mandate._update_and_partition_state_by_validity()
+            self.assertIn(mandate, mandates_per_validity['invalid'])
             self.assertEqual(mandate.state, 'closed')
 
     def test_required_data(self):
@@ -261,7 +293,7 @@ class SDDTest(SDDTestCommon):
         )
         wizard.action_create_payments()
 
-        self.assertRecordValues(invoices.matched_payment_ids.sorted('partner_id'), [
+        self.assertRecordValues(invoices.reconciled_payment_ids.sorted('partner_id'), [
             {'partner_id': self.partner_agrolait.id},
             {'partner_id': self.partner_china_export.id},
         ])
@@ -282,7 +314,7 @@ class SDDTest(SDDTestCommon):
             })
         )
         wizard.action_create_payments()
-        payments = invoices.matched_payment_ids
+        payments = invoices.reconciled_payment_ids
         self.assertEqual(len(payments), 1, "Only one payment should be created.")
         self.assertEqual(payments.partner_id, self.partner_agrolait, "The payment should be for the 'Agrolait' partner since it have a valid mandate.")
 
@@ -343,3 +375,12 @@ class SDDTest(SDDTestCommon):
         res = wizard.action_create_payments()
         payments = self.env['account.payment'].search(res.get('domain', []))
         self.assertTrue(payments, 'A payment should have been generated')
+
+    def test_user_without_bank_account_validation_role_cannot_validate_mandates(self):
+        """User should have `group_validate_bank_account` group to validate SDD mandates."""
+        invoicing_banks_user = new_test_user(
+            self.env, 'invoicing_banks_user', groups='account.group_account_basic'
+        )
+
+        with self.assertRaisesRegex(AccessError, "validate SDD"):
+            self.mandate_agrolait.with_user(invoicing_banks_user).action_validate_mandate()

@@ -94,3 +94,20 @@ class TestHrESICReport(TestPayrollAccountCommon):
         for row, values in expected_values.items():
             for row_value, expected_value in zip(sheet_values[row], values):
                 self.assertEqual(row_value, expected_value)
+
+        # ESI summary: both contributions are reported as positive amounts and summed up
+        esi_report = self.env['l10n.in.hr.payroll.esic.report'].create({
+            'month': '1',
+            'year': '2023',
+            'export_report_type': 'esi',
+        })
+        esi_rows = {row[0]: row for row in esi_report._get_employee_esi_data()}
+        line_values = payslips._get_line_values(['ESICS', 'ESICF'])
+        for payslip in payslips:
+            employee_contribution = -line_values['ESICS'][payslip.id]['total']
+            employer_contribution = -line_values['ESICF'][payslip.id]['total']
+            self.assertGreater(employer_contribution, 0)
+            self.assertEqual(
+                esi_rows[payslip.employee_id.name][4:],
+                (employee_contribution, employer_contribution, employee_contribution + employer_contribution),
+            )

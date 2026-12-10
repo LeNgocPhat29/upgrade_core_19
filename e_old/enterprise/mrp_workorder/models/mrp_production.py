@@ -35,7 +35,7 @@ class MrpProduction(models.Model):
 
     def write(self, vals):
         res = super().write(vals)
-        if 'lot_producing_ids' in vals:
+        if 'lot_producing_ids' in vals and self._has_workorders():
             self.workorder_ids.check_ids.filtered(lambda c: c.test_type_id.technical_name == 'register_production').write({'lot_ids': self.lot_producing_ids.ids})
         return res
 
@@ -90,6 +90,7 @@ class MrpProduction(models.Model):
             'workcenter_id': 0,  # Sets active WC to Overview
             'search_default_blocked': True,
             'shouldHideNewWorkcenterButton': True,
+            'shouldKeepMoFilter': True,
         }
         del action['context']['search_default_filter_ready']
         return action

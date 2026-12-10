@@ -6,12 +6,14 @@ from werkzeug.exceptions import NotFound
 from werkzeug.utils import redirect
 
 from odoo import http, _
+from odoo.exceptions import ValidationError
 from odoo.fields import Domain
 from odoo.http import request
 
 from odoo.addons.website.controllers import form, main
+from odoo.addons.website.models.ir_http import sitemap_qs2dom
 from odoo.addons.base.models.ir_qweb_fields import nl2br, nl2br_enclose
-from odoo.tools import html2plaintext
+from odoo.tools import email_normalize, html2plaintext
 from odoo.tools.translate import LazyTranslate
 
 _lt = LazyTranslate(__name__)
@@ -25,7 +27,31 @@ class WebsiteHelpdesk(http.Controller):
             'main_object': team,
         }
 
-    @http.route(['/helpdesk', '/helpdesk/<model("helpdesk.team"):team>'], type='http', auth="public", website=True, sitemap=True, list_as_website_content=_lt('Helpdesk'))
+    def sitemap_helpdesk(env, rule, qs):
+        HelpdeskTeam = env['helpdesk.team']
+        slug = env['ir.http']._slug
+
+        dom = (
+            env['website'].get_current_website().website_domain()
+            & Domain('use_website_helpdesk_form', '=', True)
+            & Domain('website_published', '=', True)
+        )
+        dom += sitemap_qs2dom(qs, '/helpdesk', HelpdeskTeam._rec_name)
+
+        teams = HelpdeskTeam.search(dom)
+        for team in teams:
+            loc = '/helpdesk/%s' % slug(team)
+            if not qs or qs.lower() in loc:
+                yield {'loc': loc}
+
+        if not teams:
+            # avoid 404 or blank page in sitemap
+            return False
+
+        if not qs or qs.lower() in '/helpdesk':
+            yield {'loc': '/helpdesk'}
+
+    @http.route(['/helpdesk', '/helpdesk/<model("helpdesk.team"):team>'], type='http', auth="public", website=True, sitemap=sitemap_helpdesk, list_as_website_content=_lt('Helpdesk'))
     def website_helpdesk_teams(self, team=None, **kwargs):
         search = kwargs.get('search')
 
@@ -145,10 +171,13 @@ class WebsiteForm(form.WebsiteForm):
     def _handle_website_form(self, model_name, **kwargs):
         email = request.params.get('partner_email')
         if email:
+            if not email_normalize(email, strict=True):
+                raise ValidationError(_("Please enter a valid email address."))
             if request.env.user.email == email:
                 partner = request.env.user.partner_id
             else:
-                partner = request.env['res.partner'].sudo().search([('email', '=', email)], limit=1)
+                team_company = request.env['helpdesk.team'].sudo().browse(int(request.params.get('team_id'))).company_id.id if request.params.get('team_id') else False
+                partner = request.env['mail.thread'].sudo()._mail_find_partner_from_emails(emails=[email], extra_domain=[('company_id', 'in', [team_company, False])])[0]
             if not partner:
                 partner = request.env['res.partner'].sudo().create({
                     'email': email,
@@ -157,7 +186,10 @@ class WebsiteForm(form.WebsiteForm):
                     'company_name': request.params.get('partner_company_name', False),
                     'lang': request.lang.code,
                 })
-            request.params['partner_id'] = partner.id
+            kwargs.update({'partner_id': partner.id})
+        if model_name == 'helpdesk.ticket' and not request.env.user._is_internal():
+            kwargs.pop('partner_phone', None)  # disallow partner's phone modification via _inverse_partner_phone
+            kwargs.pop('partner_company_name', None)  # disallow partner's company name modification via the related field
 
         return super()._handle_website_form(model_name, **kwargs)
 

@@ -3,12 +3,14 @@
 import base64
 import copy
 import json
+import requests
 from unittest.mock import patch
 
 from odoo import Command, fields
 from odoo.addons.ai.utils.llm_api_service import LLMApiService
 from odoo.addons.ai_fields.tools import UnresolvedQuery
 from odoo.addons.base.tests.test_ir_cron import CronMixinCase
+from odoo.exceptions import ValidationError
 from odoo.tests import TransactionCase, tagged
 from odoo.tools import SQL
 
@@ -95,9 +97,25 @@ class TestAiFields(TransactionCase):
             return "dummy"
         return patch.object(LLMApiService, '_get_api_token', _mock_get_api_token)
 
+    def test_ai_field_cannot_be_readonly(self):
+        values = {
+            "name": "x_ai_char",
+            "model_id": self.env["ir.model"]._get("test.ai.fields.model").id,
+            "ttype": "char",
+        }
+        with self.assertRaises(ValidationError):
+            self.env["ir.model.fields"].create(values | {"ai": True, "readonly": True})
+
+        field = self.env["ir.model.fields"].create(values | {"readonly": True})
+        with self.assertRaises(ValidationError):
+            field.ai = True
+
     def test_ai_field_cron_fields(self):
         """Check that the cron only process NULL textual fields (that are in the ai_domain)."""
+        requested_prompts = []
+
         def _mocked_llm_api_request(self, method, endpoint, headers, body):
+            requested_prompts.append(body['input'][1]['content'][0]['text'])
             return {'output': [{'type': 'message', 'content': [{'text': json.dumps({'value': f"response value {body['input'][1]['content'][0]['text']}", 'is_resolved': True})}]}]}
 
         model = self.env["test.ai.fields.model"]
@@ -109,9 +127,15 @@ class TestAiFields(TransactionCase):
             {"name": "x_ai_html", "ttype": "html", "ai": True, "system_prompt": "html prompt"},
             {"name": "x_ai_integer", "ttype": "integer", "ai": True, "system_prompt": "int prompt"},
             {"name": "x_ai_boolean", "ttype": "boolean", "ai": True, "system_prompt": "bool prompt"},
+            {"name": "x_ai_readonly", "ttype": "char", "ai": True, "system_prompt": "readonly prompt"},
         ]
 
         ai_fields = {f["name"]: self.env["ir.model.fields"].create(f | {"model_id": self.env["ir.model"]._get("test.ai.fields.model").id}) for f in field_definitions}
+        # bypass the "no readonly ai field" constraint as this constraint was not there initially,
+        # so those fields might exist, we make sure they are not processed by the cron.
+        self.env.flush_all()
+        self.env.cr.execute(SQL("UPDATE ir_model_fields SET readonly = TRUE WHERE id = %s", ai_fields["x_ai_readonly"].id))
+        ai_fields["x_ai_readonly"].invalidate_recordset(["readonly"])
 
         # create records with different AI field values
         records = model.create([
@@ -136,6 +160,8 @@ class TestAiFields(TransactionCase):
         with patch.object(LLMApiService, '_request', _mocked_llm_api_request), self.enter_registry_test_mode(), \
             self._mock_llm_api_get_token():
             self.env.ref('ai_fields.ir_cron_fill_ai_fields').method_direct_trigger()
+
+        self.assertNotIn("readonly prompt", requested_prompts, "Readonly AI fields should not be processed")
 
         self.env.flush_all()
         self.env.cr.execute(SQL("SELECT id, x_ai_char, x_ai_text, x_ai_html, x_ai_integer, x_ai_boolean FROM test_ai_fields_model WHERE id = ANY(%s)", records.ids))
@@ -173,7 +199,10 @@ class TestAiFields(TransactionCase):
         records |= record_0 | record_1
 
         # Change the `ai_domain`
-        parent.write({"properties_definition": [{"type": "char", "name": "char", "ai": True, "system_prompt": 'id=<span data-ai-field="id">id</span>', "ai_domain": [["id", "!=", record_2.id]]}]})
+        parent.write({"properties_definition": [
+            {"type": "char", "name": "char", "ai": True, "system_prompt": 'id=<span data-ai-field="id">id</span>', "ai_domain": [["id", "!=", record_2.id]]},
+            {"type": "separator", "name": "separator", "ai": True, "system_prompt": "Separator prompt"},
+        ]})
 
         # Sanity check, ensure the values are correct in database
         self.env.cr.execute(SQL("SELECT id, properties FROM test_ai_fields_model WHERE id = ANY(%s)", records.ids))
@@ -427,7 +456,7 @@ class TestAiFields(TransactionCase):
         self.assertEqual(str(cm_2.exception), "Missing context")
 
     def test_fill_ai_field_exception(self):
-        """Check that if an error occurs during the method filling the fields, an empty string is set so that field will not be reprocessed for the record"""
+        """Check that if the AI cannot resolve the value, an empty string is set so that the field will not be reprocessed for the record"""
         def _mocked_llm_api_request(self, method, endpoint, headers, body):
             return {'output': [{'type': 'message', 'content': [{'text': json.dumps({'value': "", 'could_not_resolve': True, 'unresolved_cause': "missing context"})}]}]}
 
@@ -438,14 +467,16 @@ class TestAiFields(TransactionCase):
         self.env.cr.execute(SQL("SELECT x_ai_char FROM test_ai_fields_model WHERE id = %s", record.id))
         res = self.env.cr.fetchone()
         self.assertEqual(res[0], None)
-        record._fill_ai_field(model._fields.get('x_ai_char'))
+        with patch.object(LLMApiService, '_request', _mocked_llm_api_request), self._mock_llm_api_get_token(), \
+            self.assertLogs('odoo.addons.ai_fields.models.models', 'WARNING'):
+            record._fill_ai_field(model._fields.get('x_ai_char'))
         self.env.flush_all()
         self.env.cr.execute(SQL("SELECT x_ai_char FROM test_ai_fields_model WHERE id = %s", record.id))
         res = self.env.cr.fetchone()
         self.assertEqual(res[0], "")
 
     def test_fill_ai_property_exception(self):
-        """Check that if an error occurs during the method filling the properties, a falsy value is set so that the property will not be reprocessed for the record"""
+        """Check that if the AI cannot resolve the value, a falsy value is set so that the property will not be reprocessed for the record"""
         def _mocked_llm_api_request(self, method, endpoint, headers, body):
             return {'output': [{'type': 'message', 'content': [{'text': json.dumps({'value': "", 'could_not_resolve': True, 'unresolved_cause': "missing context"})}]}]}
 
@@ -462,8 +493,26 @@ class TestAiFields(TransactionCase):
         self.env.cr.execute(SQL("SELECT properties FROM test_ai_fields_model WHERE id = %s", record.id))
         res = self.env.cr.fetchone()
         self.assertEqual(res[0], {})
-        record._fill_ai_property('properties', ai_char_p_def)
+        with patch.object(LLMApiService, '_request', _mocked_llm_api_request), self._mock_llm_api_get_token(), \
+            self.assertLogs('odoo.addons.ai_fields.models.models', 'WARNING'):
+            record._fill_ai_property('properties', ai_char_p_def)
         self.env.flush_all()
         self.env.cr.execute(SQL("SELECT properties FROM test_ai_fields_model WHERE id = %s", record.id))
         res = self.env.cr.fetchone()
         self.assertEqual(res[0], {"char": False})
+
+    def test_fill_ai_service_error(self):
+        """Check that if the AI service fails, AI fields and properties are left empty so that they are processed again by the next cron run"""
+        model = self.env["test.ai.fields.model"]
+        self.env["ir.model.fields"].create({"name": "x_ai_char", "ttype": "char", "ai": True, "system_prompt": "char prompt", "model_id": self.env["ir.model"]._get(model._name).id})
+        ai_char_p_def = {"type": "char", "name": "char", "ai": True, "system_prompt": 'hey'}
+        parent = self.env["test.ai.fields.parent"].create({"properties_definition": [ai_char_p_def]})
+        record = model.create({"parent_id": parent.id, "properties": [{"type": "char", "name": "char"}]})
+        with patch.object(requests, 'request', side_effect=requests.exceptions.Timeout), self._mock_llm_api_get_token(), \
+            self.assertLogs('odoo.addons.ai.utils.llm_api_service', 'WARNING'), \
+            self.assertLogs('odoo.addons.ai_fields.models.models', 'WARNING'):
+            record._fill_ai_field(model._fields['x_ai_char'])
+            record._fill_ai_property('properties', ai_char_p_def)
+        self.env.flush_all()
+        self.env.cr.execute(SQL("SELECT x_ai_char, properties FROM test_ai_fields_model WHERE id = %s", record.id))
+        self.assertEqual(self.env.cr.fetchone(), (None, {}))

@@ -9,6 +9,14 @@ class EquityValuation(models.Model):
     _name = 'equity.valuation'
     _inherit = ['mail.thread']
     _description = "Valuation"
+    _check_company_auto = True
+
+    company_id = fields.Many2one(
+        'res.company',
+        related='partner_id.company_id',
+        string="Visible to",
+        help="Company to which this record is visible",
+    )
 
     event = fields.Selection(selection=[('audit', "Audit"), ('transaction', "Transaction")], default='transaction', required=True)
     date = fields.Date(default=fields.Date.context_today, required=True)
@@ -62,10 +70,17 @@ class EquityValuation(models.Model):
         for valuation in self:
             valuation.valuation = valuation.share_price * valuation.shares
 
-    @api.depends('partner_id.display_name', 'date')
+    @api.depends('partner_id.display_name', 'equity_currency_id', 'valuation')
     def _compute_display_name(self):
         for valuation in self:
-            valuation.display_name = f'{valuation.partner_id.display_name} [{valuation.date}]'
+            if valuation.partner_id:
+                valuation.display_name = self.env._(
+                    "%(partner_name)s %(amount)s",
+                    partner_name=valuation.partner_id.display_name,
+                    amount=valuation.equity_currency_id.format(valuation.valuation),
+                )
+            else:
+                valuation.display_name = ""
 
     def _compute_attachment_number(self):
         valuation_attachment_counts = dict(self.env['ir.attachment']._read_group(

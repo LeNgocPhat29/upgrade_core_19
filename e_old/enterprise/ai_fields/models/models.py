@@ -5,7 +5,7 @@ import collections
 import logging
 
 from odoo import _, api, Command, models
-from odoo.addons.ai_fields.tools import get_ai_value, get_field_prompt_vals, get_property_prompt_vals, parse_ai_prompt_values
+from odoo.addons.ai_fields.tools import AIServiceError, get_ai_value, get_field_prompt_vals, get_property_prompt_vals, parse_ai_prompt_values
 from odoo.exceptions import AccessError
 from odoo.fields import Domain
 from odoo.tools import html_sanitize
@@ -125,8 +125,12 @@ class Base(models.AbstractModel):
                     self.env[comodel].browse(record_ids).check_access("read")
 
     def _fill_ai_field(self, field, field_prompt=None):
-        """Assign a value to the specified field in the given records based on the response of a
+        """Assign a value to the specified field based on the response of a
         LLM. If no prompt is provided and the field is an AI field, it uses the field's prompt.
+
+        The records in `self` are used as context for the prompt. The value is written on them,
+        unless the `ai_fill_target_ids` context key gives the ids of the records of `field`'s
+        model to write on instead (one per record in `self`, in the same order).
 
         :param field: the field object for which the values should be obtained
         :param field_prompt: the prompt to use for generating the values. If not provided and
@@ -136,14 +140,21 @@ class Base(models.AbstractModel):
         """
         if field_prompt is None and not (hasattr(field, 'ai') and field.ai):
             raise ValueError(f"The field {field.name} has no AI prompt")
-        user_prompt, context_fields, allowed_values = get_field_prompt_vals(self.env, field, field_prompt)
-        for record in self:
+        records = self
+        target_ids = self.env.context.get('ai_fill_target_ids')
+        if target_ids is not None:
+            records = self.with_context(ai_fill_target_ids=None)  # clean context
+        targets = records if target_ids is None else records.env[field.model_name].browse(target_ids)
+        user_prompt, context_fields, allowed_values = get_field_prompt_vals(records.env, field, field_prompt)
+        for record, target in zip(records, targets):
             try:
-                record[field.name] = get_ai_value(record, field.type, user_prompt, context_fields, allowed_values)
+                value = get_ai_value(record, field.type, user_prompt, context_fields, allowed_values)
             except Exception as e:  # noqa: BLE001
-                _logger.info("Could not get a value for an AI Field (%s on %s): %s", field.name, field.model_name, e)
-                if field.type in ('char', 'text', 'html'):
-                    record[field.name] = ""  # prevent query llm again for the field (unresolvable/timeout)
+                _logger.warning("Could not get a value for an AI Field (%s on %s): %s", field.name, field.model_name, e)
+                if field.type in ('char', 'text', 'html') and not isinstance(e, AIServiceError):
+                    target[field.name] = ""  # prevent query llm again for the field (unresolvable), service errors are retried
+            else:
+                target[field.name] = value
 
     def _fill_ai_property(self, fname, property_definition):
         """Assign values to the specified AI property field for the records in `self` using LLM.
@@ -162,8 +173,10 @@ class Base(models.AbstractModel):
             try:
                 value = get_ai_value(record, property_definition.get('type'), user_prompt, context_fields, allowed_values)
             except Exception as e:  # noqa: BLE001
-                _logger.info("Could not get a value for an AI property (%s in %s on %s): %s", property_definition['name'], fname, self._name, e)
-                value = False  # prevent query llm again for the property (unresolvable/timeout)
+                _logger.warning("Could not get a value for an AI property (%s in %s on %s): %s", property_definition['name'], fname, self._name, e)
+                if isinstance(e, AIServiceError):
+                    continue  # service errors are retried
+                value = False  # prevent query llm again for the property (unresolvable)
 
             # update the property value (without overriding existing properties)
             # we don't write the definition otherwise we will retrigger the cron if there

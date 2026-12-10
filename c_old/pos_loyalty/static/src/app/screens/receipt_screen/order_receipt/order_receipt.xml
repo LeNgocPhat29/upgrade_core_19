@@ -27,15 +27,16 @@
                     </div>
                 </t>
             </t>
-            <t t-if="order.new_coupon_info and order.new_coupon_info.length !== 0">
+            <t t-set="all_coupon_info" t-value="order.new_coupon_info or order.raw.new_coupon_info"/>
+            <t t-if="all_coupon_info and all_coupon_info.length !== 0">
                 <div class="pos-coupon-rewards pt-3">
-                    <t t-foreach="order.new_coupon_info" t-as="coupon_info" t-key="coupon_info.code">
+                    <t t-foreach="all_coupon_info" t-as="coupon_info" t-key="coupon_info.code">
                         <div class="coupon-container">
                             <div class="row g-2">
-                                <div class="col-6">
+                                <div class="col-4">
                                     <t t-out="coupon_info['program_name']"/>
                                 </div>
-                                <div class="col-6">
+                                <div class="col-8">
                                     <img style="transform: translateX(13%);" t-att-src="'/report/barcode/Code128/'+coupon_info['code']" class="img-fluid" alt="Barcode"/>
                                 </div>
                                 <div class="col-6">

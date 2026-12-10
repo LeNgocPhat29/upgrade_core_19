@@ -60,7 +60,7 @@ export class SignablePDFIframe extends PDFIframe {
 
     /**
      * Modify the selected sign item of the corresponding radio set.
-     * @param {SignItem} signItem 
+     * @param {SignItem} signItem
      */
     handleRadioItemSelected(signItem) {
         const radio_set_id = signItem.data.radio_set_id;
@@ -148,6 +148,9 @@ export class SignablePDFIframe extends PDFIframe {
                         signItemElement.value = "striked";
                     }
                 });
+            } else {
+                signItemElement.firstChild.classList.add("o_sign_strikethrough_line_striked");
+                signItemElement.value = "striked";
             }
         }
 
@@ -381,7 +384,7 @@ export class SignablePDFIframe extends PDFIframe {
     getContext(signItem) {
         const context = super.getContext(signItem);
         const type = this.signItemTypesById[signItem.type_id];
-        if (type.name === _t("Date")) {
+        if (type.name === _t("Date") && signItem.responsible === this.currentRole) {
             context.placeholder = this.signInfo.get('dateFormat')?.toUpperCase();
         }
         return context;
@@ -456,7 +459,8 @@ export class SignablePDFIframe extends PDFIframe {
                     : [false, false];
 
                 if (!value) {
-                    if (item.data.required) {
+                    // Only validate required items that must be filled by the signer.
+                    if (item.data.required && !item.data.constant) {
                         return [{}, {}];
                     }
                     continue;
@@ -486,6 +490,12 @@ export class SignablePDFIframe extends PDFIframe {
     }
 
     getSignatureValueFromElement(item) {
+        let textArea = item.el.textContent;
+        if (!item.data.constant && item.data.type === "textarea") {
+            // remove line breaks, it may update the item value, we can't use it on constant items
+            // Moreover, item.el.value is empty for constant items.
+            textArea = this.textareaApplyLineBreak(item.el);
+        }
         const types = {
             text: () => {
                 const textValue =
@@ -498,7 +508,7 @@ export class SignablePDFIframe extends PDFIframe {
             },
             initial: () => item.el.dataset.signature,
             signature: () => item.el.dataset.signature,
-            textarea: () => this.textareaApplyLineBreak(item.el),
+            textarea: () => textArea,
             selection: () => (item.el.value && item.el.value.trim() ? item.el.value : false),
             checkbox: () => {
                 if (item.el.checked) {
@@ -526,9 +536,11 @@ export class SignablePDFIframe extends PDFIframe {
         // Removing wrap in order to have scrollWidth > width
         element.setAttribute("wrap", "off");
 
-        const strRawValue = element.value;
+        const strRawValue = element.value || element.textContent;
         element.value = "";
-
+        if (!strRawValue) {
+           return element.value;
+        }
         const nEmptyWidth = element.scrollWidth;
         let nLastWrappingIndex = -1;
 

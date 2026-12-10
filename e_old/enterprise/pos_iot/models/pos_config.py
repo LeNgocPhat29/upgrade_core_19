@@ -8,7 +8,7 @@ class PosConfig(models.Model):
     _inherit = 'pos.config'
 
     iface_print_via_proxy = fields.Boolean(compute="_compute_print_via_proxy")
-    iface_printer_id = fields.Many2one('iot.device', domain=lambda self: ['&', ('type', '=', 'printer'), ('subtype', '=', 'receipt_printer'), '|', ('company_id', '=', False), ('company_id', '=', self.env.company.id)])
+    iface_printer_id = fields.Many2one('iot.device', domain=lambda self: ['&', ('type', '=', 'printer'), '|', ('company_id', '=', False), ('company_id', '=', self.env.company.id)])
     iface_display_id = fields.Many2one('iot.device', domain=lambda self: [('type', '=', 'display'), '|', ('company_id', '=', False), ('company_id', '=', self.env.company.id)])
     iface_scan_via_proxy = fields.Boolean(compute="_compute_scan_via_proxy")
     iface_scanner_ids = fields.Many2many('iot.device', domain=lambda self: [('type', '=', 'scanner'), '|', ('company_id', '=', False), ('company_id', '=', self.env.company.id)],
@@ -44,6 +44,8 @@ class PosConfig(models.Model):
                 config.iot_device_ids = config.iface_printer_id + config.iface_display_id + config.iface_scanner_ids + config.iface_scale_id + config.printer_ids.mapped('device_id')
             else:
                 config.iot_device_ids = config.printer_ids.mapped('device_id') or False
+
+            config.iot_device_ids += config.payment_method_ids.mapped('iot_device_id')
 
     @api.depends('payment_method_ids', 'payment_method_ids.iot_device_id')
     def _compute_payment_terminal_device_ids(self):

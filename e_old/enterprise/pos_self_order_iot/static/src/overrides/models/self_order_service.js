@@ -12,16 +12,15 @@ patch(SelfOrder.prototype, {
         this.iot_longpolling = services.iot_longpolling;
         this.iotHttpService = services.iot_http;
         await super.setup(...arguments);
+        this.iot_longpolling.setLna(odoo.use_lna);
+
+        this.iotHttpService.cacheIotBoxRecords(this.models["iot.box"].getAll());
 
         if (!this.config.iface_print_via_proxy || this.config.self_ordering_mode !== "kiosk") {
             return;
         }
 
-        const device = new DeviceController(this.iot_longpolling, {
-            iot_ip: this.config.iface_printer_id.iot_ip,
-            identifier: this.config.iface_printer_id.identifier,
-            iot_id: { id: this.config.iface_printer_id.iot_id },
-        });
+        const device = new DeviceController(this.iot_longpolling, this.config.iface_printer_id);
         this.printer.setPrinter(
             new IoTPrinter({
                 device,
@@ -39,14 +38,32 @@ patch(SelfOrder.prototype, {
         return [...new Set([...otherPaymentMethods, ...iotPaymentMethods])];
     },
 
+    /**
+     * Print from mobile self-ordering is originally disabled
+     * as clients are not on the same network as the printers.
+     * However, if the printer is an IoT printer, it is possible
+     * thanks to the WebSocket connection.
+     */
+    async confirmationPage(screen_mode, device, access_token) {
+        await super.confirmationPage(...arguments);
+        const iotKitchenPrinters = this.kitchenPrinters.filter(
+            (printer) => printer instanceof IoTPrinter
+        );
+        if (this.config.self_ordering_mode === "mobile" && iotKitchenPrinters.length > 0) {
+            this.printKioskChanges(access_token);
+        }
+    },
+
     createPrinter(printer) {
         if (printer.device_identifier && printer.printer_type === "iot") {
-            const device = new DeviceController(this.iot_longpolling, {
-                iot_ip: printer.proxy_ip,
-                identifier: printer.device_identifier,
-            });
+            if (!printer.device_id?.id || !printer.device_id?.iot_id) {
+                console.error("Error loading data, missing Iot Box or device");
+                return false;
+            }
+
+            const deviceController = new DeviceController(this.iot_longpolling, printer.device_id);
             return new IoTPrinter({
-                device,
+                device: deviceController,
                 iot_http: this.iotHttpService,
                 access_token: this.access_token,
             });

@@ -6,13 +6,14 @@
 # Sergio Zanchetta <primes2h@gmail.com>, 2022
 # Martin Trigaux, 2023
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
+# "Marianna Ciofani (cima)" <cima@odoo.com>, 2025, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:47+0000\n"
-"PO-Revision-Date: 2025-09-15 11:59+0000\n"
-"Last-Translator: \"Dylan Kiss (dyki)\" <dyki@odoo.com>\n"
+"POT-Creation-Date: 2026-03-06 18:45+0000\n"
+"PO-Revision-Date: 2026-10-23 14:05+0000\n"
+"Last-Translator: \"Marianna Ciofani (cima)\" <cima@odoo.com>\n"
 "Language-Team: Italian <https://translate.odoo.com/projects/odoo-19/"
 "hr_payroll_account/it/>\n"
 "Language: it\n"
@@ -21,34 +22,34 @@ msgstr ""
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n != 0 && n % 1000000 == "
 "0) ? 1 : 2);\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.8.1\n"
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,field_description:hr_payroll_account.field_account_bank_statement_line__payslip_count
 #: model:ir.model.fields,field_description:hr_payroll_account.field_account_move__payslip_count
 msgid "# of Payslips"
-msgstr ""
+msgstr "N. buste paga"
 
 #. module: hr_payroll_account
 #. odoo-javascript
 #: code:addons/hr_payroll_account/static/src/components/payrun_card/payrun_card.xml:0
 #: model_terms:ir.ui.view,arch_db:hr_payroll_account.hr_payslip_run_view_kanban
 msgid "(Canceled)"
-msgstr ""
+msgstr "(Annullata)"
 
 #. module: hr_payroll_account
 #. odoo-javascript
 #: code:addons/hr_payroll_account/static/src/components/payrun_card/payrun_card.xml:0
 #: model_terms:ir.ui.view,arch_db:hr_payroll_account.hr_payslip_run_view_kanban
 msgid "(Draft)"
-msgstr ""
+msgstr "(Bozza)"
 
 #. module: hr_payroll_account
 #. odoo-javascript
 #: code:addons/hr_payroll_account/static/src/components/payrun_card/payrun_card.xml:0
 #: model_terms:ir.ui.view,arch_db:hr_payroll_account.hr_payslip_run_view_kanban
 msgid "(Posted)"
-msgstr ""
+msgstr "(Pubblicata)"
 
 #. module: hr_payroll_account
 #: model_terms:ir.ui.view,arch_db:hr_payroll_account.hr_payslip_view_form
@@ -60,11 +61,17 @@ msgid ""
 "                        <span class=\"o_stat_text\" invisible=\"move_state !"
 "= 'cancel'\">Journal Entry <br/>(Canceled)</span>"
 msgstr ""
+"<span class=\"o_stat_text\" invisible=\"move_state != "
+"'draft'\">Registrazione contabile <br/>(bozza)</span>\n"
+"                        <span class=\"o_stat_text\" invisible=\"move_state !"
+"= 'posted'\">Registrazione contabile <br/>(pubblicata)</span>\n"
+"                        <span class=\"o_stat_text\" invisible=\"move_state !"
+"= 'cancel'\">Registrazione contabile <br/>(annullata)</span>"
 
 #. module: hr_payroll_account
 #: model_terms:ir.ui.view,arch_db:hr_payroll_account.view_move_form_inherit
 msgid "<span class=\"o_stat_text\">Payslip</span>"
-msgstr ""
+msgstr "<span class=\"o_stat_text\">Busta paga</span>"
 
 #. module: hr_payroll_account
 #: model:ir.model,name:hr_payroll_account.model_account_chart_template
@@ -75,7 +82,7 @@ msgstr "Modello piano dei conti"
 #. odoo-python
 #: code:addons/hr_payroll_account/models/hr_payslip.py:0
 msgid "Account Journal not configured on Structure"
-msgstr ""
+msgstr "Registro contabile non configurato nella struttura"
 
 #. module: hr_payroll_account
 #. odoo-python
@@ -103,21 +110,21 @@ msgstr "Registrazione di rettifica"
 #. odoo-python
 #: code:addons/hr_payroll_account/models/hr_payslip.py:0
 msgid "An employee bank account is untrusted"
-msgstr ""
+msgstr "Il conto corrente di un dipendente non è sicuro"
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_employee__analytic_distribution
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_salary_rule__analytic_distribution
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_version__analytic_distribution
 msgid "Analytic Distribution"
-msgstr ""
+msgstr "Distribuzione analitica"
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_employee__analytic_precision
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_salary_rule__analytic_precision
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_version__analytic_precision
 msgid "Analytic Precision"
-msgstr ""
+msgstr "Precisione analitica"
 
 #. module: hr_payroll_account
 #: model_terms:ir.ui.view,arch_db:hr_payroll_account.hr_payslip_run_view_kanban
@@ -129,17 +136,17 @@ msgstr "Sei sicuro di voler procedere?"
 #: model:ir.actions.act_window,name:hr_payroll_account.action_res_partner_bank_account_form
 #: model:ir.model,name:hr_payroll_account.model_res_partner_bank
 msgid "Bank Accounts"
-msgstr ""
+msgstr "Conti bancari"
 
 #. module: hr_payroll_account
 #: model_terms:ir.ui.view,arch_db:hr_payroll_account.view_partner_bank_tree_inherit
 msgid "Bank Identifier Code"
-msgstr ""
+msgstr "Codice BIC SWIFT"
 
 #. module: hr_payroll_account
 #: model_terms:ir.ui.view,arch_db:hr_payroll_account.res_config_settings_view_form
 msgid "Batch Account Move Lines"
-msgstr ""
+msgstr "Gruppo righe movimento contabile"
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_payslip__batch_payroll_move_lines
@@ -147,30 +154,22 @@ msgstr ""
 #: model:ir.model.fields,field_description:hr_payroll_account.field_res_company__batch_payroll_move_lines
 #: model:ir.model.fields,field_description:hr_payroll_account.field_res_config_settings__batch_payroll_move_lines
 msgid "Batch Payroll Move Lines"
-msgstr ""
+msgstr "Gruppo righe movimento libro paga"
 
 #. module: hr_payroll_account
 #: model:ir.model,name:hr_payroll_account.model_res_company
 msgid "Companies"
-msgstr ""
+msgstr "Aziende"
 
 #. module: hr_payroll_account
 #: model:ir.model,name:hr_payroll_account.model_res_config_settings
 msgid "Config Settings"
-msgstr ""
-
-#. module: hr_payroll_account
-#. odoo-javascript
-#: code:addons/hr_payroll_account/static/src/components/payrun_card/payrun_card.xml:0
-#: model_terms:ir.ui.view,arch_db:hr_payroll_account.hr_payslip_run_view_kanban
-#: model_terms:ir.ui.view,arch_db:hr_payroll_account.hr_payslip_view_form
-msgid "Create Draft Entry"
-msgstr "Crea registrazione in bozza"
+msgstr "Impostazioni di configurazione"
 
 #. module: hr_payroll_account
 #: model_terms:ir.actions.act_window,help:hr_payroll_account.action_res_partner_bank_account_form
 msgid "Create a Bank Account"
-msgstr ""
+msgstr "Creazione di un conto corrente bancario"
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_salary_rule__account_credit
@@ -181,7 +180,7 @@ msgstr "Conto avere"
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_payslip_line__credit_tag_ids
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_salary_rule__credit_tag_ids
 msgid "Credit Tax Grids"
-msgstr ""
+msgstr "Griglie imposte di credito"
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_payslip__date
@@ -197,12 +196,13 @@ msgstr "Conto dare"
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_payslip_line__debit_tag_ids
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_salary_rule__debit_tag_ids
 msgid "Debit Tax Grids"
-msgstr ""
+msgstr "Griglie imposte di debito"
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,help:hr_payroll_account.field_hr_salary_rule__account_debit
 msgid "Default account defined on the journal of the salary structure."
 msgstr ""
+"Account predefinito indicato nel registro della struttura dello stipendio."
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,field_description:hr_payroll_account.field_account_chart_template__display_name
@@ -221,19 +221,19 @@ msgstr ""
 #: model:ir.model.fields,field_description:hr_payroll_account.field_res_config_settings__display_name
 #: model:ir.model.fields,field_description:hr_payroll_account.field_res_partner_bank__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Nome visualizzato"
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_employee__distribution_analytic_account_ids
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_salary_rule__distribution_analytic_account_ids
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_version__distribution_analytic_account_ids
 msgid "Distribution Analytic Account"
-msgstr ""
+msgstr "Conto analitico di distribuzione"
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,field_description:hr_payroll_account.field_account_move_line__employee_bank_account_id
 msgid "Employee Bank Account"
-msgstr ""
+msgstr "Conto corrente dipendente"
 
 #. module: hr_payroll_account
 #: model:ir.model,name:hr_payroll_account.model_hr_version
@@ -243,7 +243,7 @@ msgstr "Contratto dipendente"
 #. module: hr_payroll_account
 #: model_terms:ir.ui.view,arch_db:hr_payroll_account.view_partner_bank_search_inherit
 msgid "Employees"
-msgstr ""
+msgstr "Dipendenti"
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,help:hr_payroll_account.field_res_config_settings__batch_payroll_move_lines
@@ -253,12 +253,18 @@ msgid ""
 "into a single account move line. This will anonymize the accounting entries "
 "but also disable single payment generations."
 msgstr ""
+"Attiva quest'opzione per unire tutte le registrazioni contabili dello stesso "
+"periodo in un'unica riga di movimento del conto. Questo renderà anonime le "
+"registrazioni contabili ma disabiliterà anche le generazioni di pagamenti "
+"singoli."
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,help:hr_payroll_account.field_hr_salary_rule__employee_move_line
 msgid ""
 "Enable this option to set the employee on the journal items of the payslips."
 msgstr ""
+"Attiva questa opzione per configurare il dipendente nei movimenti contabili "
+"delle buste paga."
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,help:hr_payroll_account.field_hr_salary_rule__split_move_lines
@@ -267,28 +273,32 @@ msgid ""
 "the payslip line name. It could be useful for deduction/reimbursement or "
 "salary adjustments for instance."
 msgstr ""
+"Attiva questa opzione per dividere le registrazioni contabili per questa "
+"regola secondo il nome della riga della busta paga. Può essere utile, ad "
+"esempio, per detrazioni/rimborsi o rettifiche dello stipendio."
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_salary_rule__not_computed_in_net
 msgid "Excluded from Net"
-msgstr ""
+msgstr "Escluso dal netto"
 
 #. module: hr_payroll_account
 #: model_terms:ir.actions.act_window,help:hr_payroll_account.action_res_partner_bank_account_form
 msgid ""
 "From here you can manage all bank accounts linked to you and your contacts."
 msgstr ""
+"Da qui puoi gestire tutti i conti bancari collegati a te e ai tuoi contatti."
 
 #. module: hr_payroll_account
 #: model_terms:ir.ui.view,arch_db:hr_payroll_account.hr_payslip_run_view_kanban
 msgid "Generated Journal Entries"
-msgstr ""
+msgstr "Registrazioni contabili generate"
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,field_description:hr_payroll_account.field_account_setup_bank_manual_config__has_alt_bank_account
 #: model:ir.model.fields,field_description:hr_payroll_account.field_res_partner_bank__has_alt_bank_account
 msgid "Has Alt Bank Account"
-msgstr ""
+msgstr "Ha conto bancario alternativo"
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,field_description:hr_payroll_account.field_account_chart_template__id
@@ -307,7 +317,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:hr_payroll_account.field_res_config_settings__id
 #: model:ir.model.fields,field_description:hr_payroll_account.field_res_partner_bank__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,help:hr_payroll_account.field_hr_salary_rule__not_computed_in_net
@@ -316,6 +326,10 @@ msgid ""
 "Net salary rule in the journal entries. A specific debit/credit account "
 "should be set to consider it independently."
 msgstr ""
+"Se contrassegnato, il risultato di questa regola non verrà preso in "
+"considerazione nella regola dello stipendio netto nelle registrazioni "
+"contabili. È necessario configurare un conto di debito/credito per "
+"considerarlo separatamente."
 
 #. module: hr_payroll_account
 #. odoo-python
@@ -332,6 +346,8 @@ msgid ""
 "Invalid IBAN for the following employees:\n"
 "%s"
 msgstr ""
+"IBAN non valido per i seguenti dipendenti:\n"
+"%s"
 
 #. module: hr_payroll_account
 #: model:ir.model,name:hr_payroll_account.model_account_journal
@@ -346,17 +362,17 @@ msgstr "Registro"
 #: code:addons/hr_payroll_account/static/src/components/payrun_card/payrun_card.xml:0
 #: model:ir.model,name:hr_payroll_account.model_account_move
 msgid "Journal Entry"
-msgstr ""
+msgstr "Registrazione contabile"
 
 #. module: hr_payroll_account
 #: model_terms:ir.ui.view,arch_db:hr_payroll_account.hr_payslip_run_view_kanban
 msgid "Journal Entry <br/>"
-msgstr ""
+msgstr "Registrazione contabile <br/>"
 
 #. module: hr_payroll_account
 #: model:ir.model,name:hr_payroll_account.model_account_move_line
 msgid "Journal Item"
-msgstr ""
+msgstr "Movimento contabile"
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,help:hr_payroll_account.field_hr_payslip__date
@@ -367,28 +383,28 @@ msgstr ""
 #. module: hr_payroll_account
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_payslip_run__move_id
 msgid "Move"
-msgstr ""
+msgstr "Movimento"
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_payslip_run__move_state
 msgid "Move State"
-msgstr ""
+msgstr "Stato movimento"
 
 #. module: hr_payroll_account
 #: model_terms:ir.ui.view,arch_db:hr_payroll_account.hr_salary_rule_view_form
 msgid "None"
-msgstr ""
+msgstr "Nessuno"
 
 #. module: hr_payroll_account
 #: model:ir.model,name:hr_payroll_account.model_account_payment_register
 #: model_terms:ir.ui.view,arch_db:hr_payroll_account.hr_payslip_view_form
 msgid "Pay"
-msgstr ""
+msgstr "Paga"
 
 #. module: hr_payroll_account
 #: model:ir.model,name:hr_payroll_account.model_hr_payslip_run
 msgid "Pay Run"
-msgstr ""
+msgstr "Elaborazione retribuzioni"
 
 #. module: hr_payroll_account
 #: model:ir.model,name:hr_payroll_account.model_hr_payslip
@@ -399,23 +415,23 @@ msgstr "Cedolino paga"
 #. odoo-python
 #: code:addons/hr_payroll_account/wizard/account_payment_register.py:0
 msgid "Payment done at %s"
-msgstr ""
+msgstr "Pagamento effettuato a %s"
 
 #. module: hr_payroll_account
 #: model:ir.model,name:hr_payroll_account.model_account_payment
 msgid "Payments"
-msgstr ""
+msgstr "Pagamenti"
 
 #. module: hr_payroll_account
 #: model:ir.model,name:hr_payroll_account.model_hr_payslip_line
 msgid "Payslip Line"
-msgstr ""
+msgstr "Riga Busta Paga"
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,field_description:hr_payroll_account.field_account_bank_statement_line__payslip_ids
 #: model:ir.model.fields,field_description:hr_payroll_account.field_account_move__payslip_ids
 msgid "Payslips"
-msgstr ""
+msgstr "Buste paga"
 
 #. module: hr_payroll_account
 #. odoo-python
@@ -448,30 +464,18 @@ msgstr "Schema retributivo"
 #. module: hr_payroll_account
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_salary_rule__employee_move_line
 msgid "Set employee on account line"
-msgstr ""
-
-#. module: hr_payroll_account
-#. odoo-python
-#: code:addons/hr_payroll_account/models/hr_payslip.py:0
-msgid "Some contracts for these payslips have no structure type, employees: %s"
-msgstr ""
-
-#. module: hr_payroll_account
-#. odoo-python
-#: code:addons/hr_payroll_account/models/hr_payslip.py:0
-msgid "Some payroll structures have no account journal defined on it: %s"
-msgstr ""
+msgstr "Indica dipendente nella riga del conto"
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,field_description:hr_payroll_account.field_hr_salary_rule__split_move_lines
 msgid "Split on names"
-msgstr ""
+msgstr "Dividi per nome"
 
 #. module: hr_payroll_account
 #. odoo-python
 #: code:addons/hr_payroll_account/models/hr_payslip.py:0
 msgid "Structure"
-msgstr ""
+msgstr "Struttura"
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,help:hr_payroll_account.field_hr_payslip_line__credit_tag_ids
@@ -481,6 +485,9 @@ msgid ""
 "into an accounting journal entry.They will be applied on the credit account "
 "line in the journal entry."
 msgstr ""
+"I tag assegnati a questa riga incideranno sui rendiconti finanziari al "
+"momento della traduzione in voce di registro. Verranno applicati alla riga "
+"del conto di credito nella registrazione contabile."
 
 #. module: hr_payroll_account
 #: model:ir.model.fields,help:hr_payroll_account.field_hr_payslip_line__debit_tag_ids
@@ -490,6 +497,9 @@ msgid ""
 "into an accounting journal entry.They will be applied on the debit account "
 "line in the journal entry."
 msgstr ""
+"I tag assegnati a questa riga incideranno sui rendiconti finanziari al "
+"momento della traduzione in voce di registro. Verranno applicati alla riga "
+"del conto di debito nella registrazione contabile."
 
 #. module: hr_payroll_account
 #. odoo-python
@@ -505,29 +515,40 @@ msgstr ""
 #: code:addons/hr_payroll_account/models/hr_payslip.py:0
 msgid "The credit account on the NET salary rule is not reconciliable"
 msgstr ""
+"Il conto di credito presente nella regola dello stipendio NETTO non è "
+"riconciliabile"
 
 #. module: hr_payroll_account
 #: model_terms:ir.ui.view,arch_db:hr_payroll_account.view_partner_bank_form_inherit_hr_payroll_account
 msgid "This will replace the employee existing bank account."
-msgstr ""
+msgstr "Questo sostituirà il conto bancario esistente del dipendente."
+
+#. module: hr_payroll_account
+#. odoo-javascript
+#: code:addons/hr_payroll_account/static/src/components/payrun_card/payrun_card.xml:0
+#: model_terms:ir.ui.view,arch_db:hr_payroll_account.hr_payslip_run_view_kanban
+#: model_terms:ir.ui.view,arch_db:hr_payroll_account.hr_payslip_view_form
+msgid "Validate"
+msgstr "Convalida"
 
 #. module: hr_payroll_account
 #. odoo-python
 #: code:addons/hr_payroll_account/models/hr_payslip.py:0
 msgid "You can only register payment for posted journal entries."
 msgstr ""
+"È possibile registrare pagamenti solo per registrazioni contabili confermate."
 
 #. module: hr_payroll_account
 #. odoo-python
 #: code:addons/hr_payroll_account/models/hr_payslip.py:0
 msgid "You can only register payments for unpaid documents."
-msgstr ""
+msgstr "È possibile registrare pagamenti solo per documenti non pagati."
 
 #. module: hr_payroll_account
 #. odoo-python
 #: code:addons/hr_payroll_account/models/hr_payslip.py:0
 msgid "You can't create a journal entry for a paid payslip."
-msgstr ""
+msgstr "Non puoi creare una registrazione contabile per una busta paga pagata."
 
 #. module: hr_payroll_account
 #. odoo-python
@@ -536,6 +557,19 @@ msgid "You cannot delete the journal linked to a Salary Structure"
 msgstr ""
 "Non è possibile eliminare il registro collegato alla struttura dello "
 "stipendio"
+
+#~ msgid "Create Draft Entry"
+#~ msgstr "Crea registrazione in bozza"
+
+#~ msgid ""
+#~ "Some contracts for these payslips have no structure type, employees: %s"
+#~ msgstr ""
+#~ "Alcuni contratti legati a queste buste paga non hanno un tipo di "
+#~ "struttura, si tratta dei dipendenti: %s"
+
+#~ msgid "Some payroll structures have no account journal defined on it: %s"
+#~ msgstr ""
+#~ "Alcune strutture di retribuzione non presentano un registro contabile: %s"
 
 #~ msgid "Analytic Account"
 #~ msgstr "Conto analitico"

@@ -7,13 +7,16 @@
 # Ryoko Tsuda <ryoko@quartile.co>, 2023
 # Andy Yiu, 2023
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
-# "Junko Augias (juau)" <juau@odoo.com>, 2025.
+# "Junko Augias (juau)" <juau@odoo.com>, 2025, 2026.
+# Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# Yoshi Tashiro <tashiro@quartile.co>, 2025.
+# Odoo Translation Bot <c3p@odoo.com>, 2025.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-08 18:43+0000\n"
-"PO-Revision-Date: 2025-09-23 12:11+0000\n"
+"POT-Creation-Date: 2026-08-28 17:44+0000\n"
+"PO-Revision-Date: 2026-11-26 03:33+0000\n"
 "Last-Translator: \"Junko Augias (juau)\" <juau@odoo.com>\n"
 "Language-Team: Japanese <https://translate.odoo.com/projects/odoo-19/"
 "web_studio/ja/>\n"
@@ -22,7 +25,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 5.12.2\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: web_studio
 #. odoo-python
@@ -141,7 +144,7 @@ msgstr "%(user_name)sは %(revoked_users)sから委任権を撤回しました�
 #. odoo-python
 #: code:addons/web_studio/controllers/main.py:0
 msgid "%s (Copy)"
-msgstr ""
+msgstr "%s (コピー)"
 
 #. module: web_studio
 #. odoo-python
@@ -206,19 +209,19 @@ msgstr "同じ名前のフィールドがすでに存在します。"
 #. module: web_studio
 #: model:ir.model.constraint,message:web_studio.constraint_studio_approval_entry_uniq_combination
 msgid "A rule can only be approved/rejected once per record."
-msgstr "規則は、レコードごとに1回だけ承認/拒否できます。"
+msgstr "ルールは、レコードごとに1回だけ承認/拒否できます。"
 
 #. module: web_studio
 #: model:ir.model.constraint,message:web_studio.constraint_studio_approval_rule_method_or_action_together
 msgid "A rule must apply to an action or a method (but not both)."
 msgstr ""
-"規則は、アクションまたはメソッドに適用する必要があります(両方ではありませ"
+"ルールは、アクションまたはメソッドに適用する必要があります(両方ではありませ"
 "ん)。"
 
 #. module: web_studio
 #: model:ir.model.constraint,message:web_studio.constraint_studio_approval_rule_method_or_action_not_null
 msgid "A rule must apply to an action or a method."
-msgstr "規則は、アクションまたはメソッドに適用する必要があります。"
+msgstr "ルールは、アクションまたはメソッドに適用する必要があります。"
 
 #. module: web_studio
 #: model:ir.model.fields,field_description:web_studio.field_ir_model__abstract
@@ -238,6 +241,11 @@ msgid "Access Control Lists"
 msgstr "アクセス制御リスト"
 
 #. module: web_studio
+#. odoo-javascript
+#: code:addons/web_studio/static/src/client_action/action_editor/action_editor.js:0
+#: code:addons/web_studio/static/src/client_action/report_editor/report_editor_model.js:0
+#: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/properties/button_properties/button_properties.js:0
+#: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/properties/limit_group_visibility/limit_group_visibility.js:0
 #: model:ir.model,name:web_studio.model_res_groups
 msgid "Access Groups"
 msgstr "アクセスグループ"
@@ -316,7 +324,7 @@ msgstr "アクションサーバ"
 #: code:addons/web_studio/static/src/client_action/editor/new_view_dialogs/map_new_view_dialog.xml:0
 #: code:addons/web_studio/static/src/client_action/editor/new_view_dialogs/new_view_dialog.xml:0
 msgid "Activate View"
-msgstr "ビューをアクティブ化"
+msgstr "ビューを有効化"
 
 #. module: web_studio
 #. odoo-python
@@ -324,7 +332,7 @@ msgstr "ビューをアクティブ化"
 #: model:ir.model.fields,field_description:web_studio.field_studio_approval_rule__active
 #: model_terms:ir.ui.view,arch_db:web_studio.studio_approval_rule_search_view
 msgid "Active"
-msgstr "アクティブ"
+msgstr "有効"
 
 #. module: web_studio
 #. odoo-javascript
@@ -477,7 +485,7 @@ msgstr "グループへの可視性を許可する"
 #: code:addons/web_studio/models/studio_approval.py:0
 #: code:addons/web_studio/static/src/approval/approval_hook.js:0
 msgid "An approval is missing"
-msgstr "承認が見つかりません"
+msgstr "承認が不足しています"
 
 #. module: web_studio
 #: model_terms:ir.ui.view,arch_db:web_studio.studio_approval_rule_delegate_approvers
@@ -511,12 +519,12 @@ msgstr "承認オーダ"
 #: model:ir.model.fields,field_description:web_studio.field_studio_approval_request__rule_id
 #: model:ir.model.fields,field_description:web_studio.field_studio_approval_rule_delegate__approval_rule_id
 msgid "Approval Rule"
-msgstr "承認規則"
+msgstr "承認ルール"
 
 #. module: web_studio
 #: model:ir.model,name:web_studio.model_studio_approval_rule_approver
 msgid "Approval Rule Approvers Enriched"
-msgstr "承認規則 承認者エンリッチ済"
+msgstr "承認ルール承認者(情報付与済)"
 
 #. module: web_studio
 #: model:ir.model,name:web_studio.model_studio_approval_rule_delegate
@@ -526,7 +534,7 @@ msgstr "承認規則委任"
 #. module: web_studio
 #: model_terms:ir.ui.view,arch_db:web_studio.studio_approval_rule_button_configuration_search_view
 msgid "Approval Rules"
-msgstr "承認規則"
+msgstr "承認ルール"
 
 #. module: web_studio
 #. odoo-javascript
@@ -575,7 +583,7 @@ msgstr "承認済 <i class=\"fa fa-thumbs-up text-success\"/>"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/approval/approval_infos.xml:0
 msgid "Approved on"
-msgstr "承認済み"
+msgstr "承認日"
 
 #. module: web_studio
 #: model:ir.model.fields,field_description:web_studio.field_studio_approval_entry__user_id
@@ -759,13 +767,13 @@ msgstr "空白"
 #. odoo-python
 #: code:addons/web_studio/models/ir_model.py:0
 msgid "Blocked"
-msgstr "不許可"
+msgstr "ブロック中"
 
 #. module: web_studio
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/properties/field_properties/field_properties.xml:0
 msgid "Bold"
-msgstr "ボールド"
+msgstr "太字"
 
 #. module: web_studio
 #. odoo-javascript
@@ -881,13 +889,13 @@ msgstr "背景を変更する"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/properties/button_properties/rainbow_effect.xml:0
 msgid "Change Image"
-msgstr "画像を変更する"
+msgstr "画像を変更"
 
 #. module: web_studio
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/report_editor/report_editor_wysiwyg/editor_plugins/report_editor_plugin.js:0
 msgid "Change the placeholder or the expression for an existing field"
-msgstr ""
+msgstr "既存フィールドのプレースホルダまたは式を変更します"
 
 #. module: web_studio
 #. odoo-javascript
@@ -934,7 +942,7 @@ msgstr "クラス"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/approval/studio_approval.xml:0
 msgid "Click to see all approval rules."
-msgstr "クリックすると、全ての承認規則が表示されます。"
+msgstr "クリックすると、全ての承認ルールが表示されます。"
 
 #. module: web_studio
 #. odoo-javascript
@@ -1014,7 +1022,7 @@ msgstr "条件付き"
 #. module: web_studio
 #: model:ir.model.fields,field_description:web_studio.field_studio_approval_rule__conditional
 msgid "Conditional Rule"
-msgstr "条件付き規則"
+msgstr "条件付きルール"
 
 #. module: web_studio
 #. odoo-python
@@ -1570,7 +1578,7 @@ msgstr "サブメニューを作成するには、メニューを右にドラッ
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/editors/kanban/kanban_editor_record_menu.xml:0
 msgid "Dropdown menu"
-msgstr ""
+msgstr "ドロップダウンメニュー"
 
 #. module: web_studio
 #: model_terms:ir.ui.view,arch_db:web_studio.act_report_xml_view_kanban
@@ -1623,7 +1631,7 @@ msgstr "値の編集"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/report_editor/report_editor_wysiwyg/editor_plugins/report_editor_plugin.js:0
 msgid "Edit field"
-msgstr ""
+msgstr "フィールドを編集"
 
 #. module: web_studio
 #. odoo-javascript
@@ -1698,7 +1706,7 @@ msgstr "終了日"
 #: model:ir.model.fields,field_description:web_studio.field_studio_approval_rule__entry_ids
 #: model_terms:ir.ui.view,arch_db:web_studio.studio_approval_rule_form_view
 msgid "Entries"
-msgstr "仕訳"
+msgstr "エントリ"
 
 #. module: web_studio
 #. odoo-javascript
@@ -1803,6 +1811,10 @@ msgid "Field properties: %s"
 msgstr "フィールドプロパティ: %s"
 
 #. module: web_studio
+#. odoo-javascript
+#: code:addons/web_studio/static/src/client_action/view_editor/editors/map/map_editor_sidebar.js:0
+#: code:addons/web_studio/static/src/client_action/view_editor/editors/pivot/pivot_editor.js:0
+#: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/field_configuration/field_configuration.js:0
 #: model:ir.model,name:web_studio.model_ir_model_fields
 msgid "Fields"
 msgstr "フィールド"
@@ -1838,7 +1850,7 @@ msgstr "フィルター"
 #: code:addons/web_studio/controllers/main.py:0
 #: code:addons/web_studio/static/src/client_action/editor/editor_menu/editor_menu.js:0
 msgid "Filter Rules"
-msgstr "フィルタ規則"
+msgstr "フィルタルール"
 
 #. module: web_studio
 #. odoo-javascript
@@ -1863,7 +1875,7 @@ msgstr "最初のステータス"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/editors/graph/graph_editor_sidebar.xml:0
 msgid "First dimension"
-msgstr "第1次元"
+msgstr "第1ディメンション"
 
 #. module: web_studio
 #. odoo-javascript
@@ -1926,6 +1938,12 @@ msgstr "フォーマット"
 #: code:addons/web_studio/static/src/client_action/view_editor/editors/cohort/cohort_editor.js:0
 msgid "Forward"
 msgstr "フォワード"
+
+#. module: web_studio
+#. odoo-python
+#: code:addons/web_studio/models/ir_ui_view.py:0
+msgid "Future Activities"
+msgstr ""
 
 #. module: web_studio
 #. odoo-javascript
@@ -2074,13 +2092,13 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/editors/map/map_editor_sidebar.xml:0
 msgid "Hide Address"
-msgstr "非表示アドレス"
+msgstr "住所を非表示"
 
 #. module: web_studio
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/editors/map/map_editor_sidebar.xml:0
 msgid "Hide Name"
-msgstr "名前を隠す"
+msgstr "名前を非表示"
 
 #. module: web_studio
 #. odoo-javascript
@@ -2092,7 +2110,7 @@ msgstr "デフォルトで非表示"
 #. odoo-python
 #: code:addons/web_studio/models/ir_model.py:0
 msgid "High Priority"
-msgstr "優先度が高い"
+msgstr "高優先度"
 
 #. module: web_studio
 #. odoo-javascript
@@ -2191,7 +2209,7 @@ msgstr "チェックした場合は、新しいメッセージに注意が必要
 #: model:ir.model.fields,help:web_studio.field_studio_approval_rule__message_has_error
 #: model:ir.model.fields,help:web_studio.field_studio_approval_rule__message_has_sms_error
 msgid "If checked, some messages have a delivery error."
-msgstr "チェックした場合は、一部のメッセージに配信エラーが発生されました。"
+msgstr "有効にすると、一部のメッセージに配信エラーが発生します。"
 
 #. module: web_studio
 #. odoo-javascript
@@ -2207,6 +2225,11 @@ msgid ""
 "as pictures, files, etc.\n"
 "        Include the corresponding fields in the export to get them."
 msgstr ""
+"設定すると、エクスポートされたレコードに関連する添付ファイルが含まれます。\n"
+"        ただし、画像やファイルなどのバイナリフィールドにアップロードされた添"
+"付ファイルは含まれません。\n"
+"        それらを取得するには、エクスポート時に該当するフィールドを含めてくだ"
+"さい。"
 
 #. module: web_studio
 #: model:ir.model.fields,help:web_studio.field_studio_export_model__is_demo_data
@@ -2221,7 +2244,7 @@ msgstr ""
 #: model:ir.model.fields,help:web_studio.field_studio_approval_rule__domain
 msgid "If set, the rule will only apply on records that match the domain."
 msgstr ""
-"設定されている場合、規則はドメインに一致するレコードにのみ適用されます。"
+"設定されている場合、ルールはドメインに一致するレコードにのみ適用されます。"
 
 #. module: web_studio
 #: model:ir.model.fields,help:web_studio.field_studio_approval_rule__exclusive_user
@@ -2229,8 +2252,8 @@ msgid ""
 "If set, the user who approves this rule will not be able to approve other "
 "rules for the same record"
 msgstr ""
-"設定されている場合、この規則を承認するユーザは、同じレコードの他の規則を承認"
-"できなくなります"
+"設定されている場合、このルールを承認するユーザは、同じレコードの他のルールを"
+"承認できなくなります"
 
 #. module: web_studio
 #. odoo-javascript
@@ -2300,7 +2323,7 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/report_editor/report_editor_wysiwyg/editor_plugins/studio_dynamic_placeholder_popover.xml:0
 msgid "Insert"
-msgstr ""
+msgstr "挿入"
 
 #. module: web_studio
 #. odoo-javascript
@@ -2360,7 +2383,7 @@ msgstr "ボタンのstudio_approval %sが無効です"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/properties/modifiers/modifiers_properties.xml:0
 msgid "Invisible"
-msgstr "見えない"
+msgstr "非表示"
 
 #. module: web_studio
 #: model:ir.model.fields,field_description:web_studio.field_studio_approval_rule_approver__is_delegation
@@ -2399,7 +2422,7 @@ msgstr "かんばん色"
 #. odoo-python
 #: code:addons/web_studio/models/ir_model.py:0
 msgid "Kanban State"
-msgstr "かんばん状態"
+msgstr "かんばんステータス"
 
 #. module: web_studio
 #. odoo-javascript
@@ -2438,6 +2461,12 @@ msgstr "最終更新者"
 #: model:ir.model.fields,field_description:web_studio.field_studio_export_wizard_data__write_date
 msgid "Last Updated on"
 msgstr "最終更新日"
+
+#. module: web_studio
+#. odoo-python
+#: code:addons/web_studio/models/ir_ui_view.py:0
+msgid "Late Activities"
+msgstr ""
 
 #. module: web_studio
 #. odoo-javascript
@@ -2496,7 +2525,7 @@ msgstr "リスト"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/model_configurator/model_configurator.js:0
 msgid "Manually sort records in the kanban and list view"
-msgstr ""
+msgstr "かんばんビューとリストビューでレコードを手動で並べ替え"
 
 #. module: web_studio
 #. odoo-javascript
@@ -2508,7 +2537,7 @@ msgstr "多対多"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/editors/components/view_fields.js:0
 msgid "Many2One"
-msgstr "多対１"
+msgstr "Many2One"
 
 #. module: web_studio
 #. odoo-javascript
@@ -2525,8 +2554,8 @@ msgid ""
 "Many2one field linked to the res.partner model in order to create a map view."
 msgstr ""
 "マップビューは、リンクされた連絡先のアドレスに基づいています。マップビューを"
-"作成するには、多対1フィールドがres.partnerモデルにリンクされている必要があり"
-"ます。"
+"作成するには、Many2oneフィールドがres.partnerモデルにリンクされている必要があ"
+"ります。"
 
 #. module: web_studio
 #. odoo-javascript
@@ -2651,6 +2680,10 @@ msgid "Model name"
 msgstr "モデル名"
 
 #. module: web_studio
+#. odoo-javascript
+#: code:addons/web_studio/static/src/client_action/menu_creator/menu_creator.js:0
+#: code:addons/web_studio/static/src/client_action/report_editor/report_editor_model.js:0
+#: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/field_configuration/field_configuration.js:0
 #: model:ir.model,name:web_studio.model_ir_model
 msgid "Models"
 msgstr "モデル"
@@ -2704,12 +2737,12 @@ msgstr "月の精度"
 #: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/properties/sidebar_properties_toolbox/sidebar_properties_toolbox.xml:0
 #: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/sidebar_view_toolbox/sidebar_view_toolbox.xml:0
 msgid "More"
-msgstr "さらに"
+msgstr "その他"
 
 #. module: web_studio
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/editors/components/view_fields.js:0
-msgid "Multine Text"
+msgid "Multiline Text"
 msgstr "複数行テキスト"
 
 #. module: web_studio
@@ -2723,6 +2756,12 @@ msgstr "複数のレコードビュー"
 #: code:addons/web_studio/models/ir_ui_view.py:0
 msgid "My %s"
 msgstr "自分の%s"
+
+#. module: web_studio
+#. odoo-python
+#: code:addons/web_studio/models/ir_ui_view.py:0
+msgid "My Activities"
+msgstr ""
 
 #. module: web_studio
 #. odoo-javascript
@@ -2761,7 +2800,7 @@ msgstr "新規"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/interactive_editor.js:0
 msgid "New %s"
-msgstr "New %s"
+msgstr "新規%s"
 
 #. module: web_studio
 #. odoo-javascript
@@ -2779,13 +2818,13 @@ msgstr "新しい承認エントリ"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/editors/components/field_selector_dialog.xml:0
 msgid "New Field"
-msgstr "新しい分野"
+msgstr "新しいフィールド"
 
 #. module: web_studio
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/editors/components/view_fields.xml:0
 msgid "New Fields"
-msgstr "新しい分野"
+msgstr "新しいフィールド"
 
 #. module: web_studio
 #. odoo-javascript
@@ -2908,7 +2947,7 @@ msgstr "アクション数"
 #. module: web_studio
 #: model:ir.model.fields,field_description:web_studio.field_studio_approval_rule__entries_count
 msgid "Number of Entries"
-msgstr "仕訳数"
+msgstr "エントリ数"
 
 #. module: web_studio
 #: model:ir.model.fields,field_description:web_studio.field_studio_approval_rule__message_has_error_counter
@@ -2918,7 +2957,7 @@ msgstr "エラー数"
 #. module: web_studio
 #: model:ir.model.fields,help:web_studio.field_studio_approval_rule__message_needaction_counter
 msgid "Number of messages requiring action"
-msgstr "アクションを必要とするメッセージの数"
+msgstr "対応が必要なメッセージ数"
 
 #. module: web_studio
 #: model:ir.model.fields,help:web_studio.field_studio_approval_rule__message_has_error_counter
@@ -2957,7 +2996,7 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/report_editor/report_editor_wysiwyg/editor_plugins/studio_dynamic_placeholder_popover.xml:0
 msgid "Only visible during the edition of the report"
-msgstr ""
+msgstr "レポートの編集中のみ表示"
 
 #. module: web_studio
 #. odoo-javascript
@@ -3003,6 +3042,7 @@ msgstr "紙のフォーマット設定"
 
 #. module: web_studio
 #. odoo-javascript
+#: code:addons/web_studio/static/src/client_action/report_editor/report_editor_model.js:0
 #: code:addons/web_studio/static/src/client_action/report_editor/report_editor_wysiwyg/report_editor_wysiwyg.xml:0
 msgid "Paper format"
 msgstr "用紙"
@@ -3222,7 +3262,7 @@ msgstr "参照"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/approval/approval_infos.xml:0
 msgid "Reject"
-msgstr "拒否"
+msgstr "却下"
 
 #. module: web_studio
 #: model_terms:ir.ui.view,arch_db:web_studio.studio_approval_entry_search_view
@@ -3326,7 +3366,7 @@ msgstr "必須"
 #. module: web_studio
 #: model:ir.model.fields,field_description:web_studio.field_studio_export_wizard_data__res_id
 msgid "Res"
-msgstr "リセット"
+msgstr "対象レコード"
 
 #. module: web_studio
 #. odoo-javascript
@@ -3504,7 +3544,7 @@ msgstr "2番目のステータス"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/editors/graph/graph_editor_sidebar.xml:0
 msgid "Second dimension"
-msgstr "第2次元"
+msgstr "第2ディメンション"
 
 #. module: web_studio
 #. odoo-javascript
@@ -3578,7 +3618,7 @@ msgid ""
 "on\n"
 "                tasks when a specific tag is added."
 msgstr ""
-"オブジェクトの状態が変更されたときに電子メールを送信したり、1か月間\n"
+"オブジェクトのステータスが変更されたときに電子メールを送信したり、1か月間\n"
 "　　　活動がない場合にアーカイブしたり、特定のタグが追加されたときに\n"
 "　　　タスクのフォローアップをリマインドしたりできます。"
 
@@ -3592,7 +3632,7 @@ msgstr "メッセージの送信、メモの記録、活動のスケジュール
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/editors/search/search_editor.js:0
 msgid "Separator"
-msgstr "セパレータ"
+msgstr "区切り線"
 
 #. module: web_studio
 #. odoo-python
@@ -3911,7 +3951,7 @@ msgstr "スタジオミックスイン"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/view_editor/view_editor_model.js:0
 msgid "Subview %(viewType)s"
-msgstr ""
+msgstr "サブビュー%(viewType)s"
 
 #. module: web_studio
 #. odoo-javascript
@@ -3957,7 +3997,7 @@ msgstr "技術名称"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/report_editor/report_editor_wysiwyg/editor_plugins/studio_dynamic_placeholder_popover.xml:0
 msgid "Technical name"
-msgstr ""
+msgstr "技術名"
 
 #. module: web_studio
 #. odoo-python
@@ -4221,6 +4261,12 @@ msgstr ""
 "<b>フィールドをカスタマイズ</b>するには、その<i>ラベルを</i>クリックします。"
 
 #. module: web_studio
+#. odoo-python
+#: code:addons/web_studio/models/ir_ui_view.py:0
+msgid "Today Activities"
+msgstr ""
+
+#. module: web_studio
 #. odoo-javascript
 #: code:addons/web_studio/static/src/systray_item/systray_item.xml:0
 msgid "Toggle Studio"
@@ -4271,7 +4317,7 @@ msgstr "更新可"
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/report_editor/report_editor_wysiwyg/editor_plugins/studio_dynamic_placeholder_popover.xml:0
 msgid "Update"
-msgstr ""
+msgstr "更新"
 
 #. module: web_studio
 #. odoo-javascript
@@ -4299,6 +4345,12 @@ msgstr "ユーザーの割り当て"
 #: code:addons/web_studio/static/src/approval/studio_approval.xml:0
 msgid "User avatar placeholder"
 msgstr "ユーザーアバタープレースホルダー"
+
+#. module: web_studio
+#. odoo-javascript
+#: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/properties/button_properties/button_properties.js:0
+msgid "Users"
+msgstr ""
 
 #. module: web_studio
 #. odoo-javascript
@@ -4483,8 +4535,21 @@ msgstr "年"
 #. module: web_studio
 #. odoo-python
 #: code:addons/web_studio/models/studio_approval.py:0
+msgid "You are not allowed to delegate this approval rule."
+msgstr ""
+
+#. module: web_studio
+#. odoo-python
+#: code:addons/web_studio/models/studio_approval.py:0
 msgid "You can not approve this rule."
 msgstr "この規則を承認できません。"
+
+#. module: web_studio
+#. odoo-javascript
+#: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/properties/type_widget_properties/type_widget_properties.js:0
+msgid ""
+"You can't select the 'Start date field' and 'End date field' at the same time"
+msgstr ""
 
 #. module: web_studio
 #. odoo-python
@@ -4500,9 +4565,7 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/web_studio/static/src/client_action/action_editor/action_editor.js:0
 msgid "You cannot deactivate this view as it is the last one active."
-msgstr ""
-"このビューは最後にアクティブになっているため、非アクティブにすることはできま"
-"せん。"
+msgstr "このビューは最後に有効になっているため、無効にすることはできません。"
 
 #. module: web_studio
 #. odoo-javascript
@@ -4588,6 +4651,9 @@ msgstr "x_studio_"
 #: code:addons/web_studio/static/src/client_action/view_editor/interactive_editor/field_configuration/selection_content_dialog.xml:0
 msgid "{{ item.isInEdition ? 'Add selection' : 'Edit selection' }}"
 msgstr "{{ item.isInEdition ? 'Add selection' : 'Edit selection' }}"
+
+#~ msgid "Multine Text"
+#~ msgstr "複数行テキスト"
 
 #~ msgid ""
 #~ " <p class=\"o_view_nocontent_smiling_face\">\n"
